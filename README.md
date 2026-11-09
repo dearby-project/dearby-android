@@ -31,6 +31,17 @@ JDK 25와 Android SDK(플랫폼 37)가 필요합니다. 이 맥에서는 Android
 - applicationId와 namespace는 `io.wid.dearby`입니다. Google Play에 올라간 앱의 id를 이어 쓰므로 바꾸지 않습니다. versionCode는 스토어에 올릴 때마다 올립니다.
 - 출시 서명 설정은 아직 없습니다. 서명 키와 비밀 값은 저장소에 두지 않습니다.
 
+## 비밀 파일
+
+SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. 옛 배포 폴더에서 옮겨 왔고 아직 앱이 쓰지 않습니다. SDK·출시 서명을 붙일 때 아래 자리로 옮기거나 설정에서 읽습니다. 값은 README·커밋에 적지 않습니다.
+
+| 파일 | 쓰는 곳 | 붙일 때 |
+| --- | --- | --- |
+| `google-services.json` | Firebase(푸시 등) | Google 서비스 Gradle 플러그인을 붙일 때 `app/`으로 옮깁니다 |
+| `android-upload.jks` | Google Play 업로드 키(출시 서명) | 출시 서명 설정에서 읽습니다 |
+| `signing.env` | 업로드 키의 경로 · 비밀번호 · 별칭 | 같은 곳 |
+| `mobile.env` | `GOOGLE_SERVER_CLIENT_ID`(Credential Manager Google 로그인에서 서버가 검증하는 웹 클라이언트) | 로그인을 붙일 때 |
+
 ## 구조(FSD)
 
 ```
