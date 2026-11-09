@@ -1,0 +1,6 @@
+#!/bin/sh
+# 커밋 전 전체 ktlint 검사(CI와 같은 작업). 실패하면 커밋을 막는다. 서식은 ./gradlew ktlintFormat으로 고친다
+# --continue: 루트와 app의 지적을 한 번에 보여 준다
+# --rerun-tasks: ktlint Gradle 플러그인은 지운 파일의 지적을 기억해 작업을 UP-TO-DATE로 넘기므로(14.2.0에서 확인) 매번 새로 검사한다. 이 앱 크기에서는 몇 초다
+# git이 저장소 최상위에서 이 훅을 부른다. core.hooksPath 연결은 app/build.gradle.kts의 installGitHooks가 한다
+exec ./gradlew ktlintCheck --continue --rerun-tasks
