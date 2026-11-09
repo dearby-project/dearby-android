@@ -1,3 +1,5 @@
+import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -40,6 +42,10 @@ ktlint {
     version = libs.versions.ktlint.get()
     verbose = true
 }
+
+// ktlint 작업은 위반이 있던 파일을 지운 뒤에도 그 지적을 기억하고 UP-TO-DATE로 넘겨 계속 실패한다(플러그인 14.2.0, #5).
+// 검사는 몇 초라 늘 새로 돌린다
+tasks.withType<BaseKtLintCheckTask>().configureEach { outputs.upToDateWhen { false } }
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
