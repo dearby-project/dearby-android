@@ -1,0 +1,4 @@
+<resources>
+    <!-- 창 테마. 화면의 색·글꼴은 Compose의 DearbyTheme이 정한다 -->
+    <style name="Theme.Dearby" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
