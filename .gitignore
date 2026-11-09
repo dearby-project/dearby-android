@@ -1,0 +1,26 @@
+### Gradle·Kotlin 빌드 결과 ###
+.gradle/
+build/
+.kotlin/
+
+### 이 맥의 SDK 경로(Android Studio가 만든다) ###
+local.properties
+
+### Android Studio 개인 설정 ###
+.idea/
+*.iml
+captures/
+
+### 비밀 값: 서명 키와 그 비밀번호는 저장소 밖에 둔다 ###
+*.jks
+*.keystore
+keystore.properties
+*.p12
+*.pem
+.env
+.env.*
+
+# IntelliJ MCP 로컬 설정
+.mcp.json
+
+.DS_Store
