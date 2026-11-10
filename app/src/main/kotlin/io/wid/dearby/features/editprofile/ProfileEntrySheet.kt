@@ -26,6 +26,7 @@ import io.wid.dearby.entities.profile.ProfileEditing
 import io.wid.dearby.entities.profile.ProfileEntry
 import io.wid.dearby.entities.profile.ProfileEntryItem
 import io.wid.dearby.entities.profile.ProfileInput
+import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**

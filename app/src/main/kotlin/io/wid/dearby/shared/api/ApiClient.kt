@@ -89,6 +89,14 @@ class ApiClient(
         send("PATCH", path, body = json.encodeToString(body), authenticated = authenticated),
     )
 
+    suspend inline fun <reified B, reified T> put(
+        path: String,
+        body: B,
+        authenticated: Boolean = true,
+    ): T = decode(
+        send("PUT", path, body = json.encodeToString(body), authenticated = authenticated),
+    )
+
     /** 요청 본문이 없는 POST(로그인 nonce 등) */
     suspend inline fun <reified T> post(path: String, authenticated: Boolean = true): T =
         decode(send("POST", path, authenticated = authenticated))
