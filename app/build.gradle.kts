@@ -46,6 +46,24 @@ if (discordClientId.isNotEmpty() && !discordClientId.all(Char::isDigit)) {
     throw GradleException("DEARBY_DISCORD_CLIENT_ID는 디스코드 앱의 숫자 Client ID여야 합니다.")
 }
 
+// GitHub 연결 · 저장소 가져오기의 공개 값(README "프로젝트 › GitHub"). 비어 있으면 그 진입을 숨긴다.
+// 연결은 OAuth 앱의 Client ID, 비공개 · 조직 저장소 가져오기는 GitHub App의 Client ID와 이름(설치 주소 github.com/apps/<이름>)
+val githubClientId = setting("DEARBY_GITHUB_CLIENT_ID").orEmpty()
+val githubAppClientId = setting("DEARBY_GITHUB_APP_CLIENT_ID").orEmpty()
+val githubAppName = setting("DEARBY_GITHUB_APP_NAME").orEmpty()
+listOf(
+    "DEARBY_GITHUB_CLIENT_ID" to githubClientId,
+    "DEARBY_GITHUB_APP_CLIENT_ID" to githubAppClientId,
+)
+    .forEach { (name, value) ->
+        if (value.isNotEmpty() && !Regex("""[A-Za-z0-9._-]+""").matches(value)) {
+            throw GradleException("${name}는 영문 · 숫자 · 점 · 밑줄 · 하이픈으로 된 GitHub Client ID여야 합니다.")
+        }
+    }
+if (githubAppName.isNotEmpty() && !Regex("""[A-Za-z0-9-]+""").matches(githubAppName)) {
+    throw GradleException("DEARBY_GITHUB_APP_NAME은 GitHub App 이름(영문 · 숫자 · 하이픈)이어야 합니다.")
+}
+
 android {
     namespace = "io.wid.dearby"
     compileSdk = 37
@@ -61,6 +79,9 @@ android {
 
         buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"$googleServerClientId\"")
         buildConfigField("String", "DISCORD_CLIENT_ID", "\"$discordClientId\"")
+        buildConfigField("String", "GITHUB_CLIENT_ID", "\"$githubClientId\"")
+        buildConfigField("String", "GITHUB_APP_CLIENT_ID", "\"$githubAppClientId\"")
+        buildConfigField("String", "GITHUB_APP_NAME", "\"$githubAppName\"")
         // 디스코드 로그인이 돌아오는 주소의 scheme(서버 auth.md: discord-<Client ID>:/authorize/callback).
         // id가 없으면 버튼이 숨고, 매니페스트에는 아무도 보내지 않을 자리 값이 들어간다
         manifestPlaceholders["discordRedirectScheme"] =

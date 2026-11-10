@@ -13,6 +13,7 @@ import io.wid.dearby.entities.session.Session
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.SignInController
 import io.wid.dearby.features.createprofile.ProfileOnboarding
+import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.features.inquiry.InquiryApi
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.storage.SecureStore
@@ -39,7 +40,8 @@ class AppGraph(app: Application) {
     private val api = ApiClient(BuildConfig.DEARBY_API_ORIGIN, session.http)
     val profiles = ProfileApi(api)
     val myProfile = MyProfileStore(profiles)
-    val myProjects = MyProjectsStore(ProjectApi(api))
+    val projectApi = ProjectApi(api)
+    val myProjects = MyProjectsStore(projectApi)
     val onboarding = ProfileOnboarding(myProfile, session)
     val identities = IdentityStore(IdentityApi(api))
     val account = AccountApi(api, session)
@@ -58,6 +60,15 @@ class AppGraph(app: Application) {
         },
     )
 
+    // GitHub 연결 · 비공개 저장소 가져오기. 연결하면 프로필(소셜 링크)을 다시 받는다
+    val github = GitHubController(
+        projectApi,
+        session,
+        store,
+        onConnected = { scope.launch { myProfile.load() } },
+        onDisconnected = { scope.launch { myProfile.load() } },
+    )
+
     init {
         // 로그아웃하면 앞 계정의 프로필 · 프로젝트 · 연결된 로그인이 남지 않게 비운다(다음 로그인이 앞 계정의 내용을 잠깐이라도 보이지 않게)
         scope.launch {
@@ -65,6 +76,7 @@ class AppGraph(app: Application) {
                 if (it is SessionState.SignedOut) {
                     myProfile.clear()
                     myProjects.clear()
+                    github.clear()
                     identities.clear()
                 }
             }

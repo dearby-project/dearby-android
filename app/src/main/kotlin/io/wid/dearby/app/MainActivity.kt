@@ -38,13 +38,16 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         graph.signIn.onResume()
+        graph.github.onResume()
     }
 
-    // 로그인 콜백은 화면을 그리기 전에 바로 로그인 쪽으로 넘기고(onResume보다 먼저), 나머지 링크는 DearbyApp이 처리한다.
+    // 로그인 · GitHub 콜백은 화면을 그리기 전에 바로 해당 흐름으로 넘기고(onResume보다 먼저), 나머지 링크는 DearbyApp이 처리한다.
     // 주소에 1회용 code가 있을 수 있어 로그에 남기지 않는다
     private fun receive(intent: Intent, linksToo: Boolean) {
         val link = DeepLink.from(intent.data)
-        if (link is DeepLink.AppleSignIn || link is DeepLink.DiscordSignIn) {
+        if (link is DeepLink.AppleSignIn || link is DeepLink.DiscordSignIn ||
+            link is DeepLink.GitHub
+        ) {
             // 화면을 다시 만들 때 옛 콜백을 다시 꺼내 새로 시작한 로그인에 섞지 않게 주소를 비운다
             setIntent(Intent(intent).setData(null))
         }
@@ -53,6 +56,9 @@ class MainActivity : ComponentActivity() {
 
             is DeepLink.DiscordSignIn ->
                 graph.signIn.completeDiscord(link.code, link.state, link.error)
+
+            // 모양이 틀린 콜백(null)은 무시한다. 어느 쪽이든 주소는 위에서 비웠고 pendingLink에는 담지 않는다
+            is DeepLink.GitHub -> link.callback?.let(graph.github::complete)
 
             else -> if (linksToo) pendingLink = link
         }

@@ -124,6 +124,12 @@ sealed interface GitHubFailure {
     /** 연결 단계의 400(예: 기본 이메일 미인증): 서버 문장을 그대로 보인다 */
     data class Rejected(val detail: String) : GitHubFailure
 
+    /** 인가 화면을 열 브라우저가 없다 */
+    data object NoBrowser : GitHubFailure
+
+    /** 돌아온 인가 결과를 받지 못했다(GitHub가 취소 말고 오류로 돌려보냄) */
+    data object NotCompleted : GitHubFailure
+
     data object Generic : GitHubFailure
 }
 
