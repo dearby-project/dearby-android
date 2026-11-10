@@ -35,8 +35,9 @@ data class GrantedRepositories(val items: List<GitHubRepositorySummary>, val tru
 data class GitHubUiState(
     /** 브라우저에 나가 있거나 콜백을 처리하는 중인 흐름. 그동안 해당 버튼을 막는다 */
     val busy: GitHubFlow? = null,
-    /** 마지막 실패. 화면이 보였으면 [GitHubController.failureShown]으로 비운다 */
+    /** 마지막 실패와 그 단계. 화면이 보였으면 [GitHubController.failureShown]으로 비운다 */
     val failure: GitHubFailure? = null,
+    val failureStep: GitHubStep? = null,
     /** 가져온 비공개 · 조직 저장소. 프로젝트 시트가 닫히면 비운다 */
     val granted: GrantedRepositories? = null,
     /** 서버가 꺼 둔(503 `PROVIDER_DISABLED`) 흐름: 이 앱이 떠 있는 동안 버튼을 숨긴다 */
@@ -87,7 +88,7 @@ class GitHubController(
             GitHubFlow.Grant -> BuildConfig.GITHUB_APP_CLIENT_ID
         }
         if (clientId.isEmpty() || _state.value.busy != null) return
-        _state.update { it.copy(busy = flow, failure = null) }
+        _state.update { it.copy(busy = flow, failure = null, failureStep = null) }
         scope.launch {
             try {
                 val pending = PendingGitHub(userId, flow, randomToken(), randomToken())
@@ -107,10 +108,10 @@ class GitHubController(
                 throw e
             } catch (e: ActivityNotFoundException) {
                 withContext(Dispatchers.IO) { storage.write(PENDING_KEY, null) }
-                fail(GitHubFailure.NoBrowser)
+                fail(GitHubFailure.NoBrowser, flow.step())
             } catch (e: Exception) {
                 withContext(Dispatchers.IO) { storage.write(PENDING_KEY, null) }
-                fail(GitHubFailure.Generic)
+                fail(GitHubFailure.Generic, flow.step())
             }
         }
     }
@@ -129,13 +130,13 @@ class GitHubController(
         when {
             code != null -> exchange(pending, code)
             callback.error == "access_denied" -> cancelled()
-            else -> fail(GitHubFailure.NotCompleted)
+            else -> fail(GitHubFailure.NotCompleted, pending.flow.step())
         }
     }
 
     private fun exchange(pending: PendingGitHub, code: String) {
         completing = true
-        _state.update { it.copy(busy = pending.flow, failure = null) }
+        _state.update { it.copy(busy = pending.flow, failure = null, failureStep = null) }
         scope.launch {
             val body =
                 GitHubAuthorizationBody(code, pending.verifier, GitHubAuthorization.REDIRECT_URI)
@@ -201,7 +202,7 @@ class GitHubController(
         }
     }
 
-    fun failureShown() = _state.update { it.copy(failure = null) }
+    fun failureShown() = _state.update { it.copy(failure = null, failureStep = null) }
 
     /** 프로젝트 시트가 닫혔다: 가져온 저장소 목록을 비운다 */
     fun resetGrant() = _state.update { it.copy(granted = null) }
@@ -225,9 +226,17 @@ class GitHubController(
         _state.update { it.copy(busy = null) }
     }
 
-    private fun fail(failure: GitHubFailure) {
+    private fun fail(failure: GitHubFailure, step: GitHubStep) {
         awaitingBrowser = false
-        _state.update { it.copy(busy = null, failure = failure) }
+        _state.update { it.copy(busy = null, failure = failure, failureStep = step) }
+    }
+
+    private fun GitHubFlow.step() = if (this ==
+        GitHubFlow.Connect
+    ) {
+        GitHubStep.Connect
+    } else {
+        GitHubStep.Grant
     }
 
     // 대기 중인 인가가 있고 state가 같으면 꺼내면서 지운다(같은 콜백이 다시 와도 한 번만 처리). 아니면 건드리지 않고 null

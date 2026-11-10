@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -125,11 +126,15 @@ private fun Caption(text: String) {
 
 /** GitHub 로고. 회사 지침대로 글자색(라이트 검정 · 다크 흰색) 한 가지로만 칠한다(README "서비스 로고") */
 @Composable
-fun GitHubMark(size: Dp, modifier: Modifier = Modifier) {
+fun GitHubMark(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
     Icon(
         painterResource(R.drawable.logo_github),
         contentDescription = null,
         modifier = modifier.size(size).semantics {},
-        tint = MaterialTheme.colorScheme.onSurface,
+        tint = tint,
     )
 }
