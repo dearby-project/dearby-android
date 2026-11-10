@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug에서만 http를 허용한다: 로컬 서버(10.0.2.2, 같은 와이파이의 개발 맥 주소)를 부르기 위해서다. Release는 https만 쓴다 -->
+    <application android:usesCleartextTraffic="true" />
+
+</manifest>

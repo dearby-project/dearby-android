@@ -1,0 +1,4 @@
+<resources>
+    <!-- 앱이 뜨기 전 창 배경. 화면 안의 색은 Compose의 DearbyTheme(DearbyColors)이 정한다 -->
+    <color name="window_background">#FFFFFF</color>
+</resources>

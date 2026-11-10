@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Dearby</string>
+    <string name="tab_home">홈</string>
+    <string name="tab_discover">발견</string>
+    <string name="tab_cards">명함</string>
+    <string name="tab_profile">내 프로필</string>
 </resources>
