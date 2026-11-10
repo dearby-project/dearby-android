@@ -107,9 +107,9 @@ fun CreateProfileSheet(onboarding: ProfileOnboarding, profiles: ProfileApi) {
         failed = false
         scope.launch {
             try {
-                profiles.create(handle, name.trim())
+                val created = profiles.create(handle, name.trim())
                 sheetState.hide()
-                onboarding.created()
+                onboarding.created(created)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HandleProblemException) {

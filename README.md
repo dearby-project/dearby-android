@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드)과 처음 프로필 만들기까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만)까지 있습니다.
 
 ## 실행
 
@@ -66,23 +66,39 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
-    navigation/  Routes(탭 루트 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석)
-  views/      탭 루트 네 화면의 빈 자리: home · discover · cards · profile(로그인 · 로그아웃 자리)
+    navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석)
+  views/      탭 루트 네 화면: home · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 userprofile(다른 사람 프로필)
   widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다)
   features/
     auth/          로그인 시트와 제공자별 흐름(SignInController · LoginSheet · Pkce)
     createprofile/ 처음 프로필 만들기(ProfileOnboarding · CreateProfileSheet)
   entities/
     session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃)
-    profile/  ProfileApi(내 프로필 · 만들기 · 핸들 확인) · Handle(핸들 형식)
+    profile/  ProfileApi(내 프로필 · 다른 사람 프로필 · 만들기 · 핸들 확인) · Profile(응답 모양) · ProfileLinks(연락처 · 소셜 링크를 아이콘 줄 · 이메일 전화 줄로)
+              · MyProfileStore(내 프로필을 나눠 쓴다) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리 · 서비스 로고)
+    project/  Project(응답 모양 · 작업 기간) · ProjectApi(내 프로젝트) · MyProjectsStore · ui/ProjectRow
   shared/
     ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyMotion
+    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail
     storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소)
 ```
 
 - 웹과 같은 계층 이름(app · views · widgets · features · entities · shared)으로 패키지를 나누고 아래로만 참조합니다. 쓰는 계층만 만듭니다. 같은 계층끼리는 참조하지 않아, 로그인 뒤 프로필 확인처럼 두 기능을 잇는 일은 `app`(AppGraph · DearbyApp)이 합니다. Kotlin 패키지 이름에 `-`를 쓸 수 없어 웹의 `create-profile`은 `createprofile`입니다.
 - 웹은 Next의 pages와 겹치지 않게 FSD의 pages 계층을 views라 부르고, 앱도 같은 이름을 씁니다.
+
+## 프로필 보기
+
+내 프로필 탭(`views/profile`)과 다른 사람 프로필(`views/userprofile`)은 같은 프로필 머리(`entities/profile/ui/ProfileSummary`)를 씁니다(시안 ㉗-a · ㉗-aK · ㉗-i, 보기만. 프로필 수정과 설정은 다른 이슈). 서버 계약은 [profile.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) · [project.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md)입니다.
+
+- 머리: 이름 첫 글자 원(사진은 서버에 아직 없다) 옆 이름 · `@핸들` · 직업, 아래 소개(3줄까지), 가입 시기(`2026년 10월에 가입`, 프로필을 만든 시각을 서울 시각으로. 내 프로필에만), 아이콘 줄, 이메일 · 전화 줄. 값이 없는 칸은 그리지 않습니다.
+- 아이콘 줄은 웹과 같은 두 묶음입니다(2026-11-10 사용자 결정): `연락처`(디스코드 · LINE · WhatsApp, 메신저 · 통화)와 `SNS`(GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion, 끝에 사용자가 넣은 링크). 종류 → 묶음 표와 순서는 `ProfileLinks.kt`의 `ServiceKind` 한 곳이고 항목이 없는 묶음은 라벨도 그리지 않습니다. 버튼은 `OutlinedIconButton`(40dp, 누르는 영역 48dp)이고 서비스 로고는 벡터 드로어블(아래 "서비스 로고")이며 화면 읽기 이름은 서비스 이름입니다(Pinterest만 지침의 행동 유도 문구 "Pinterest에서 보기"). 사용자가 넣은 링크는 링크 아이콘(↗)이고 이름은 넣은 제목이나 주소의 호스트입니다.
+- 주소 만들기(서버는 사용자 이름만 저장하고 주소는 앱이 붙인다, profile.md "소셜 링크" · "연락처"): GitHub `github.com/{이름}`, LinkedIn `www.linkedin.com/in/{이름}`, Behance `www.behance.net/{이름}`, Pinterest `www.pinterest.com/{이름}`, Threads `www.threads.com/@{이름}`, TikTok `www.tiktok.com/@{이름}`, Facebook `www.facebook.com/{이름 또는 숫자 ID}`, X `x.com/{이름}`, Instagram `www.instagram.com/{이름}`, LINE `https://line.me/R/ti/p/~{ID}`, WhatsApp `https://wa.me/{숫자}`, 디스코드 `https://discord.com/users/{externalId}`(숫자 id가 없으면 항목을 뺀다), Notion은 받은 페이지 주소 그대로. 이름은 경로 조각으로 퍼센트 인코딩합니다(한글 LinkedIn 이름 등). 서버가 주는 주소(Notion · 사용자 링크)는 `http(s)`에 호스트가 있을 때만 쓰고, 열 때도 `https · http · mailto · tel`만 엽니다(`intent:` · `javascript:` 등은 열지 않는다). 모르는 종류는 그리지 않습니다(서버가 종류를 늘려도 깨지지 않는다).
+- 이메일 · 전화는 줄(`ListItem`)입니다. 줄을 누르면 값을 복사하고 오른쪽 ↗를 따로 누르면 메일 쓰기 · 전화 걸기(`mailto:` · `tel:`, 숫자와 `+`만)를 엽니다. 복사 확인은 Android 13(API 33) 이상이 시스템 표시를 띄우므로 앱은 알리지 않고, 12L(API 32) 이하에서만 Snackbar로 "복사했어요"를 알립니다. 이메일 · 전화는 본인 확인을 하지 않으니 확인 표시를 붙이지 않습니다. 바깥 링크는 `Intent.ACTION_VIEW`로 열고 열 앱이 없으면 Snackbar로 알립니다.
+- 프로젝트(`entities/project`): 프로필 머리가 먼저 보이고 목록은 따로 불러옵니다(불러오는 중 · 빈 목록 `아직 프로젝트가 없어요` · 실패 `다시 시도`). 행은 시안 ㉙-u0대로 이름 · 작업 기간(`2025년 3월 ~ 진행 중`), 오른쪽에 관련 앱 아이콘 3개까지와 GitHub 저장소 수입니다. 앱 아이콘은 이미지 불러오기 라이브러리를 들이지 않아 이름 첫 글자 상자로만 그립니다(원격 `iconUrl`은 프로젝트 상세 이슈가 라이브러리를 들일 때 함께). 프로젝트 상세가 아직 없어 행을 누를 수 없습니다. 모델은 관련 앱과 저장소의 역할 · 확인됨 · 기여 수까지 읽어 두었고 그리는 것은 프로젝트 상세를 만드는 이슈의 몫입니다.
+- 상태: 로그아웃 상태는 `로그인`(쓸 수 있는 제공자가 있을 때만), 프로필이 없으면 `아직 프로필이 없어요`와 `프로필 만들기`, 불러오지 못하면 `프로필을 불러오지 못했어요`와 `다시 시도`입니다. 이미 받은 프로필은 탭에 다시 들어와 새로 받는 동안 그대로 보이고, 새로 받지 못해도 지우지 않습니다. 로그아웃하면 프로필과 프로젝트를 비웁니다(`AppGraph`).
+- 다른 사람 프로필은 `GET /v1/profiles/{handle}`(열린 경로)를 `authenticated = false`로 부릅니다: 만료된 Bearer를 붙이면 서버가 401로 막기 때문입니다. 핸들은 소문자로 바꿔 형식(3~20자)과 예약어를 확인한 뒤에만 경로에 넣고, 없는 프로필(404)과 불러오기 실패를 구분해 보입니다. 가입일은 오지 않고 교환 요청 버튼은 명함 교환이 생긴 뒤 붙입니다. 라우트 `UserProfileRoute(handle)`는 있지만 들어오는 곳(딥 링크 · 참여자 목록)은 뒤 이슈가 만듭니다: `navController.navigate(UserProfileRoute(handle))`로 엽니다.
+- 안전 영역: `DearbyApp`이 바깥 `Scaffold`의 안쪽 여백을 `consumeWindowInsets`로 소비해, 안쪽 화면의 `Scaffold` · 앱 막대가 같은 여백을 다시 더하지 않습니다. 내 프로필 목록은 탭 막대가 숨은 만큼 아래 여백을 직접 더합니다.
 
 ## 이동과 탭 막대
 
@@ -119,7 +135,7 @@ Pretendard 1.3.9 가변 글꼴(`app/src/main/res/font/pretendard_variable.ttf`, 
 
 ## 로그인
 
-Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md)). 로그인 시트(`features/auth/LoginSheet`, Material 3 바텀 시트)와 프로필 만들기 시트는 `DearbyApp`에 하나씩 있고, 지금은 내 프로필 탭이 로그아웃 상태면 `로그인`, 로그인 상태면 `로그아웃`(프로필이 없으면 `프로필 만들기`도)을 보입니다. 내 프로필 · 설정 화면은 뒤 이슈가 만듭니다.
+Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md)). 로그인 시트(`features/auth/LoginSheet`, Material 3 바텀 시트)와 프로필 만들기 시트는 `DearbyApp`에 하나씩 있고, 내 프로필 탭이 로그아웃 상태면 `로그인`, 로그인 상태면 맨 아래에 `로그아웃`을 보입니다(설정 화면이 생기면 그리로 옮깁니다). 설정 화면은 뒤 이슈가 만듭니다.
 
 | 제공자 | 흐름 | 앱에 넣는 값 |
 | --- | --- | --- |
@@ -168,7 +184,42 @@ Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://git
 
 ### 처음 프로필 만들기
 
-- 로그인 직후 `GET /v1/profiles/me`가 404 `PROFILE_NOT_FOUND`면 로그인 시트가 다 내려간 뒤 프로필 만들기 시트를 엽니다(서버 profile.md "아직 없을 때"). 새로 시작해 로그인 상태를 되찾은 것은 로그인 직후가 아니라 열지 않고, 내 프로필 탭에 올 때 묻고 `프로필 만들기` 버튼을 보입니다. 로그아웃하면 닫고 잊습니다.
+- 로그인 직후 `GET /v1/profiles/me`(받은 프로필은 `MyProfileStore`가 쥐고 내 프로필 탭이 같은 것을 읽습니다)가 404 `PROFILE_NOT_FOUND`면 로그인 시트가 다 내려간 뒤 프로필 만들기 시트를 엽니다(서버 profile.md "아직 없을 때"). 새로 시작해 로그인 상태를 되찾은 것은 로그인 직후가 아니라 열지 않고, 내 프로필 탭에 올 때 묻고 `프로필 만들기` 버튼을 보입니다. 로그아웃하면 닫고 잊습니다.
 - 핸들과 이름만 받습니다. 핸들은 `@` 뒤에 소문자로 바꿔 받고, 형식(3~20자, 영문 소문자 · 숫자 · 밑줄 · 마침표, 마침표는 처음 · 끝 · 연속 불가)이 맞을 때만 입력이 0.3초 멈추면 `GET /v1/profiles/handle/{handle}`로 묻습니다. 쓸 수 있으면 칸 끝에 청록 체크, 아니면 칸 아래 안내가 빨강(형식 · 예약어 · 사용 중 · 확인 실패)입니다. 저장할 때의 400 `HANDLE_*` · 409 `HANDLE_TAKEN`도 같은 자리에 보입니다.
 - 이름은 연결된 로그인(`GET /v1/identities/me`)의 이름으로 미리 채우고 30자(유니코드 문자)까지 받습니다.
-- `만들기`로 `POST /v1/profiles {handle, name}`, `나중에`나 바깥 누르기로 닫습니다. 409 `PROFILE_ALREADY_EXISTS`(다른 기기에서 먼저 만듦)는 만든 것으로 봅니다.
+- `만들기`로 `POST /v1/profiles {handle, name}`, `나중에`나 바깥 누르기로 닫습니다. 409 `PROFILE_ALREADY_EXISTS`(다른 기기에서 먼저 만듦)는 만든 것으로 봅니다. 만든 프로필은 응답 그대로 내 프로필 탭에 바로 보입니다(다른 기기에서 먼저 만들어 409가 오면 다시 받고, 받는 동안은 불러오는 중).
+
+## 서비스 로고
+
+프로필의 연락처 · SNS 아이콘 줄이 서비스 로고를 씁니다. 로고는 디자인 시스템 저장소의 `src/icons.ts`에 든 SVG 경로를 그대로 가져와 벡터 드로어블(`res/drawable/logo_*.xml`)로 옮긴 것입니다: 경로는 그대로이고 24 격자 안 배치(이동 · 배율)만 `icons.ts`와 같은 값으로 `<group>`에 적었습니다. 출처와 조건은 디자인 시스템 README "서비스 로고"를 따르며 상표권은 각 회사에 있습니다. 회사가 요청하면 그 로고를 지우고 링크 아이콘(`ic_arrow_outward`)으로 돌립니다.
+
+- 색: 라이트는 검정, 다크는 흰색 한 가지(글자색 `onSurface`)로만 칠합니다. 브랜드색을 쓰지 않고 모양 · 비율을 바꾸지 않으며 그림자 · 효과 · 다른 도안과의 합성이 없습니다. 이름 글자 없이 로고만 두는 버튼은 화면 읽기 이름에 서비스 이름을 줍니다. 로고는 그 사용자의 서비스 프로필로 잇는 아이콘 줄에서만 씁니다(우리 서비스나 계정의 로고로 쓰지 않는다).
+- 공식 자료: GitHub는 [브랜드 툴킷](https://brand.github.com/foundations/logo) 로고 묶음의 `GitHub_Invertocat_Black.svg`, 디스코드는 [브랜드 페이지](https://discord.com/branding) Symbol 묶음의 `Discord-Symbol-Black.svg`(로그인 버튼의 흰 심볼 `discord_symbol.xml`과 같은 경로), LinkedIn은 [[in] 로고 안내](https://brand.linkedin.com/in-logo)의 심볼 `inbug-blue-28`(자기 프로필로 잇는 링크 · 소셜 아이콘 줄에 쓸 수 있고 색은 파랑 · 검정 · 흰색만), Pinterest는 [브랜드 지침](https://business.pinterest.com/brand-guidelines)의 배지 `pinterest.svg`(워드마크 없이 배지만. 지침은 행동 유도 문구를 함께 두라고 하며 아이콘 버튼의 화면 읽기 이름이 서비스 이름이라 그 문구는 없다), X는 [브랜드 툴킷](https://about.x.com/en/who-we-are/brand-toolkit)의 `logo.svg`(검정 · 흰색만, 둘레에 로고 폭만큼 빈 공간. 24 안 14 크기라 다른 로고보다 작다).
+- 무료 SVG: Instagram · Threads · Facebook · TikTok · Notion · Behance는 공식 자료를 받을 수 없거나 회사 지침이 허락 없이 로고를 쓰지 못하게 해서, 사용자 결정(2026-11-10)으로 [simple-icons](https://github.com/simple-icons/simple-icons) 16.37.0(CC0-1.0)의 경로를 가져왔습니다(디자인 시스템과 같은 판). CC0는 그림에만 해당하고 상표권은 각 회사에 있으며, TikTok은 사전 서면 허가 없는 로고 사용을, Notion은 단독 로고 사용을, Behance(Adobe)는 라이선스 없는 로고 사용을 지침이 막습니다. 사용자가 이 위험을 듣고 정했습니다.
+- Bootstrap Icons: LINE · WhatsApp은 사용자 지시(2026-11-10)로 [Bootstrap Icons](https://github.com/twbs/icons) v1.13.2의 `line.svg` · `whatsapp.svg` 경로를 가져왔습니다. 두 회사의 로고 지침(허락되는 색 · 최소 크기 · 여백)은 확인하지 않았고, LINE은 색 바꾸기를 금지하고 PC 최소 크기를 20px로 둔다는 요약을 본 적이 있어 검정 · 흰색 단색과 19dp가 그 지침과 맞지 않을 수 있습니다. 라이선스 전문은 APK에도 실려 있습니다(`app/src/main/assets/licenses/BootstrapIcons-MIT.txt`, 받은 `LICENSE` 그대로). 전문:
+
+  ```text
+  The MIT License (MIT)
+
+  Copyright (c) 2019-2024 The Bootstrap Authors
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  THE SOFTWARE.
+  ```
+
+GitHub와 Invertocat 로고는 GitHub, Inc.의, X와 X 로고는 X Corp.의, Instagram · Threads · Facebook과 그 로고는 Meta의, TikTok과 그 로고는 TikTok의, Notion과 그 로고는 Notion의, Behance와 그 로고는 Adobe의, Discord와 Clyde 로고는 Discord Inc.의, LinkedIn과 [in] 로고는 LinkedIn Corporation의, Pinterest와 그 배지는 Pinterest, Inc.의, LINE과 그 로고는 LY Corporation의, WhatsApp과 그 로고는 WhatsApp LLC의 상표입니다.

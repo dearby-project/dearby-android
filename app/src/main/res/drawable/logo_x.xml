@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 서비스 로고 `x`: 디자인 시스템 src/icons.ts의 경로를 그대로 옮겼다(출처와 조건은 README "서비스 로고"). 24 격자 안 배치는 같은 값(이동 5.1540342, 5 · 배율 0.0114099).
+     색은 쓰는 쪽이 tint로 정한다(검정 · 흰색만) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.0114099"
+        android:scaleY="0.0114099"
+        android:translateX="5.1540342"
+        android:translateY="5">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z" />
+    </group>
+</vector>
