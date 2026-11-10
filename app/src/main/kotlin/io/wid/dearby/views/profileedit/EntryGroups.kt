@@ -232,7 +232,7 @@ private fun AddKindRow(
 /**
  * 열린 시트 하나([id]는 `sheet` 문자열). 그릴 시트가 없으면(회전 뒤 되살아났는데 링크 · 연결이 이미 없음, 모르는 종류) 바로 닫는다.
  * 시트는 연 때의 항목을 쥔다: 저장으로 프로필이 바뀌어도 내려가는 동안 내용이 바뀌거나 사라지지 않게
- * `remember(id)`로 처음 한 번만 프로필에서 찾는다. 회전 뒤 되살아났는데 찾는 항목이 이미 없으면(링크) 시트를 열지 않는다
+ * `remember(id)`로 처음 한 번만 프로필에서 찾는다
  */
 @Composable
 internal fun EditSheets(
@@ -267,12 +267,27 @@ internal fun EditSheets(
             val kind = EntryKind.byType(id.removePrefix(SHEET_ENTRY))
             val item = remember(id) { kind?.let { ProfileEditing.item(it, profile) } }
             when {
-                kind == null -> Unit
-                kind.connected -> if (item != null) ConnectedEntrySheet(item, store, onDismiss)
+                kind == null -> CloseNow(onDismiss)
+
+                kind.connected ->
+                    if (item != null) {
+                        ConnectedEntrySheet(item, store, onDismiss)
+                    } else {
+                        CloseNow(onDismiss)
+                    }
+
                 else -> ProfileEntrySheet(kind, item, store, onDismiss)
             }
         }
+
+        else -> CloseNow(onDismiss)
     }
+}
+
+// 그릴 시트가 없는데 열린 이름이 남아 있으면 바로 비운다
+@Composable
+private fun CloseNow(onDismiss: () -> Unit) {
+    LaunchedEffect(Unit) { onDismiss() }
 }
 
 // 줄에 보이는 주소: 스킴을 뗀다
