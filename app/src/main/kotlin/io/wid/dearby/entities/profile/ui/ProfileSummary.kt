@@ -113,26 +113,6 @@ fun ProfileSummary(
     }
 }
 
-// 사진이 없어 이름 첫 글자 원(민트 바탕에 청록 글자). 글자는 꾸밈이라 화면 읽기는 건너뛴다.
-// 시안의 32/700은 글자 계층 열 가지에 없어 화면 제목 26/700을 쓴다
-@Composable
-private fun Avatar(name: String) {
-    Box(
-        Modifier
-            .size(80.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            if (name.isEmpty()) "" else String(Character.toChars(name.codePointAt(0))),
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-}
-
 @Composable
 private fun Joined(label: String) {
     Row(

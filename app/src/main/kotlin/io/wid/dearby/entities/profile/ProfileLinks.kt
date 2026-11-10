@@ -20,22 +20,30 @@ enum class LinkGroup { Contact, Sns }
 enum class ServiceKind(
     val group: LinkGroup,
     val label: String,
+    /** 서버 API의 `type` 값 */
+    val type: String,
     /** 아이콘 버튼의 화면 읽기 이름. Pinterest 지침이 배지에 행동 유도 문구를 함께 두라고 해서 다르다 */
     val action: String = label,
+    /** API에서 연락처(contacts) 배열에 담기는 종류. 화면의 묶음과 따로다(Instagram은 SNS 묶음이다) */
+    val inContacts: Boolean = false,
 ) {
-    Github(LinkGroup.Sns, "GitHub"),
-    Discord(LinkGroup.Contact, "디스코드"),
-    Line(LinkGroup.Contact, "LINE"),
-    Whatsapp(LinkGroup.Contact, "WhatsApp"),
-    Linkedin(LinkGroup.Sns, "LinkedIn"),
-    Behance(LinkGroup.Sns, "Behance"),
-    Pinterest(LinkGroup.Sns, "Pinterest", "Pinterest에서 보기"),
-    Threads(LinkGroup.Sns, "Threads"),
-    Tiktok(LinkGroup.Sns, "TikTok"),
-    Facebook(LinkGroup.Sns, "Facebook"),
-    X(LinkGroup.Sns, "X"),
-    Instagram(LinkGroup.Sns, "Instagram"),
-    Notion(LinkGroup.Sns, "Notion"),
+    Github(LinkGroup.Sns, "GitHub", "github"),
+    Discord(LinkGroup.Contact, "디스코드", "discord", inContacts = true),
+    Line(LinkGroup.Contact, "LINE", "line", inContacts = true),
+    Whatsapp(LinkGroup.Contact, "WhatsApp", "whatsapp", inContacts = true),
+    Linkedin(LinkGroup.Sns, "LinkedIn", "linkedin"),
+    Behance(LinkGroup.Sns, "Behance", "behance"),
+    Pinterest(LinkGroup.Sns, "Pinterest", "pinterest", "Pinterest에서 보기"),
+    Threads(LinkGroup.Sns, "Threads", "threads"),
+    Tiktok(LinkGroup.Sns, "TikTok", "tiktok"),
+    Facebook(LinkGroup.Sns, "Facebook", "facebook"),
+    X(LinkGroup.Sns, "X", "x"),
+    Instagram(LinkGroup.Sns, "Instagram", "instagram", inContacts = true),
+    Notion(LinkGroup.Sns, "Notion", "notion"),
+    ;
+
+    /** 값을 입력하지 않고 연결해서 들어오는 종류(GitHub · 디스코드). 프로필 수정은 공개 여부만 바꾼다 */
+    val connected: Boolean get() = this == Github || this == Discord
 }
 
 /** 아이콘 줄의 한 칸. [kind]가 null이면 사용자가 넣은 링크(링크 아이콘)이고 [label]은 넣은 제목이나 주소의 호스트다 */
@@ -86,27 +94,12 @@ fun ProfileContent.contactLines(): List<ContactLine> = contacts.mapNotNull { con
 
 private fun isDialable(c: Char) = c.isDigit() || c == '+'
 
-private fun socialKind(type: String) = when (type) {
-    "github" -> ServiceKind.Github
-    "linkedin" -> ServiceKind.Linkedin
-    "behance" -> ServiceKind.Behance
-    "pinterest" -> ServiceKind.Pinterest
-    "threads" -> ServiceKind.Threads
-    "tiktok" -> ServiceKind.Tiktok
-    "facebook" -> ServiceKind.Facebook
-    "x" -> ServiceKind.X
-    "notion" -> ServiceKind.Notion
-    else -> null
-}
+private fun socialKind(type: String) =
+    ServiceKind.entries.firstOrNull { !it.inContacts && it.type == type }
 
 // Instagram · 디스코드 · LINE · WhatsApp은 API에서는 연락처 배열에 있다. 이메일 · 전화와 모르는 종류는 아이콘이 아니다
-private fun contactKind(type: String) = when (type) {
-    "instagram" -> ServiceKind.Instagram
-    "discord" -> ServiceKind.Discord
-    "line" -> ServiceKind.Line
-    "whatsapp" -> ServiceKind.Whatsapp
-    else -> null
-}
+private fun contactKind(type: String) =
+    ServiceKind.entries.firstOrNull { it.inContacts && it.type == type }
 
 // 서버가 저장한 사용자 이름에 주소 앞부분을 붙인다(서버 profile.md "소셜 링크"). Threads · TikTok은 이름 앞에 @가 붙고,
 // Facebook은 사용자 이름이 없는 계정의 숫자 사용자 ID도 같은 꼴이다. Notion은 받은 페이지 주소를 그대로 쓴다
