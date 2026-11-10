@@ -67,6 +67,7 @@ fun ProfileScreen(
     onRetryProjects: () -> Unit,
     onOpenSettings: () -> Unit,
     onEditProfile: () -> Unit,
+    onOpenProject: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -138,7 +139,7 @@ fun ProfileScreen(
                                 joinedAt = profile.profile.joinedAt,
                             )
                         }
-                        projectsSection(projects, onRetryProjects)
+                        projectsSection(projects, onRetryProjects, onOpenProject)
                     }
 
                     MyProfileState.Missing -> item {
@@ -162,8 +163,12 @@ fun ProfileScreen(
     }
 }
 
-// 프로젝트 목록(만든 순서). 프로필 머리가 먼저 보이고 목록은 따로 불러오기 · 비어 있음 · 실패를 보인다
-private fun LazyListScope.projectsSection(projects: MyProjectsState, onRetry: () -> Unit) {
+// 프로젝트 목록(만든 순서, 줄을 누르면 상세). 프로필 머리가 먼저 보이고 목록은 따로 불러오기 · 비어 있음 · 실패를 보인다
+private fun LazyListScope.projectsSection(
+    projects: MyProjectsState,
+    onRetry: () -> Unit,
+    onOpenProject: (String) -> Unit,
+) {
     item {
         Text(
             stringResource(R.string.projects_title),
@@ -191,7 +196,11 @@ private fun LazyListScope.projectsSection(projects: MyProjectsState, onRetry: ()
                     if (index > 0) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                    ProjectRow(project)
+                    ProjectRow(
+                        project,
+                        clickLabel = stringResource(R.string.project_open_detail),
+                        onClick = { onOpenProject(project.id) },
+                    )
                 }
             }
 

@@ -39,12 +39,16 @@ data object ThemeModeRoute
 @Serializable
 data object ProfileEditRoute
 
-/** 로그인한 사용자의 설정 계열 화면인가(프로필 수정 포함). 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
+/** 프로젝트 상세(내 프로필 탭의 프로젝트 줄). 탭 막대가 숨고 세션이 끝나면 닫힌다. [projectId]는 내 프로젝트 목록에서 찾는다 */
+@Serializable
+data class ProjectDetailRoute(val projectId: String)
+
+/** 로그인한 사용자의 설정 계열 화면인가(프로필 수정 · 프로젝트 상세 포함). 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
 fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
     (
         hasRoute<SettingsRoute>() || hasRoute<AccountSettingsRoute>() ||
             hasRoute<PermissionsRoute>() || hasRoute<ThemeModeRoute>() ||
-            hasRoute<ProfileEditRoute>()
+            hasRoute<ProfileEditRoute>() || hasRoute<ProjectDetailRoute>()
         )
 
 val DearbyTab.route: Any

@@ -33,6 +33,7 @@ import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
+import io.wid.dearby.app.navigation.ProjectDetailRoute
 import io.wid.dearby.app.navigation.SettingsRoute
 import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
@@ -49,6 +50,7 @@ import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.views.profileedit.ProfileEditScreen
+import io.wid.dearby.views.projectdetail.ProjectDetailScreen
 import io.wid.dearby.views.settings.AccountSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
 import io.wid.dearby.views.settings.SettingsScreen
@@ -127,7 +129,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                 composable<HomeRoute> { HomeScreen() }
                 composable<DiscoverRoute> { DiscoverScreen() }
                 composable<CardsRoute> { CardsScreen() }
-                composable<ProfileRoute> {
+                composable<ProfileRoute> { entry ->
                     // 내 프로필 탭에 올 때마다 프로필이 있는지 묻는다(새로 시작해 로그인 상태를 되찾은 경우 포함)
                     LaunchedEffect(signedIn) {
                         if (signedIn) graph.onboarding.refresh()
@@ -153,6 +155,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         },
                         onEditProfile = {
                             navController.navigate(ProfileEditRoute) { launchSingleTop = true }
+                        },
+                        onOpenProject = { id ->
+                            navController.open(ProjectDetailRoute(id), entry)
                         },
                     )
                 }
@@ -204,6 +209,14 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         profiles = graph.profiles,
                         onBack = { navController.back(entry) },
                         onRetry = graph.onboarding::refresh,
+                    )
+                }
+                composable<ProjectDetailRoute> { entry ->
+                    ProjectDetailScreen(
+                        projectId = entry.toRoute<ProjectDetailRoute>().projectId,
+                        state = myProjects,
+                        onLoad = graph.myProjects::load,
+                        onBack = { navController.back(entry) },
                     )
                 }
                 composable<PermissionsRoute> { entry ->

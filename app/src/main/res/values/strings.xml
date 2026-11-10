@@ -186,6 +186,11 @@
     <!-- 프로젝트 -->
     <string name="project_tag_released">출시</string>
     <string name="project_tag_manual">직접 입력</string>
+    <string name="project_detail_title">프로젝트</string>
+    <string name="project_apps">관련 앱</string>
+    <string name="project_repositories">GitHub 저장소</string>
+    <string name="project_open_link">열기</string>
+    <string name="project_open_detail">상세 보기</string>
     <string name="project_counting">기여 수를 세는 중</string>
     <string name="project_count_failed">세지 못함</string>
 </resources>
