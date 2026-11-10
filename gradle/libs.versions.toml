@@ -12,6 +12,7 @@ kotlinxCoroutines = "1.11.0"
 credentials = "1.6.0"
 googleId = "1.1.1"
 browser = "1.10.0"
+coil = "3.6.3"
 ktlintGradle = "14.2.0"
 # 저장할 때 도는 Homebrew ktlint CLI와 같은 버전
 ktlint = "1.8.0"
@@ -29,6 +30,8 @@ kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutine
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleId" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 
 [plugins]

@@ -1,11 +1,9 @@
 package io.wid.dearby.entities.project.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -14,10 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.project.Project
-import io.wid.dearby.entities.project.RelatedApp
 import io.wid.dearby.entities.project.period
 
 /** 행 오른쪽에 보이는 관련 앱 아이콘 수(시안 ㉙-u0) */
@@ -33,10 +30,17 @@ private const val MAX_APP_ICONS = 3
 
 /**
  * 프로젝트 행(시안 ㉙-u0, 웹 ProjectRow와 같은 칸): 이름 · 작업 기간, 오른쪽에 관련 앱 아이콘 3개까지(없으면 이름 첫 글자)와
- * GitHub 저장소 수. 프로젝트 상세 화면이 아직 없어 누르는 행이 아니다
+ * GitHub 저장소 수. [onClick]이 있으면 줄 전체가 하나의 버튼이다(내 프로필 탭은 상세로, 프로필 수정은 고치기 시트로).
+ * [clickLabel]은 화면 읽기가 말하는 동작 이름이다
  */
 @Composable
-fun ProjectRow(project: Project, modifier: Modifier = Modifier) {
+fun ProjectRow(
+    project: Project,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    clickLabel: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
     val repositories = project.gitHubRepositories.size
     ListItem(
         headlineContent = {
@@ -47,7 +51,18 @@ fun ProjectRow(project: Project, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        modifier = modifier.semantics(mergeDescendants = true) {},
+        modifier = (
+            if (onClick != null) {
+                modifier.clickable(
+                    enabled = enabled,
+                    onClickLabel = clickLabel,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+            } else {
+                modifier
+            }
+            ).semantics(mergeDescendants = true) {},
         supportingContent = {
             Text(
                 period(project.from, project.to),
@@ -61,7 +76,7 @@ fun ProjectRow(project: Project, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    project.relatedApps.take(MAX_APP_ICONS).forEach { AppIcon(it) }
+                    project.relatedApps.take(MAX_APP_ICONS).forEach { RelatedAppIcon(it, 26.dp) }
                 }
                 if (repositories > 0) Repositories(repositories)
             }
@@ -92,26 +107,3 @@ private fun Repositories(count: Int) {
         )
     }
 }
-
-// 관련 앱 아이콘(26dp): 이름 첫 글자를 청록 바탕에 보인다. 앱 이름은 상세 화면의 몫이라 화면 읽기는 건너뛴다
-@Composable
-private fun AppIcon(app: RelatedApp) {
-    Box(
-        Modifier
-            .size(26.dp)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(MaterialTheme.colorScheme.primary)
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            initialOf(app.name),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onPrimary,
-        )
-    }
-}
-
-// 이름 첫 글자(이모지처럼 두 칸 글자도 하나로)
-private fun initialOf(name: String?): String =
-    if (name.isNullOrEmpty()) "" else String(Character.toChars(name.codePointAt(0)))
