@@ -58,7 +58,9 @@ class MainActivity : ComponentActivity() {
                 graph.signIn.completeDiscord(link.code, link.state, link.error)
 
             // 모양이 틀린 콜백(null)은 무시한다. 어느 쪽이든 주소는 위에서 비웠고 pendingLink에는 담지 않는다
-            is DeepLink.GitHub -> link.callback?.let(graph.github::complete)
+            is DeepLink.GitHub -> link.callback?.let {
+                graph.github.complete(it.code, it.state, it.error)
+            }
 
             else -> if (linksToo) pendingLink = link
         }

@@ -41,13 +41,13 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.project.ContributionCounter
 import io.wid.dearby.entities.project.ContributionState
+import io.wid.dearby.entities.project.GitHubFailure
 import io.wid.dearby.entities.project.GitHubStep
 import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.entities.project.Project
@@ -132,6 +132,11 @@ fun ProjectSheet(
 
     LaunchedEffect(Unit) {
         if (!editing) runCatching { focus.requestFocus() }
+    }
+    // 기여 수를 세다 GitHub가 끊겨 있다고 답했다(다른 곳에서 끊음): 프로필을 다시 받아 연결 여부를 맞춘다
+    LaunchedEffect(counts.failure) {
+        val failure = counts.failure?.toGitHubFailure(GitHubStep.Count)
+        if (failure == GitHubFailure.NotConnected) github.noteDisconnected()
     }
 
     EntrySheetFrame(
@@ -265,7 +270,8 @@ fun ProjectSheet(
             github = github,
             gitHubConnected = gitHubConnected,
             onAdd = { names ->
-                val fresh = names.filter { !ProjectInput.isRepositoryAdded(it, repositoryNames) }
+                val fresh = names.distinctBy { it.lowercase() }
+                    .filter { !ProjectInput.isRepositoryAdded(it, repositoryNames) }
                 val room = (ProjectLimits.ITEMS - draft.repositories.size).coerceAtLeast(0)
                 val taken = fresh.take(room)
                 draft = draft.copy(repositories = draft.repositories + taken.map(::Repository))
@@ -330,8 +336,7 @@ private fun PeriodRow(title: String, value: YearMonth, onClick: () -> Unit) {
                 onClickLabel = stringResource(R.string.project_period_pick),
                 role = Role.Button,
                 onClick = onClick,
-            )
-            .semantics { stateDescription = value.label },
+            ),
         trailingContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

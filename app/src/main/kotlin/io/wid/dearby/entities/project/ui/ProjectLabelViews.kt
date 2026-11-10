@@ -134,7 +134,7 @@ fun GitHubMark(
     Icon(
         painterResource(R.drawable.logo_github),
         contentDescription = null,
-        modifier = modifier.size(size).semantics {},
+        modifier = modifier.size(size),
         tint = tint,
     )
 }

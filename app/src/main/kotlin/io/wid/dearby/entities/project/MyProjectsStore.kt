@@ -51,10 +51,6 @@ class MyProjectsStore(private val projects: ProjectApi) {
         if (mine == generation) _state.value = fresh
     }
 
-    /** [id]의 프로젝트. 목록을 아직 받지 못했거나 없으면 null */
-    fun find(id: String): Project? =
-        (_state.value as? MyProjectsState.Loaded)?.projects?.firstOrNull { it.id == id }
-
     /**
      * 프로젝트를 만든다([replacing]이 null, 목록 맨 뒤에 붙는다) 또는 폼 통째로 고친다. 서버 오류는 그대로 던진다.
      * 목록을 아직 받지 못했으면 반영하는 대신 다시 받는다

@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import io.wid.dearby.BuildConfig
 import io.wid.dearby.R
 import io.wid.dearby.entities.project.CatalogState
-import io.wid.dearby.entities.project.GitHubFailure
 import io.wid.dearby.entities.project.GitHubRepositoryCatalog
 import io.wid.dearby.entities.project.GitHubRepositorySummary
 import io.wid.dearby.entities.project.GitHubStep
@@ -115,10 +114,8 @@ fun RepositoryAddSheet(
     var manualName by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var chosen by rememberSaveable(stateSaver = NamesSaver) { mutableStateOf(emptyList()) }
-    // 서버가 공개 목록을 꺼 두었다고 답했다(이 시트가 열려 있는 동안 연결 버튼을 숨긴다)
-    var listDisabled by remember { mutableStateOf(false) }
 
-    val canConnect = ghState.available(GitHubFlow.Connect) && !listDisabled
+    val canConnect = ghState.available(GitHubFlow.Connect)
     val showsPick = gitHubConnected || canConnect
     val canGrant = gitHubConnected && ghState.available(GitHubFlow.Grant)
     val mode = if (showsPick) chosenMode ?: MODE_PICK else MODE_MANUAL
@@ -126,8 +123,12 @@ fun RepositoryAddSheet(
     val trimmedManual = manualName.trim()
     val manualProblem = when {
         trimmedManual.isEmpty() -> null
+
         !ProjectInput.isRepositoryName(trimmedManual) -> R.string.repo_manual_invalid
-        ProjectInput.isRepositoryAdded(trimmedManual, added) -> R.string.repo_manual_duplicate
+
+        ProjectInput.isRepositoryAdded(trimmedManual, added + chosen) ->
+            R.string.repo_manual_duplicate
+
         else -> null
     }
 
@@ -141,7 +142,6 @@ fun RepositoryAddSheet(
         val failure = cat.firstError?.toGitHubFailure(GitHubStep.List) ?: return@LaunchedEffect
         // 다른 곳에서 GitHub를 끊었다: 프로필을 다시 받아 버튼이 "연결하고 가져오기"가 되게 한다
         if (failure.isDisconnected()) github.noteDisconnected()
-        if (failure == GitHubFailure.ProviderDisabled) listDisabled = true
     }
     // 검색하는 동안 남은 쪽을 상한까지 하나씩 이어 받는다. 실패하면 멈추고 `저장소 더 보기`로 다시 받는다.
     // 키에는 쪽 수와 검색 여부만 넣는다(로딩 · 오류 상태를 넣으면 이어 받기를 시작하는 순간 작업이 스스로 취소된다)

@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import io.wid.dearby.BuildConfig
-import io.wid.dearby.app.navigation.GitHubCallback
 import io.wid.dearby.entities.project.GitHubAuthorizationBody
 import io.wid.dearby.entities.project.GitHubFailure
 import io.wid.dearby.entities.project.GitHubRepositorySummary
@@ -116,9 +115,12 @@ class GitHubController(
         }
     }
 
-    /** MainActivity가 받은 `dearby://social-links/github` 콜백. 모양은 DeepLink가 이미 확인했다 */
-    fun complete(callback: GitHubCallback) {
-        val pending = takePending(callback.state) ?: return
+    /**
+     * MainActivity가 받은 `dearby://social-links/github` 콜백. 모양은 DeepLink가 이미 확인했다([code]와 [error] 중 하나만 있다).
+     * 1회용 code가 든 값이라 객체로 들고 다니지 않고 로그에 남기지 않는다
+     */
+    fun complete(code: String?, state: String, error: String?) {
+        val pending = takePending(state) ?: return
         // 나간 사이 로그아웃했거나 다른 계정이 되었으면 버린다(앞 계정의 인가가 뒤 계정에 붙지 않게)
         val now = (session.state.value as? SessionState.SignedIn)?.userId
         if (now != pending.userId) {
@@ -126,10 +128,9 @@ class GitHubController(
             awaitingBrowser = false
             return
         }
-        val code = callback.code
         when {
             code != null -> exchange(pending, code)
-            callback.error == "access_denied" -> cancelled()
+            error == "access_denied" -> cancelled()
             else -> fail(GitHubFailure.NotCompleted, pending.flow.step())
         }
     }
