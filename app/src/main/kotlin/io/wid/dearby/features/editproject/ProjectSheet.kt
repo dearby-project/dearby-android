@@ -286,7 +286,7 @@ private fun PeriodGroup(
     onInProgress: (Boolean) -> Unit,
 ) {
     Column {
-        DearbyGroupHeader(stringResource(R.string.project_period), Modifier.padding(top = 0.dp))
+        DearbyGroupHeader(stringResource(R.string.project_period))
         DearbyGroup {
             PeriodRow(stringResource(R.string.project_period_from), draft.from) {
                 onPick(PICKING_FROM)
@@ -356,7 +356,7 @@ private fun PeriodRow(title: String, value: YearMonth, onClick: () -> Unit) {
 @Composable
 private fun AppsGroup(draft: ProjectDraft, onAdd: () -> Unit, onRemove: (String) -> Unit) {
     Column {
-        DearbyGroupHeader(stringResource(R.string.project_apps), Modifier.padding(top = 0.dp))
+        DearbyGroupHeader(stringResource(R.string.project_apps))
         DearbyGroup {
             draft.relatedApps.forEachIndexed { index, app ->
                 if (index > 0) DearbyGroupDivider()
@@ -395,10 +395,7 @@ private fun RepositoriesGroup(
     val counting = counts.pending.isNotEmpty()
     val anyCounted = draft.repositories.any { it.fullName.lowercase() in counts.results }
     Column {
-        DearbyGroupHeader(
-            stringResource(R.string.project_repositories),
-            Modifier.padding(top = 0.dp),
-        )
+        DearbyGroupHeader(stringResource(R.string.project_repositories))
         DearbyGroup {
             shown.forEachIndexed { index, repository ->
                 if (index > 0) DearbyGroupDivider()
