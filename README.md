@@ -38,7 +38,7 @@ JDK 25와 Android SDK(플랫폼 37)가 필요합니다. 이 맥에서는 Android
 2. 환경 변수: `DEARBY_API_ORIGIN=… DEARBY_WEB_ORIGIN=… ./gradlew assembleDebug`
 3. `local.properties`(커밋하지 않음): `DEARBY_API_ORIGIN=…`
 
-**실기기에 Debug를 설치할 때는 위 값을 반드시 넘깁니다.** 기본값(10.0.2.2)은 에뮬레이터용이라 실기기에서는 서버에 닿지 않고(2026-10-25 사고: 값 없이 설치해 API가 동작하지 않았음), 그때는 빌드 로그에 경고가 찍힙니다. 운영 서버를 쓰려면 위 운영 주소를, 이 맥의 로컬 서버를 쓰려면 `adb reverse tcp:8080 tcp:8080` 뒤 `http://localhost:8080`을 넘기면 무선 연결에서도 LAN 주소 없이 됩니다. Debug 빌드만 `usesCleartextTraffic`을 켜서 http를 허용하고(`app/src/debug/AndroidManifest.xml`) Release는 `https`가 아니면 빌드가 실패합니다(`checkReleaseOrigins`). 주소가 모양에 맞지 않으면 둘 다 실패합니다. 주소를 바꾼 뒤에는 다시 빌드해 설치합니다(BuildConfig에 들어갑니다).
+**실기기에 Debug를 설치할 때는 위 값을 반드시 넘깁니다.** 기본값(10.0.2.2)은 에뮬레이터용이라 실기기에서는 서버에 닿지 않고(2026-10-25 사고: 값 없이 설치해 API가 동작하지 않았음), 그때는 빌드 로그에 경고가 찍힙니다. 운영 서버를 쓰려면 위 운영 주소를, 이 맥의 로컬 서버를 쓰려면 `adb reverse tcp:8080 tcp:8080`(웹도 쓰면 `tcp:3000`도) 뒤 `http://localhost:8080` · `http://localhost:3000`을 넘기면 무선 연결에서도 LAN 주소 없이 됩니다. Debug 빌드만 `usesCleartextTraffic`을 켜서 http를 허용하고(`app/src/debug/AndroidManifest.xml`) Release는 `https`가 아니면 빌드가 실패합니다(`checkReleaseOrigins`). 주소가 모양에 맞지 않으면 둘 다 실패합니다. 주소를 바꾼 뒤에는 다시 빌드해 설치합니다(BuildConfig에 들어갑니다).
 
 ## 빌드 설정
 
@@ -96,9 +96,9 @@ app/src/main/kotlin/io/wid/dearby/
 
 시스템 설정을 따라 라이트 · 다크를 고릅니다(앱 안 설정 없음). 브랜드 청록을 쓰므로 동적 색(Material You)은 쓰지 않습니다. 값의 근거는 시안 설명 글의 "다크 모드" 노트(색 역할 표)와 "글자 계층 · 여백 · 배지와 모서리" 노트입니다.
 
-- 색: `DearbyColors.kt`가 표를 그대로 옮긴 `lightColorScheme` · `darkColorScheme`입니다. 바탕 = background · surface, 면(시트 · 입력 · 검색) = surfaceContainer, 카드 = surfaceContainerHigh, 글자 = onSurface, 보조 글자 = onSurfaceVariant, 구분선 = outlineVariant, 청록 글자 · 아이콘 · 테두리 = primary, 민트 바탕 = primaryContainer(NavigationBar의 선택 알약은 secondaryContainer도 같은 값), 호박 = tertiary, 빨강 = error, 로고 상자 = surfaceContainerHighest. 청록 채움 면(CTA · D-day 배지 · 선택 칩)은 두 모드 모두 `TealFill`(#007F80)에 흰 글자(`OnTealFill`)입니다. 다크에서 primary(#2FB3B4) 위 흰 글자는 대비가 모자라 Material 3 기본 채움 버튼이 아니라 이 상수를 `containerColor`로 넘겨 씁니다.
+- 색: `DearbyColors.kt`가 표를 그대로 옮긴 `lightColorScheme` · `darkColorScheme`입니다. 바탕 = background · surface, 면(시트 · 입력 · 검색) = surfaceContainer, 카드 = surfaceContainerHigh, 글자 = onSurface, 보조 글자 = onSurfaceVariant, 구분선 = outlineVariant, 청록 글자 · 아이콘 · 테두리 = primary, 민트 바탕 = primaryContainer(NavigationBar의 선택 알약은 secondaryContainer도 같은 값), 호박 = tertiary, 빨강 = error, 로고 상자 = surfaceContainerHighest. 청록 채움 면(CTA · D-day 배지 · 선택 칩)은 두 모드 모두 `TealFill`(#007F80)에 흰 글자(`OnTealFill`)입니다. 표대로 `surfaceContainerHighest`는 로고 상자(라이트 흰색)라서, 이 칸을 기본으로 쓰는 채움 `TextField`는 입력창을 만들 때 `colors`로 `surfaceContainer`(면)를 넘깁니다. 다크에서 primary(#2FB3B4) 위 흰 글자는 대비가 모자라 Material 3 기본 채움 버튼이 아니라 이 상수를 `containerColor`로 넘겨 씁니다.
 - 글자: `DearbyTypography.kt`. Pretendard만, 열 가지 계층을 Material 3 열다섯 칸에 겹쳐 놓았고(대응표는 파일의 KDoc) 새 크기를 만들지 않습니다. 한국어는 단어 중간에서 줄을 바꾸지 않도록 `LineBreak.WordBreak.Phrase`를 모든 칸에 줍니다(한 곳 `KoreanLineBreak`). 이 설정은 Android 13(API 33) 이상에서만 효과가 있고, 한국어에서 시안이 바라는 어절 단위 줄바꿈이 되는지는 실기기에서 아직 확인하지 못했습니다.
-- 모서리: `DearbyShapes.kt`. extraSmall 6(작은 마크) · small 12(썸네일 · 버튼 · 메뉴) · medium 16(상세 섹션 카드) · large 20(커버 · 배너 · 카드) · extraLarge 24(바텀 시트). 버튼과 배지는 캡슐입니다.
+- 모서리: `DearbyShapes.kt`. extraSmall 6(작은 마크) · small 12(썸네일 · 버튼 · 메뉴) · medium 16(상세 섹션 카드) · large 20(커버 · 배너 · 카드) · extraLarge 24(바텀 시트). 버튼과 배지는 캡슐입니다. Material 3 기본 shape가 이 표와 다른 컴포넌트는 `shape`를 직접 넘깁니다: `DropdownMenu`는 extraSmall(6)을 쓰므로 `MaterialTheme.shapes.small`(12)을, 칩은 small(12)을 쓰지만 시안은 캡슐입니다.
 - 카드: `DearbyCard`. 라이트는 `ElevatedCard` elevation 1dp, 다크는 그림자 대신 0.5dp 흰색 6% 테두리입니다.
 
 ### 글꼴

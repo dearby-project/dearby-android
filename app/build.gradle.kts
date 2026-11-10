@@ -28,7 +28,8 @@ val debugApiOrigin = setting("DEARBY_API_ORIGIN") ?: "http://10.0.2.2:8080"
 val debugWebOrigin = setting("DEARBY_WEB_ORIGIN") ?: "http://10.0.2.2:3000"
 val releaseApiOrigin = setting("DEARBY_API_ORIGIN") ?: productionApiOrigin
 val releaseWebOrigin = setting("DEARBY_WEB_ORIGIN") ?: productionWebOrigin
-val debugUsesDefaultOrigin = setting("DEARBY_API_ORIGIN") == null
+val debugUsesDefaultOrigin =
+    setting("DEARBY_API_ORIGIN") == null || setting("DEARBY_WEB_ORIGIN") == null
 
 android {
     namespace = "io.wid.dearby"
@@ -117,7 +118,8 @@ val checkDebugOrigins =
             // 실기기에 설치하면서 주소를 빠뜨리면 앱이 서버에 닿지 않는다(2026-10-25 사고). 기본값임을 눈에 띄게 알린다
             if (debugUsesDefaultOrigin) {
                 logger.warn(
-                    "경고: Debug 서버 주소가 기본값($debugApiOrigin)입니다. 에뮬레이터용이라 실기기에서는 닿지 않습니다. " +
+                    "경고: Debug 서버 주소가 기본값입니다(API $debugApiOrigin, 웹 $debugWebOrigin). " +
+                        "에뮬레이터용이라 실기기에서는 닿지 않습니다. " +
                         "실기기는 DEARBY_API_ORIGIN · DEARBY_WEB_ORIGIN을 넘기세요(README \"서버 주소\").",
                 )
             }

@@ -91,8 +91,8 @@ class ApiClient(
         send("POST", path, body = json.encodeToString(body), authenticated = authenticated)
     }
 
-    suspend fun delete(path: String) {
-        send("DELETE", path)
+    suspend fun delete(path: String, authenticated: Boolean = true) {
+        send("DELETE", path, authenticated = authenticated)
     }
 
     // 본문이 JSON이 아니면(프록시 오류 페이지) 상태만 담는다

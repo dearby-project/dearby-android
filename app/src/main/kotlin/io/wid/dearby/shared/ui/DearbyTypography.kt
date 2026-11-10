@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import io.wid.dearby.R
 
@@ -44,7 +45,7 @@ private fun style(size: Int, weight: FontWeight, lineHeight: Int) = TextStyle(
 
 // 시안의 글자 계층 열 가지(크기/굵기)를 Material 3의 열다섯 칸에 겹쳐 놓는다. 새 크기를 만들지 않는다.
 // 같은 계층이 한 칸 이상을 차지하는 것은 안 쓰는 칸이 기본 크기(57sp 등)로 새지 않게 채운 것이다.
-// 글자 줄 높이는 시안의 줄 높이 배율(제목 1.2~1.25, 행 제목 1.28, 보조 1.4)을 sp 정수로 맞췄다
+// 줄 높이는 시안의 배율(제목 1.2~1.25, 행 제목 1.28, 보조 1.4)을 sp 정수로 맞췄고, 15sp 본문 · 행 안 제목만 읽기 좋게 22(1.47)로 잡았다
 private val ScreenTitle = style(26, FontWeight.Bold, 32) // 화면 제목 26/700
 private val SectionTitle = style(22, FontWeight.Bold, 26) // 섹션 제목 22/700
 private val RowTitle = style(17, FontWeight.SemiBold, 22) // 소제목 · 행 제목 17/600(고정 CTA도 같다)
@@ -64,7 +65,7 @@ private val Micro = style(11, FontWeight.Bold, 14) // 마이크로 11/700(400은
  * | 행 안 제목 15/600 | titleMedium |
  * | 본문 15/400 | bodyLarge |
  * | 보조 13/400 | bodyMedium · bodySmall |
- * | 컨트롤 라벨 13/600 (버튼 · 칩 · 탭 · 링크) | labelLarge · titleSmall |
+ * | 컨트롤 라벨 13/600 (버튼 · 칩 · 탭 · 링크) | labelLarge · titleSmall (탭 막대 라벨은 NavigationBar 기본 칸 labelMedium에 Medium 굵기 12/500, 시안 "시스템 기본") |
  * | 배지 12/700 | labelMedium |
  * | 마이크로 11/700 (트랙 이름 400은 fontWeight만 바꾼다) | labelSmall |
  */
