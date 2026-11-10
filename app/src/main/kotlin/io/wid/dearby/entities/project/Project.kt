@@ -46,24 +46,38 @@ data class Project(
     val gitHubRepositories: List<Repository> = emptyList(),
 )
 
-/** 작업 기간: "2025년 3월 ~ 진행 중", 같은 해면 끝의 연도를 뺀다("2025년 9월 ~ 11월"). 연 · 월을 읽을 수 없으면 읽은 그대로 보인다 */
-fun period(from: String, to: String?): String {
-    val start = yearMonth(from) ?: return from
-    val startLabel = "${start.first}년 ${start.second}월"
-    if (to == null) return "$startLabel ~ 진행 중"
-    if (to == from) return startLabel
-    val end = yearMonth(to) ?: return startLabel
-    val endLabel = if (end.first ==
-        start.first
-    ) {
-        "${end.second}월"
-    } else {
-        "${end.first}년 ${end.second}월"
+/** 연 · 월 한 칸. 서버의 "2025-03" 모양과 오간다. 비교는 시간 순서다 */
+@Serializable
+data class YearMonth(val year: Int, val month: Int) : Comparable<YearMonth> {
+    /** 서버 모양 `2025-03`. 서버는 java.time.YearMonth로 읽으므로 연은 네 자리, 월은 두 자리다 */
+    val apiValue: String get() = String.format(java.util.Locale.ROOT, "%04d-%02d", year, month)
+
+    /** 화면 글: `2025년 3월` */
+    val label: String get() = "${year}년 ${month}월"
+
+    override fun compareTo(other: YearMonth): Int =
+        compareValuesBy(this, other, YearMonth::year, YearMonth::month)
+
+    companion object {
+        /** 읽을 수 없는 값은 null */
+        fun parse(value: String?): YearMonth? {
+            val parts = value?.split('-')?.takeIf { it.size == 2 } ?: return null
+            val year = parts[0].toIntOrNull() ?: return null
+            val month = parts[1].toIntOrNull()?.takeIf { it in 1..12 } ?: return null
+            return YearMonth(year, month)
+        }
+
+        fun current(now: java.time.YearMonth = java.time.YearMonth.now()) =
+            YearMonth(now.year, now.monthValue)
     }
-    return "$startLabel ~ $endLabel"
 }
 
-private fun yearMonth(value: String): Pair<Int, Int>? {
-    val (year, month) = value.split('-').takeIf { it.size == 2 } ?: return null
-    return (year.toIntOrNull() ?: return null) to (month.toIntOrNull() ?: return null)
+/** 작업 기간: "2025년 3월 ~ 진행 중", 같은 해면 끝의 연도를 뺀다("2025년 9월 ~ 11월"). 연 · 월을 읽을 수 없으면 읽은 그대로 보인다 */
+fun period(from: String, to: String?): String {
+    val start = YearMonth.parse(from) ?: return from
+    if (to == null) return "${start.label} ~ 진행 중"
+    if (to == from) return start.label
+    val end = YearMonth.parse(to) ?: return start.label
+    val endLabel = if (end.year == start.year) "${end.month}월" else end.label
+    return "${start.label} ~ $endLabel"
 }

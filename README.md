@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의)까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소)까지 있습니다.
 
 ## 실행
 
@@ -46,7 +46,7 @@ JDK 25와 Android SDK(플랫폼 37)가 필요합니다. 이 맥에서는 Android
 - Kotlin은 AGP 9의 내장 Kotlin으로 컴파일합니다. `org.jetbrains.kotlin.android` 플러그인은 쓰지 않습니다. AGP가 끌어오는 Kotlin Gradle 플러그인은 Compose 컴파일러 플러그인과 같은 버전(카탈로그의 `kotlin`)으로 올라갑니다.
 - JDK: Gradle을 돌리고 컴파일하는 JDK는 25(툴체인으로 고정), 내는 바이트코드는 Android가 지원하는 Java 17입니다.
 - applicationId와 namespace는 `io.wid.dearby`입니다. Google Play에 올라간 앱의 id를 이어 쓰므로 바꾸지 않습니다. versionCode는 스토어에 올릴 때마다 올립니다.
-- 의존성은 Gradle이 평소 받는 Google · Maven Central 저장소의 것만 쓰고 카탈로그에 적습니다: `navigation-compose`(탭 이동 · 타입 안전 라우트 · 탭별 상태 저장), `okhttp`(HTTP, 세션이 토큰 붙이기와 refresh를 얹는다), `kotlinx-serialization-json`(+ 같은 Kotlin 버전의 직렬화 컴파일러 플러그인, 서버 JSON과 오류 본문), `kotlinx-coroutines-android`(클라이언트가 직접 쓰는 코루틴), `material-icons-core`(탭 아이콘. BOM이 정한 버전), `credentials` · `credentials-play-services-auth`(Credential Manager, Android 13 이하는 Play 서비스로 돈다) · `googleid`(Sign in with Google 요청과 ID 토큰), `browser`(Apple · 디스코드 로그인을 여는 Custom Tab).
+- 의존성은 Gradle이 평소 받는 Google · Maven Central 저장소의 것만 쓰고 카탈로그에 적습니다: `navigation-compose`(탭 이동 · 타입 안전 라우트 · 탭별 상태 저장), `okhttp`(HTTP, 세션이 토큰 붙이기와 refresh를 얹는다), `kotlinx-serialization-json`(+ 같은 Kotlin 버전의 직렬화 컴파일러 플러그인, 서버 JSON과 오류 본문), `kotlinx-coroutines-android`(클라이언트가 직접 쓰는 코루틴), `material-icons-core`(탭 아이콘. BOM이 정한 버전), `credentials` · `credentials-play-services-auth`(Credential Manager, Android 13 이하는 Play 서비스로 돈다) · `googleid`(Sign in with Google 요청과 ID 토큰), `browser`(Apple · 디스코드 · GitHub 인가를 여는 Custom Tab), `coil-compose` + `coil-network-okhttp`(Coil 3, 관련 앱의 원격 아이콘. 이미지에는 Bearer를 붙이는 세션 클라이언트를 쓰지 않고 Coil 기본 클라이언트를 씁니다).
 - 출시 서명 설정은 아직 없습니다. 서명 키와 비밀 값은 저장소에 두지 않습니다.
 
 ## 비밀 파일
@@ -66,13 +66,14 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
-    navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석)
-  views/      탭 루트 네 화면: home · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 userprofile(다른 사람 프로필) · settings(설정 · 계정 · 권한 · 화면 모드)
+    navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
+  views/      탭 루트 네 화면: home · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
   widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다)
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
     changehandle/  핸들 바꾸기 시트
-    editprofile/   프로필 수정의 항목 시트: 연락처 · SNS(ProfileEntrySheet) · 링크(ProfileLinkSheet) · 연결된 GitHub 디스코드(ConnectedEntrySheet) · 시트 틀(EntrySheetFrame) · 저장 실패 문구(ProfileSave)
+    editprofile/   프로필 수정의 항목 시트: 연락처 · SNS(ProfileEntrySheet) · 링크(ProfileLinkSheet) · 연결된 GitHub 디스코드(ConnectedEntrySheet) · 저장 실패 문구(ProfileSave)
+    editproject/   프로젝트 시트(ProjectSheet) · 링크로 앱 추가(AppAddSheet) · GitHub 저장소 추가(RepositoryAddSheet) · GitHub 인가 요청과 콜백 처리(GitHubAuthorization · GitHubController) · 실패 문구(ProjectFailureText)
     createprofile/ 처음 프로필 만들기(ProfileOnboarding · CreateProfileSheet)
     inquiry/       지원팀 문의 시트(InquiryApi · InquirySheet)
   entities/
@@ -80,10 +81,12 @@ app/src/main/kotlin/io/wid/dearby/
     identity/ Identity · IdentityApi(연결된 로그인 목록 · 해제) · IdentityStore
     profile/  ProfileApi(내 프로필 · 다른 사람 프로필 · 만들기 · 고치기 · 핸들 확인) · Profile(응답 모양) · ProfileLinks(연락처 · 소셜 링크를 아이콘 줄 · 이메일 전화 줄로) · ProfileEdit(고치기 본문 · 입력 정리 · 항목 종류 · 저장 실패 분류) · ui/HandleField(핸들 입력 칸)
               · MyProfileStore(내 프로필을 나눠 쓴다 · 저장은 한 번에 하나) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리) · ui/Avatar(첫 글자 원) · 서비스 로고
-    project/  Project(응답 모양 · 작업 기간) · ProjectApi(내 프로젝트) · MyProjectsStore · ui/ProjectRow
+    project/  Project(응답 모양 · 연 · 월 · 작업 기간) · ProjectEdit(폼 값 · 요청 본문 · 입력 규칙) · ProjectApi · ProjectLookups(미리 보기 · 저장소 목록 · 기여 수 응답) · MyProjectsStore(목록 · 저장은 한 번에 하나)
+              · ContributionCounter(기여 수 세기) · GitHubRepositoryCatalog(공개 저장소 목록) · ProjectFailure(실패 분류) · ProjectLabels(글) · ui/ProjectRow · ui/RelatedAppIcon(Coil) · ui/ProjectLabelViews(앱 줄 · 저장소 줄) · ui/ProjectTag
   shared/
-    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyMotion · ThemeMode · DearbyTextField
-    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다)
+    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode · DearbyTextField
+              · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기)
+    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail
     storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소) · ThemeModeStore(화면 모드)
 ```
@@ -99,7 +102,7 @@ app/src/main/kotlin/io/wid/dearby/
 - 아이콘 줄은 웹과 같은 두 묶음입니다(2026-11-10 사용자 결정): `연락처`(디스코드 · LINE · WhatsApp, 메신저 · 통화)와 `SNS`(GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion, 끝에 사용자가 넣은 링크). 종류 → 묶음 표와 순서는 `ProfileLinks.kt`의 `ServiceKind` 한 곳이고 항목이 없는 묶음은 라벨도 그리지 않습니다. 버튼은 `OutlinedIconButton`(40dp, 누르는 영역 48dp)이고 서비스 로고는 벡터 드로어블(아래 "서비스 로고")이며 화면 읽기 이름은 서비스 이름입니다(Pinterest만 지침의 행동 유도 문구 "Pinterest에서 보기"). 사용자가 넣은 링크는 링크 아이콘(↗)이고 이름은 넣은 제목이나 주소의 호스트입니다.
 - 주소 만들기(서버는 사용자 이름만 저장하고 주소는 앱이 붙인다, profile.md "소셜 링크" · "연락처"): GitHub `github.com/{이름}`, LinkedIn `www.linkedin.com/in/{이름}`, Behance `www.behance.net/{이름}`, Pinterest `www.pinterest.com/{이름}`, Threads `www.threads.com/@{이름}`, TikTok `www.tiktok.com/@{이름}`, Facebook `www.facebook.com/{이름 또는 숫자 ID}`, X `x.com/{이름}`, Instagram `www.instagram.com/{이름}`, LINE `https://line.me/R/ti/p/~{ID}`, WhatsApp `https://wa.me/{숫자}`, 디스코드 `https://discord.com/users/{externalId}`(숫자 id가 없으면 항목을 뺀다), Notion은 받은 페이지 주소 그대로. 이름은 경로 조각으로 퍼센트 인코딩합니다(한글 LinkedIn 이름 등). 서버가 주는 주소(Notion · 사용자 링크)는 `http(s)`에 호스트가 있을 때만 쓰고, 열 때도 `https · http · mailto · tel`만 엽니다(`intent:` · `javascript:` 등은 열지 않는다). 모르는 종류는 그리지 않습니다(서버가 종류를 늘려도 깨지지 않는다).
 - 이메일 · 전화는 줄(`ListItem`)입니다. 줄을 누르면 값을 복사하고 오른쪽 ↗를 따로 누르면 메일 쓰기 · 전화 걸기(`mailto:` · `tel:`, 숫자와 `+`만)를 엽니다. 복사 확인은 Android 13(API 33) 이상이 시스템 표시를 띄우므로 앱은 알리지 않고, 12L(API 32) 이하에서만 Snackbar로 "복사했어요"를 알립니다. 이메일 · 전화는 본인 확인을 하지 않으니 확인 표시를 붙이지 않습니다. 바깥 링크는 `Intent.ACTION_VIEW`로 열고 열 앱이 없으면 Snackbar로 알립니다.
-- 프로젝트(`entities/project`): 프로필 머리가 먼저 보이고 목록은 따로 불러옵니다(불러오는 중 · 빈 목록 `아직 프로젝트가 없어요` · 실패 `다시 시도`). 행은 시안 ㉙-u0대로 이름 · 작업 기간(`2025년 3월 ~ 진행 중`), 오른쪽에 관련 앱 아이콘 3개까지와 GitHub 저장소 수입니다. 앱 아이콘은 이미지 불러오기 라이브러리를 들이지 않아 이름 첫 글자 상자로만 그립니다(원격 `iconUrl`은 프로젝트 상세 이슈가 라이브러리를 들일 때 함께). 프로젝트 상세가 아직 없어 행을 누를 수 없습니다. 모델은 관련 앱과 저장소의 역할 · 확인됨 · 기여 수까지 읽어 두었고 그리는 것은 프로젝트 상세를 만드는 이슈의 몫입니다.
+- 프로젝트(`entities/project`): 프로필 머리가 먼저 보이고 목록은 따로 불러옵니다(불러오는 중 · 빈 목록 `아직 프로젝트가 없어요` · 실패 `다시 시도`). 행은 시안 ㉙-u0대로 이름 · 작업 기간(`2025년 3월 ~ 진행 중`), 오른쪽에 관련 앱 아이콘 3개까지와 GitHub 저장소 수입니다. 앱 아이콘은 서버가 준 원격 `iconUrl`(App Store 아이콘이나 올린 아이콘)을 Coil로 그리고, 없거나 받는 동안 · 받지 못했을 때는 이름 첫 글자 상자입니다(아래 "프로젝트"). 줄을 누르면 프로젝트 상세로 갑니다.
 - 상태: 로그아웃 상태는 `로그인`(쓸 수 있는 제공자가 있을 때만), 프로필이 없으면 `아직 프로필이 없어요`와 `프로필 만들기`, 불러오지 못하면 `프로필을 불러오지 못했어요`와 `다시 시도`입니다. 이미 받은 프로필은 탭에 다시 들어와 새로 받는 동안 그대로 보이고, 새로 받지 못해도 지우지 않습니다. 로그아웃하면 프로필과 프로젝트를 비웁니다(`AppGraph`).
 - 다른 사람 프로필은 `GET /v1/profiles/{handle}`(열린 경로)를 `authenticated = false`로 부릅니다: 만료된 Bearer를 붙이면 서버가 401로 막기 때문입니다. 핸들은 소문자로 바꿔 형식(3~20자)과 예약어를 확인한 뒤에만 경로에 넣고, 없는 프로필(404)과 불러오기 실패를 구분해 보입니다. 가입일은 오지 않고 교환 요청 버튼은 명함 교환이 생긴 뒤 붙입니다. 라우트 `UserProfileRoute(handle)`는 있지만 들어오는 곳(딥 링크 · 참여자 목록)은 뒤 이슈가 만듭니다: `navController.navigate(UserProfileRoute(handle))`로 엽니다.
 - 안전 영역: `DearbyApp`이 바깥 `Scaffold`의 안쪽 여백을 `consumeWindowInsets`로 소비해, 안쪽 화면의 `Scaffold` · 앱 막대가 같은 여백을 다시 더하지 않습니다. 내 프로필 목록은 탭 막대가 숨은 만큼 아래 여백을 직접 더합니다.
@@ -147,7 +150,8 @@ app/src/main/kotlin/io/wid/dearby/
 - WhatsApp 시트에만 "공개로 켜면 번호가 그대로 보여요" 한 줄이 있습니다(서버 문서의 요구). 다른 화면에는 설명 줄을 두지 않습니다.
 - 저장 실패(`ProfileSaveFailure`): 네트워크 "인터넷 연결을 확인하고 다시 시도해 주세요", 400 서버 `detail`(없으면 "입력한 내용을 확인해 주세요"), 401 "로그인이 만료됐어요. 다시 로그인해 주세요"(세션이 refresh로 먼저 흡수해 거의 닿지 않고 끝난 세션은 화면이 닫힙니다), 429 "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요", 409는 `detail`이 있을 때만 그 문장, 나머지 "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요". 404(프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김)는 프로필을 다시 불러와 맞추고 시트를 닫습니다(프로필이 없어지면 화면도 닫힙니다). 시트 안은 빨간 글(화면 읽기 낭독)이고 화면(완료)은 알림창입니다.
 - 접근성: 스위치는 "직업 공개" 같은 이름을 직접 주고(머리글 옆 "공개" 글자는 읽지 않습니다), 항목 줄은 하나의 버튼으로 "종류, 값, 공개/비공개, 버튼, 고치기" 순으로 읽습니다. 지우기 단추 이름은 "<종류> 지우기"입니다.
-- 아직 없는 것: 사진 바꾸기(업로드), 프로젝트 · 관련 앱 · GitHub 저장소 가져오기(프로젝트 이슈), 활동 이력 · 내 정보(시안 ㉗-b의 나머지), 디스코드 · GitHub 연결 · 끊기.
+- 맨 아래 `프로젝트` 묶음은 아래 "프로젝트"에 있습니다.
+- 아직 없는 것: 사진 바꾸기(업로드), 활동 이력 · 내 정보(시안 ㉗-b의 나머지), 디스코드 연결 · 끊기와 GitHub 끊기.
 
 ## 이동과 탭 막대
 
@@ -160,10 +164,10 @@ app/src/main/kotlin/io/wid/dearby/
 
 매니페스트가 scheme `dearby`와 디스코드 로그인 콜백 scheme(`discord-<Client ID>`)의 `VIEW`를 `MainActivity`로 받습니다(`singleTask`라 로그인 브라우저가 돌려보내도 새 화면을 쌓지 않고 열려 있는 화면의 `onNewIntent`로 들어옵니다). `app/navigation/DeepLink.kt`가 주소를 해석하고(iOS의 `DeepLink`와 같은 모양), 로그인 콜백은 `MainActivity`가 바로 로그인 쪽(`SignInController`)으로, 나머지는 `DearbyApp`이 처리합니다. 이동 그래프의 딥 링크(`navDeepLink`)에는 묶지 않았습니다. 로그인 시트가 받는 `dearby://auth/apple?code=…`나 로그인을 거쳐 이어지는 명함 저장 링크는 이동 그래프만으로 못 다루기 때문입니다.
 
-- 지금 받는 것: 탭 루트 `dearby://home` · `discover` · `cards` · `profile`(경로 · 쿼리 없음), 애플 웹 로그인 끝 `dearby://auth/apple?code=<UUID>` 또는 `?error=cancelled|failed`(둘 중 하나만), 디스코드 로그인 끝 `discord-<Client ID>:/authorize/callback?code=…&state=…`(또는 `error=…&state=…`, `iss`가 있으면 `https://discord.com`). 모르는 쿼리 이름이 있거나 같은 이름이 두 번 오거나 모양 · 길이가 틀리면 `Unrecognized`입니다.
-- 받는 화면이 아직 없어 무시하는 것(`Unrecognized`): `dearby://cards/{id}…`(명함 교환), `dearby://social-links/github`(GitHub 연결 콜백). 받는 이슈가 `DeepLink`의 case로 올립니다.
+- 지금 받는 것: 탭 루트 `dearby://home` · `discover` · `cards` · `profile`(경로 · 쿼리 없음), 애플 웹 로그인 끝 `dearby://auth/apple?code=<UUID>` 또는 `?error=cancelled|failed`(둘 중 하나만), 디스코드 로그인 끝 `discord-<Client ID>:/authorize/callback?code=…&state=…`(또는 `error=…&state=…`, `iss`가 있으면 `https://discord.com`), GitHub 인가 끝 `dearby://social-links/github?code=…&state=…`(또는 `error=…&state=…`, 아래 "프로젝트"). 모르는 쿼리 이름이 있거나 같은 이름이 두 번 오거나 모양 · 길이가 틀리면 `Unrecognized`입니다.
+- 받는 화면이 아직 없어 무시하는 것(`Unrecognized`): `dearby://cards/{id}…`(명함 교환). 받는 이슈가 `DeepLink`의 case로 올립니다.
 - 어느 앱이든 아무 값이나 실어 보낼 수 있으니 경로와 쿼리는 믿을 수 없는 입력입니다. case를 더할 때 모양과 길이를 엄격히 확인하고, `code` 같은 1회용 값이 든 주소는 로그에 남기지 않습니다.
-- 회전이나 프로세스 재생성 뒤에는 처음 intent의 링크를 다시 처리하지 않습니다(`savedInstanceState == null`일 때만). 로그인 콜백은 예외입니다(아래 "로그인").
+- 회전이나 프로세스 재생성 뒤에는 처음 intent의 링크를 다시 처리하지 않습니다(`savedInstanceState == null`일 때만). 로그인 콜백과 GitHub 콜백은 예외입니다(아래 "로그인" · "프로젝트").
 
 ## 테마
 
@@ -237,6 +241,60 @@ Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://git
 - 핸들과 이름만 받습니다. 핸들은 `@` 뒤에 소문자로 바꿔 받고, 형식(3~20자, 영문 소문자 · 숫자 · 밑줄 · 마침표, 마침표는 처음 · 끝 · 연속 불가)이 맞을 때만 입력이 0.3초 멈추면 `GET /v1/profiles/handle/{handle}`로 묻습니다. 쓸 수 있으면 칸 끝에 청록 체크, 아니면 칸 아래 안내가 빨강(형식 · 예약어 · 사용 중 · 확인 실패)입니다. 저장할 때의 400 `HANDLE_*` · 409 `HANDLE_TAKEN`도 같은 자리에 보입니다.
 - 이름은 연결된 로그인(`GET /v1/identities/me`)의 이름으로 미리 채우고 30자(유니코드 문자)까지 받습니다.
 - `만들기`로 `POST /v1/profiles {handle, name}`, `나중에`나 바깥 누르기로 닫습니다. 409 `PROFILE_ALREADY_EXISTS`(다른 기기에서 먼저 만듦)는 만든 것으로 봅니다. 만든 프로필은 응답 그대로 내 프로필 탭에 바로 보입니다(다른 기기에서 먼저 만들어 409가 오면 다시 받고, 받는 동안은 불러오는 중).
+
+## 프로젝트
+
+서버 [프로젝트 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md)와 [프로필 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md)의 "GitHub 연결" · "GitHub 저장소 목록·가져오기" · "GitHub 기여 수"를 씁니다. 구성은 iOS와 같고(iOS `entities/project` · `features/edit-project`), 배치는 시안 ㉙-u0 · ㉙-u7 · ㉙-u · ㉙-u2 · ㉙-u8 · ㉙-u9, 표현은 Material 3입니다. 동작 · 문구는 iOS와 웹을 따릅니다.
+
+| 화면 | 동작 | API |
+| --- | --- | --- |
+| 내 프로필 탭의 프로젝트 줄(`views/profile`) | 줄(`ProjectRow`: 이름 · 기간, 오른쪽에 관련 앱 아이콘 3개까지와 저장소 수)을 누르면 상세 | `GET /v1/projects/me` |
+| 프로젝트 상세(`views/projectdetail`, 라우트 `ProjectDetailRoute(projectId)`) | 읽기 전용. 이름 · 기간 → 관련 앱(아이콘 · 이름 · `iOS · App Store`, `출시` · `직접 입력` 캡슐) → GitHub 저장소(`소유자 · 확인됨`, `내 커밋 · PR · 이슈`와 센 날). 앱 · 저장소 줄을 누르면 바깥 링크로 엽니다. 목록 응답에 이미 있어 따로 부르지 않습니다 | 없음 |
+| 프로필 수정의 프로젝트 묶음(`views/profileedit/ProjectEditGroup`) | 프로젝트 줄 + `프로젝트 추가`(20개에서 숨김). 줄을 누르면 고치기 시트. 불러오는 중 · 다시 불러오기 줄 | `GET /v1/projects/me` |
+| 프로젝트 시트(`features/editproject/ProjectSheet`) | 이름 → 작업 기간 → 관련 앱 → GitHub 저장소. 만들기는 `추가`, 고치기는 `저장` + 휴지통 단추(확인 대화상자 "지운 프로젝트는 되돌릴 수 없어요"). 폼 통째로 보냅니다 | `POST /v1/projects`, `PUT /v1/projects/{id}`, `DELETE /v1/projects/{id}` |
+| 링크로 앱 추가(`AppAddSheet`) | 링크를 넣고 0.4초 멈추면 미리 보기. 찾지 못한 앱은 이름 칸. 같은 앱 막기(App Store는 앱 번호로 견줌) | `GET /v1/related-apps/preview?url=` |
+| 저장소 추가(`RepositoryAddSheet`) | `SingleChoiceSegmentedButtonRow`: `GitHub에서 고르기`(검색 + 여러 개 체크) / `직접 입력`(`소유자/저장소`). 비공개 · 조직 저장소는 `더 가져오기` | 아래 "GitHub" |
+
+- 시트는 `ModalBottomSheet`(`EntrySheetFrame`, 프로필 항목 시트와 같은 틀을 `shared/ui`로 올림)이고 앱 추가 · 저장소 추가는 프로젝트 시트 위에 겹칩니다. 입력이 있으면 스와이프 · 바깥 · 뒤로 가기 · 취소가 한 번 묻습니다. 프로젝트 시트의 본문은 스크롤하고 저장 · 지우기 · 취소는 아래에 고정됩니다. 초안은 JSON 문자열로 `rememberSaveable`에 남겨 회전해도 이어지고, 연 때의 프로젝트 id와 기준 초안도 함께 남깁니다. 열린 안쪽 시트도 이름으로 남고, 안쪽 시트의 미리 보기 · 공개 목록은 다시 받습니다. 기여 수 결과는 사라져 `기여 수 세기`로 다시 셉니다(서버가 센 숫자는 7일 남아 저장하면 붙습니다).
+- 작업 기간: 시작 줄 · `진행 중` 스위치 · 끝 줄(진행 중을 끄면 끝은 시작과 이번 달 가운데 늦은 달). 줄을 누르면 연 · 월 고르기 대화상자(`MonthPickerDialog`)가 열립니다. Material 3에는 월만 고르는 부품이 없어(`DatePicker`는 날짜까지) 연 이동 단추 + 4x3 월 단추 격자를 가장 단순한 조립으로 짰고, 월을 누르면 바로 고른 것입니다. 연 범위는 2000부터 올해(저장된 값이 밖이면 넓힘). 끝이 시작보다 앞서면 저장할 수 없고 빨간 글이 나옵니다(같은 달은 됩니다). 서버가 `YearMonth`로 읽으므로 `2025-03` 모양(연 네 자리 · 월 두 자리)으로 보냅니다.
+- 저장은 `MyProjectsStore.save`가 한 번에 하나만 보냅니다(가는 중이면 `ProjectUpdateBusyException`, 화면은 `updating` 동안 줄 · 단추를 막습니다). 보낸 뒤 시트가 사라져(회전) 취소돼도 응답은 반영하고(`NonCancellable`), 세대 번호가 같을 때만 반영해 로그아웃 뒤 늦게 온 응답이나 먼저 시작한 `GET`의 옛 응답이 새 목록을 덮지 못하게 합니다. 목록을 아직 못 받은 채 저장하면 저장 뒤 다시 받고, 지우기에서 이미 없으면(404) 지운 것으로 봅니다. 저장 중 404 · 403(다른 곳에서 지움, 옛 계정의 목록)이면 목록을 다시 받고 시트를 닫습니다.
+- 본문(`ProjectBody`): `name`(앞뒤 공백 뺌, 100자) · `from` · `to`(진행 중이면 키를 보내지 않음) · `relatedApps [{url, name}]` · `gitHubRepositories [{fullName}]`. 고치기에서도 저장된 앱 이름을 늘 보냅니다(Google Play · 웹과 App Store에서 찾지 못한 앱은 이름이 필수. 서버가 이름을 주지 못했으면 스킴을 뗀 주소). 역할 · 확인됨 · 기여 수 · 출처는 서버가 정하므로 보내지 않습니다. 아이콘 직접 올리기(`iconUploadId`)는 만들지 않았고 본문에 칸 자체가 없습니다(null을 보내면 아이콘이 지워집니다).
+- 입력 규칙: 이름 100자 · 앱 링크 1000자 · 앱 이름 200자(유니코드 문자), 관련 앱 · 저장소 각각 10개, 프로젝트 20개. 한 줄 칸은 줄바꿈을 공백으로, 다른 제어 문자는 뺍니다. 저장소 이름은 서버 `FULL_NAME_PATTERN`과 같은 규칙으로 먼저 보고 대소문자를 무시해 한 번만 넣습니다.
+- 저장 실패 문구(`ProjectSaveFailure`): 네트워크 "인터넷 연결을 확인하고 다시 시도해 주세요", 400 서버 `detail`(없으면 "입력한 내용을 확인해 주세요"), 401 "로그인이 만료됐어요", 409 `PROJECT_LIMIT_REACHED` "프로젝트는 20개까지 만들 수 있어요", 429 "요청이 너무 많아요", 502 "App Store에서 앱 정보를 가져오지 못했어요", 나머지 "저장하지 못했어요". 시트 안은 빨간 글(화면 읽기 낭독)입니다. 프로필 쪽 `ProfileSaveFailure`와 같은 모양이지만 같은 계층(entities)끼리는 참조하지 않아 따로 두었습니다.
+- 접근성: 줄은 하나의 버튼이고 화면 읽기가 `모아 가계부, iOS · App Store, 출시, 직접 입력`, `doyun/moa-ios, 소유자 · 확인됨, 내 커밋 128 · PR 12`처럼 한 덩이로 읽습니다. 앱 아이콘은 꾸밈이라 건너뜁니다. 시트 줄의 빼기 단추는 `<이름> 빼기`, 연 · 월 줄은 버튼 + 값, 월 단추는 `2025년 3월` + 선택됨, 저장소 고르기 줄은 체크박스 역할입니다. 오류 · 상태 글은 라이브 영역입니다. 다크 모드는 색 역할(`primaryContainer` · `outlineVariant` · `TealFill`)을 그대로 따릅니다. 직접 넣은 전환 애니메이션은 없습니다(시스템 시트 · 대화상자 기본).
+
+### 원격 앱 아이콘(Coil 3)
+
+`RelatedAppIcon`이 `SubcomposeAsyncImage`로 그립니다. 서버 값이라도 `https`가 아니면 불러오지 않습니다. 받는 동안 · 받지 못했을 때 · 아이콘이 없을 때는 이름 첫 글자를 청록(`TealFill`) 모서리 둥근 사각에 담습니다(시안 ㉙-u0). Coil은 `coil-network-okhttp`가 자기 `OkHttpClient`로 받습니다: 세션의 클라이언트는 `Authorization`을 붙이므로(호스트를 견주긴 하지만) 이미지에는 쓰지 않습니다.
+
+### GitHub
+
+| 단계 | 동작 | 앱 설정 값 |
+| --- | --- | --- |
+| 공개 저장소 목록 | GitHub가 연결돼 있으면(프로필 소셜 링크에 github) `GET /v1/social-links/github/repositories?page=`: 최근 push 순, 쪽마다 100개. 검색하는 동안 남은 쪽을 5쪽까지 이어 받고 그 뒤는 `저장소 더 보기` | 없음 |
+| GitHub 연결 | 연결 안 돼 있으면 `GitHub 연결하고 가져오기`: Custom Tab, PKCE(S256), 무작위 state, scope 없음, `prompt=select_account`, 리디렉션 `dearby://social-links/github` → `POST /v1/social-links/github {code, codeVerifier, redirectUri}` 뒤 프로필을 다시 받는다 | `DEARBY_GITHUB_CLIENT_ID` |
+| 비공개 · 조직 저장소 | 연결된 상태에서 `비공개 · 조직 저장소 더 가져오기`: 같은 PKCE 흐름(GitHub App의 Client ID, 계정 고르기 없음) → `POST /v1/social-links/github/repositories`. 결과는 목록 맨 위에 합치고(같은 이름은 한 번) 프로젝트 시트가 닫히면 비웁니다. 가져온 뒤에는(비어 있어도) 안내 글과 `GitHub에서 저장소 고르기`(설치 화면을 브라우저로 열기)가 나오고, 돌아와서 `다시 가져오기`를 누릅니다 | `DEARBY_GITHUB_APP_CLIENT_ID`, 설치 화면 열기는 `DEARBY_GITHUB_APP_NAME`도 |
+| 기여 수 | 저장소를 넣으면(GitHub 연결 시) `POST /v1/social-links/github/contributions`로 셉니다. 부르는 중에 더 넣은 것은 큐에 두었다가 끝나면 이어서(10개씩), 실패하면 큐를 버리고 자동으로 다시 부르지 않습니다(서버 제한이 사용자마다 10분에 5번). 줄에 `내 커밋 N · PR N · 이슈 N`, 세는 중 · 세지 못함, 볼 수 없으면(`importRequired`) 가져오기 안내, 얻지 못한 칸이 있으면 `기여 수 세기`. 서버가 센 숫자를 7일 기록했다가 저장할 때 붙이므로 저장 전에 세는 중인 요청을 최대 8초 기다립니다(실패해도 저장은 막지 않음). 새로 센 숫자가 있으면 고치기에서 바뀐 것으로 칩니다 | 없음 |
+
+- 설정 값 세 개는 gradle 속성으로 받고(`-P` · 환경 변수 · `local.properties`, 위 서버 주소와 같은 우선순위) 기본값은 빈 값입니다. `BuildConfig.GITHUB_CLIENT_ID` · `GITHUB_APP_CLIENT_ID` · `GITHUB_APP_NAME`으로 들어가고 모양이 틀리면 빌드가 실패합니다(Client ID는 영문 · 숫자 · 점 · 밑줄 · 하이픈, 이름은 영문 · 숫자 · 하이픈). 비어 있으면 해당 진입을 숨깁니다: GitHub가 연결돼 있지 않고 `DEARBY_GITHUB_CLIENT_ID`도 없으면 저장소 추가는 `직접 입력`만 보입니다(구분 단추도 없음). 연결돼 있으면 공개 목록은 설정 없이 나오고, `DEARBY_GITHUB_APP_CLIENT_ID`가 없으면 비공개 · 조직 버튼만 숨깁니다. 연결 · 가져오기를 서버가 꺼 두었다고 답하면(503 `PROVIDER_DISABLED`) 앱이 떠 있는 동안 그 버튼을 숨깁니다(공개 목록을 꺼 두었다고 답하면 목록 자리에 안내 글과 다시 시도가 나옵니다). 설정 값이 비어도 앱은 빌드되고 직접 입력은 됩니다.
+- 리디렉션 `dearby://social-links/github`는 iOS와 같은 글자이고 서버 문서의 앱 예시값입니다. 아래 네 곳이 글자 그대로 같아야 하고 하나라도 다르면 서버가 400으로 거절합니다. GitHub가 앱 scheme 콜백 주소를 등록받는지는 서버 문서도 확인 전이라 실제 인가로 확인해야 하며, 이 앱은 실제 GitHub로 확인하지 못했습니다.
+
+| 위치 | 값 |
+| --- | --- |
+| GitHub OAuth 앱의 Authorization callback URL | `dearby://social-links/github` |
+| GitHub App의 Callback URL | `dearby://social-links/github` |
+| 서버 `GITHUB_REDIRECT_URIS` · `GITHUB_APP_REDIRECT_URIS` | `dearby://social-links/github` |
+| 앱 (`GitHubAuthorization.REDIRECT_URI`) | `dearby://social-links/github` |
+
+- 콜백(`GitHubController`, 앱 범위 객체): 떠나기 전 verifier · state · userId · 목적을 `SecureStore`의 `pendingGitHub`에 둡니다(로그인의 `pendingSignIn`과 다른 키). 돌아오면 `MainActivity`가 화면을 그리기 전에 바로 넘기고, **intent 주소를 늘 비우며 링크 대기열(`pendingLink`)에는 담지 않습니다**. `DeepLink.GitHub`의 `GitHubCallback`은 `toString`에 code를 싣지 않습니다. 대기 중인 인가가 있고 state가 같고(상수 시간 비교) 나간 때와 같은 계정일 때만 받으며, 콜백 하나에 한 번 서버를 부르기 전에 꺼내 지웁니다. 모르는 쿼리(GitHub App 설치 뒤 콜백의 `installation_id` · `setup_action` 포함)나 모양이 틀린 쿼리, 대기 중인 인가가 없는 콜백은 무시합니다. `error=access_denied`는 취소로 보고 조용히 버튼을 풀며 다른 `error`는 "GitHub 확인을 받지 못했어요"입니다. 브라우저를 닫고 돌아오면(`onResume`) 버튼을 풉니다. 로그아웃하면 가져온 목록과 대기 인가를 비웁니다.
+- 연결(`POST /v1/social-links/github`)의 401은 인가 code를 서버가 받지 않았다는 뜻입니다(profile.md). 가져오기는 같은 상황이 400 `GITHUB_CODE_INVALID`입니다. 그래서 연결의 401은 "GitHub 연결을 확인하지 못했어요. 처음부터 다시 연결해 주세요"로, 다른 곳의 401은 "로그인이 만료됐어요"로 보입니다. 세션의 401 refresh가 같은 요청을 한 번 다시 보내는데, access token이 1분이라 브라우저에 오래 있다 온 첫 401은 진짜 만료이고 서버가 GitHub를 부르기 전에 거절하므로 code는 아직 쓰이지 않습니다.
+- 앱이 하지 않는 것: 웹의 "GitHub App 설치 직후 GitHub가 돌려준 code를 PKCE 없이 바로 서버에 보내기"(서버 `codeVerifier` 선택 칸). 설치를 마친 뒤 어디로 돌아오는지는 GitHub App 설정의 첫 번째 Callback URL이 정하고(앱이 정할 수 없음), 설치 주소에 실은 `state`가 설치 뒤 콜백에 그대로 오는지도 서버 문서에 미확인으로 남아 있어서입니다. 첫 Callback URL이 `dearby://social-links/github`이면 설치를 마친 브라우저가 앱을 띄우는데, 그 콜백은 위 규칙대로 무시되어 앱은 시트로 돌아올 뿐 아무것도 가져오지 않습니다(사용자가 `다시 가져오기`를 눌러 PKCE 인가를 거칩니다). 웹 콜백이 첫 번째 주소면 설치 뒤에는 브라우저의 웹 페이지에 남고 앱으로는 손으로 돌아옵니다. 이 두 경우의 안내 화면은 만들지 않았습니다.
+- 인증 브라우저는 Custom Tab이라 GitHub에 이미 로그인돼 있으면 화면 없이 바로 돌아올 수 있습니다(가져오기). 연결은 `prompt=select_account`로 계정을 고르게 합니다.
+- 인가 주소에는 서버 문서(profile.md 흐름 2번)대로 `response_type`을 넣지 않았습니다(iOS는 넣음. GitHub는 `code` 흐름이 기본이라 보지만 확인 전).
+
+### 만들지 않은 것
+
+App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기간 제안(웹은 가져온 저장소의 만든 날 · App Store 첫 출시일로 제안하지만 시안에 없음), 아이콘 직접 올리기, 프로젝트 순서 바꾸기(서버 API 없음), 다른 사람 프로필에 프로젝트 보이기(서버가 명함 도메인 뒤로 미룸), GitHub 연결 끊기, 줄을 밀어 지우기(시트의 닫기 단추로 뺍니다. 되돌리기 알림 없이 지워지고 TalkBack으로 찾기 어렵습니다).
 
 ## 서비스 로고
 

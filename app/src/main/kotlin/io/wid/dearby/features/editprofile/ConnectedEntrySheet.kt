@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileEntryItem
+import io.wid.dearby.shared.ui.EntrySheetFrame
 
 /**
  * 연결해서 들어오는 GitHub · 디스코드 항목: 이름은 보여 주기만 하고 공개 여부만 바꾼다

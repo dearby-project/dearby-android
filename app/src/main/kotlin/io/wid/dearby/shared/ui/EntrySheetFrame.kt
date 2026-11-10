@@ -1,4 +1,4 @@
-package io.wid.dearby.features.editprofile
+package io.wid.dearby.shared.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
@@ -19,13 +20,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -38,17 +36,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
-import io.wid.dearby.shared.ui.OnTealFill
-import io.wid.dearby.shared.ui.TealFill
 import kotlinx.coroutines.launch
 
 /**
@@ -56,11 +50,14 @@ import kotlinx.coroutines.launch
  * 입력이 바뀌었으면([hasChanges]) 스와이프 · 바깥 · 뒤로 가기 · 취소가 닫지 않고 한 번 묻는다(설정의 문의 시트와 같다).
  * 저장 중에는 내려가지 않는다. 지우기는 한 번 더 묻는다([deleteLabel]이 있을 때만 단추가 있다).
  * [onSave] · [onDelete]는 끝났으면 true를 돌려주고(그러면 시트가 내려간다) 실패의 문장은 부르는 쪽이 [errorMessage]로 올린다.
- * [busy]는 다른 곳에서 이 프로필을 저장하는 중이라는 뜻이다
+ * [busy]는 다른 곳에서 이 프로필을 저장하는 중이라는 뜻이다.
+ * [scrollContent]가 true면 본문만 세로로 스크롤하고(남는 높이까지만 차지) 제목 · 오류 · 단추는 고정이다.
+ * 본문 자체가 LazyColumn이면 false로 두고 본문이 `Modifier.weight(1f, fill = false)`를 준다.
+ * [deleteMessage]는 지우기 확인 문구이고 없으면 프로필 항목의 문구다
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EntrySheetFrame(
+fun EntrySheetFrame(
     title: String,
     saveLabel: String,
     hasChanges: Boolean,
@@ -71,6 +68,8 @@ internal fun EntrySheetFrame(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     deleteLabel: String? = null,
+    deleteMessage: String? = null,
+    scrollContent: Boolean = false,
     onDelete: suspend () -> Boolean = { true },
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -129,7 +128,15 @@ internal fun EntrySheetFrame(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(title, style = MaterialTheme.typography.headlineMedium)
-            content()
+            if (scrollContent) {
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    content = content,
+                )
+            } else {
+                content()
+            }
             if (errorMessage != null) {
                 Text(
                     errorMessage,
@@ -215,7 +222,7 @@ internal fun EntrySheetFrame(
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(deleteLabel) },
-            text = { Text(stringResource(R.string.entry_sheet_delete_message)) },
+            text = { Text(deleteMessage ?: stringResource(R.string.entry_sheet_delete_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingDelete = false
@@ -234,28 +241,4 @@ internal fun EntrySheetFrame(
             },
         )
     }
-}
-
-/**
- * 공개 여부 한 줄(스위치). 줄 전체가 하나의 스위치로 읽힌다. [note]는 이 시트에만 있는 안내 한 줄이다.
- * 새로 넣는 항목은 꺼진 채 시작한다(서버도 빠진 공개 여부를 비공개로 읽는다)
- */
-@Composable
-internal fun PublicSwitchRow(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    note: String? = null,
-) {
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.entry_sheet_public)) },
-        modifier = modifier.toggleable(
-            value = checked,
-            role = Role.Switch,
-            onValueChange = onCheckedChange,
-        ),
-        supportingContent = note?.let { { Text(it) } },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
 }

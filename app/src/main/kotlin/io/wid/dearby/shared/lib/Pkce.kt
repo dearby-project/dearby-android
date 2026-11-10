@@ -1,4 +1,4 @@
-package io.wid.dearby.features.auth
+package io.wid.dearby.shared.lib
 
 import java.security.MessageDigest
 import java.security.SecureRandom
