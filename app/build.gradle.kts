@@ -31,6 +31,21 @@ val releaseWebOrigin = setting("DEARBY_WEB_ORIGIN") ?: productionWebOrigin
 val debugUsesDefaultOrigin =
     setting("DEARBY_API_ORIGIN") == null || setting("DEARBY_WEB_ORIGIN") == null
 
+// 로그인 제공자의 공개 client id(README "로그인"). 비밀 값이 아니지만 코드에 적지 않고 같은 방법으로 넣는다.
+// 없으면 그 버튼을 숨긴다. 애플은 서버가 인가 주소를 만들어 앱에 넣을 값이 없다
+val googleServerClientId = setting("DEARBY_GOOGLE_SERVER_CLIENT_ID").orEmpty()
+val discordClientId = setting("DEARBY_DISCORD_CLIENT_ID").orEmpty()
+if (googleServerClientId.isNotEmpty() &&
+    !Regex("""[\w.-]+\.apps\.googleusercontent\.com""").matches(googleServerClientId)
+) {
+    throw GradleException(
+        "DEARBY_GOOGLE_SERVER_CLIENT_ID는 웹 OAuth 클라이언트 id(….apps.googleusercontent.com)여야 합니다.",
+    )
+}
+if (discordClientId.isNotEmpty() && !discordClientId.all(Char::isDigit)) {
+    throw GradleException("DEARBY_DISCORD_CLIENT_ID는 디스코드 앱의 숫자 Client ID여야 합니다.")
+}
+
 android {
     namespace = "io.wid.dearby"
     compileSdk = 37
@@ -43,6 +58,13 @@ android {
         // 스토어의 옛 앱(0.1.0, 1)보다 높아야 올라간다
         versionCode = 2
         versionName = "0.2.0"
+
+        buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"$googleServerClientId\"")
+        buildConfigField("String", "DISCORD_CLIENT_ID", "\"$discordClientId\"")
+        // 디스코드 로그인이 돌아오는 주소의 scheme(서버 auth.md: discord-<Client ID>:/authorize/callback).
+        // id가 없으면 버튼이 숨고, 매니페스트에는 아무도 보내지 않을 자리 값이 들어간다
+        manifestPlaceholders["discordRedirectScheme"] =
+            "discord-${discordClientId.ifEmpty { "unset" }}"
     }
 
     buildTypes {
@@ -94,6 +116,10 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
+    implementation(libs.androidx.browser)
 }
 
 // 서버 주소가 잘못 들어가 앱이 엉뚱한 곳으로 나가지 않도록 빌드 전에 확인한다.

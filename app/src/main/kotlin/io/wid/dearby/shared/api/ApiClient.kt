@@ -26,9 +26,8 @@ class Authenticated(val value: Boolean)
  * Dearby 서버(`/v1/...`)를 부르는 클라이언트. [origin]은 `http(s)://호스트[:포트]`이고 빌드 설정 DEARBY_API_ORIGIN에서 온다.
  * 성공 본문은 JSON으로 읽고(알 수 없는 칸은 무시), 2xx가 아니면 [ApiException]을 던진다. 네트워크 실패는 IOException 그대로다.
  *
- * 로그인 토큰 붙이기와 401의 refresh는 이 클라이언트가 모른다. 로그인 이슈가 Interceptor(토큰 붙이기, [Authenticated]
- * 태그가 false면 건너뜀)와 Authenticator(401 → refresh)를 단 [OkHttpClient]를 넘겨 얹는다. Authenticator는 동시 요청을
- * 하나로 묶어 주지 않으므로 refresh는 한 번만(서버가 회전시킴) 하도록 그쪽에서 잠근다(docs/api/auth.md)
+ * 로그인 토큰 붙이기와 401의 refresh는 이 클라이언트가 모른다. 앱은 entities/session의 Session.http(토큰 붙이기와
+ * 401 → refresh를 단 [OkHttpClient])를 넘겨 만든다. [Authenticated] 태그가 false인 요청에는 Bearer를 붙이지 않는다
  */
 class ApiClient(
     origin: String,
@@ -72,15 +71,19 @@ class ApiClient(
         path: String,
         query: Map<String, String> = emptyMap(),
         authenticated: Boolean = true,
-    ): T = json.decodeFromString(send("GET", path, query, authenticated = authenticated))
+    ): T = decode(send("GET", path, query, authenticated = authenticated))
 
     suspend inline fun <reified B, reified T> post(
         path: String,
         body: B,
         authenticated: Boolean = true,
-    ): T = json.decodeFromString(
+    ): T = decode(
         send("POST", path, body = json.encodeToString(body), authenticated = authenticated),
     )
+
+    /** 요청 본문이 없는 POST(로그인 nonce 등) */
+    suspend inline fun <reified T> post(path: String, authenticated: Boolean = true): T =
+        decode(send("POST", path, authenticated = authenticated))
 
     /** 응답 본문이 없는 요청(204) */
     suspend inline fun <reified B> postNoContent(
@@ -93,6 +96,18 @@ class ApiClient(
 
     suspend fun delete(path: String, authenticated: Boolean = true) {
         send("DELETE", path, authenticated = authenticated)
+    }
+
+    /**
+     * 성공 본문을 읽는다. 모양이 틀리면 kotlinx.serialization 예외의 메시지에 본문 일부(토큰일 수 있다)가 실리므로
+     * 메시지 없는 예외로 바꿔 던진다
+     */
+    @PublishedApi
+    internal inline fun <reified T> decode(text: String): T = try {
+        json.decodeFromString(text)
+    } catch (_: IllegalArgumentException) {
+        // SerializationException도 여기에 든다
+        throw UnexpectedBodyException()
     }
 
     // 본문이 JSON이 아니면(프록시 오류 페이지) 상태만 담는다
@@ -122,3 +137,6 @@ private suspend fun Call.await(): Response = suspendCancellableCoroutine { conti
         },
     )
 }
+
+/** 서버의 성공 본문이 기대한 모양이 아니다. 본문을 담지 않는다(토큰이 로그로 새지 않게) */
+class UnexpectedBodyException : Exception("unexpected response body")

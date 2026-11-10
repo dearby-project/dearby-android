@@ -14,13 +14,16 @@ class MainActivity : ComponentActivity() {
     // 아직 처리하지 않은 dearby:// 링크. 처리하면 비운다
     private var pendingLink by mutableStateOf<DeepLink?>(null)
 
+    private val graph get() = (application as DearbyApplication).graph
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // 화면 회전이나 프로세스 재생성 뒤에는 처음 intent를 다시 처리하지 않는다
-        if (savedInstanceState == null) pendingLink = DeepLink.from(intent.data)
+        // 화면 회전이나 프로세스 재생성 뒤에는 처음 intent의 링크를 다시 처리하지 않는다. 로그인 콜백만은 그때도 넘긴다:
+        // 브라우저에 있는 동안 프로세스가 끝났다가 콜백으로 다시 만들어질 수 있고, 같은 콜백이 두 번 와도 로그인 쪽이 한 번만 처리한다
+        receive(intent, linksToo = savedInstanceState == null)
         setContent {
-            DearbyApp(link = pendingLink, onLinkHandled = { pendingLink = null })
+            DearbyApp(graph, link = pendingLink, onLinkHandled = { pendingLink = null })
         }
     }
 
@@ -28,6 +31,30 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingLink = DeepLink.from(intent.data)
+        receive(intent, linksToo = true)
+    }
+
+    // 브라우저 로그인을 콜백 없이 닫고 돌아왔으면 로그인 버튼을 풀어 준다. 콜백은 onNewIntent가 먼저 받는다
+    override fun onResume() {
+        super.onResume()
+        graph.signIn.onResume()
+    }
+
+    // 로그인 콜백은 화면을 그리기 전에 바로 로그인 쪽으로 넘기고(onResume보다 먼저), 나머지 링크는 DearbyApp이 처리한다.
+    // 주소에 1회용 code가 있을 수 있어 로그에 남기지 않는다
+    private fun receive(intent: Intent, linksToo: Boolean) {
+        val link = DeepLink.from(intent.data)
+        if (link is DeepLink.AppleSignIn || link is DeepLink.DiscordSignIn) {
+            // 화면을 다시 만들 때 옛 콜백을 다시 꺼내 새로 시작한 로그인에 섞지 않게 주소를 비운다
+            setIntent(Intent(intent).setData(null))
+        }
+        when (link) {
+            is DeepLink.AppleSignIn -> graph.signIn.completeApple(link.code, link.error)
+
+            is DeepLink.DiscordSignIn ->
+                graph.signIn.completeDiscord(link.code, link.state, link.error)
+
+            else -> if (linksToo) pendingLink = link
+        }
     }
 }
