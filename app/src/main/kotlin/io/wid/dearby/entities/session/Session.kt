@@ -113,7 +113,7 @@ class Session(
         }
     }
 
-    /** 서버에 알리지 않고 이 기기의 토큰만 지운다(탈퇴한 뒤 등) */
+    /** 서버에 알리지 않고 이 기기의 토큰만 지운다(탈퇴한 뒤 등). signIn처럼 잠금을 기다리므로 메인 스레드에서 부르지 않는다 */
     fun clear() {
         synchronized(lock) {
             rotatedAccessTokens.clear()

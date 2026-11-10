@@ -96,6 +96,8 @@ class SignInController(
         _state.update { it.copy(busy = provider, error = null) }
         scope.launch {
             try {
+                // 전에 버려진 브라우저 로그인이 남아 있으면 지운다(늦게 온 그 콜백이 이번 로그인에 끼어들지 않게)
+                withContext(Dispatchers.IO) { storage.write(PENDING_KEY, null) }
                 when (provider) {
                     SignInProvider.Google -> google(activity)
                     SignInProvider.Apple -> openBrowser(activity, appleAuthorizeUrl())
@@ -111,7 +113,9 @@ class SignInController(
 
     /** MainActivity가 받은 `dearby://auth/apple` 콜백. 모양은 DeepLink가 이미 확인했다 */
     fun completeApple(code: String?, error: String?) {
-        val pending = takePending(SignInProvider.Apple) { true } ?: return
+        // 애플 콜백에는 앱 state가 없어 아무 앱이나 error를 보낼 수 있다. error로는 대기 로그인을 지우지 않아
+        // 위조된 error가 뒤에 올 진짜 code를 막지 못하게 한다
+        val pending = takePending(SignInProvider.Apple, consume = code != null) { true } ?: return
         when {
             code != null -> complete(SignInProvider.Apple) {
                 api.post<AppleWebBody, TokenPair>(
@@ -129,7 +133,7 @@ class SignInController(
 
     /** MainActivity가 받은 디스코드 콜백. state가 대기 중인 로그인의 것과 같을 때만 받는다 */
     fun completeDiscord(code: String?, state: String, error: String?) {
-        val pending = takePending(SignInProvider.Discord) {
+        val pending = takePending(SignInProvider.Discord, consume = true) {
             it.state != null && constantTimeEquals(it.state, state)
         } ?: return
         when {
@@ -220,6 +224,9 @@ class SignInController(
     }
 
     private fun complete(provider: SignInProvider, exchange: suspend () -> TokenPair) {
+        // 다른 제공자로 로그인하는 중이면 끼어들지 않는다
+        val busy = _state.value.busy
+        if (busy != null && busy != provider) return
         completing = true
         _state.update { it.copy(busy = provider, error = null) }
         scope.launch {
@@ -250,8 +257,16 @@ class SignInController(
             // 이 기기에서 고를 수 있는 Google 계정이 없다(Sign in with Google은 보통 계정 추가로 이어 주므로 드물다)
             e is NoCredentialException -> failed(SignInError.Generic)
 
-            e is ApiException && e.code == "PROVIDER_DISABLED" ->
-                _state.update { it.copy(busy = null, hidden = it.hidden + provider) }
+            e is ApiException && e.code == "PROVIDER_DISABLED" -> _state.update {
+                // 남은 제공자가 없으면 빈 시트를 남기지 않고 닫는다
+                val hidden = it.hidden + provider
+                it.copy(
+                    busy = null,
+                    hidden = hidden,
+                    open =
+                    it.open && hidden.size < SignInProvider.entries.size,
+                )
+            }
 
             e is ApiException && e.detail != null -> failed(SignInError.Server(e.detail))
 
@@ -275,17 +290,18 @@ class SignInController(
         storage.write(PENDING_KEY, json.encodeToString(pending))
     }
 
-    // 대기 중인 로그인이 그 제공자의 것이고 [matches]이면 꺼내고 서버를 부르기 전에 지운다(같은 콜백이 다시 와도 한 번만 처리).
-    // 다른 제공자이거나 맞지 않으면 그대로 두고 null
+    // 대기 중인 로그인이 그 제공자의 것이고 [matches]이면 꺼낸다. [consume]이면 서버를 부르기 전에 지운다(같은 콜백이 다시 와도
+    // 한 번만 처리). 다른 제공자이거나 맞지 않으면 그대로 두고 null
     private fun takePending(
         provider: SignInProvider,
+        consume: Boolean,
         matches: (PendingSignIn) -> Boolean,
     ): PendingSignIn? {
         val pending = storage.read(PENDING_KEY)
             ?.let { runCatching { json.decodeFromString<PendingSignIn>(it) }.getOrNull() }
             ?: return null
         if (pending.provider != provider || !matches(pending)) return null
-        storage.write(PENDING_KEY, null)
+        if (consume) storage.write(PENDING_KEY, null)
         return pending
     }
 

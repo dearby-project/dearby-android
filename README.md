@@ -127,8 +127,8 @@ Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://git
 | Apple | 웹 방식. verifier(32바이트 난수 base64url)를 만들어 해시를 `POST /v1/auth/apple-web/start`로 맡기고, 받은 애플 인가 주소(`https://appleid.apple.com`일 때만)를 Custom Tab으로 연다 → 서버 콜백이 `dearby://auth/apple?code=`로 돌려보내면 code와 verifier로 `POST /v1/auth/apple-web` | 없음(서버가 인가 주소를 만든다) |
 | 디스코드 | PKCE. verifier · S256 challenge · state를 만들어 디스코드 인가 주소(`scope=openid identify email`)를 Custom Tab으로 연다 → `discord-<Client ID>:/authorize/callback`으로 돌아오면 state를 확인하고 `POST /v1/auth/discord {code, codeVerifier, redirectUri}` | `DEARBY_DISCORD_CLIENT_ID`: 디스코드 앱의 숫자 Client ID |
 
-- 값은 서버 주소와 같은 방법(`-P` 속성 > 환경 변수 > `local.properties`)으로 넣고 Debug · Release가 같습니다. 공개 값이지만 코드 · README에 적지 않습니다. 모양이 틀리면 빌드가 실패하고, 없으면 그 버튼을 숨깁니다. 서버가 그 제공자를 꺼 두면(503 `PROVIDER_DISABLED`) 그 실행 동안 버튼을 숨깁니다.
-- 로그인 요청(nonce · 로그인 · refresh · 로그아웃)에는 Bearer를 붙이지 않습니다(`authenticated = false`).
+- 값은 서버 주소와 같은 방법(`-P` 속성 > 환경 변수 > `local.properties`)으로 넣고 Debug · Release가 같습니다. 공개 값이지만 코드 · README에 적지 않습니다. 모양이 틀리면 빌드가 실패하고, 없으면 그 버튼을 숨깁니다. 서버가 그 제공자를 꺼 두면(503 `PROVIDER_DISABLED`) 그 실행 동안 버튼을 숨깁니다. 쓸 수 있는 제공자가 하나도 없으면 내 프로필 탭의 `로그인` 버튼도 숨기고 열려 있던 시트는 닫습니다(CTA 없는 시트를 남기지 않는다).
+- 로그인 요청에는 Bearer를 붙이지 않습니다. nonce · 로그인은 `authenticated = false`로 부르고, refresh · 로그아웃은 세션이 인터셉터 없는 클라이언트로 직접 보냅니다.
 - 취소(Credential Manager 취소, 애플 `error=cancelled`, 디스코드 `error=access_denied`, 브라우저를 닫고 돌아옴)는 알리지 않고 버튼만 다시 풉니다. 실패는 시트 아래 한 줄(서버 `detail`이 있으면 그 문장)로 알리고, 시트가 닫힌 채 콜백이 실패하면 시트를 열어 알립니다.
 - 버튼은 같은 폭 · 높이 48의 캡슐입니다. Google은 지침의 바탕(라이트 #FFFFFF · 다크 #131314)과 테두리에 공식 "G"(`res/drawable(-night)-nodpi/google_g.png`), Apple은 라이트 검정 · 다크 흰 버튼에 글자만(Apple 로고 자산이 아직 없다), 디스코드는 블러플(#5865F2) 바탕에 흰 공식 심볼(`res/drawable/discord_symbol.xml`)입니다. 순서는 Android 관례로 Google · Apple · 디스코드입니다. 글자는 앱 글꼴(Pretendard 15/600)이라 Google 지침의 Roboto Medium 14와 다릅니다.
 - Google "G"는 Google이 공개한 signin-assets.zip의 `PNG @4x` 라이트 · 다크 버튼에서 G 영역 80×80만 잘라 낸 그림으로 iOS와 같은 파일입니다(SHA-256 라이트 `232f08aa…1fd2da` · 다크 `778712f3…eacd14`, 출처와 사용 조건은 옛 모노레포 `shared/assets/prototype/google-sign-in/README.md`). 모서리에 바탕색이 들어 있어 버튼 바탕을 바꾸지 않습니다. 디스코드 심볼은 디자인 시스템 `icons.ts`의 `discord` 경로(디스코드 브랜드 페이지 공식 심볼)를 그대로 옮겼습니다.
@@ -144,9 +144,10 @@ Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://git
 ### 브라우저 흐름(Apple · 디스코드)과 위조 콜백
 
 - 떠나기 전 verifier(디스코드는 state도)를 `SecureStore`에 둡니다(아래 "토큰 보관"과 같은 암호화). Custom Tab에 있는 동안 앱 프로세스가 끝나도 돌아와서 이어집니다. 콜백 하나에 한 번, 서버를 부르기 전에 꺼내 지웁니다(같은 콜백이 다시 와도 한 번만 처리). 다음 로그인 시작이 덮어쓰고, 만료는 서버가 판단합니다(결과 code가 만료됐으면 401, 처음부터 다시).
-- 어느 앱이든 `dearby://auth/apple?code=…`나 디스코드 콜백 주소를 보낼 수 있습니다. 대기 중인 그 제공자의 로그인이 없으면 무시합니다. 디스코드는 state가 보낸 값과 같아야 받고, code는 PKCE verifier 없이는 바꿀 수 없습니다. 애플은 서버가 state를 돌려주지 않는 대신 결과 code를 verifierHash에 묶어 두어, 다른 사람의 code를 넣어도 이 기기의 verifier로는 401입니다(로그인 CSRF 막힘).
+- 어느 앱이든 `dearby://auth/apple?code=…`나 디스코드 콜백 주소를 보낼 수 있습니다. 대기 중인 그 제공자의 로그인이 없거나 다른 제공자로 로그인하는 중이면 무시합니다. 로그인을 시작할 때 전에 버려진 대기 로그인을 지웁니다. 애플 `error` 콜백은 대기 로그인을 지우지 않아, 다른 앱이 보낸 `error=cancelled`가 뒤에 올 진짜 code를 막지 못합니다(버튼은 풀린다). 디스코드는 state가 보낸 값과 같아야 받고, code는 PKCE verifier 없이는 바꿀 수 없습니다. 애플은 서버가 state를 돌려주지 않는 대신 결과 code를 verifierHash에 묶어 두어, 다른 사람의 code를 넣어도 이 기기의 verifier로는 401입니다(로그인 CSRF 막힘).
 - 콜백은 `MainActivity.onNewIntent`가 화면을 그리기 전에 바로 넘깁니다. 그래서 브라우저를 그냥 닫고 돌아온 경우(`onResume`에 콜백 없음)와 구분해 버튼을 풉니다. Custom Tab을 연 뒤에만 이렇게 풀고(Credential Manager 화면도 `onResume`을 부른다) 대기 중인 로그인은 지우지 않습니다.
-- 다른 링크와 달리 로그인 콜백은 `onCreate`의 `savedInstanceState`가 있어도 넘깁니다. 브라우저에 있는 동안 프로세스가 끝났다가 다시 만들어지는 경로가 어느 쪽으로 오는지 실기기에서 아직 확인하지 못했습니다.
+- 다른 링크와 달리 로그인 콜백은 `onCreate`의 `savedInstanceState`가 있어도 넘깁니다. 브라우저에 있는 동안 프로세스가 끝났다가 다시 만들어지는 경로가 어느 쪽으로 오는지 실기기에서 아직 확인하지 못했습니다. 넘긴 뒤에는 화면의 intent 주소를 비워 화면 회전에서 다시 꺼내지 않습니다.
+- 알려진 한계: 콜백으로 앱이 새로 시작된 뒤 백그라운드에서 프로세스가 끝나 복원되면 시스템이 처음 intent(그 콜백)를 다시 줍니다. 그 사이 새 애플 로그인을 시작했다면 옛 code가 새 verifier로 가서 401로 실패하고 그 시도를 다시 해야 합니다(디스코드는 state가 달라 걸러진다). 서버가 애플 웹 방식에서 앱 state를 돌려주면 풀립니다.
 - 애플 웹 방식은 https Return URL만 받아 로컬 서버로는 끝까지 확인할 수 없습니다(서버 auth.md).
 
 ### 세션과 토큰
@@ -157,7 +158,7 @@ Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://git
 - refresh가 401이면 토큰을 지우고 로그아웃 상태가 됩니다. 그 밖의 실패(네트워크 오류 · 5xx · 400)면 토큰을 남기고 원래 401을 돌려줍니다. refresh 본문은 한 번만 보냅니다(OkHttp `isOneShot`): 보낸 뒤 연결이 끊겼을 때 OkHttp가 같은 refresh token을 저절로 다시 보내 스스로 401을 맞지 않게 합니다.
 - access token(1분)을 미리 refresh하지는 않습니다(계약대로 401일 때만). 그래서 1분 넘게 쉬었다 부르면 요청이 한 번 더 오갑니다.
 - 로그아웃은 이 기기의 토큰을 먼저 지우고 `POST /v1/auth/logout`을 기다리지 않고 보냅니다(실패해도 로그아웃은 됩니다). 진행 중이던 refresh가 끝난 뒤의(회전된) refresh token으로 보냅니다.
-- 알려진 한계: 서버가 refresh token을 회전시킨 뒤 응답을 받지 못했거나 저장하기 전에 앱이 끝나면 저장된 옛 토큰은 이미 폐기돼 다음 실행에서 로그아웃됩니다.
+- 알려진 한계: 서버가 refresh token을 회전시킨 뒤 응답을 받지 못했거나 저장하기 전에 앱이 끝나면 저장된 옛 토큰은 이미 폐기돼 다음 실행에서 로그아웃됩니다(서버에 회전 유예가 없다). 앱 시작 때 토큰을 메인 스레드에서 읽고(Keystore 복호화) 콜백의 대기 로그인도 메인 스레드에서 꺼냅니다. Keystore 일시 오류로 시작 때 읽지 못하면 로그아웃 상태로 시작하고, 다시 로그인하면 옛 refresh token은 서버에 폐기를 알리지 않고 덮어씁니다.
 
 ### 토큰 보관
 

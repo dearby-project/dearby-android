@@ -26,6 +26,9 @@ class ProfileOnboarding(private val profiles: ProfileApi, session: Session) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var loading: Job? = null
 
+    // 진행 중인 확인이 끝나면 프로필이 없을 때 시트를 열지. 로그인 직후 확인과 탭의 확인이 겹쳐도 열기를 잃지 않게 합친다
+    private var openWhenMissing = false
+
     private val _status = MutableStateFlow(ProfileStatus.Unknown)
     val status: StateFlow<ProfileStatus> = _status.asStateFlow()
 
@@ -37,6 +40,7 @@ class ProfileOnboarding(private val profiles: ProfileApi, session: Session) {
             session.state.collect {
                 if (it is SessionState.SignedOut) {
                     loading?.cancel()
+                    openWhenMissing = false
                     _status.value = ProfileStatus.Unknown
                     _sheetOpen.value = false
                 }
@@ -62,7 +66,8 @@ class ProfileOnboarding(private val profiles: ProfileApi, session: Session) {
     }
 
     private fun load(openIfMissing: Boolean) {
-        loading?.cancel()
+        openWhenMissing = openWhenMissing || openIfMissing
+        if (loading?.isActive == true) return
         loading = scope.launch {
             val status = try {
                 if (profiles.myProfile() == null) ProfileStatus.Missing else ProfileStatus.Exists
@@ -73,7 +78,8 @@ class ProfileOnboarding(private val profiles: ProfileApi, session: Session) {
                 ProfileStatus.Unknown
             }
             _status.value = status
-            if (openIfMissing && status == ProfileStatus.Missing) _sheetOpen.value = true
+            if (openWhenMissing && status == ProfileStatus.Missing) _sheetOpen.value = true
+            openWhenMissing = false
         }
     }
 }

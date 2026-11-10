@@ -180,7 +180,7 @@ fun CreateProfileSheet(onboarding: ProfileOnboarding, profiles: ProfileApi) {
                 value = name,
                 onValueChange = {
                     nameTouched = true
-                    name = it.replace("\n", "").takeCodePoints(NAME_MAX_LENGTH)
+                    name = it.filterNot(Char::isISOControl).takeCodePoints(NAME_MAX_LENGTH)
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.create_profile_name)) },

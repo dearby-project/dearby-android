@@ -12,7 +12,6 @@
     <string name="sign_in_discord">Discord로 계속하기</string>
     <string name="sign_in_failed">로그인하지 못했어요. 다시 시도해 주세요</string>
     <string name="sign_in_no_browser">로그인 화면을 열 브라우저가 없어요</string>
-    <string name="sign_in_unavailable">지금은 로그인할 수 없어요</string>
     <string name="sign_out">로그아웃</string>
 
     <!-- 처음 프로필 만들기(서버 profile.md "만들기" · "핸들") -->

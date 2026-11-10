@@ -47,7 +47,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         val session by graph.session.state.collectAsState()
         val signedIn = session is SessionState.SignedIn
         val profileStatus by graph.onboarding.status.collectAsState()
-        val signInOpen = graph.signIn.state.collectAsState().value.open
+        val signInState by graph.signIn.state.collectAsState()
         val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
         val navController = rememberNavController()
         // 지금 탭 루트에 있으면 그 탭, 안쪽 화면이면 null(안쪽 화면에서는 탭 막대를 숨긴다)
@@ -98,6 +98,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     LaunchedEffect(signedIn) { if (signedIn) graph.onboarding.refresh() }
                     ProfileScreen(
                         signedIn = signedIn,
+                        canSignIn = signInState.providers.isNotEmpty(),
                         profileMissing = profileStatus == ProfileStatus.Missing,
                         onSignIn = graph.signIn::open,
                         onCreateProfile = graph.onboarding::open,
@@ -109,7 +110,11 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
 
         LoginSheet(graph.signIn)
         // 로그인 시트가 다 내려간 뒤에 연다(두 시트가 겹치지 않게)
-        if (createProfileOpen && !signInOpen) CreateProfileSheet(graph.onboarding, graph.profiles)
+        if (createProfileOpen &&
+            !signInState.open
+        ) {
+            CreateProfileSheet(graph.onboarding, graph.profiles)
+        }
     }
 }
 

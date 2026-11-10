@@ -20,10 +20,11 @@ import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 
 // 빈 자리. 내 프로필 화면을 만드는 이슈가 채운다. 지금은 로그인 상태가 보이는 최소한의 자리만 둔다:
-// 로그아웃 상태면 로그인, 로그인 상태면(프로필이 없으면 프로필 만들기와) 로그아웃
+// 로그아웃 상태면 로그인(쓸 수 있는 제공자가 있을 때), 로그인 상태면(프로필이 없으면 프로필 만들기와) 로그아웃
 @Composable
 fun ProfileScreen(
     signedIn: Boolean,
+    canSignIn: Boolean,
     profileMissing: Boolean,
     onSignIn: () -> Unit,
     onCreateProfile: () -> Unit,
@@ -40,7 +41,8 @@ fun ProfileScreen(
             modifier = Modifier.padding(bottom = 12.dp),
         )
         if (!signedIn) {
-            PrimaryButton(stringResource(R.string.sign_in), onSignIn)
+            // 쓸 수 있는 제공자가 없으면(설정 값 없음 · 서버가 모두 꺼 둠) 버튼만 빈 시트를 열지 않게 숨긴다
+            if (canSignIn) PrimaryButton(stringResource(R.string.sign_in), onSignIn)
         } else {
             if (profileMissing) {
                 PrimaryButton(
