@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만)까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의)까지 있습니다.
 
 ## 실행
 
@@ -67,21 +67,24 @@ app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
     navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석)
-  views/      탭 루트 네 화면: home · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 userprofile(다른 사람 프로필)
+  views/      탭 루트 네 화면: home · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 userprofile(다른 사람 프로필) · settings(설정 · 계정 · 권한 · 화면 모드)
   widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다)
   features/
-    auth/          로그인 시트와 제공자별 흐름(SignInController · LoginSheet · Pkce)
+    auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
+    changehandle/  핸들 바꾸기 시트
     createprofile/ 처음 프로필 만들기(ProfileOnboarding · CreateProfileSheet)
+    inquiry/       지원팀 문의 시트(InquiryApi · InquirySheet)
   entities/
-    session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃)
-    profile/  ProfileApi(내 프로필 · 다른 사람 프로필 · 만들기 · 핸들 확인) · Profile(응답 모양) · ProfileLinks(연락처 · 소셜 링크를 아이콘 줄 · 이메일 전화 줄로)
+    session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃) · AccountApi(탈퇴)
+    identity/ Identity · IdentityApi(연결된 로그인 목록 · 해제) · IdentityStore
+    profile/  ProfileApi(내 프로필 · 다른 사람 프로필 · 만들기 · 핸들 확인) · Profile(응답 모양) · ProfileLinks(연락처 · 소셜 링크를 아이콘 줄 · 이메일 전화 줄로) · ui/HandleField(핸들 입력 칸)
               · MyProfileStore(내 프로필을 나눠 쓴다) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리 · 서비스 로고)
     project/  Project(응답 모양 · 작업 기간) · ProjectApi(내 프로젝트) · MyProjectsStore · ui/ProjectRow
   shared/
-    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyMotion
+    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyMotion · ThemeMode · DearbyTextField
     lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail
-    storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소)
+    storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소) · ThemeModeStore(화면 모드)
 ```
 
 - 웹과 같은 계층 이름(app · views · widgets · features · entities · shared)으로 패키지를 나누고 아래로만 참조합니다. 쓰는 계층만 만듭니다. 같은 계층끼리는 참조하지 않아, 로그인 뒤 프로필 확인처럼 두 기능을 잇는 일은 `app`(AppGraph · DearbyApp)이 합니다. Kotlin 패키지 이름에 `-`를 쓸 수 없어 웹의 `create-profile`은 `createprofile`입니다.
@@ -99,6 +102,27 @@ app/src/main/kotlin/io/wid/dearby/
 - 상태: 로그아웃 상태는 `로그인`(쓸 수 있는 제공자가 있을 때만), 프로필이 없으면 `아직 프로필이 없어요`와 `프로필 만들기`, 불러오지 못하면 `프로필을 불러오지 못했어요`와 `다시 시도`입니다. 이미 받은 프로필은 탭에 다시 들어와 새로 받는 동안 그대로 보이고, 새로 받지 못해도 지우지 않습니다. 로그아웃하면 프로필과 프로젝트를 비웁니다(`AppGraph`).
 - 다른 사람 프로필은 `GET /v1/profiles/{handle}`(열린 경로)를 `authenticated = false`로 부릅니다: 만료된 Bearer를 붙이면 서버가 401로 막기 때문입니다. 핸들은 소문자로 바꿔 형식(3~20자)과 예약어를 확인한 뒤에만 경로에 넣고, 없는 프로필(404)과 불러오기 실패를 구분해 보입니다. 가입일은 오지 않고 교환 요청 버튼은 명함 교환이 생긴 뒤 붙입니다. 라우트 `UserProfileRoute(handle)`는 있지만 들어오는 곳(딥 링크 · 참여자 목록)은 뒤 이슈가 만듭니다: `navController.navigate(UserProfileRoute(handle))`로 엽니다.
 - 안전 영역: `DearbyApp`이 바깥 `Scaffold`의 안쪽 여백을 `consumeWindowInsets`로 소비해, 안쪽 화면의 `Scaffold` · 앱 막대가 같은 여백을 다시 더하지 않습니다. 내 프로필 목록은 탭 막대가 숨은 만큼 아래 여백을 직접 더합니다.
+
+## 설정
+
+내 프로필 탭 우상단 톱니(`Icons.Outlined.Settings`, 로그인했을 때만)로 엽니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 라우트는 `SettingsRoute` · `AccountSettingsRoute` · `PermissionsRoute` · `ThemeModeRoute`로 탭 루트가 아니라 탭 막대가 숨습니다. 줄은 Material 3 `ListItem`을 시안의 inset 그룹처럼 둥근 면(surfaceContainer)에 모았고, 누름은 기본 리플입니다.
+
+| 화면 | 줄 | API |
+| --- | --- | --- |
+| 설정(`views/settings/SettingsScreen`) | 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 ↗ · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 `Dearby 버전 (빌드)` · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries` |
+| 계정(`AccountSettingsScreen`) | 핸들(바꾸기 시트) → 연결된 로그인(연결 · 해제) → 계정 삭제(확인 대화상자) · 가입일 | `PATCH /v1/profiles/me`, `GET /v1/identities/me`, `POST /v1/identities/{google\|apple-web\|discord}`, `DELETE /v1/identities/{provider}`, `DELETE /v1/users/me` |
+| 권한(`PermissionsScreen`) | 캘린더 접근: 지금 상태, 누르면 앱 정보 설정 | 없음(`checkSelfPermission`으로 읽기만) |
+| 화면 모드(`ThemeModeScreen`) | 시스템 · 라이트 · 다크 라디오 줄 | 없음 |
+
+- 연결은 로그인과 같은 증표 받기(`SignInController.link`)를 쓰고 교환만 다릅니다: 로그인 상태에서 `POST /v1/identities/…`(204)로 보내고 세션은 건드리지 않습니다. 브라우저로 나간 Apple · 디스코드는 대기 로그인(`PendingSignIn.link`)이 콜백을 연결로 잇습니다. 연결 상태(`LinkUiState`)는 로그인 시트 상태와 따로라 연결 실패가 로그인 시트를 열지 않고 알림창으로 나옵니다. 한 번에 한 흐름만 돌고, 연결하러 나간 사이 로그아웃했으면 늦게 온 콜백은 버립니다. 닫은 계정 화면에 남은 연결 실패는 다음에 열 때 알림창으로 나올 수 있습니다. 설정 값이 없거나 서버가 꺼 둔(503 `PROVIDER_DISABLED`) 제공자는 연결 줄도 숨깁니다. 성공하면 목록과 프로필(디스코드 연락처)을 다시 받습니다. 제공자 이름은 연결 주소만 `apple-web`이고 해제 · 목록은 `apple`입니다.
+- 해제는 연결이 둘 이상일 때만 보이고 확인 대화상자를 거칩니다. 409 `LAST_SIGN_IN_METHOD`는 알림창, 404(이미 끊김)는 목록만 다시 받습니다. 해제한 뒤 프로필도 다시 받습니다.
+- 탈퇴(`AccountApi.delete`)는 복구 없음 · 로그인 연결 끊김 · 30일 뒤 파기 · 핸들 2년 못 씀을 알리는 확인을 받은 뒤 `DELETE /v1/users/me`, 204면 이 기기의 토큰을 지웁니다. 실패하면 로그인을 유지하고 알림창으로 알립니다(401로 refresh까지 거절되면 세션이 끝나 화면이 닫힙니다). 세션이 끝나면 `DearbyApp`이 열려 있던 설정 화면들만 닫고 내 프로필 탭으로 돌아갑니다(다른 화면에서 끝난 세션은 건드리지 않습니다).
+- 가입일은 프로필을 만든 날(`joinedAt`, 서울 날짜)입니다. 서버에 계정 가입 시각은 없습니다(auth.md "내 계정"). 프로필이 없으면 가입일 줄도 없습니다.
+- 핸들 입력 칸(`HandleField`)은 프로필 만들기와 핸들 바꾸기가 함께 씁니다. 지금 핸들과 같으면 묻지 않고 변경이 꺼져 있습니다.
+- 지원팀 문의 시트는 이메일(프로필 이메일 연락처로 미리 채움, 254자)과 내용(2000자)을 보냅니다. 쓴 것이 있으면 스와이프 · 바깥 · 뒤로 가기 · 취소가 한 번 묻습니다(`confirmValueChange`). 429는 "지금은 문의를 받지 못해요" 안내입니다.
+- 권한 줄은 앱이 `READ_CALENDAR`를 매니페스트에 선언했는지부터 봅니다. 선언하지 않았으면 "아직 묻지 않음"의 누를 수 없는 줄이고, 선언했으면 허용됨 · 허용 안 됨이며 누르면 앱 정보 설정으로 갑니다. 선언은 캘린더를 쓰는 기능(겹침 확인)이 하고 이 화면은 요청하지 않습니다.
+- 스토어 줄은 `https://play.google.com/store/apps/details?id=io.wid.dearby`를 엽니다. 약관 링크는 `DEARBY_WEB_ORIGIN`의 `/terms` · `/privacy` · `/licenses`입니다.
+- 아직 없는 것: 사진 · 이름 카드(프로필 수정 이슈), 알림, 사용 통계 · 광고 데이터 공유, 차단한 사람.
 
 ## 이동과 탭 막대
 
@@ -118,7 +142,7 @@ app/src/main/kotlin/io/wid/dearby/
 
 ## 테마
 
-시스템 설정을 따라 라이트 · 다크를 고릅니다(앱 안 설정 없음). 브랜드 청록을 쓰므로 동적 색(Material You)은 쓰지 않습니다. 값의 근거는 시안 설명 글의 "다크 모드" 노트(색 역할 표)와 "글자 계층 · 여백 · 배지와 모서리" 노트입니다.
+기본은 시스템 설정을 따라 라이트 · 다크를 고르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다(`ThemeModeStore`, 이 기기 SharedPreferences. `DearbyTheme(mode)`가 정하고 `isDearbyDark()`로 내려 보내므로 화면은 `isSystemInDarkTheme()`를 직접 부르지 않습니다. 상태 표시줄 · 내비게이션 막대 아이콘 밝기는 `SystemBarsEffect`가 다시 정하고, 리소스 한정자 `-night`는 시스템만 따르므로 쓰지 않습니다. 앱이 뜨기 전 창 배경(`themes.xml`)만 아직 시스템을 따라 시스템과 다른 모드로 고정했다면 첫 프레임 전 한순간 어긋날 수 있습니다). 브랜드 청록을 쓰므로 동적 색(Material You)은 쓰지 않습니다. 값의 근거는 시안 설명 글의 "다크 모드" 노트(색 역할 표)와 "글자 계층 · 여백 · 배지와 모서리" 노트입니다.
 
 - 색: `DearbyColors.kt`가 표를 그대로 옮긴 `lightColorScheme` · `darkColorScheme`입니다. 바탕 = background · surface, 면(시트 · 입력 · 검색) = surfaceContainer, 카드 = surfaceContainerHigh, 글자 = onSurface, 보조 글자 = onSurfaceVariant, 구분선 = outlineVariant, 청록 글자 · 아이콘 · 테두리 = primary, 민트 바탕 = primaryContainer(NavigationBar의 선택 알약은 secondaryContainer도 같은 값), 호박 = tertiary, 빨강 = error, 로고 상자 = surfaceContainerHighest. 청록 채움 면(CTA · D-day 배지 · 선택 칩)은 두 모드 모두 `TealFill`(#007F80)에 흰 글자(`OnTealFill`)입니다. 표대로 `surfaceContainerHighest`는 로고 상자(라이트 흰색)라서, 이 칸을 기본으로 쓰는 채움 `TextField`는 입력창을 만들 때 `colors`로 `surfaceContainer`(면)를 넘깁니다. 다크에서 primary(#2FB3B4) 위 흰 글자는 대비가 모자라 Material 3 기본 채움 버튼이 아니라 이 상수를 `containerColor`로 넘겨 씁니다.
 - 글자: `DearbyTypography.kt`. Pretendard만, 열 가지 계층을 Material 3 열다섯 칸에 겹쳐 놓았고(대응표는 파일의 KDoc) 새 크기를 만들지 않습니다. 한국어는 단어 중간에서 줄을 바꾸지 않도록 `LineBreak.WordBreak.Phrase`를 모든 칸에 줍니다(한 곳 `KoreanLineBreak`). 이 설정은 Android 13(API 33) 이상에서만 효과가 있고, 한국어에서 시안이 바라는 어절 단위 줄바꿈이 되는지는 실기기에서 아직 확인하지 못했습니다.
@@ -135,7 +159,7 @@ Pretendard 1.3.9 가변 글꼴(`app/src/main/res/font/pretendard_variable.ttf`, 
 
 ## 로그인
 
-Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md)). 로그인 시트(`features/auth/LoginSheet`, Material 3 바텀 시트)와 프로필 만들기 시트는 `DearbyApp`에 하나씩 있고, 내 프로필 탭이 로그아웃 상태면 `로그인`, 로그인 상태면 맨 아래에 `로그아웃`을 보입니다(설정 화면이 생기면 그리로 옮깁니다). 설정 화면은 뒤 이슈가 만듭니다.
+Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md)). 로그인 시트(`features/auth/LoginSheet`, Material 3 바텀 시트)와 프로필 만들기 시트는 `DearbyApp`에 하나씩 있고, 내 프로필 탭이 로그아웃 상태면 `로그인`, 로그아웃은 설정 안에 있습니다(아래 "설정").
 
 | 제공자 | 흐름 | 앱에 넣는 값 |
 | --- | --- | --- |
@@ -146,7 +170,7 @@ Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://git
 - 값은 서버 주소와 같은 방법(`-P` 속성 > 환경 변수 > `local.properties`)으로 넣고 Debug · Release가 같습니다. 공개 값이지만 코드 · README에 적지 않습니다. 모양이 틀리면 빌드가 실패하고, 없으면 그 버튼을 숨깁니다. 서버가 그 제공자를 꺼 두면(503 `PROVIDER_DISABLED`) 그 실행 동안 버튼을 숨깁니다. 쓸 수 있는 제공자가 하나도 없으면 내 프로필 탭의 `로그인` 버튼도 숨기고 열려 있던 시트는 닫습니다(CTA 없는 시트를 남기지 않는다).
 - 로그인 요청에는 Bearer를 붙이지 않습니다. nonce · 로그인은 `authenticated = false`로 부르고, refresh · 로그아웃은 세션이 인터셉터 없는 클라이언트로 직접 보냅니다.
 - 취소(Credential Manager 취소, 애플 `error=cancelled`, 디스코드 `error=access_denied`, 브라우저를 닫고 돌아옴)는 알리지 않고 버튼만 다시 풉니다. 실패는 시트 아래 한 줄(서버 `detail`이 있으면 그 문장)로 알리고, 시트가 닫힌 채 콜백이 실패하면 시트를 열어 알립니다.
-- 버튼은 같은 폭 · 높이 48의 캡슐입니다. Google은 지침의 바탕(라이트 #FFFFFF · 다크 #131314)과 테두리에 공식 "G"(`res/drawable(-night)-nodpi/google_g.png`), Apple은 라이트 검정 · 다크 흰 버튼에 글자만(Apple 로고 자산이 아직 없다), 디스코드는 블러플(#5865F2) 바탕에 흰 공식 심볼(`res/drawable/discord_symbol.xml`)입니다. 순서는 Android 관례로 Google · Apple · 디스코드입니다. 글자는 앱 글꼴(Pretendard 15/600)이라 Google 지침의 Roboto Medium 14와 다릅니다.
+- 버튼은 같은 폭 · 높이 48의 캡슐입니다. Google은 지침의 바탕(라이트 #FFFFFF · 다크 #131314)과 테두리에 공식 "G"(`res/drawable-nodpi/google_g(_dark).png`, 앱 화면 모드를 따라 고릅니다), Apple은 라이트 검정 · 다크 흰 버튼에 글자만(Apple 로고 자산이 아직 없다), 디스코드는 블러플(#5865F2) 바탕에 흰 공식 심볼(`res/drawable/discord_symbol.xml`)입니다. 순서는 Android 관례로 Google · Apple · 디스코드입니다. 글자는 앱 글꼴(Pretendard 15/600)이라 Google 지침의 Roboto Medium 14와 다릅니다.
 - Google "G"는 Google이 공개한 signin-assets.zip의 `PNG @4x` 라이트 · 다크 버튼에서 G 영역 80×80만 잘라 낸 그림으로 iOS와 같은 파일입니다(SHA-256 라이트 `232f08aa…1fd2da` · 다크 `778712f3…eacd14`, 출처와 사용 조건은 옛 모노레포 `shared/assets/prototype/google-sign-in/README.md`). 모서리에 바탕색이 들어 있어 버튼 바탕을 바꾸지 않습니다. 디스코드 심볼은 디자인 시스템 `icons.ts`의 `discord` 경로(디스코드 브랜드 페이지 공식 심볼)를 그대로 옮겼습니다.
 
 ### 제공자 설정

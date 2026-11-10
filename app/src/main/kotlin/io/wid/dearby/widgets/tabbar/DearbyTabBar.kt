@@ -1,6 +1,5 @@
 package io.wid.dearby.widgets.tabbar
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.BottomAppBarScrollBehavior
 import androidx.compose.material3.BottomAppBarState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -16,6 +15,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import io.wid.dearby.shared.ui.isDearbyDark
 import kotlin.math.roundToInt
 
 // 시안 Android 탭 막대(.nbar): 안 고른 항목은 라이트 #49454F, 다크 #9AA3A8. 고른 항목(청록 글자 · 아이콘 + 민트 알약)은 Material 3 기본이 이미 맞다
@@ -35,7 +35,7 @@ fun DearbyTabBar(
     scrollBehavior: BottomAppBarScrollBehavior,
     modifier: Modifier = Modifier,
 ) {
-    val unselected = if (isSystemInDarkTheme()) UnselectedDark else UnselectedLight
+    val unselected = if (isDearbyDark()) UnselectedDark else UnselectedLight
     NavigationBar(modifier = modifier.collapseOnScroll(scrollBehavior.state)) {
         DearbyTab.entries.forEach { tab ->
             val isSelected = tab == selected

@@ -14,15 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,10 +48,11 @@ import io.wid.dearby.shared.ui.TealFill
 import kotlinx.coroutines.launch
 
 /**
- * 내 프로필 탭(시안 ㉗-a): 제목 아래 프로필 머리, 그 아래 프로젝트 목록. 활동 · 팔로우 전환은 서버에 아직 없어 프로젝트만 제목을 달아 둔다.
+ * 내 프로필 탭(시안 ㉗-a): 앱 막대 아래 프로필 머리, 그 아래 프로젝트 목록. 활동 · 팔로우 전환은 서버에 아직 없어 프로젝트만 제목을 달아 둔다.
  * 로그아웃 상태면 로그인(쓸 수 있는 제공자가 있을 때), 프로필이 없으면 프로필 만들기, 불러오지 못했으면 다시 시도를 보인다.
- * 로그아웃 버튼은 설정 화면이 생기기 전까지 로그인한 모든 상태의 맨 아래에 둔다
+ * 로그인했으면 앱 막대 오른쪽 톱니로 설정을 연다(프로필이 없어도 열린다). 로그아웃은 설정 안에 있다
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     signedIn: Boolean,
@@ -56,7 +63,7 @@ fun ProfileScreen(
     onCreateProfile: () -> Unit,
     onRetry: () -> Unit,
     onRetryProjects: () -> Unit,
-    onSignOut: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -67,25 +74,43 @@ fun ProfileScreen(
             snackbar.showSnackbar(message)
         }
     }
-    Box(modifier.fillMaxSize()) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        stringResource(R.string.tab_profile),
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+                actions = {
+                    if (signedIn) {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                Icons.Outlined.Settings,
+                                contentDescription = stringResource(R.string.settings_open),
+                            )
+                        }
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+        // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().padding(padding),
             // 아래 막대가 숨은 만큼은 안전 영역을 직접 챙긴다(막대가 있으면 바깥이 이미 비워 두어 0이다)
             contentPadding = PaddingValues(
                 start = 16.dp,
-                top = 24.dp,
+                top = 8.dp,
                 end = 16.dp,
                 bottom =
                 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
             ),
         ) {
-            item {
-                Text(
-                    stringResource(R.string.tab_profile),
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.padding(bottom = 16.dp).semantics { heading() },
-                )
-            }
             if (!signedIn) {
                 // 쓸 수 있는 제공자가 없으면(설정 값 없음 · 서버가 모두 꺼 둠) 버튼만 빈 시트를 열지 않게 숨긴다
                 if (canSignIn) item { PrimaryButton(stringResource(R.string.sign_in), onSignIn) }
@@ -120,20 +145,8 @@ fun ProfileScreen(
                         )
                     }
                 }
-                item {
-                    OutlinedButton(
-                        onClick = onSignOut,
-                        modifier = Modifier.padding(top = 32.dp).fillMaxWidth().height(48.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.sign_out),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 

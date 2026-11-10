@@ -4,6 +4,7 @@ import java.net.URI
 import java.net.URLEncoder
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 // 프로필의 연락처 · 소셜 링크 · 링크를 화면 항목으로 바꾼다. android.*를 쓰지 않는다.
 // 분류와 순서는 웹(dearby-web entities/profile/lib/link.ts)과 같다(2026-11-10 사용자 결정): 메신저 · 통화가 주류면 연락처,
@@ -160,10 +161,14 @@ private fun encode(value: String) = URLEncoder.encode(value, "UTF-8")
 
 private val Seoul = ZoneId.of("Asia/Seoul")
 
+private fun parseSeoul(joinedAt: String?): ZonedDateTime? =
+    runCatching { OffsetDateTime.parse(joinedAt ?: return null) }.getOrNull()
+        ?.atZoneSameInstant(Seoul)
+
 /** 가입 시기 줄: "2026년 10월에 가입". 시각을 읽을 수 없으면 null */
-fun joinedLabel(joinedAt: String?): String? {
-    val at =
-        runCatching { OffsetDateTime.parse(joinedAt ?: return null) }.getOrNull() ?: return null
-    val local = at.atZoneSameInstant(Seoul)
-    return "${local.year}년 ${local.monthValue}월에 가입"
-}
+fun joinedLabel(joinedAt: String?): String? =
+    parseSeoul(joinedAt)?.let { "${it.year}년 ${it.monthValue}월에 가입" }
+
+/** 계정 화면의 가입일: "2026년 10월 20일 가입"의 날짜 부분. 프로필을 만든 날을 서울 날짜로 본다. 읽을 수 없으면 null */
+fun joinedDayLabel(joinedAt: String?): String? =
+    parseSeoul(joinedAt)?.let { "${it.year}년 ${it.monthValue}월 ${it.dayOfMonth}일" }

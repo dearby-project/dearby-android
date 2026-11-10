@@ -1,5 +1,7 @@
 package io.wid.dearby.app.navigation
 
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
 import io.wid.dearby.widgets.tabbar.DearbyTab
 import kotlinx.serialization.Serializable
 
@@ -19,6 +21,26 @@ data object ProfileRoute
 /** 다른 사람 프로필(교환 전). 탭 루트가 아니라 탭 막대가 숨는다. [handle]은 믿을 수 없는 입력이라 요청 전에 형식을 확인한다 */
 @Serializable
 data class UserProfileRoute(val handle: String)
+
+/** 설정(내 프로필 탭 우상단 톱니)과 그 안쪽 화면. 탭 루트가 아니라 탭 막대가 숨는다 */
+@Serializable
+data object SettingsRoute
+
+@Serializable
+data object AccountSettingsRoute
+
+@Serializable
+data object PermissionsRoute
+
+@Serializable
+data object ThemeModeRoute
+
+/** 설정 계열 화면인가. 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
+fun NavDestination?.isSettings(): Boolean = this != null &&
+    (
+        hasRoute<SettingsRoute>() || hasRoute<AccountSettingsRoute>() ||
+            hasRoute<PermissionsRoute>() || hasRoute<ThemeModeRoute>()
+        )
 
 val DearbyTab.route: Any
     get() =

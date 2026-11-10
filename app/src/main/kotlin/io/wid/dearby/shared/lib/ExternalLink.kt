@@ -3,6 +3,7 @@ package io.wid.dearby.shared.lib
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import androidx.core.net.toUri
 
 /**
@@ -24,4 +25,15 @@ fun Context.openExternal(href: String): Boolean {
     } catch (_: ActivityNotFoundException) {
         false
     }
+}
+
+/** 이 앱의 시스템 앱 정보 설정(권한 등)을 연다. 열 수 없으면 false */
+fun Context.openAppSettings(): Boolean = try {
+    startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+    true
+} catch (_: ActivityNotFoundException) {
+    false
 }

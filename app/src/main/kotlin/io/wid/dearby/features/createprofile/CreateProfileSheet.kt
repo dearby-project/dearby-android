@@ -40,18 +40,17 @@ import io.wid.dearby.entities.profile.HANDLE_MAX_LENGTH
 import io.wid.dearby.entities.profile.HandleCheck
 import io.wid.dearby.entities.profile.HandleProblemException
 import io.wid.dearby.entities.profile.ProfileApi
-import io.wid.dearby.entities.profile.isHandleFormat
+import io.wid.dearby.entities.profile.ui.HandleField
 import io.wid.dearby.shared.api.ApiException
+import io.wid.dearby.shared.lib.takeCodePoints
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.dearbyTextFieldColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val NAME_MAX_LENGTH = 30
-
-// 입력이 이만큼 멈추면 핸들을 쓸 수 있는지 묻는다
-private const val HANDLE_CHECK_DELAY_MILLIS = 300L
 
 /**
  * 처음 프로필 만들기 바텀 시트: 핸들과 이름만 받는다(나머지는 프로필 수정에서). 핸들은 소문자로 바꿔 받고 형식이 맞을 때만 서버에 묻는다.
@@ -75,26 +74,6 @@ fun CreateProfileSheet(onboarding: ProfileOnboarding, profiles: ProfileApi) {
         val suggested =
             runCatching { profiles.suggestedName() }.getOrNull() ?: return@LaunchedEffect
         if (!nameTouched && name.isEmpty()) name = suggested.takeCodePoints(NAME_MAX_LENGTH)
-    }
-
-    LaunchedEffect(handle) {
-        check = when {
-            handle.isEmpty() -> HandleCheck.Empty
-
-            !isHandleFormat(handle) -> HandleCheck.Invalid
-
-            else -> {
-                check = HandleCheck.Checking
-                delay(HANDLE_CHECK_DELAY_MILLIS)
-                try {
-                    profiles.checkHandle(handle)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    HandleCheck.Failed
-                }
-            }
-        }
     }
 
     fun close() {
@@ -126,13 +105,6 @@ fun CreateProfileSheet(onboarding: ProfileOnboarding, profiles: ProfileApi) {
     }
 
     val ready = check == HandleCheck.Available && name.isNotBlank() && !submitting
-    val fieldColors = TextFieldDefaults.colors(
-        // 입력창 면은 surfaceContainer(README "테마": 기본 칸 surfaceContainerHighest는 로고 상자 색)
-        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-        errorContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-    )
-
     ModalBottomSheet(onDismissRequest = onboarding::close, sheetState = sheetState) {
         Column(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
@@ -142,39 +114,13 @@ fun CreateProfileSheet(onboarding: ProfileOnboarding, profiles: ProfileApi) {
                 stringResource(R.string.create_profile),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            val problem = check.problemText()
-            TextField(
-                value = handle,
-                onValueChange = { handle = it.lowercase().take(HANDLE_MAX_LENGTH) },
+            HandleField(
+                handle = handle,
+                onHandleChange = { handle = it },
+                check = check,
+                onCheckChange = { check = it },
+                profiles = profiles,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.create_profile_handle)) },
-                prefix = { Text("@") },
-                trailingIcon = {
-                    when (check) {
-                        HandleCheck.Available -> Icon(
-                            Icons.Filled.CheckCircle,
-                            contentDescription = stringResource(R.string.handle_available),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-
-                        HandleCheck.Checking -> CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                        )
-
-                        else -> Unit
-                    }
-                },
-                supportingText = { Text(problem ?: stringResource(R.string.handle_hint)) },
-                isError = problem != null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.None,
-                    autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.Ascii,
-                    imeAction = ImeAction.Next,
-                ),
-                colors = fieldColors,
             )
             TextField(
                 value = name,
@@ -186,7 +132,7 @@ fun CreateProfileSheet(onboarding: ProfileOnboarding, profiles: ProfileApi) {
                 label = { Text(stringResource(R.string.create_profile_name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                colors = fieldColors,
+                colors = dearbyTextFieldColors(),
             )
             if (failed) {
                 Text(
@@ -217,17 +163,3 @@ fun CreateProfileSheet(onboarding: ProfileOnboarding, profiles: ProfileApi) {
         }
     }
 }
-
-// 칸 아래를 빨강으로 바꿀 까닭. 형식이 틀리면 형식 안내를 빨강으로 보인다
-@Composable
-private fun HandleCheck.problemText(): String? = when (this) {
-    HandleCheck.Invalid -> stringResource(R.string.handle_hint)
-    HandleCheck.Reserved -> stringResource(R.string.handle_reserved)
-    HandleCheck.Taken -> stringResource(R.string.handle_taken)
-    HandleCheck.Failed -> stringResource(R.string.handle_check_failed)
-    else -> null
-}
-
-// 서버는 글자 수를 유니코드 문자(code point)로 센다(profile.md "항목")
-private fun String.takeCodePoints(max: Int): String =
-    if (codePointCount(0, length) <= max) this else substring(0, offsetByCodePoints(0, max))

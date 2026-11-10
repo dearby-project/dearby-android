@@ -3,7 +3,6 @@ package io.wid.dearby.features.auth
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.shared.ui.isDearbyDark
 
 /**
  * 로그인 바텀 시트(Material 3 ModalBottomSheet): 제목과 제공자 버튼만 둔다(CTA가 있는 시트지만 시안에 설명 글이 없다).
@@ -99,10 +99,10 @@ private fun ProviderButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = isDearbyDark()
     val look = when (provider) {
         // Google 지침: 라이트 #FFFFFF 바탕 · #747775 테두리 · #1F1F1F 글자, 다크 #131314 · #8E918F · #E3E3E3.
-        // 공식 G 그림(drawable(-night)-nodpi/google_g.png)의 모서리에 이 바탕색이 들어 있어 바탕을 바꾸지 않는다
+        // 공식 G 그림(drawable-nodpi/google_g(_dark).png. 앱 화면 모드가 시스템과 달라도 맞도록 -night 한정자를 쓰지 않는다)의 모서리에 이 바탕색이 들어 있어 바탕을 바꾸지 않는다
         SignInProvider.Google ->
             if (dark) {
                 ButtonLook(Color(0xFF131314), Color(0xFFE3E3E3), Color(0xFF8E918F))
@@ -141,7 +141,7 @@ private fun ProviderButton(
         }
         when (provider) {
             SignInProvider.Google -> Image(
-                painterResource(R.drawable.google_g),
+                painterResource(if (dark) R.drawable.google_g_dark else R.drawable.google_g),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )
