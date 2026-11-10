@@ -1,10 +1,34 @@
 import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlint)
 }
+
+// 서버 주소(README "서버 주소"). 우선순위: -P 속성 > 환경 변수 > local.properties > 빌드 종류별 기본값.
+// Debug 기본값은 에뮬레이터에서 호스트의 로컬 서버(10.0.2.2)라 운영 서버가 아니다. 운영으로 쓰려면 주소를 직접 넘긴다
+val productionApiOrigin = "https://api.dearby.wid.io.kr"
+val productionWebOrigin = "https://dearby.wid.io.kr"
+val localProperties =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
+
+fun setting(name: String): String? = (
+    providers.gradleProperty(name).orNull
+        ?: providers.environmentVariable(name).orNull
+        ?: localProperties.getProperty(name)
+    )?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() }
+
+val debugApiOrigin = setting("DEARBY_API_ORIGIN") ?: "http://10.0.2.2:8080"
+val debugWebOrigin = setting("DEARBY_WEB_ORIGIN") ?: "http://10.0.2.2:3000"
+val releaseApiOrigin = setting("DEARBY_API_ORIGIN") ?: productionApiOrigin
+val releaseWebOrigin = setting("DEARBY_WEB_ORIGIN") ?: productionWebOrigin
+val debugUsesDefaultOrigin = setting("DEARBY_API_ORIGIN") == null
 
 android {
     namespace = "io.wid.dearby"
@@ -20,6 +44,17 @@ android {
         versionName = "0.2.0"
     }
 
+    buildTypes {
+        debug {
+            buildConfigField("String", "DEARBY_API_ORIGIN", "\"$debugApiOrigin\"")
+            buildConfigField("String", "DEARBY_WEB_ORIGIN", "\"$debugWebOrigin\"")
+        }
+        release {
+            buildConfigField("String", "DEARBY_API_ORIGIN", "\"$releaseApiOrigin\"")
+            buildConfigField("String", "DEARBY_WEB_ORIGIN", "\"$releaseWebOrigin\"")
+        }
+    }
+
     // 바이트코드는 Android가 지원하는 Java 17로 낸다. 내장 Kotlin의 jvmTarget도 이 값을 따른다
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -28,6 +63,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -50,9 +86,51 @@ tasks.withType<BaseKtLintCheckTask>().configureEach { outputs.upToDateWhen { fal
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
 }
+
+// 서버 주소가 잘못 들어가 앱이 엉뚱한 곳으로 나가지 않도록 빌드 전에 확인한다.
+// 모양은 http(s)://호스트[:포트]이고, Release는 https만 허용한다
+fun checkOrigins(variant: String, api: String, web: String, requireHttps: Boolean) {
+    val shape = Regex("""https?://[^/\s"\\]+""")
+    listOf("DEARBY_API_ORIGIN" to api, "DEARBY_WEB_ORIGIN" to web).forEach { (name, value) ->
+        if (!shape.matches(value)) {
+            throw GradleException("$name=\"$value\"은 http(s)://호스트[:포트] 모양이어야 합니다(경로 없이).")
+        }
+        if (requireHttps && !value.startsWith("https://")) {
+            throw GradleException("$variant 빌드의 $name=\"$value\"은 https여야 합니다.")
+        }
+    }
+}
+
+val checkDebugOrigins =
+    tasks.register("checkDebugOrigins") {
+        description = "Debug 빌드의 서버 주소 모양을 확인하고, 기본값이면 알린다"
+        doLast {
+            checkOrigins("Debug", debugApiOrigin, debugWebOrigin, false)
+            // 실기기에 설치하면서 주소를 빠뜨리면 앱이 서버에 닿지 않는다(2026-10-25 사고). 기본값임을 눈에 띄게 알린다
+            if (debugUsesDefaultOrigin) {
+                logger.warn(
+                    "경고: Debug 서버 주소가 기본값($debugApiOrigin)입니다. 에뮬레이터용이라 실기기에서는 닿지 않습니다. " +
+                        "실기기는 DEARBY_API_ORIGIN · DEARBY_WEB_ORIGIN을 넘기세요(README \"서버 주소\").",
+                )
+            }
+        }
+    }
+val checkReleaseOrigins =
+    tasks.register("checkReleaseOrigins") {
+        description = "Release 빌드의 서버 주소가 https인지 확인한다"
+        doLast { checkOrigins("Release", releaseApiOrigin, releaseWebOrigin, true) }
+    }
+
+tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(checkDebugOrigins) }
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseOrigins) }
 
 // 커밋 전 검사(.githooks/pre-commit이 ./gradlew ktlintCheck를 돌린다)를 git에 연결한다. 빌드할 때마다 맞춰 두므로 손으로 설정하지 않는다.
 // git 저장소가 아닌 곳과 CI(CI 환경 변수)에서는 건너뛴다
