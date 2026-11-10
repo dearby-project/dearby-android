@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11(API 30) 이하의 자동 백업 규칙. 로그인 토큰을 둔 secure.xml을 뺀다(12 이상은 data_extraction_rules.xml) -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="secure.xml" />
+</full-backup-content>
