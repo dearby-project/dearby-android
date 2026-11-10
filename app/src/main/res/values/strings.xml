@@ -234,7 +234,6 @@
 
     <!-- GitHub 저장소 추가 -->
     <string name="repo_add_title">저장소 추가</string>
-    <string name="repo_mode">추가 방법</string>
     <string name="repo_mode_pick">GitHub에서 고르기</string>
     <string name="repo_mode_manual">직접 입력</string>
     <string name="repo_manual_label">저장소</string>
