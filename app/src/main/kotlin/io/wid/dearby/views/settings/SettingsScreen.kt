@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -28,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +41,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.BuildConfig
 import io.wid.dearby.R
+import io.wid.dearby.entities.profile.MyProfile
+import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.features.inquiry.InquiryApi
 import io.wid.dearby.features.inquiry.InquirySheet
 import io.wid.dearby.shared.lib.openExternal
@@ -49,17 +56,19 @@ import kotlinx.coroutines.launch
 private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=io.wid.dearby"
 
 /**
- * 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 연다): 계정 설정 → 환경설정(권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의)
+ * 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 연다): 사진 · 이름 카드(프로필이 있을 때만, 누르면 프로필 수정) → 계정 설정 → 환경설정(권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의)
  * → 로그아웃(확인 대화상자) → 바닥 줄(버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스).
- * 사진 · 이름 카드(프로필 수정)와 알림은 각 이슈가 더한다. 프로필이 없어도 열린다.
+ * 알림은 알림 이슈가 더한다. 프로필이 없어도 열린다.
  * [inquiryEmail]은 문의 시트의 이메일 칸을 미리 채울 프로필의 이메일 연락처다
  */
 @Composable
 fun SettingsScreen(
     themeMode: ThemeMode,
+    profile: MyProfile?,
     inquiryEmail: String,
     inquiries: InquiryApi,
     onBack: () -> Unit,
+    onOpenProfileEdit: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenTheme: () -> Unit,
@@ -89,6 +98,11 @@ fun SettingsScreen(
         modifier = modifier,
         snackbar = snackbar,
     ) {
+        if (profile != null) {
+            DearbyGroup(Modifier.padding(bottom = 16.dp)) {
+                ProfileCard(profile, onOpenProfileEdit)
+            }
+        }
         DearbyGroup {
             SettingsRow(
                 title = stringResource(R.string.settings_account),
@@ -175,6 +189,31 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+// 사진 · 이름 카드: 첫 글자 원, 이름, @핸들. 누르면 프로필 수정이다
+@Composable
+private fun ProfileCard(profile: MyProfile, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = {
+            Text(profile.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        },
+        modifier = Modifier.clickableRow(enabled = true, onClick = onClick),
+        supportingContent = {
+            Text("@${profile.handle}", style = MaterialTheme.typography.bodyMedium)
+        },
+        leadingContent = {
+            Avatar(profile.name, size = 56.dp, textStyle = MaterialTheme.typography.titleLarge)
+        },
+        trailingContent = {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 // 바닥 줄: 버전과 약관 링크(웹 페이지, DEARBY_WEB_ORIGIN 기준). 링크는 누르는 영역을 48dp로 한다

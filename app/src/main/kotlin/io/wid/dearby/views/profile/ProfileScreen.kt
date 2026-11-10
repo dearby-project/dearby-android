@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,7 +51,8 @@ import kotlinx.coroutines.launch
 /**
  * 내 프로필 탭(시안 ㉗-a): 앱 막대 아래 프로필 머리, 그 아래 프로젝트 목록. 활동 · 팔로우 전환은 서버에 아직 없어 프로젝트만 제목을 달아 둔다.
  * 로그아웃 상태면 로그인(쓸 수 있는 제공자가 있을 때), 프로필이 없으면 프로필 만들기, 불러오지 못했으면 다시 시도를 보인다.
- * 로그인했으면 앱 막대 오른쪽 톱니로 설정을 연다(프로필이 없어도 열린다). 로그아웃은 설정 안에 있다
+ * 로그인했으면 앱 막대 오른쪽 톱니로 설정을 연다(프로필이 없어도 열린다). 프로필이 있으면 그 왼쪽 연필이 프로필 수정을 연다.
+ * 로그아웃은 설정 안에 있다
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +66,7 @@ fun ProfileScreen(
     onRetry: () -> Unit,
     onRetryProjects: () -> Unit,
     onOpenSettings: () -> Unit,
+    onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -85,6 +88,15 @@ fun ProfileScreen(
                     )
                 },
                 actions = {
+                    // 프로필이 있을 때만 수정할 수 있다. 설정은 늘 맨 오른쪽 같은 자리다
+                    if (signedIn && profile is MyProfileState.Loaded) {
+                        IconButton(onClick = onEditProfile) {
+                            Icon(
+                                Icons.Outlined.Edit,
+                                contentDescription = stringResource(R.string.profile_edit_open),
+                            )
+                        }
+                    }
                     if (signedIn) {
                         IconButton(onClick = onOpenSettings) {
                             Icon(

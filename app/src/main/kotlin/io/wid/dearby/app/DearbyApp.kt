@@ -31,11 +31,12 @@ import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
+import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
 import io.wid.dearby.app.navigation.SettingsRoute
 import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
-import io.wid.dearby.app.navigation.isSettings
+import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.session.SessionState
@@ -47,6 +48,7 @@ import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.profile.ProfileScreen
+import io.wid.dearby.views.profileedit.ProfileEditScreen
 import io.wid.dearby.views.settings.AccountSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
 import io.wid.dearby.views.settings.SettingsScreen
@@ -82,10 +84,10 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
             if (link != null) onLinkHandled()
         }
 
-        // 로그아웃 · 탈퇴로 세션이 끝나면 열려 있던 설정 화면들을 닫고 내 프로필 탭으로 돌아간다.
-        // 설정이 아닌 화면(다른 사람 프로필 등)에서 세션이 끝난 경우는 건드리지 않는다
+        // 로그아웃 · 탈퇴로 세션이 끝나면 열려 있던 설정 · 프로필 수정 화면들을 닫고 내 프로필 탭으로 돌아간다.
+        // 그 밖의 화면(다른 사람 프로필 등)에서 세션이 끝난 경우는 건드리지 않는다
         LaunchedEffect(signedIn) {
-            if (!signedIn && navController.currentDestination.isSettings()) {
+            if (!signedIn && navController.currentDestination.isSignedInOnly()) {
                 navController.popBackStack<ProfileRoute>(inclusive = false)
             }
         }
@@ -149,15 +151,20 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                     true
                             }
                         },
+                        onEditProfile = {
+                            navController.navigate(ProfileEditRoute) { launchSingleTop = true }
+                        },
                     )
                 }
                 composable<SettingsRoute> { entry ->
                     SettingsScreen(
                         themeMode = themeMode,
+                        profile = (myProfile as? MyProfileState.Loaded)?.profile,
                         inquiryEmail = (myProfile as? MyProfileState.Loaded)?.profile?.contacts
                             ?.firstOrNull { it.type == "email" }?.value.orEmpty(),
                         inquiries = graph.inquiries,
                         onBack = { navController.back(entry) },
+                        onOpenProfileEdit = { navController.open(ProfileEditRoute, entry) },
                         onOpenAccount = { navController.open(AccountSettingsRoute, entry) },
                         onOpenPermissions = { navController.open(PermissionsRoute, entry) },
                         onOpenTheme = { navController.open(ThemeModeRoute, entry) },
@@ -188,6 +195,15 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         },
                         onRefreshIdentities = { graph.identities.load() },
                         onDelete = graph.account::delete,
+                    )
+                }
+                composable<ProfileEditRoute> { entry ->
+                    ProfileEditScreen(
+                        profile = myProfile,
+                        store = graph.myProfile,
+                        profiles = graph.profiles,
+                        onBack = { navController.back(entry) },
+                        onRetry = graph.onboarding::refresh,
                     )
                 }
                 composable<PermissionsRoute> { entry ->

@@ -35,11 +35,16 @@ data object PermissionsRoute
 @Serializable
 data object ThemeModeRoute
 
-/** 설정 계열 화면인가. 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
-fun NavDestination?.isSettings(): Boolean = this != null &&
+/** 프로필 수정(내 프로필 탭 우상단 연필 · 설정 맨 위 카드). 탭 루트가 아니라 탭 막대가 숨는다 */
+@Serializable
+data object ProfileEditRoute
+
+/** 로그인한 사용자의 설정 계열 화면인가(프로필 수정 포함). 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
+fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
     (
         hasRoute<SettingsRoute>() || hasRoute<AccountSettingsRoute>() ||
-            hasRoute<PermissionsRoute>() || hasRoute<ThemeModeRoute>()
+            hasRoute<PermissionsRoute>() || hasRoute<ThemeModeRoute>() ||
+            hasRoute<ProfileEditRoute>()
         )
 
 val DearbyTab.route: Any
