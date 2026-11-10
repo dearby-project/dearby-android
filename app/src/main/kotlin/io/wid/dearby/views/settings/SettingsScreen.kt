@@ -39,6 +39,9 @@ import io.wid.dearby.R
 import io.wid.dearby.features.inquiry.InquiryApi
 import io.wid.dearby.features.inquiry.InquirySheet
 import io.wid.dearby.shared.lib.openExternal
+import io.wid.dearby.shared.ui.DearbyGroup
+import io.wid.dearby.shared.ui.DearbyGroupDivider
+import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.ThemeMode
 import kotlinx.coroutines.launch
 
@@ -86,7 +89,7 @@ fun SettingsScreen(
         modifier = modifier,
         snackbar = snackbar,
     ) {
-        SettingsGroup {
+        DearbyGroup {
             SettingsRow(
                 title = stringResource(R.string.settings_account),
                 icon = Icons.Outlined.AccountCircle,
@@ -95,15 +98,15 @@ fun SettingsScreen(
             )
         }
 
-        SettingsHeader(stringResource(R.string.settings_preferences))
-        SettingsGroup {
+        DearbyGroupHeader(stringResource(R.string.settings_preferences))
+        DearbyGroup {
             SettingsRow(
                 title = stringResource(R.string.settings_permissions),
                 icon = Icons.Outlined.Lock,
                 end = RowEnd.Chevron,
                 onClick = onOpenPermissions,
             )
-            SettingsDivider()
+            DearbyGroupDivider()
             SettingsRow(
                 title = stringResource(R.string.settings_theme),
                 iconRes = R.drawable.ic_dark_mode,
@@ -113,8 +116,8 @@ fun SettingsScreen(
             )
         }
 
-        SettingsHeader(stringResource(R.string.settings_resources))
-        SettingsGroup {
+        DearbyGroupHeader(stringResource(R.string.settings_resources))
+        DearbyGroup {
             SettingsRow(
                 title = stringResource(R.string.settings_store_review),
                 icon = Icons.Outlined.Star,
@@ -122,7 +125,7 @@ fun SettingsScreen(
                 clickLabel = stringResource(R.string.settings_open_store),
                 onClick = { open(PLAY_STORE_URL) },
             )
-            SettingsDivider()
+            DearbyGroupDivider()
             SettingsRow(
                 title = stringResource(R.string.settings_inquiry),
                 icon = Icons.Outlined.Email,
@@ -130,7 +133,7 @@ fun SettingsScreen(
             )
         }
 
-        SettingsGroup(Modifier.padding(top = 24.dp)) {
+        DearbyGroup(Modifier.padding(top = 24.dp)) {
             SettingsActionRow(
                 stringResource(R.string.sign_out),
                 onClick = { confirmingSignOut = true },

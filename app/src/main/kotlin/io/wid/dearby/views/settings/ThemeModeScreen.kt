@@ -16,6 +16,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.shared.ui.DearbyGroup
+import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.ThemeMode
 
 @get:StringRes
@@ -39,9 +41,9 @@ fun ThemeModeScreen(
         onBack = onBack,
         modifier = modifier,
     ) {
-        SettingsGroup(Modifier.selectableGroup()) {
+        DearbyGroup(Modifier.selectableGroup()) {
             ThemeMode.entries.forEachIndexed { index, mode ->
-                if (index > 0) SettingsDivider()
+                if (index > 0) DearbyGroupDivider()
                 Row(
                     Modifier.fillMaxWidth()
                         .selectable(

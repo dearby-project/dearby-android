@@ -46,6 +46,9 @@ import io.wid.dearby.features.auth.LinkUiState
 import io.wid.dearby.features.auth.SignInProvider
 import io.wid.dearby.features.changehandle.ChangeHandleSheet
 import io.wid.dearby.shared.api.ApiException
+import io.wid.dearby.shared.ui.DearbyGroup
+import io.wid.dearby.shared.ui.DearbyGroupDivider
+import io.wid.dearby.shared.ui.DearbyGroupHeader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -120,8 +123,8 @@ fun AccountSettingsScreen(
     ) {
         HandleSection(profile, enabled = !busy, onRetryProfile) { changingHandle = true }
 
-        SettingsHeader(stringResource(R.string.account_logins))
-        SettingsGroup {
+        DearbyGroupHeader(stringResource(R.string.account_logins))
+        DearbyGroup {
             when (identities) {
                 IdentitiesState.Loading -> Box(
                     Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -144,7 +147,7 @@ fun AccountSettingsScreen(
         }
 
         Column(Modifier.padding(top = 32.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SettingsGroup {
+            DearbyGroup {
                 SettingsActionRow(
                     stringResource(R.string.account_delete),
                     onClick = { confirmingDelete = true },
@@ -286,7 +289,7 @@ private fun HandleSection(
     onChange: () -> Unit,
 ) {
     when (profile) {
-        is MyProfileState.Loaded -> SettingsGroup {
+        is MyProfileState.Loaded -> DearbyGroup {
             SettingsRow(
                 title = stringResource(R.string.account_handle),
                 icon = Icons.Outlined.Person,
@@ -297,7 +300,7 @@ private fun HandleSection(
             )
         }
 
-        MyProfileState.Failed -> SettingsGroup {
+        MyProfileState.Failed -> DearbyGroup {
             SettingsActionRow(
                 stringResource(R.string.account_profile_load_failed),
                 onClick = onRetry,
@@ -325,7 +328,7 @@ private fun LoginRows(
         }
     }
     rows.forEachIndexed { index, (provider, linked) ->
-        if (index > 0) SettingsDivider()
+        if (index > 0) DearbyGroupDivider()
         val name = provider.label()
         if (linked != null) {
             val connected = stringResource(R.string.account_login_linked)
