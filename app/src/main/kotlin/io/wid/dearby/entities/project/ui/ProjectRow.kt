@@ -47,7 +47,7 @@ fun ProjectRow(project: Project, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
         supportingContent = {
             Text(
                 period(project.from, project.to),

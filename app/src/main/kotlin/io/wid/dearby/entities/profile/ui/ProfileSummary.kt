@@ -73,7 +73,11 @@ fun ProfileSummary(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Avatar(profile.name)
             Column(Modifier.padding(start = 16.dp)) {
-                Text(profile.name, style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    profile.name,
+                    style = MaterialTheme.typography.headlineLarge,
+                    modifier = Modifier.semantics { heading() },
+                )
                 Text(
                     "@${profile.handle}",
                     style = MaterialTheme.typography.bodyMedium,

@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -127,7 +128,14 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     UserProfileScreen(
                         handle = entry.toRoute<UserProfileRoute>().handle,
                         profiles = graph.profiles,
-                        onBack = navController::popBackStack,
+                        // 전환 중 두 번 눌러도 한 단계만 돌아간다
+                        onBack = {
+                            if (entry.lifecycle.currentState ==
+                                Lifecycle.State.RESUMED
+                            ) {
+                                navController.popBackStack()
+                            }
+                        },
                     )
                 }
             }

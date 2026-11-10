@@ -83,7 +83,7 @@ fun ProfileScreen(
                 Text(
                     stringResource(R.string.tab_profile),
                     style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.padding(bottom = 16.dp),
+                    modifier = Modifier.padding(bottom = 16.dp).semantics { heading() },
                 )
             }
             if (!signedIn) {
@@ -160,13 +160,13 @@ private fun LazyListScope.projectsSection(projects: MyProjectsState, onRetry: ()
                     )
                 }
             } else {
-                items(projects.projects.size) { index ->
-                    if (index >
-                        0
-                    ) {
+                itemsIndexed(projects.projects, key = { _, project ->
+                    project.id
+                }) { index, project ->
+                    if (index > 0) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                    ProjectRow(projects.projects[index])
+                    ProjectRow(project)
                 }
             }
 

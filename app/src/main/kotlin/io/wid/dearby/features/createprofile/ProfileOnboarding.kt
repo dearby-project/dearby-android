@@ -62,6 +62,8 @@ class ProfileOnboarding(private val store: MyProfileStore, session: Session) {
         if (profile != null) {
             store.created(profile)
         } else {
+            // 다시 받는 동안은 만들기 버튼이 아니라 불러오는 중으로 보인다
+            store.clear()
             loading = scope.launch { store.load() }
         }
     }
