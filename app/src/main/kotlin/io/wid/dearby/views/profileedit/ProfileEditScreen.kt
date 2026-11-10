@@ -71,6 +71,7 @@ import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.features.editprofile.runSave
 import io.wid.dearby.shared.ui.DearbyGroup
+import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
@@ -198,7 +199,7 @@ private fun EditFrame(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onClose) {
+                        IconButton(onClick = onClose, enabled = !busy) {
                             Icon(
                                 Icons.Filled.Close,
                                 contentDescription = stringResource(R.string.profile_edit_close),
@@ -297,7 +298,7 @@ private fun ProfileEditForm(
                 size = 96.dp,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp),
             )
-            HandleRow(profile.handle, enabled = !busy) { sheet = "handle" }
+            HandleRow(profile.handle, enabled = !busy) { sheet = SHEET_HANDLE }
             BasicSection(draft) { draft = it }
             EntryGroups(profile, enabled = !busy, onOpen = { sheet = it })
         }
@@ -389,15 +390,10 @@ private fun HandleRow(handle: String, enabled: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun BasicSection(draft: Draft, onChange: (Draft) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, top = 24.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Text(
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        DearbyGroupHeader(
             stringResource(R.string.profile_edit_basic),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            Modifier.weight(1f),
         )
         // 스위치 열 위의 라벨이다. 스위치마다 "직업 공개" 같은 이름이 있어 화면 읽기는 건너뛴다
         Text(
@@ -405,7 +401,7 @@ private fun BasicSection(draft: Draft, onChange: (Draft) -> Unit) {
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(52.dp).padding(end = 0.dp).clearAndSetSemantics {},
+            modifier = Modifier.width(52.dp).padding(bottom = 8.dp).clearAndSetSemantics {},
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

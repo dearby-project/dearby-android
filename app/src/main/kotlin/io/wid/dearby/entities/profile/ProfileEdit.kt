@@ -132,10 +132,10 @@ data class ProfileEntryItem(val kind: EntryKind, val value: String, val isPublic
  * 400의 `detail`을 보이므로 여기서 두 벌 두지 않는다
  */
 object ProfileInput {
-    /** 한 줄 칸: 줄바꿈 · 제어 문자를 빼고 [max]자까지 */
+    /** 한 줄 칸: 줄바꿈은 공백으로(붙여 넣은 여러 줄이 단어를 붙이지 않게), 다른 제어 문자는 빼고 [max]자까지 */
     fun line(text: String, max: Int): String = withoutControls(text).takeCodePoints(max)
 
-    /** 소개: `\r\n`은 `\n`으로, 줄바꿈은 두 번까지(세 줄), 다른 제어 문자는 빼고 150자까지 */
+    /** 소개: `\r\n`은 `\n`으로, 줄바꿈은 두 번까지(세 줄, 넘는 줄바꿈은 공백), 다른 제어 문자는 빼고 150자까지 */
     fun bio(text: String): String {
         var newlines = 0
         val out = StringBuilder()
@@ -146,7 +146,7 @@ object ProfileInput {
             i += Character.charCount(cp)
             if (cp == '\n'.code) {
                 newlines++
-                if (newlines < ProfileLimits.BIO_LINES) out.append('\n')
+                out.append(if (newlines < ProfileLimits.BIO_LINES) '\n' else ' ')
             } else if (!Character.isISOControl(cp)) {
                 out.appendCodePoint(cp)
             }
@@ -219,7 +219,10 @@ object ProfileInput {
         while (i < text.length) {
             val cp = text.codePointAt(i)
             i += Character.charCount(cp)
-            if (!Character.isISOControl(cp)) out.appendCodePoint(cp)
+            when {
+                cp == '\n'.code || cp == '\r'.code -> out.append(' ')
+                !Character.isISOControl(cp) -> out.appendCodePoint(cp)
+            }
         }
         return out.toString()
     }

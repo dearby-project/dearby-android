@@ -3,6 +3,7 @@ package io.wid.dearby.features.editprofile
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.wid.dearby.R
+import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.profile.toSaveFailure
@@ -43,8 +44,13 @@ suspend fun MyProfileStore.runSave(
 } catch (e: Exception) {
     val failure = e.toSaveFailure()
     if (failure == ProfileSaveFailure.Gone) {
-        load()
-        true
+        // 다시 받지 못하면 지워진 항목이 그대로 보일 수 있어 닫지 않고 알린다
+        if (load() == MyProfileState.Failed) {
+            onError(describe(ProfileSaveFailure.Generic))
+            false
+        } else {
+            true
+        }
     } else {
         onError(describe(failure))
         false

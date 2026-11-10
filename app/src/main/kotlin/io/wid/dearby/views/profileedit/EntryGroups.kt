@@ -13,6 +13,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +43,7 @@ import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 
-private const val SHEET_HANDLE = "handle"
+internal const val SHEET_HANDLE = "handle"
 private const val SHEET_ENTRY = "entry:"
 private const val SHEET_LINK = "link:"
 private const val SHEET_NEW_LINK = "link-new"
@@ -229,7 +230,8 @@ private fun AddKindRow(
 }
 
 /**
- * 열린 시트 하나. 시트는 연 때의 항목을 쥔다: 저장으로 프로필이 바뀌어도 내려가는 동안 내용이 바뀌거나 사라지지 않게
+ * 열린 시트 하나([id]는 `sheet` 문자열). 그릴 시트가 없으면(회전 뒤 되살아났는데 링크 · 연결이 이미 없음, 모르는 종류) 바로 닫는다.
+ * 시트는 연 때의 항목을 쥔다: 저장으로 프로필이 바뀌어도 내려가는 동안 내용이 바뀌거나 사라지지 않게
  * `remember(id)`로 처음 한 번만 프로필에서 찾는다. 회전 뒤 되살아났는데 찾는 항목이 이미 없으면(링크) 시트를 열지 않는다
  */
 @Composable
@@ -258,7 +260,7 @@ internal fun EditSheets(
             val link = remember(id) {
                 profile.links.firstOrNull { it.url == id.removePrefix(SHEET_LINK) }
             }
-            if (link != null) ProfileLinkSheet(link, store, onDismiss)
+            if (link != null) ProfileLinkSheet(link, store, onDismiss) else CloseNow(onDismiss)
         }
 
         id.startsWith(SHEET_ENTRY) -> {

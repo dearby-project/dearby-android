@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.BuildConfig
 import io.wid.dearby.R
@@ -196,7 +197,12 @@ fun SettingsScreen(
 private fun ProfileCard(profile: MyProfile, onClick: () -> Unit) {
     ListItem(
         headlineContent = {
-            Text(profile.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(
+                profile.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
         modifier = Modifier.clickableRow(enabled = true, onClick = onClick),
         supportingContent = {
