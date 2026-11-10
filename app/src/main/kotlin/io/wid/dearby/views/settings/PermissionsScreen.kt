@@ -21,6 +21,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.wid.dearby.R
 import io.wid.dearby.shared.lib.openAppSettings
+import io.wid.dearby.shared.ui.DearbyGroup
 
 private enum class CalendarAccess { NotAsked, Allowed, Denied }
 
@@ -47,7 +48,7 @@ fun PermissionsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         onBack = onBack,
         modifier = modifier,
     ) {
-        SettingsGroup {
+        DearbyGroup {
             SettingsRow(
                 title = stringResource(R.string.calendar_access),
                 icon = Icons.Outlined.DateRange,

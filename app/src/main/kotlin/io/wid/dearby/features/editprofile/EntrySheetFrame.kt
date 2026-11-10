@@ -1,0 +1,261 @@
+package io.wid.dearby.features.editprofile
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.wid.dearby.R
+import io.wid.dearby.shared.ui.OnTealFill
+import io.wid.dearby.shared.ui.TealFill
+import kotlinx.coroutines.launch
+
+/**
+ * 프로필 항목 시트의 틀(연락처 · SNS · 링크 · 연결 항목이 함께 쓴다): 제목, 본문, 저장 오류, 청록 주 버튼, 지우기(휴지통 단추)와 취소.
+ * 입력이 바뀌었으면([hasChanges]) 스와이프 · 바깥 · 뒤로 가기 · 취소가 닫지 않고 한 번 묻는다(설정의 문의 시트와 같다).
+ * 저장 중에는 내려가지 않는다. 지우기는 한 번 더 묻는다([deleteLabel]이 있을 때만 단추가 있다).
+ * [onSave] · [onDelete]는 끝났으면 true를 돌려주고(그러면 시트가 내려간다) 실패의 문장은 부르는 쪽이 [errorMessage]로 올린다.
+ * [busy]는 다른 곳에서 이 프로필을 저장하는 중이라는 뜻이다
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun EntrySheetFrame(
+    title: String,
+    saveLabel: String,
+    hasChanges: Boolean,
+    canSave: Boolean,
+    busy: Boolean,
+    errorMessage: String?,
+    onSave: suspend () -> Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    deleteLabel: String? = null,
+    onDelete: suspend () -> Boolean = { true },
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var working by remember { mutableStateOf(false) }
+    var confirmingClose by remember { mutableStateOf(false) }
+    var confirmingDelete by remember { mutableStateOf(false) }
+    // 저장했거나 버리기로 했으면 더는 막지 않는다
+    var leaving by remember { mutableStateOf(false) }
+    val blocked = busy || working
+    val guarded by rememberUpdatedState(hasChanges && !leaving)
+    val blockedNow by rememberUpdatedState(blocked)
+
+    // 람다는 상태 객체만 잡아야 한다(M3가 이 람다를 시트 상태의 저장 키로 쓴다. InquirySheet와 같다)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { target ->
+            if (target == SheetValue.Hidden && (guarded || blockedNow)) {
+                // 저장 중에는 조용히 거절하고, 바뀐 것이 있으면 묻는다
+                if (!blockedNow) confirmingClose = true
+                false
+            } else {
+                true
+            }
+        },
+    )
+
+    fun run(block: suspend () -> Boolean) {
+        if (blocked) return
+        working = true
+        scope.launch {
+            try {
+                if (block()) {
+                    leaving = true
+                    sheetState.hide()
+                    onDismiss()
+                }
+            } finally {
+                working = false
+            }
+        }
+    }
+
+    // 취소 단추: 바뀐 것이 있으면 묻고, 없으면 바로 내린다(프로그램이 부르는 hide()는 confirmValueChange를 거치지 않는다)
+    fun cancel() {
+        if (guarded) {
+            confirmingClose = true
+        } else {
+            scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, modifier = modifier) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.headlineMedium)
+            content()
+            if (errorMessage != null) {
+                Text(
+                    errorMessage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (deleteLabel != null) {
+                        val error = MaterialTheme.colorScheme.error
+                        OutlinedIconButton(
+                            onClick = { confirmingDelete = true },
+                            enabled = !blocked,
+                            modifier = Modifier.size(48.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                error.copy(alpha = if (blocked) 0.38f else 1f),
+                            ),
+                            colors = IconButtonDefaults.outlinedIconButtonColors(
+                                contentColor = error,
+                            ),
+                        ) {
+                            Icon(Icons.Outlined.Delete, contentDescription = deleteLabel)
+                        }
+                    }
+                    Button(
+                        onClick = { run(onSave) },
+                        enabled = canSave && !blocked,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = TealFill,
+                            contentColor = OnTealFill,
+                        ),
+                    ) {
+                        if (working) {
+                            val saving = stringResource(R.string.profile_edit_busy)
+                            CircularProgressIndicator(
+                                Modifier.size(20.dp).semantics { contentDescription = saving },
+                                color = OnTealFill,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Text(saveLabel, style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
+                TextButton(
+                    onClick = ::cancel,
+                    enabled = !blocked,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        }
+    }
+
+    if (confirmingClose) {
+        AlertDialog(
+            onDismissRequest = { confirmingClose = false },
+            title = { Text(stringResource(R.string.entry_sheet_discard_title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingClose = false
+                    leaving = true
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                }) { Text(stringResource(R.string.profile_edit_discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingClose = false }) {
+                    Text(stringResource(R.string.profile_edit_keep_editing))
+                }
+            },
+        )
+    }
+
+    if (confirmingDelete && deleteLabel != null) {
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text(deleteLabel) },
+            text = { Text(stringResource(R.string.entry_sheet_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingDelete = false
+                    run(onDelete)
+                }) {
+                    Text(
+                        stringResource(R.string.entry_sheet_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingDelete = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+}
+
+/**
+ * 공개 여부 한 줄(스위치). 줄 전체가 하나의 스위치로 읽힌다. [note]는 이 시트에만 있는 안내 한 줄이다.
+ * 새로 넣는 항목은 꺼진 채 시작한다(서버도 빠진 공개 여부를 비공개로 읽는다)
+ */
+@Composable
+internal fun PublicSwitchRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.entry_sheet_public)) },
+        modifier = modifier.toggleable(
+            value = checked,
+            role = Role.Switch,
+            onValueChange = onCheckedChange,
+        ),
+        supportingContent = note?.let { { Text(it) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}

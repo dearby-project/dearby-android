@@ -2,6 +2,7 @@ package io.wid.dearby.entities.profile
 
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.ApiException
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -9,6 +10,10 @@ private data class CreateProfileBody(val handle: String, val name: String)
 
 @Serializable
 private data class ChangeHandleBody(val handle: String)
+
+// 기본값을 주지 않는다: false가 기본값과 같아 본문에서 빠지면 서버가 400("public이 빠짐")으로 답한다
+@Serializable
+private data class PublicBody(@SerialName("public") val isPublic: Boolean)
 
 @Serializable
 private data class HandleAvailability(val available: Boolean, val reason: String? = null)
@@ -73,6 +78,31 @@ class ProfileApi(private val api: ApiClient) {
         } catch (e: ApiException) {
             throw handleProblem(e.code)?.let(::HandleProblemException) ?: e
         }
+    }
+
+    /**
+     * 프로필을 고친다(서버 profile.md "고치기"). 보낸 칸만 바뀌고 고친 프로필을 돌려준다.
+     * 규칙에 걸리면 400의 `detail`이 실린 [ApiException]이다
+     */
+    suspend fun patch(patch: ProfilePatch): MyProfile =
+        api.patch<ProfilePatch, MyProfile>("/v1/profiles/me", patch)
+
+    /**
+     * 연결해서 넣는 GitHub(`PATCH /v1/social-links/github`) · 디스코드(`PATCH /v1/contacts/discord`)의 공개 여부를 바꾸고
+     * 서버가 돌려준 공개 여부를 돌려준다(응답이 프로필이 아니라 항목 하나다). 연결이 없으면 404
+     */
+    suspend fun setConnectedPublic(kind: EntryKind, isPublic: Boolean): Boolean = when (kind) {
+        EntryKind.Github -> api.patch<PublicBody, SocialLink>(
+            "/v1/social-links/github",
+            PublicBody(isPublic),
+        ).isPublic
+
+        EntryKind.Discord -> api.patch<PublicBody, Contact>(
+            "/v1/contacts/discord",
+            PublicBody(isPublic),
+        ).isPublic
+
+        else -> throw IllegalArgumentException("not a connected kind")
     }
 
     /** 핸들을 쓸 수 있는지. 형식에 맞는 핸들만 넘긴다(그래야 경로 조각에 `/` 등이 들어가지 않는다) */

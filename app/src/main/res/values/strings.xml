@@ -120,4 +120,59 @@
     <string name="inquiry_discard_title">문의를 보내지 않고 닫을까요?</string>
     <string name="inquiry_discard">보내지 않고 닫기</string>
     <string name="inquiry_keep_writing">계속 쓰기</string>
+
+    <!-- 프로필 수정(시안 ㉗-b) -->
+    <string name="profile_edit_title">프로필 수정</string>
+    <string name="profile_edit_open">프로필 수정 열기</string>
+    <string name="profile_edit_close">닫기</string>
+    <string name="profile_edit_done">완료</string>
+    <string name="profile_edit_basic">기본</string>
+    <string name="profile_edit_public">공개</string>
+    <string name="profile_edit_name">이름 (필수)</string>
+    <string name="profile_edit_job">직업</string>
+    <string name="profile_edit_bio">소개</string>
+    <string name="profile_edit_job_public">직업 공개</string>
+    <string name="profile_edit_bio_public">소개 공개</string>
+    <string name="profile_edit_links">링크</string>
+    <string name="profile_edit_add_contact">연락처 추가</string>
+    <string name="profile_edit_add_sns">SNS 추가</string>
+    <string name="profile_edit_add_link">링크 추가</string>
+    <string name="profile_edit_row_edit">고치기</string>
+    <string name="profile_edit_state_public">공개</string>
+    <string name="profile_edit_state_private">비공개</string>
+    <string name="profile_edit_busy">저장하는 중</string>
+    <string name="profile_edit_discard_title">수정한 내용을 저장하지 않고 닫을까요?</string>
+    <string name="profile_edit_discard">저장하지 않고 닫기</string>
+    <string name="profile_edit_keep_editing">계속 수정</string>
+    <string name="profile_edit_save_failed">저장하지 못했어요</string>
+
+    <!-- 프로필 수정의 항목 시트 -->
+    <string name="entry_sheet_add_title">%1$s 추가</string>
+    <string name="entry_sheet_edit_title">%1$s 수정</string>
+    <string name="entry_sheet_add">추가</string>
+    <string name="entry_sheet_save">저장</string>
+    <string name="entry_sheet_delete_of">%1$s 지우기</string>
+    <string name="entry_sheet_delete">지우기</string>
+    <string name="entry_sheet_delete_message">프로필에서 빠져요. 다시 넣을 수 있어요</string>
+    <string name="entry_sheet_public">공개</string>
+    <string name="entry_sheet_discard_title">저장하지 않고 닫을까요?</string>
+    <string name="entry_sheet_whatsapp_public_note">공개로 켜면 번호가 그대로 보여요</string>
+    <string name="entry_placeholder_email">이메일 주소</string>
+    <string name="entry_placeholder_phone">전화번호</string>
+    <string name="entry_placeholder_username">사용자 이름</string>
+    <string name="entry_placeholder_line">LINE ID</string>
+    <string name="entry_placeholder_whatsapp">+82 10 1234 5678</string>
+    <string name="entry_placeholder_notion">페이지 주소</string>
+    <string name="link_sheet_add_title">링크 추가</string>
+    <string name="link_sheet_edit_title">링크 수정</string>
+    <string name="link_sheet_delete_of">링크 지우기</string>
+    <string name="link_sheet_url">주소</string>
+    <string name="link_sheet_title">이름 (선택)</string>
+
+    <!-- 저장하지 못한 까닭 -->
+    <string name="save_failed_network">인터넷 연결을 확인하고 다시 시도해 주세요</string>
+    <string name="save_failed_unauthorized">로그인이 만료됐어요. 다시 로그인해 주세요</string>
+    <string name="save_failed_too_many">요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="save_failed_rejected">입력한 내용을 확인해 주세요</string>
+    <string name="save_failed_generic">저장하지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
 </resources>

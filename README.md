@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의)까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의)까지 있습니다.
 
 ## 실행
 
@@ -72,16 +72,17 @@ app/src/main/kotlin/io/wid/dearby/
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
     changehandle/  핸들 바꾸기 시트
+    editprofile/   프로필 수정의 항목 시트: 연락처 · SNS(ProfileEntrySheet) · 링크(ProfileLinkSheet) · 연결된 GitHub 디스코드(ConnectedEntrySheet) · 시트 틀(EntrySheetFrame) · 저장 실패 문구(ProfileSave)
     createprofile/ 처음 프로필 만들기(ProfileOnboarding · CreateProfileSheet)
     inquiry/       지원팀 문의 시트(InquiryApi · InquirySheet)
   entities/
     session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃) · AccountApi(탈퇴)
     identity/ Identity · IdentityApi(연결된 로그인 목록 · 해제) · IdentityStore
-    profile/  ProfileApi(내 프로필 · 다른 사람 프로필 · 만들기 · 핸들 확인) · Profile(응답 모양) · ProfileLinks(연락처 · 소셜 링크를 아이콘 줄 · 이메일 전화 줄로) · ui/HandleField(핸들 입력 칸)
-              · MyProfileStore(내 프로필을 나눠 쓴다) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리 · 서비스 로고)
+    profile/  ProfileApi(내 프로필 · 다른 사람 프로필 · 만들기 · 고치기 · 핸들 확인) · Profile(응답 모양) · ProfileLinks(연락처 · 소셜 링크를 아이콘 줄 · 이메일 전화 줄로) · ProfileEdit(고치기 본문 · 입력 정리 · 항목 종류 · 저장 실패 분류) · ui/HandleField(핸들 입력 칸)
+              · MyProfileStore(내 프로필을 나눠 쓴다 · 저장은 한 번에 하나) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리) · ui/Avatar(첫 글자 원) · 서비스 로고
     project/  Project(응답 모양 · 작업 기간) · ProjectApi(내 프로젝트) · MyProjectsStore · ui/ProjectRow
   shared/
-    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyMotion · ThemeMode · DearbyTextField
+    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyMotion · ThemeMode · DearbyTextField
     lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail
     storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소) · ThemeModeStore(화면 모드)
@@ -109,7 +110,7 @@ app/src/main/kotlin/io/wid/dearby/
 
 | 화면 | 줄 | API |
 | --- | --- | --- |
-| 설정(`views/settings/SettingsScreen`) | 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 ↗ · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 `Dearby 버전 (빌드)` · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries` |
+| 설정(`views/settings/SettingsScreen`) | 사진 · 이름 카드(프로필이 있을 때만, 프로필 수정으로) → 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 ↗ · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 `Dearby 버전 (빌드)` · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries` |
 | 계정(`AccountSettingsScreen`) | 핸들(바꾸기 시트) → 연결된 로그인(연결 · 해제) → 계정 삭제(확인 대화상자) · 가입일 | `PATCH /v1/profiles/me`, `GET /v1/identities/me`, `POST /v1/identities/{google\|apple-web\|discord}`, `DELETE /v1/identities/{provider}`, `DELETE /v1/users/me` |
 | 권한(`PermissionsScreen`) | 캘린더 접근: 지금 상태, 누르면 앱 정보 설정 | 없음(`checkSelfPermission`으로 읽기만) |
 | 화면 모드(`ThemeModeScreen`) | 시스템 · 라이트 · 다크 라디오 줄 | 없음 |
@@ -122,7 +123,31 @@ app/src/main/kotlin/io/wid/dearby/
 - 지원팀 문의 시트는 이메일(프로필 이메일 연락처로 미리 채움, 254자)과 내용(2000자)을 보냅니다. 쓴 것이 있으면 스와이프 · 바깥 · 뒤로 가기 · 취소가 한 번 묻습니다(`confirmValueChange`). 429는 "지금은 문의를 받지 못해요" 안내입니다.
 - 권한 줄은 앱이 `READ_CALENDAR`를 매니페스트에 선언했는지부터 봅니다. 선언하지 않았으면 "아직 묻지 않음"의 누를 수 없는 줄이고, 선언했으면 허용됨 · 허용 안 됨이며 누르면 앱 정보 설정으로 갑니다. 선언은 캘린더를 쓰는 기능(겹침 확인)이 하고 이 화면은 요청하지 않습니다.
 - 스토어 줄은 `https://play.google.com/store/apps/details?id=io.wid.dearby`를 엽니다. 약관 링크는 `DEARBY_WEB_ORIGIN`의 `/terms` · `/privacy` · `/licenses`입니다.
-- 아직 없는 것: 사진 · 이름 카드(프로필 수정 이슈), 알림, 사용 통계 · 광고 데이터 공유, 차단한 사람.
+- 아직 없는 것: 알림, 사용 통계 · 광고 데이터 공유, 차단한 사람.
+
+## 프로필 수정
+
+내 프로필 탭 우상단 연필(프로필이 있을 때만, 설정 톱니 왼쪽) 또는 설정 맨 위 사진 · 이름 카드에서 엽니다(시안 ㉗-b, `views/profileedit`, 라우트 `ProfileEditRoute`는 탭 막대가 숨고 세션이 끝나면 설정처럼 닫힙니다). 서버 [프로필 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) "고치기"를 따르고 iOS · 웹과 같은 뜻으로 저장합니다. 서버 문서와 컨트롤러 · 요청 DTO는 같았습니다.
+
+| 영역 | 동작 | API |
+| --- | --- | --- |
+| 첫 글자 원 | 누를 수 없다(사진 바꾸기는 업로드가 붙은 뒤) | 없음 |
+| 핸들 | 줄을 누르면 `ChangeHandleSheet` | `PATCH /v1/profiles/me`의 `handle` |
+| 기본 | 이름(필수) · 직업 · 소개 칸. 직업 · 소개 칸 끝에 공개 스위치(값이 비면 꺼지고 눌리지 않는다). `완료`가 바뀐 칸만 한 번에 저장하고 닫는다 | `PATCH /v1/profiles/me`의 `name` `job` `jobPublic` `bio` `bioPublic` |
+| 연락처 | 이메일 · 전화 · 디스코드 · LINE · WhatsApp | `contacts` 배열 |
+| SNS | GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion | `socialLinks` 배열(Instagram만 `contacts`) |
+| 링크 | 개인 사이트 · 블로그, 5개까지 | `links` 배열 |
+
+- 구성: `ProfileEditScreen`이 위 순서로 그립니다. 항목 묶음은 넣은 것만 줄(로고 · 값, 비공개면 자물쇠)이고 아래 "추가" 줄이 아직 안 넣은 종류를 `DropdownMenu`로 고릅니다(남은 종류가 하나면 바로 시트, 링크는 5개가 되면 줄이 사라집니다). 줄을 누르면 항목 시트(`ModalBottomSheet`)입니다. 시트는 입력 칸 + 공개 스위치 줄 → `추가` · `저장`이고 새 항목은 비공개로 시작합니다. 입력이 바뀌면 스와이프 · 바깥 · 뒤로 가기 · 취소가 닫지 않고 한 번 묻고 저장 중에는 내려가지 않습니다. 고치기 시트에는 `추가`/`저장` 왼쪽에 오류색 휴지통 단추가 있고 누르면 확인 대화상자("프로필에서 빠져요. 다시 넣을 수 있어요") 뒤에 지웁니다. 줄을 밀어 지우는 동작은 만들지 않았습니다(되돌리기 알림 없이 지워지고 TalkBack으로 찾기 어렵습니다).
+- 편집 화면이라 뒤로 가기 대신 닫기(X)와 `완료`를 둡니다. 초안(이름 · 직업 · 소개와 공개 둘)이 연 때와 다르면 닫기 · 시스템 뒤로가 `수정한 내용을 저장하지 않고 닫을까요?`를 한 번 묻습니다. 저장 중에는 뒤로가 무시됩니다. 초안과 연 때의 기준은 회전 뒤에도 남고(`rememberSaveable`), 열린 시트는 이름(`handle` · `entry:<type>` · `link:<주소>` · `link-new`)으로 남고, 되살아났는데 그릴 항목이 이미 없으면 바로 닫힙니다.
+- 저장은 `MyProfileStore.update`가 한 번에 하나만 보냅니다(가는 중이면 `ProfileUpdateBusyException`, 화면은 `updating` 동안 줄 · 단추를 막되 입력 칸은 막지 않아 키보드가 사라지지 않습니다). 본문은 보내는 순간의 프로필에 얹어 만듭니다(`ProfileEditing`): 배열은 통째로 바뀌므로 한 항목을 바꿔도 나머지를 지금의 공개 여부와 함께 다시 보냅니다(응답 모델을 그대로 쓰며 `public: false`는 키가 빠지는데 서버는 빠진 것을 비공개로 읽습니다). `socialLinks`의 github, `contacts`의 discord는 빼고 보냅니다(넣으면 400). 앱이 모르는 종류는 지우지 않고 그대로 돌려보냅니다. 응답은 보낼 때와 세대가 같을 때만 반영하고(그 사이 로그아웃했으면 버립니다) 반영하면 먼저 시작한 `GET`의 늦은 옛 응답을 버립니다. 보낸 뒤에 화면이 사라져 취소돼도 응답은 반영합니다(`NonCancellable`).
+- 기본 칸은 연 때와 다른 칸만 보냅니다(iOS는 다섯 칸을 늘 보냅니다): 건드리지 않은 칸을 다른 기기에서 바뀐 값 위에 덮어쓰지 않으려는 것이고, 바뀐 것이 없으면 요청 없이 닫습니다. 직업 · 소개를 비울 때는 빈 문자열을 보냅니다. `ProfilePatch`는 모든 칸의 기본값이 null이어야 합니다(`ApiClient`의 Json이 기본값과 같은 칸을 쓰지 않는 것이 "빼면 그대로"를 만들고, `name: null`은 400 · `job: null`은 직업을 지웁니다).
+- 입력 정리는 앱이 입력 도중 바로 고칠 수 있는 것만 합니다(`ProfileInput`): 길이(유니코드 문자 수. 이름 30 · 직업 40 · 소개 150 · 링크 이름 30 · 주소 500), 한 줄 칸의 줄바꿈 · 제어 문자 빼기, 소개 3줄(`\r\n`은 `\n`으로, 줄바꿈은 두 번까지), 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남기기(`linkedin.com/in/` 등. 옛 주소 `threads.net/@` `twitter.com/` `line.me/ti/p/~`, Facebook `profile.php?id=`, 퍼센트 인코딩 풀기 포함). 한 줄 칸에 붙여 넣은 줄바꿈은 공백이 됩니다. 링크와 Notion 주소에 스킴이 없으면 보낼 때 `https://`를 붙입니다. 서비스별 사용자 이름 규칙과 LINE 소문자 · WhatsApp 숫자만 같은 정리는 서버가 하고, 400의 `detail`을 그대로 보입니다.
+- GitHub · 디스코드는 연결돼 있을 때만 줄이 나오고 시트에서 공개 여부만 바꿉니다(`PATCH /v1/social-links/github` · `PATCH /v1/contacts/discord`). 응답이 항목 하나뿐이라 프로필은 서버가 돌려준 `public`으로 로컬에서 치환합니다(요청 본문 `{"public": false}`는 기본값 없이 선언해 `false`가 빠지지 않게 합니다). 연결 · 끊기는 이 화면에서 하지 않습니다(디스코드는 설정 › 계정, GitHub는 저장소 가져오기와 함께).
+- WhatsApp 시트에만 "공개로 켜면 번호가 그대로 보여요" 한 줄이 있습니다(서버 문서의 요구). 다른 화면에는 설명 줄을 두지 않습니다.
+- 저장 실패(`ProfileSaveFailure`): 네트워크 "인터넷 연결을 확인하고 다시 시도해 주세요", 400 서버 `detail`(없으면 "입력한 내용을 확인해 주세요"), 401 "로그인이 만료됐어요. 다시 로그인해 주세요"(세션이 refresh로 먼저 흡수해 거의 닿지 않고 끝난 세션은 화면이 닫힙니다), 429 "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요", 409는 `detail`이 있을 때만 그 문장, 나머지 "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요". 404(프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김)는 프로필을 다시 불러와 맞추고 시트를 닫습니다(프로필이 없어지면 화면도 닫힙니다). 시트 안은 빨간 글(화면 읽기 낭독)이고 화면(완료)은 알림창입니다.
+- 접근성: 스위치는 "직업 공개" 같은 이름을 직접 주고(머리글 옆 "공개" 글자는 읽지 않습니다), 항목 줄은 하나의 버튼으로 "종류, 값, 공개/비공개, 버튼, 고치기" 순으로 읽습니다. 지우기 단추 이름은 "<종류> 지우기"입니다.
+- 아직 없는 것: 사진 바꾸기(업로드), 프로젝트 · 관련 앱 · GitHub 저장소 가져오기(프로젝트 이슈), 활동 이력 · 내 정보(시안 ㉗-b의 나머지), 디스코드 · GitHub 연결 · 끊기.
 
 ## 이동과 탭 막대
 
