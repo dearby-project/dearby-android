@@ -4,10 +4,6 @@ import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.ApiException
 import kotlinx.serialization.Serializable
 
-/** 내 프로필(MyProfile)에서 지금 쓰는 칸만. 나머지 칸은 내 프로필 화면 이슈가 더한다 */
-@Serializable
-data class MyProfile(val handle: String, val name: String)
-
 @Serializable
 private data class CreateProfileBody(val handle: String, val name: String)
 
@@ -20,7 +16,7 @@ private data class Identities(val items: List<Identity>)
 @Serializable
 private data class Identity(val displayName: String? = null)
 
-/** 서버 profile.md의 내 프로필 · 핸들 API(로그인한 사용자용, Bearer를 붙인다) */
+/** 서버 profile.md의 프로필 API. 내 프로필 · 핸들 확인은 로그인한 사용자용(Bearer를 붙인다), 다른 사람 프로필은 열린 경로다 */
 class ProfileApi(private val api: ApiClient) {
     /** 내 프로필. 아직 만들지 않았으면(404 PROFILE_NOT_FOUND) null */
     suspend fun myProfile(): MyProfile? = try {
@@ -30,14 +26,33 @@ class ProfileApi(private val api: ApiClient) {
     }
 
     /**
-     * 프로필을 만든다. 핸들 규칙에 걸리면 [HandleProblemException], 그 밖의 서버 오류는 [ApiException]이다
-     * (409 PROFILE_ALREADY_EXISTS는 다른 기기에서 먼저 만든 것이라 성공처럼 다룬다)
+     * 다른 사람의 공개용 프로필(교환 전, 주인이 공개로 켠 항목만). 그 핸들의 프로필이 없으면(404 PROFILE_NOT_FOUND) null.
+     * 열린 경로라 Bearer를 붙이지 않는다: 서버는 만료된 Bearer가 있으면 열린 경로도 401로 막는다.
+     * 형식에 맞지 않는 핸들은 요청 없이 null이다(그래야 경로 조각에 `/` 등이 들어가지 않는다). 핸들은 대소문자를 가리지 않는다
      */
-    suspend fun create(handle: String, name: String) {
-        try {
-            api.post<CreateProfileBody, MyProfile>("/v1/profiles", CreateProfileBody(handle, name))
+    suspend fun publicProfile(handle: String): PublicProfile? {
+        val normalized = handle.lowercase()
+        // `handle`은 예약어라 프로필이 없다(그 경로는 핸들 확인 주소의 앞부분이다)
+        if (!isHandleFormat(normalized) || normalized == "handle") return null
+        return try {
+            api.get<PublicProfile>("/v1/profiles/$normalized", authenticated = false)
         } catch (e: ApiException) {
-            if (e.status == 409 && e.code == "PROFILE_ALREADY_EXISTS") return
+            if (e.status == 404 && e.code == "PROFILE_NOT_FOUND") null else throw e
+        }
+    }
+
+    /**
+     * 프로필을 만들어 돌려준다. 핸들 규칙에 걸리면 [HandleProblemException], 그 밖의 서버 오류는 [ApiException]이다
+     * (409 PROFILE_ALREADY_EXISTS는 다른 기기에서 먼저 만든 것이라 성공처럼 다루고 null을 돌려준다)
+     */
+    suspend fun create(handle: String, name: String): MyProfile? {
+        try {
+            return api.post<CreateProfileBody, MyProfile>(
+                "/v1/profiles",
+                CreateProfileBody(handle, name),
+            )
+        } catch (e: ApiException) {
+            if (e.status == 409 && e.code == "PROFILE_ALREADY_EXISTS") return null
             throw handleProblem(e.code)?.let(::HandleProblemException) ?: e
         }
     }

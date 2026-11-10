@@ -1,0 +1,75 @@
+package io.wid.dearby.entities.profile
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// 프로필 API의 모양(서버 profile.md "내 프로필" · "다른 사람 프로필"). 종류(type)는 서버가 종류를 늘려도 깨지지 않게
+// 문자열로 받고, 아는 종류만 ProfileLinks가 화면 항목으로 바꾼다. 비운 선택 항목은 null이다
+
+/** 소셜 링크. 사용자 이름(username)만 오고 주소는 앱이 붙인다. Notion만 username 대신 페이지 주소(url)가 온다 */
+@Serializable
+data class SocialLink(
+    val type: String,
+    val username: String? = null,
+    val url: String? = null,
+    /** 교환 전 프로필에 보일지. 다른 사람 프로필에는 오지 않는다 */
+    @SerialName("public") val isPublic: Boolean = false,
+)
+
+/** 사용자가 넣은 링크(개인 사이트 · 블로그). 제목이 없으면 주소의 호스트를 이름으로 쓴다 */
+@Serializable
+data class ProfileLink(
+    val url: String,
+    val title: String? = null,
+    @SerialName("public") val isPublic: Boolean = false,
+)
+
+/**
+ * 연락처. value는 이메일 주소 · 전화번호(받은 그대로) · 사용자 이름 · LINE ID · WhatsApp 번호(숫자만)이고,
+ * externalId는 디스코드 사용자 id(프로필 주소에 쓴다)이며 다른 종류는 null이다
+ */
+@Serializable
+data class Contact(
+    val type: String,
+    val value: String? = null,
+    val externalId: String? = null,
+    @SerialName("public") val isPublic: Boolean = false,
+)
+
+/** 내 프로필과 다른 사람 프로필이 함께 가진 칸. 머리 화면이 둘을 같은 모양으로 그린다 */
+interface ProfileContent {
+    val handle: String
+    val name: String
+    val job: String?
+    val bio: String?
+    val socialLinks: List<SocialLink>
+    val links: List<ProfileLink>
+    val contacts: List<Contact>
+}
+
+/** 내 프로필(GET /v1/profiles/me): 모든 항목과 공개 여부, 프로필을 만든 시각(joinedAt, ISO 8601) */
+@Serializable
+data class MyProfile(
+    override val handle: String,
+    override val name: String,
+    override val job: String? = null,
+    override val bio: String? = null,
+    override val socialLinks: List<SocialLink> = emptyList(),
+    override val links: List<ProfileLink> = emptyList(),
+    override val contacts: List<Contact> = emptyList(),
+    val jobPublic: Boolean = false,
+    val bioPublic: Boolean = false,
+    val joinedAt: String? = null,
+) : ProfileContent
+
+/** 다른 사람 프로필(GET /v1/profiles/{handle}): 핸들 · 이름과 주인이 공개로 켠 항목만 온다. 가입일은 오지 않는다 */
+@Serializable
+data class PublicProfile(
+    override val handle: String,
+    override val name: String,
+    override val job: String? = null,
+    override val bio: String? = null,
+    override val socialLinks: List<SocialLink> = emptyList(),
+    override val links: List<ProfileLink> = emptyList(),
+    override val contacts: List<Contact> = emptyList(),
+) : ProfileContent
