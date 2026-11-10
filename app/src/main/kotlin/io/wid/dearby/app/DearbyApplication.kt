@@ -2,16 +2,21 @@ package io.wid.dearby.app
 
 import android.app.Application
 import io.wid.dearby.BuildConfig
+import io.wid.dearby.entities.identity.IdentityApi
+import io.wid.dearby.entities.identity.IdentityStore
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.entities.project.ProjectApi
+import io.wid.dearby.entities.session.AccountApi
 import io.wid.dearby.entities.session.Session
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.SignInController
 import io.wid.dearby.features.createprofile.ProfileOnboarding
+import io.wid.dearby.features.inquiry.InquiryApi
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.storage.SecureStore
+import io.wid.dearby.shared.storage.ThemeModeStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,15 +41,31 @@ class AppGraph(app: Application) {
     val myProfile = MyProfileStore(profiles)
     val myProjects = MyProjectsStore(ProjectApi(api))
     val onboarding = ProfileOnboarding(myProfile, session)
-    val signIn = SignInController(api, session, store, onSignedIn = onboarding::checkAfterSignIn)
+    val identities = IdentityStore(IdentityApi(api))
+    val account = AccountApi(api, session)
+    val themeMode = ThemeModeStore(app)
+    val inquiries = InquiryApi(api)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val signIn = SignInController(
+        api,
+        session,
+        store,
+        onSignedIn = onboarding::checkAfterSignIn,
+        // 연결한 로그인 목록과 프로필(디스코드 연락처가 달라진다)을 다시 받는다
+        onLinked = {
+            scope.launch { identities.load() }
+            scope.launch { myProfile.load() }
+        },
+    )
 
     init {
-        // 로그아웃하면 앞 계정의 프로필 · 프로젝트가 남지 않게 비운다(다음 로그인이 앞 계정의 내용을 잠깐이라도 보이지 않게)
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+        // 로그아웃하면 앞 계정의 프로필 · 프로젝트 · 연결된 로그인이 남지 않게 비운다(다음 로그인이 앞 계정의 내용을 잠깐이라도 보이지 않게)
+        scope.launch {
             session.state.collect {
                 if (it is SessionState.SignedOut) {
                     myProfile.clear()
                     myProjects.clear()
+                    identities.clear()
                 }
             }
         }

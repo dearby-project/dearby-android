@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +53,7 @@ import io.wid.dearby.entities.profile.joinedLabel
 import io.wid.dearby.entities.profile.linkGroups
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.ui.DearbyCard
+import io.wid.dearby.shared.ui.isDearbyDark
 import kotlinx.coroutines.launch
 
 /**
@@ -160,7 +160,7 @@ private fun Joined(label: String) {
 private fun LinkRow(group: LinkGroup, items: List<LinkItem>, showMessage: (String) -> Unit) {
     val context = LocalContext.current
     val openFailed = stringResource(R.string.link_open_failed)
-    val dark = isSystemInDarkTheme()
+    val dark = isDearbyDark()
     val label = if (group == LinkGroup.Contact) {
         R.string.profile_group_contact
     } else {

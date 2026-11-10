@@ -48,8 +48,8 @@ class MyProfileStore(private val profiles: ProfileApi) {
         return fresh
     }
 
-    /** 방금 만든 프로필을 바로 보인다(다시 묻지 않는다) */
-    fun created(profile: MyProfile) {
+    /** 방금 만들었거나 고친 프로필을 바로 보인다(다시 묻지 않는다) */
+    fun replace(profile: MyProfile) {
         generation++
         _state.value = MyProfileState.Loaded(profile)
     }

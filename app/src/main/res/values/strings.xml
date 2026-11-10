@@ -46,4 +46,78 @@
     <string name="projects_empty">아직 프로젝트가 없어요</string>
     <string name="projects_load_failed">프로젝트를 불러오지 못했어요</string>
     <string name="project_repositories_count">GitHub 저장소 %1$d개</string>
+    <!-- 설정(시안 ㉗-h · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). iOS와 같은 글 -->
+    <string name="cancel">취소</string>
+    <string name="confirm">확인</string>
+    <string name="settings_title">설정</string>
+    <string name="settings_open">설정 열기</string>
+    <string name="settings_account">계정 설정</string>
+    <string name="settings_preferences">환경설정</string>
+    <string name="settings_permissions">권한</string>
+    <string name="settings_theme">화면 모드</string>
+    <string name="settings_resources">리소스</string>
+    <string name="settings_store_review">스토어 리뷰하러 가기</string>
+    <string name="settings_inquiry">지원팀 문의하기</string>
+    <string name="settings_sign_out_message">이 기기에서 로그아웃해요</string>
+    <string name="settings_version">Dearby %1$s (%2$d)</string>
+    <string name="settings_terms">이용약관</string>
+    <string name="settings_privacy">개인정보 처리방침</string>
+    <string name="settings_licenses">오픈소스 라이선스</string>
+    <string name="settings_open_in_browser">브라우저에서 열기</string>
+    <string name="settings_open_store">Play 스토어에서 열기</string>
+    <string name="settings_inquiry_sent">문의를 보냈어요. 이메일로 답변드릴게요</string>
+    <string name="theme_system">시스템</string>
+    <string name="theme_light">라이트</string>
+    <string name="theme_dark">다크</string>
+    <string name="calendar_access">캘린더 접근</string>
+    <string name="calendar_allowed">허용됨</string>
+    <string name="calendar_denied">허용 안 됨</string>
+    <string name="calendar_not_asked">아직 묻지 않음</string>
+    <string name="calendar_open_settings">앱 정보 설정을 엽니다</string>
+
+    <!-- 계정 -->
+    <string name="account_title">계정</string>
+    <string name="account_handle">핸들</string>
+    <string name="account_profile_load_failed">프로필을 불러오지 못했어요. 다시 불러오기</string>
+    <string name="account_logins">연결된 로그인</string>
+    <string name="account_logins_load_failed">연결된 로그인을 불러오지 못했어요. 다시 불러오기</string>
+    <string name="account_login_linked">연결됨</string>
+    <string name="account_login_link">연결하기</string>
+    <string name="account_login_link_of">%1$s 연결하기</string>
+    <string name="account_login_unlink">해제</string>
+    <string name="account_login_unlink_of">%1$s 연결 해제</string>
+    <string name="sign_in_google_name">Google</string>
+    <string name="sign_in_apple_name">Apple</string>
+    <string name="sign_in_discord_name">Discord</string>
+    <string name="account_unlink_of_title">%1$s 연결 해제</string>
+    <string name="account_unlink_message">해제하면 %1$s로 로그인할 수 없어요</string>
+    <string name="account_unlink_failed">해제하지 못했어요</string>
+    <string name="account_unlink_last">유일한 로그인 수단이라 해제할 수 없어요. 다른 로그인 수단을 먼저 연결해 주세요</string>
+    <string name="account_link_failed">연결하지 못했어요</string>
+    <string name="account_link_failed_retry">연결하지 못했어요. 다시 시도해 주세요</string>
+    <string name="account_link_unavailable">지금은 이 방법으로 연결할 수 없어요</string>
+    <string name="account_link_no_browser">연결 화면을 열 브라우저가 없어요</string>
+    <string name="account_delete">계정 삭제</string>
+    <string name="account_delete_message">되돌릴 수 없어요. 로그인 연결이 모두 끊기고 프로필과 프로젝트는 바로 보이지 않아요. 30일 뒤에는 모두 지워져요</string>
+    <string name="account_delete_handle_note">탈퇴해도 지금 핸들은 2년 동안 다시 쓸 수 없어요</string>
+    <string name="account_delete_failed">계정을 삭제하지 못했어요</string>
+    <string name="account_try_later">잠시 뒤 다시 시도해 주세요</string>
+    <string name="account_joined">%1$s 가입</string>
+    <string name="account_busy">처리 중</string>
+
+    <!-- 핸들 바꾸기 -->
+    <string name="change_handle_title">핸들 바꾸기</string>
+    <string name="change_handle_submit">변경</string>
+    <string name="change_handle_failed">바꾸지 못했어요. 다시 시도해 주세요</string>
+
+    <!-- 지원팀 문의 -->
+    <string name="inquiry_email">답장 받을 이메일</string>
+    <string name="inquiry_content">내용</string>
+    <string name="inquiry_send">보내기</string>
+    <string name="inquiry_email_invalid">답장 받을 이메일 주소를 확인해 주세요</string>
+    <string name="inquiry_rate_limited">지금은 문의를 받지 못해요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="inquiry_failed">문의를 보내지 못했어요. 다시 시도해 주세요</string>
+    <string name="inquiry_discard_title">문의를 보내지 않고 닫을까요?</string>
+    <string name="inquiry_discard">보내지 않고 닫기</string>
+    <string name="inquiry_keep_writing">계속 쓰기</string>
 </resources>

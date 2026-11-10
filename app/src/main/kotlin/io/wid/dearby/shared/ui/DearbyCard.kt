@@ -1,7 +1,6 @@
 package io.wid.dearby.shared.ui
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -17,7 +16,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun DearbyCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val dark = isDearbyDark()
     val shape = MaterialTheme.shapes.medium
     ElevatedCard(
         modifier = if (dark) modifier.border(0.5.dp, DarkCardBorder, shape) else modifier,

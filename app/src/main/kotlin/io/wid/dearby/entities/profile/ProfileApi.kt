@@ -8,6 +8,9 @@ import kotlinx.serialization.Serializable
 private data class CreateProfileBody(val handle: String, val name: String)
 
 @Serializable
+private data class ChangeHandleBody(val handle: String)
+
+@Serializable
 private data class HandleAvailability(val available: Boolean, val reason: String? = null)
 
 @Serializable
@@ -53,6 +56,21 @@ class ProfileApi(private val api: ApiClient) {
             )
         } catch (e: ApiException) {
             if (e.status == 409 && e.code == "PROFILE_ALREADY_EXISTS") return null
+            throw handleProblem(e.code)?.let(::HandleProblemException) ?: e
+        }
+    }
+
+    /**
+     * 핸들을 바꿔 고친 프로필을 돌려준다(서버 profile.md "핸들 바꾸기", 옛 핸들은 바로 풀린다).
+     * 핸들 규칙에 걸리면 [HandleProblemException], 그 밖의 서버 오류는 [ApiException]이다
+     */
+    suspend fun changeHandle(handle: String): MyProfile {
+        try {
+            return api.patch<ChangeHandleBody, MyProfile>(
+                "/v1/profiles/me",
+                ChangeHandleBody(handle),
+            )
+        } catch (e: ApiException) {
             throw handleProblem(e.code)?.let(::HandleProblemException) ?: e
         }
     }

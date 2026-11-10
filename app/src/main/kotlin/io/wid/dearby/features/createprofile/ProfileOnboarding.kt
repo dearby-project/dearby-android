@@ -60,7 +60,7 @@ class ProfileOnboarding(private val store: MyProfileStore, session: Session) {
         loading?.cancel()
         openWhenMissing = false
         if (profile != null) {
-            store.created(profile)
+            store.replace(profile)
         } else {
             // 다시 받는 동안은 만들기 버튼이 아니라 불러오는 중으로 보인다
             store.clear()

@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -24,12 +25,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import io.wid.dearby.app.navigation.AccountSettingsRoute
 import io.wid.dearby.app.navigation.CardsRoute
 import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.HomeRoute
+import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileRoute
+import io.wid.dearby.app.navigation.SettingsRoute
+import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
+import io.wid.dearby.app.navigation.isSettings
 import io.wid.dearby.app.navigation.route
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.session.SessionState
@@ -41,6 +47,10 @@ import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.profile.ProfileScreen
+import io.wid.dearby.views.settings.AccountSettingsScreen
+import io.wid.dearby.views.settings.PermissionsScreen
+import io.wid.dearby.views.settings.SettingsScreen
+import io.wid.dearby.views.settings.ThemeModeScreen
 import io.wid.dearby.views.userprofile.UserProfileScreen
 import io.wid.dearby.widgets.tabbar.DearbyTab
 import io.wid.dearby.widgets.tabbar.DearbyTabBar
@@ -50,12 +60,16 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
-    DearbyTheme {
+    val themeMode by graph.themeMode.mode.collectAsState()
+    DearbyTheme(themeMode) {
+        SystemBarsEffect()
         val session by graph.session.state.collectAsState()
         val signedIn = session is SessionState.SignedIn
         val signInState by graph.signIn.state.collectAsState()
         val myProfile by graph.myProfile.state.collectAsState()
         val myProjects by graph.myProjects.state.collectAsState()
+        val identities by graph.identities.state.collectAsState()
+        val linkState by graph.signIn.link.collectAsState()
         val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
         val scope = rememberCoroutineScope()
         val navController = rememberNavController()
@@ -66,6 +80,14 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         LaunchedEffect(link) {
             if (link is DeepLink.Tab) navController.openTab(link.tab)
             if (link != null) onLinkHandled()
+        }
+
+        // 로그아웃 · 탈퇴로 세션이 끝나면 열려 있던 설정 화면들을 닫고 내 프로필 탭으로 돌아간다.
+        // 설정이 아닌 화면(다른 사람 프로필 등)에서 세션이 끝난 경우는 건드리지 않는다
+        LaunchedEffect(signedIn) {
+            if (!signedIn && navController.currentDestination.isSettings()) {
+                navController.popBackStack<ProfileRoute>(inclusive = false)
+            }
         }
 
         val scrollBehavior =
@@ -121,21 +143,68 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         onCreateProfile = graph.onboarding::open,
                         onRetry = graph.onboarding::refresh,
                         onRetryProjects = { scope.launch { graph.myProjects.load() } },
+                        onOpenSettings = {
+                            navController.navigate(SettingsRoute) {
+                                launchSingleTop =
+                                    true
+                            }
+                        },
+                    )
+                }
+                composable<SettingsRoute> { entry ->
+                    SettingsScreen(
+                        themeMode = themeMode,
+                        inquiryEmail = (myProfile as? MyProfileState.Loaded)?.profile?.contacts
+                            ?.firstOrNull { it.type == "email" }?.value.orEmpty(),
+                        inquiries = graph.inquiries,
+                        onBack = { navController.back(entry) },
+                        onOpenAccount = { navController.open(AccountSettingsRoute, entry) },
+                        onOpenPermissions = { navController.open(PermissionsRoute, entry) },
+                        onOpenTheme = { navController.open(ThemeModeRoute, entry) },
                         onSignOut = graph.session::signOut,
+                    )
+                }
+                composable<AccountSettingsRoute> { entry ->
+                    LaunchedEffect(signedIn) {
+                        if (signedIn) graph.identities.load()
+                    }
+                    AccountSettingsScreen(
+                        profile = myProfile,
+                        identities = identities,
+                        linkable = signInState.providers,
+                        link = linkState,
+                        profiles = graph.profiles,
+                        onBack = { navController.back(entry) },
+                        onRetryProfile = graph.onboarding::refresh,
+                        onRetryIdentities = { scope.launch { graph.identities.load() } },
+                        onProfileChanged = graph.myProfile::replace,
+                        onLink = graph.signIn::link,
+                        onLinkErrorShown = graph.signIn::linkErrorShown,
+                        onUnlink = { provider ->
+                            graph.identities.unlink(provider)
+                            // 디스코드를 끊으면 프로필 연락처도 달라진다
+                            graph.identities.load()
+                            graph.myProfile.load()
+                        },
+                        onRefreshIdentities = { graph.identities.load() },
+                        onDelete = graph.account::delete,
+                    )
+                }
+                composable<PermissionsRoute> { entry ->
+                    PermissionsScreen(onBack = { navController.back(entry) })
+                }
+                composable<ThemeModeRoute> { entry ->
+                    ThemeModeScreen(
+                        selected = themeMode,
+                        onSelect = graph.themeMode::set,
+                        onBack = { navController.back(entry) },
                     )
                 }
                 composable<UserProfileRoute> { entry ->
                     UserProfileScreen(
                         handle = entry.toRoute<UserProfileRoute>().handle,
                         profiles = graph.profiles,
-                        // 전환 중 두 번 눌러도 한 단계만 돌아간다
-                        onBack = {
-                            if (entry.lifecycle.currentState ==
-                                Lifecycle.State.RESUMED
-                            ) {
-                                navController.popBackStack()
-                            }
-                        },
+                        onBack = { navController.back(entry) },
                     )
                 }
             }
@@ -149,6 +218,15 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
             CreateProfileSheet(graph.onboarding, graph.profiles)
         }
     }
+}
+
+// 전환 중 두 번 눌러도 한 단계만 돌아가고 한 화면만 열린다
+private fun NavController.back(entry: NavBackStackEntry) {
+    if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) popBackStack()
+}
+
+private fun NavController.open(route: Any, from: NavBackStackEntry) {
+    if (from.lifecycle.currentState == Lifecycle.State.RESUMED) navigate(route)
 }
 
 private fun NavDestination.tab(): DearbyTab? =
