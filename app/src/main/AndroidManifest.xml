@@ -3,7 +3,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 백업 규칙: 로그인 토큰을 둔 secure.xml을 백업 · 기기 이전에서 뺀다(API 31 이상 dataExtractionRules, 30 이하 fullBackupContent) -->
     <application
+        android:name=".app.DearbyApplication"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Dearby">
@@ -22,6 +26,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="dearby" />
+            </intent-filter>
+            <!-- 디스코드 로그인이 돌아오는 주소 discord-<Client ID>:/authorize/callback(서버 auth.md). scheme은 빌드 설정 DEARBY_DISCORD_CLIENT_ID에서 온다 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${discordRedirectScheme}" />
             </intent-filter>
         </activity>
     </application>

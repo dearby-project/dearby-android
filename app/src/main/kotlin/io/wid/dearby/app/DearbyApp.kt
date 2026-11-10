@@ -8,6 +8,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -25,6 +26,10 @@ import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.ProfileRoute
 import io.wid.dearby.app.navigation.route
+import io.wid.dearby.entities.session.SessionState
+import io.wid.dearby.features.auth.LoginSheet
+import io.wid.dearby.features.createprofile.CreateProfileSheet
+import io.wid.dearby.features.createprofile.ProfileStatus
 import io.wid.dearby.shared.ui.DearbyMotion
 import io.wid.dearby.shared.ui.DearbyTheme
 import io.wid.dearby.views.cards.CardsScreen
@@ -34,11 +39,16 @@ import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.widgets.tabbar.DearbyTab
 import io.wid.dearby.widgets.tabbar.DearbyTabBar
 
-// 앱의 루트. 테마, 탭 막대, 탭 루트 네 화면의 이동을 조립한다
+// 앱의 루트. 테마, 탭 막대, 탭 루트 네 화면의 이동, 로그인 시트와 프로필 만들기 시트를 조립한다
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DearbyApp(link: DeepLink?, onLinkHandled: () -> Unit) {
+fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
     DearbyTheme {
+        val session by graph.session.state.collectAsState()
+        val signedIn = session is SessionState.SignedIn
+        val profileStatus by graph.onboarding.status.collectAsState()
+        val signInOpen = graph.signIn.state.collectAsState().value.open
+        val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
         val navController = rememberNavController()
         // 지금 탭 루트에 있으면 그 탭, 안쪽 화면이면 null(안쪽 화면에서는 탭 막대를 숨긴다)
         val currentTab = navController.currentBackStackEntryAsState().value?.destination?.tab()
@@ -83,9 +93,23 @@ fun DearbyApp(link: DeepLink?, onLinkHandled: () -> Unit) {
                 composable<HomeRoute> { HomeScreen() }
                 composable<DiscoverRoute> { DiscoverScreen() }
                 composable<CardsRoute> { CardsScreen() }
-                composable<ProfileRoute> { ProfileScreen() }
+                composable<ProfileRoute> {
+                    // 내 프로필 탭에 올 때마다 프로필이 있는지 묻는다(새로 시작해 로그인 상태를 되찾은 경우 포함)
+                    LaunchedEffect(signedIn) { if (signedIn) graph.onboarding.refresh() }
+                    ProfileScreen(
+                        signedIn = signedIn,
+                        profileMissing = profileStatus == ProfileStatus.Missing,
+                        onSignIn = graph.signIn::open,
+                        onCreateProfile = graph.onboarding::open,
+                        onSignOut = graph.session::signOut,
+                    )
+                }
             }
         }
+
+        LoginSheet(graph.signIn)
+        // 로그인 시트가 다 내려간 뒤에 연다(두 시트가 겹치지 않게)
+        if (createProfileOpen && !signInOpen) CreateProfileSheet(graph.onboarding, graph.profiles)
     }
 }
 
