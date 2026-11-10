@@ -68,8 +68,12 @@ import io.wid.dearby.entities.profile.ProfileInput
 import io.wid.dearby.entities.profile.ProfileLimits
 import io.wid.dearby.entities.profile.ProfilePatch
 import io.wid.dearby.entities.profile.ui.Avatar
+import io.wid.dearby.entities.project.MyProjectsState
+import io.wid.dearby.entities.project.MyProjectsStore
+import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.features.editprofile.runSave
+import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.OnTealFill
@@ -134,6 +138,10 @@ fun ProfileEditScreen(
     profile: MyProfileState,
     store: MyProfileStore,
     profiles: ProfileApi,
+    projects: MyProjectsState,
+    projectsStore: MyProjectsStore,
+    projectApi: ProjectApi,
+    github: GitHubController,
     onBack: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -145,9 +153,23 @@ fun ProfileEditScreen(
     LaunchedEffect(profile) {
         if (profile == MyProfileState.Missing) onBack()
     }
+    // 설정에서 곧바로 열려 프로젝트 목록을 아직 묻지 않았으면 한 번 묻는다
+    LaunchedEffect(Unit) {
+        if (projects is MyProjectsState.Loading) projectsStore.load()
+    }
     when (profile) {
         is MyProfileState.Loaded ->
-            ProfileEditForm(profile.profile, store, profiles, onBack, modifier)
+            ProfileEditForm(
+                profile.profile,
+                store,
+                profiles,
+                projects,
+                projectsStore,
+                projectApi,
+                github,
+                onBack,
+                modifier,
+            )
 
         else -> EditFrame(onClose = onBack, modifier = modifier) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -227,6 +249,10 @@ private fun ProfileEditForm(
     profile: MyProfile,
     store: MyProfileStore,
     profiles: ProfileApi,
+    projects: MyProjectsState,
+    projectsStore: MyProjectsStore,
+    projectApi: ProjectApi,
+    github: GitHubController,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -243,6 +269,7 @@ private fun ProfileEditForm(
     var confirmingClose by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     val updating by store.updating.collectAsState()
+    val projectUpdating by projectsStore.updating.collectAsState()
 
     val busy = saving || updating
     val next = draft.normalized()
@@ -301,17 +328,35 @@ private fun ProfileEditForm(
             HandleRow(profile.handle, enabled = !busy) { sheet = SHEET_HANDLE }
             BasicSection(draft) { draft = it }
             EntryGroups(profile, enabled = !busy, onOpen = { sheet = it })
+            ProjectEditGroup(
+                state = projects,
+                enabled = !busy && !projectUpdating,
+                onOpen = { sheet = it },
+                onReload = { scope.launch { projectsStore.load() } },
+            )
         }
     }
 
     sheet?.let { id ->
-        EditSheets(
-            id = id,
-            profile = profile,
-            store = store,
-            profiles = profiles,
-            onDismiss = { sheet = null },
-        )
+        if (isProjectSheet(id)) {
+            ProjectSheetHost(
+                id = id,
+                profile = profile,
+                state = projects,
+                projects = projectsStore,
+                api = projectApi,
+                github = github,
+                onDismiss = { sheet = null },
+            )
+        } else {
+            EditSheets(
+                id = id,
+                profile = profile,
+                store = store,
+                profiles = profiles,
+                onDismiss = { sheet = null },
+            )
+        }
     }
 
     if (confirmingClose) {

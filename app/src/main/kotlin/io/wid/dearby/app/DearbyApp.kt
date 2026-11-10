@@ -207,6 +207,10 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         profile = myProfile,
                         store = graph.myProfile,
                         profiles = graph.profiles,
+                        projects = myProjects,
+                        projectsStore = graph.myProjects,
+                        projectApi = graph.projectApi,
+                        github = graph.github,
                         onBack = { navController.back(entry) },
                         onRetry = graph.onboarding::refresh,
                     )
