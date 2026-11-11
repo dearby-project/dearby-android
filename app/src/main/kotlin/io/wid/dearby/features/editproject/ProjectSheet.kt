@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,6 +53,7 @@ import io.wid.dearby.entities.project.Project
 import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.entities.project.ProjectDraft
 import io.wid.dearby.entities.project.ProjectLimits
+import io.wid.dearby.entities.project.RelatedApp
 import io.wid.dearby.entities.project.YearMonth
 import io.wid.dearby.entities.project.isCountMissing
 import io.wid.dearby.entities.project.shownWith
@@ -96,6 +98,8 @@ fun ProjectSheet(
     val model = viewModel(key = openKey) {
         ProjectSheetViewModel(createSavedStateHandle(), original, projects, api, github)
     }
+    // 컴포지션에서 빠지면(닫기 · 로그아웃 등) 세던 요청을 멈춘다. 받은 결과는 모델에 남는다
+    DisposableEffect(model) { onDispose { model.stopCounting() } }
     val draft by model.draft.collectAsState()
     val counts by model.counts.collectAsState()
     val state by model.uiState.collectAsState()
@@ -107,7 +111,17 @@ fun ProjectSheet(
         api = api,
         github = github,
         gitHubConnected = gitHubConnected,
-        model = model,
+        onNameChange = model::onNameChange,
+        onInProgressChange = model::onInProgressChange,
+        onFromPicked = model::onFromPicked,
+        onToPicked = model::onToPicked,
+        onAppAdded = model::onAppAdded,
+        onAppRemoved = model::onAppRemoved,
+        onRepositoriesAdded = model::onRepositoriesAdded,
+        onRepositoryRemoved = model::onRepositoryRemoved,
+        onRecount = model::recount,
+        onSave = model::submit,
+        onDelete = model::remove,
         onDismiss = {
             model.dismissed()
             onDismiss()
@@ -124,7 +138,17 @@ private fun ProjectSheetContent(
     api: ProjectApi,
     github: GitHubController,
     gitHubConnected: Boolean,
-    model: ProjectSheetViewModel,
+    onNameChange: (String) -> Unit,
+    onInProgressChange: (Boolean) -> Unit,
+    onFromPicked: (YearMonth) -> Unit,
+    onToPicked: (YearMonth) -> Unit,
+    onAppAdded: (RelatedApp) -> Unit,
+    onAppRemoved: (String) -> Unit,
+    onRepositoriesAdded: (List<String>, Boolean) -> Unit,
+    onRepositoryRemoved: (String) -> Unit,
+    onRecount: (List<String>) -> Unit,
+    onSave: suspend () -> Boolean,
+    onDelete: suspend () -> Boolean,
     onDismiss: () -> Unit,
 ) {
     val editing = state.editing
@@ -152,16 +176,16 @@ private fun ProjectSheetContent(
         canSave = state.canSave,
         busy = updating,
         errorMessage = state.failure?.let(describe),
-        onSave = model::submit,
+        onSave = onSave,
         onDismiss = onDismiss,
         deleteLabel = if (editing) stringResource(R.string.project_delete) else null,
         deleteMessage = stringResource(R.string.project_delete_message),
         scrollContent = true,
-        onDelete = model::remove,
+        onDelete = onDelete,
     ) {
         TextField(
             value = draft.name,
-            onValueChange = model::onNameChange,
+            onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
             label = { Text(stringResource(R.string.project_name)) },
             singleLine = true,
@@ -174,21 +198,21 @@ private fun ProjectSheetContent(
         PeriodGroup(
             draft = draft,
             onPick = { picking = it },
-            onInProgress = model::onInProgressChange,
+            onInProgress = onInProgressChange,
         )
         AppsGroup(
             draft = draft,
             onAdd = { adding = ADDING_APP },
-            onRemove = model::onAppRemoved,
+            onRemove = onAppRemoved,
         )
         RepositoriesGroup(
             draft = draft,
             counts = counts,
-            onRecount = model::recount,
+            onRecount = onRecount,
             gitHubConnected = gitHubConnected,
             describeGitHub = describeGitHub,
             onAdd = { adding = ADDING_REPOSITORY },
-            onRemove = model::onRepositoryRemoved,
+            onRemove = onRepositoryRemoved,
         )
     }
 
@@ -211,7 +235,7 @@ private fun ProjectSheetContent(
             years = years.min()..years.max(),
             onPick = { year, month ->
                 val picked = YearMonth(year, month)
-                if (which == PICKING_FROM) model.onFromPicked(picked) else model.onToPicked(picked)
+                if (which == PICKING_FROM) onFromPicked(picked) else onToPicked(picked)
                 picking = null
             },
             onDismiss = { picking = null },
@@ -222,7 +246,7 @@ private fun ProjectSheetContent(
         ADDING_APP -> AppAddSheet(
             added = draft.relatedApps.map { it.url },
             api = api,
-            onAdd = model::onAppAdded,
+            onAdd = onAppAdded,
             onDismiss = { adding = null },
         )
 
@@ -231,7 +255,7 @@ private fun ProjectSheetContent(
             api = api,
             github = github,
             gitHubConnected = gitHubConnected,
-            onAdd = { names -> model.onRepositoriesAdded(names, gitHubConnected) },
+            onAdd = { names -> onRepositoriesAdded(names, gitHubConnected) },
             onDismiss = { adding = null },
         )
     }

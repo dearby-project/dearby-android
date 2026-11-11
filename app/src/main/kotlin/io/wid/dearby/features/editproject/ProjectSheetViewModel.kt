@@ -43,11 +43,11 @@ private const val DRAFT = "draft"
 private const val COUNT_WAIT_MILLIS = 8_000L
 
 data class ProjectSheetUiState(
-    val editing: Boolean = false,
-    val hasChanges: Boolean = false,
-    val canSave: Boolean = false,
+    val editing: Boolean,
+    val hasChanges: Boolean,
+    val canSave: Boolean,
     /** 저장 · 지우기가 실패한 까닭(문장은 화면이 만든다). 폼을 고치면 지워진다 */
-    val failure: ProjectSaveFailure? = null,
+    val failure: ProjectSaveFailure?,
 )
 
 /**
@@ -66,7 +66,9 @@ class ProjectSheetViewModel(
         (saved.get<String>(ORIGINAL_ID) ?: original?.id.orEmpty().also { saved[ORIGINAL_ID] = it })
             .takeIf(String::isNotEmpty)
     private val baseline: ProjectDraft = read(BASELINE)
-        ?: (original?.let(ProjectDraft::of) ?: ProjectDraft()).also { write(BASELINE, it) }
+        ?: (original?.let(ProjectDraft::of) ?: ProjectDraft()).also {
+            saved[BASELINE] = DraftJson.encodeToString(it)
+        }
     private val counter = ContributionCounter(viewModelScope) { api.contributions(it) }
     private val draftState = MutableStateFlow(read(DRAFT) ?: baseline)
     private val failure = MutableStateFlow<ProjectSaveFailure?>(null)
@@ -141,26 +143,20 @@ class ProjectSheetViewModel(
         originalId?.let { delete(it) }
     }
 
-    /** 시트가 닫힌다: 세던 요청을 멈추고 GitHub 권한 받기를 비운다 */
-    fun dismissed() {
-        counter.cancel()
-        github.resetGrant()
-    }
+    fun stopCounting() = counter.cancel()
 
-    override fun onCleared() = counter.cancel()
+    /** 시트가 닫힌다: GitHub 권한 받기를 비운다(세던 요청은 컴포지션을 빠질 때 [stopCounting]이 멈춘다) */
+    fun dismissed() = github.resetGrant()
 
     private fun edit(change: (ProjectDraft) -> ProjectDraft) {
-        write(DRAFT, change(draftState.value))
+        val next = change(draftState.value)
+        saved[DRAFT] = DraftJson.encodeToString(next)
+        draftState.value = next
         failure.value = null
     }
 
     private fun read(key: String): ProjectDraft? = saved.get<String>(key)?.let {
         runCatching { DraftJson.decodeFromString<ProjectDraft>(it) }.getOrNull()
-    }
-
-    private fun write(key: String, value: ProjectDraft) {
-        saved[key] = DraftJson.encodeToString(value)
-        if (key == DRAFT) draftState.value = value
     }
 
     private fun derive(
