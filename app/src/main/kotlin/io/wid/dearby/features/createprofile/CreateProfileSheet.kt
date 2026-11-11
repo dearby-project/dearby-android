@@ -49,8 +49,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun CreateProfileSheet(onboarding: ProfileOnboarding, profiles: ProfileApi) {
     val model = viewModel { CreateProfileViewModel(createSavedStateHandle(), profiles, onboarding) }
+    val handle by model.handle.collectAsState()
+    val name by model.name.collectAsState()
     val state by model.uiState.collectAsState()
     CreateProfileContent(
+        handle = handle,
+        name = name,
         state = state,
         profiles = profiles,
         onHandleChange = model::onHandleChange,
@@ -66,6 +70,8 @@ fun CreateProfileSheet(onboarding: ProfileOnboarding, profiles: ProfileApi) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateProfileContent(
+    handle: String,
+    name: String,
     state: CreateProfileUiState,
     profiles: ProfileApi,
     onHandleChange: (String) -> Unit,
@@ -78,6 +84,9 @@ private fun CreateProfileContent(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    // 만들어진 뒤 시트가 내려가는 동안 다시 눌리지 않게 created도 본다
+    val ready = state.check == HandleCheck.Available && name.isNotBlank() &&
+        !state.submitting && state.created == null
 
     // 만들어졌으면 시트를 내린 뒤 알린다
     state.created?.let { created ->
@@ -102,7 +111,7 @@ private fun CreateProfileContent(
                 style = MaterialTheme.typography.headlineMedium,
             )
             HandleField(
-                handle = state.handle,
+                handle = handle,
                 onHandleChange = onHandleChange,
                 check = state.check,
                 onCheckChange = onCheckChange,
@@ -110,7 +119,7 @@ private fun CreateProfileContent(
                 modifier = Modifier.fillMaxWidth(),
             )
             TextField(
-                value = state.name,
+                value = name,
                 onValueChange = onNameChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.create_profile_name)) },
@@ -128,7 +137,7 @@ private fun CreateProfileContent(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(
                     onClick = onSubmit,
-                    enabled = state.ready,
+                    enabled = ready,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = TealFill,

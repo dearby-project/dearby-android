@@ -12,10 +12,8 @@ import io.wid.dearby.shared.lib.takeCodePoints
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -28,16 +26,12 @@ private const val NAME_TOUCHED = "nameTouched"
 class ProfileCreated(val profile: MyProfile?)
 
 data class CreateProfileUiState(
-    val handle: String = "",
-    val name: String = "",
     val check: HandleCheck = HandleCheck.Empty,
     val submitting: Boolean = false,
     val failure: String? = null,
     val failed: Boolean = false,
     val created: ProfileCreated? = null,
-) {
-    val ready get() = check == HandleCheck.Available && name.isNotBlank() && !submitting
-}
+)
 
 /**
  * 프로필 만들기 시트의 상태와 일. 핸들 · 이름은 [SavedStateHandle]에 두어 프로세스가 다시 만들어져도 남긴다.
@@ -54,12 +48,10 @@ class CreateProfileViewModel(
     private var work: Job? = null
     private var prefill: Job? = null
 
-    val uiState: StateFlow<CreateProfileUiState> = combine(
-        saved.getStateFlow(HANDLE, ""),
-        saved.getStateFlow(NAME, ""),
-        rest,
-    ) { handle, name, rest -> rest.copy(handle = handle, name = name) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, CreateProfileUiState())
+    // 입력 칸 값은 연산자를 거치지 않고 바로 내보낸다(한글 조합 중에 한 프레임 늦으면 커서가 튄다)
+    val handle: StateFlow<String> = saved.getStateFlow(HANDLE, "")
+    val name: StateFlow<String> = saved.getStateFlow(NAME, "")
+    val uiState: StateFlow<CreateProfileUiState> = rest.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -79,11 +71,11 @@ class CreateProfileViewModel(
     fun onCheckChange(check: HandleCheck) = rest.update { it.copy(check = check) }
 
     fun submit() {
-        val state = uiState.value
         rest.update { it.copy(submitting = true, failure = null, failed = false) }
         work = viewModelScope.launch {
             try {
-                val created = profiles.create(state.handle, state.name.trim())
+                val handle = saved.get<String>(HANDLE).orEmpty()
+                val created = profiles.create(handle, saved.get<String>(NAME).orEmpty().trim())
                 rest.update { it.copy(created = ProfileCreated(created)) }
             } catch (e: CancellationException) {
                 throw e
