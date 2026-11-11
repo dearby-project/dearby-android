@@ -9,10 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -20,6 +17,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileEntryItem
@@ -32,27 +31,48 @@ import io.wid.dearby.shared.ui.EntrySheetFrame
  */
 @Composable
 fun ConnectedEntrySheet(item: ProfileEntryItem, store: MyProfileStore, onDismiss: () -> Unit) {
-    val kind = item.kind
-    val savedPublic = rememberSaveable { item.isPublic }
-    var isPublic by rememberSaveable { mutableStateOf(savedPublic) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val model = viewModel { ConnectedEntryViewModel(createSavedStateHandle(), store) }
+    // 시트를 열 때 연 때의 항목으로 채운다(회전 · 프로세스 재생성에서는 그대로 둔다)
+    remember(model) { model.open(item) }
+    val isPublic by model.isPublic.collectAsState()
+    val state by model.uiState.collectAsState()
     val updating by store.updating.collectAsState()
+    ConnectedEntryContent(
+        item = item,
+        isPublic = isPublic,
+        state = state,
+        busy = updating,
+        onPublicChange = model::onPublicChange,
+        onSave = model::submit,
+        // 시트가 닫히면 이 모델이 쥔 입력을 비운다
+        onDismiss = {
+            model.reset()
+            onDismiss()
+        },
+    )
+}
+
+@Composable
+private fun ConnectedEntryContent(
+    item: ProfileEntryItem,
+    isPublic: Boolean,
+    state: ConnectedEntryUiState,
+    busy: Boolean,
+    onPublicChange: (Boolean) -> Unit,
+    onSave: suspend () -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    val kind = item.kind
     val describe = rememberSaveFailureText()
-    val changed = isPublic != savedPublic
 
     EntrySheetFrame(
         title = stringResource(R.string.entry_sheet_edit_title, kind.label),
         saveLabel = stringResource(R.string.entry_sheet_save),
-        hasChanges = changed,
-        canSave = changed,
-        busy = updating,
-        errorMessage = error,
-        onSave = {
-            store.runSave(describe, { error = it }) {
-                error = null
-                setPublic(kind, isPublic)
-            }
-        },
+        hasChanges = state.changed,
+        canSave = state.changed,
+        busy = busy,
+        errorMessage = state.failure?.let(describe),
+        onSave = onSave,
         onDismiss = onDismiss,
     ) {
         Row(
@@ -66,10 +86,7 @@ fun ConnectedEntrySheet(item: ProfileEntryItem, store: MyProfileStore, onDismiss
         }
         PublicSwitchRow(
             checked = isPublic,
-            onCheckedChange = {
-                isPublic = it
-                error = null
-            },
+            onCheckedChange = onPublicChange,
         )
     }
 }
