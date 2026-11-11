@@ -1,0 +1,181 @@
+package io.wid.dearby.features.editproject
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.wid.dearby.entities.project.ContributionCounter
+import io.wid.dearby.entities.project.ContributionState
+import io.wid.dearby.entities.project.GitHubFailure
+import io.wid.dearby.entities.project.GitHubStep
+import io.wid.dearby.entities.project.MyProjectsStore
+import io.wid.dearby.entities.project.Project
+import io.wid.dearby.entities.project.ProjectApi
+import io.wid.dearby.entities.project.ProjectDraft
+import io.wid.dearby.entities.project.ProjectInput
+import io.wid.dearby.entities.project.ProjectLimits
+import io.wid.dearby.entities.project.ProjectSaveFailure
+import io.wid.dearby.entities.project.RelatedApp
+import io.wid.dearby.entities.project.Repository
+import io.wid.dearby.entities.project.YearMonth
+import io.wid.dearby.entities.project.toGitHubFailure
+import io.wid.dearby.shared.lib.singleLine
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+// 초안은 회전 · 프로세스 재생성에도 남기려고 JSON 문자열로 저장한다. 기본값도 적어 복원 때 값이 달라지지 않게 한다
+private val DraftJson = Json { encodeDefaults = true }
+
+private const val ORIGINAL_ID = "originalId"
+private const val BASELINE = "baseline"
+private const val DRAFT = "draft"
+
+// 저장 전에 세는 중인 기여 수 요청을 기다리는 상한(넘으면 그냥 저장한다. 센 숫자는 서버가 7일 기록해 다음 저장에 붙는다)
+private const val COUNT_WAIT_MILLIS = 8_000L
+
+data class ProjectSheetUiState(
+    val editing: Boolean = false,
+    val hasChanges: Boolean = false,
+    val canSave: Boolean = false,
+    /** 저장 · 지우기가 실패한 까닭(문장은 화면이 만든다). 폼을 고치면 지워진다 */
+    val failure: ProjectSaveFailure? = null,
+)
+
+/**
+ * 프로젝트 시트 하나의 초안 · 기준 · 기여 수 세기 · 저장 · 지우기. 시트를 열 때마다 새 키로 만들어(화면이 쥔다) 이전에 열었던
+ * 시트의 초안이 되살아나지 않으며, 연 때의 프로젝트 id와 기준 초안은 [SavedStateHandle]에 두어 회전 · 프로세스 재생성에도 남긴다
+ */
+class ProjectSheetViewModel(
+    private val saved: SavedStateHandle,
+    original: Project?,
+    private val projects: MyProjectsStore,
+    api: ProjectApi,
+    private val github: GitHubController,
+) : ViewModel() {
+    // 시트가 저장 중 다른 곳에서 지워져도 비지 않게 연 때의 id를 쥔다
+    private val originalId: String? =
+        (saved.get<String>(ORIGINAL_ID) ?: original?.id.orEmpty().also { saved[ORIGINAL_ID] = it })
+            .takeIf(String::isNotEmpty)
+    private val baseline: ProjectDraft = read(BASELINE)
+        ?: (original?.let(ProjectDraft::of) ?: ProjectDraft()).also { write(BASELINE, it) }
+    private val counter = ContributionCounter(viewModelScope) { api.contributions(it) }
+    private val draftState = MutableStateFlow(read(DRAFT) ?: baseline)
+    private val failure = MutableStateFlow<ProjectSaveFailure?>(null)
+
+    // 입력 칸 값은 연산자를 거치지 않고 StateFlow 그대로 내보낸다
+    val draft: StateFlow<ProjectDraft> = draftState.asStateFlow()
+    val counts: StateFlow<ContributionState> = counter.state
+    val uiState: StateFlow<ProjectSheetUiState> =
+        combine(draftState, counter.state, failure, ::derive).stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            derive(draftState.value, counter.state.value, failure.value),
+        )
+
+    init {
+        // 기여 수를 세다 GitHub가 끊겨 있다고 답했다(다른 곳에서 끊음): 프로필을 다시 받아 연결 여부를 맞춘다
+        viewModelScope.launch {
+            counter.state.map { it.failure }.distinctUntilChanged().collect {
+                if (it?.toGitHubFailure(GitHubStep.Count) == GitHubFailure.NotConnected) {
+                    github.noteDisconnected()
+                }
+            }
+        }
+    }
+
+    fun onNameChange(name: String) = edit { it.copy(name = name.singleLine(ProjectLimits.NAME)) }
+
+    fun onInProgressChange(inProgress: Boolean) = edit {
+        it.copy(to = if (inProgress) null else maxOf(it.from, YearMonth.current()))
+    }
+
+    fun onFromPicked(from: YearMonth) = edit { it.copy(from = from) }
+
+    fun onToPicked(to: YearMonth) = edit { it.copy(to = to) }
+
+    fun onAppAdded(app: RelatedApp) = edit { it.copy(relatedApps = it.relatedApps + app) }
+
+    fun onAppRemoved(url: String) = edit {
+        it.copy(relatedApps = it.relatedApps.filterNot { app -> app.url == url })
+    }
+
+    fun onRepositoryRemoved(fullName: String) = edit {
+        it.copy(repositories = it.repositories.filterNot { repo -> repo.fullName == fullName })
+    }
+
+    /** 이미 넣은 것은 거르고 남는 칸만큼 넣는다. GitHub가 연결돼 있으면 넣은 저장소의 기여 수를 센다 */
+    fun onRepositoriesAdded(names: List<String>, gitHubConnected: Boolean) {
+        val current = draftState.value
+        val added = current.repositories.map { it.fullName }
+        val fresh = names.distinctBy { it.lowercase() }
+            .filter { !ProjectInput.isRepositoryAdded(it, added) }
+        val room = (ProjectLimits.ITEMS - current.repositories.size).coerceAtLeast(0)
+        val taken = fresh.take(room)
+        edit { it.copy(repositories = it.repositories + taken.map(::Repository)) }
+        if (gitHubConnected) counter.count(taken)
+    }
+
+    fun recount(fullNames: List<String>) = counter.recount(fullNames)
+
+    /** 저장한다. 세는 중이면 끝나기를 기다린다: 서버가 센 기록이 있어야 저장할 때 숫자가 붙는다(실패해도 저장한다) */
+    suspend fun submit(): Boolean {
+        val toSave = draftState.value
+        counter.settled(COUNT_WAIT_MILLIS)
+        return projects.runProjectSave({ failure.value = it }) {
+            failure.value = null
+            save(toSave, originalId)
+        }
+    }
+
+    suspend fun remove(): Boolean = projects.runProjectSave({ failure.value = it }) {
+        failure.value = null
+        originalId?.let { delete(it) }
+    }
+
+    /** 시트가 닫힌다: 세던 요청을 멈추고 GitHub 권한 받기를 비운다 */
+    fun dismissed() {
+        counter.cancel()
+        github.resetGrant()
+    }
+
+    override fun onCleared() = counter.cancel()
+
+    private fun edit(change: (ProjectDraft) -> ProjectDraft) {
+        write(DRAFT, change(draftState.value))
+        failure.value = null
+    }
+
+    private fun read(key: String): ProjectDraft? = saved.get<String>(key)?.let {
+        runCatching { DraftJson.decodeFromString<ProjectDraft>(it) }.getOrNull()
+    }
+
+    private fun write(key: String, value: ProjectDraft) {
+        saved[key] = DraftJson.encodeToString(value)
+        if (key == DRAFT) draftState.value = value
+    }
+
+    private fun derive(
+        draft: ProjectDraft,
+        counts: ContributionState,
+        failure: ProjectSaveFailure?,
+    ): ProjectSheetUiState {
+        val editing = originalId != null
+        val hasChanges = draft != baseline ||
+            draft.repositories.any { counts.results[it.fullName.lowercase()]?.hasAnyCount == true }
+        return ProjectSheetUiState(
+            editing = editing,
+            hasChanges = hasChanges,
+            canSave = draft.isValid && (hasChanges || !editing),
+            failure = failure,
+        )
+    }
+}

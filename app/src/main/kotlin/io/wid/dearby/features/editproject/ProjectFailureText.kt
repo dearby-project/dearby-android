@@ -129,6 +129,12 @@ suspend fun MyProjectsStore.runProjectSave(
     describe: (ProjectSaveFailure) -> String,
     onError: (String) -> Unit,
     block: suspend MyProjectsStore.() -> Unit,
+): Boolean = runProjectSave({ onError(describe(it)) }, block)
+
+/** [runProjectSave]와 같되 실패를 문장으로 바꾸지 않고 까닭 그대로 [onFailure]로 알린다(문장은 화면이 만든다) */
+suspend fun MyProjectsStore.runProjectSave(
+    onFailure: (ProjectSaveFailure) -> Unit,
+    block: suspend MyProjectsStore.() -> Unit,
 ): Boolean = try {
     block()
     true
@@ -140,7 +146,7 @@ suspend fun MyProjectsStore.runProjectSave(
         load()
         true
     } else {
-        onError(describe(failure))
+        onFailure(failure)
         false
     }
 }
