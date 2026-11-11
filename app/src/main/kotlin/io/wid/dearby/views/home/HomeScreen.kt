@@ -5,13 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -94,7 +95,6 @@ fun HomeScreen(
     val today by remember { derivedStateOf { seoulToday(now.value) } }
     val listState = rememberLazyListState()
     val refreshFailed = stringResource(R.string.home_refresh_failed)
-    val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // 화면이 나타날 때: 처음이거나 실패했거나 오래됐을 때만 받는다(상세에서 돌아올 때마다 목록 순서가 바뀌지 않게)
     LaunchedEffect(Unit) {
@@ -120,18 +120,21 @@ fun HomeScreen(
     val refreshAll: () -> Unit = {
         scope.launch {
             refreshing = true
+            var failedWithList = false
             try {
                 val hadOpen = openState.items.isNotEmpty()
                 val hadUpcoming = upcomingState.items.isNotEmpty()
                 val (openOk, upcomingOk) = coroutineScope {
                     awaitAll(async { open.refresh() }, async { upcoming.refresh() })
                 }
-                if ((!openOk && hadOpen) || (!upcomingOk && hadUpcoming)) {
-                    snackbar.currentSnackbarData?.dismiss()
-                    snackbar.showSnackbar(refreshFailed)
-                }
+                failedWithList = (!openOk && hadOpen) || (!upcomingOk && hadUpcoming)
             } finally {
                 refreshing = false
+            }
+            // 당김 표시는 먼저 내리고 알린다(알림이 닫힐 때까지 표시가 돌지 않게)
+            if (failedWithList) {
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(refreshFailed)
             }
         }
     }
@@ -167,8 +170,7 @@ fun HomeScreen(
                     LazyColumn(
                         Modifier.fillMaxSize(),
                         state = listState,
-                        // 아래 막대가 숨은 만큼은 안전 영역을 직접 챙긴다(막대가 있으면 바깥이 이미 비워 두어 0이다)
-                        contentPadding = PaddingValues(bottom = 24.dp + navigationBarInset),
+                        contentPadding = PaddingValues(bottom = 24.dp),
                     ) {
                         feedSection(
                             keyPrefix = "o",
@@ -192,6 +194,11 @@ fun HomeScreen(
                             onOpenActivity = onOpenActivity,
                             onRetry = { scope.launch { upcoming.refresh() } },
                         )
+                        // 아래 막대가 숨은 만큼은 안전 영역을 챙긴다. 바깥 NavHost가 소비한 만큼은 빠져(막대가 보이면 0,
+                        // 완전히 숨으면 내비게이션 막대 높이 전체) 두 번 더해지지 않는다
+                        item(key = "bottom-inset") {
+                            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                        }
                     }
                     if (hasNoItems) EmptyState()
                 }
@@ -236,7 +243,7 @@ private fun LazyListScope.feedSection(
                     ActivityRow(activity, onClick = { onOpenActivity(activity.id) })
                     // 목록 끝 행이 나타나면 다음 쪽을 이어 받는다
                     if (activity.id == lastId) {
-                        LaunchedEffect(items.size) { store.loadMore() }
+                        LaunchedEffect(items.size, state.hasMore, state.more) { store.loadMore() }
                     }
                 }
             }

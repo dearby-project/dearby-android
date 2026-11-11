@@ -4,11 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -225,21 +224,15 @@ private fun callToAction(activity: Activity): CallToAction? {
     }
 }
 
-// 아래 고정 버튼(시안 `cta`): 바탕 위에 가득 찬 청록 버튼. 제스처 막대 자리는 직접 챙긴다
+// 아래 고정 버튼(시안 `cta`): 바탕 위에 가득 찬 청록 버튼. 제스처 막대 자리는 챙기되 바깥이 소비한 만큼은 더하지 않는다
 @Composable
 private fun CtaBar(title: Int, onClick: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.background) {
         Button(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth()
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 12.dp,
-                    bottom =
-                    12.dp +
-                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                )
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .height(48.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = TealFill,
