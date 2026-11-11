@@ -158,6 +158,7 @@ class ProfileEditViewModel(
     }
 
     fun save() {
+        if (rest.value.saving) return
         val next = draftState.value?.normalized() ?: return
         val base = baseline.value ?: return
         if (next == base) return rest.update { it.copy(closed = true) }
@@ -194,7 +195,7 @@ class ProfileEditViewModel(
     }
 
     private fun read(key: String): Draft? =
-        saved.get<String>(key)?.let { Json.decodeFromString<Draft>(it) }
+        saved.get<String>(key)?.let { runCatching { Json.decodeFromString<Draft>(it) }.getOrNull() }
 
     private fun write(key: String, state: MutableStateFlow<Draft?>, value: Draft) {
         saved[key] = Json.encodeToString(value)
