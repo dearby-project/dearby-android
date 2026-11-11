@@ -33,6 +33,7 @@ import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySchedule
 import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.ui.trackGroupIcon
+import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.lib.displayHost
 import io.wid.dearby.shared.lib.webUrlOrNull
@@ -244,11 +245,13 @@ private fun HostSection(activity: Activity, onOpenLink: (String) -> Unit) {
             ProgramThumbnail(program, 44.dp)
             Column {
                 Text(program.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    program.organization.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                program.hostName?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         if (official != null) {

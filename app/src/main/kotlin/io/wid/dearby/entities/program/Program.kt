@@ -37,6 +37,19 @@ data class ProgramOrganization(
     val ancestors: List<OrganizationSummary> = emptyList(),
 )
 
+/**
+ * 조직 없이 사용자가 직접 연 프로그램의 주최(서버 직접 개설). [type]은 `ORGANIZATION` · `USER`.
+ * 서버가 모양을 확정하기 전이라 이름 말고는 모두 없어도 읽는다
+ */
+@Serializable
+data class ProgramHost(
+    val type: String? = null,
+    val name: String? = null,
+    val logoUrl: String? = null,
+    val brandColor: String? = null,
+    val initial: String? = null,
+)
+
 /** 프로그램의 활동 개수: 지금 모집 중 · 모집 예정 · 그 밖(지난 3년) */
 @Serializable
 data class ActivityCounts(val open: Int, val upcoming: Int, val closed: Int)
@@ -57,9 +70,15 @@ data class Program(
     val logo: ProgramImage? = null,
     val websiteUrl: String? = null,
     val tags: List<ProgramTag> = emptyList(),
-    val organization: ProgramOrganization,
+    /** 사용자가 직접 연 프로그램은 조직이 없어 null이고 [host]가 대신한다 */
+    val organization: ProgramOrganization? = null,
+    val host: ProgramHost? = null,
     /** 활동 개수(프로그램 화면의 개수 줄). 응답에 없으면 null */
     val activityCounts: ActivityCounts? = null,
     /** 최근 활동 날짜 `yyyy-MM-dd`. 활동이 없으면 null */
     val latestActivityDate: String? = null,
 )
+
+/** 주최 이름: 조직, 없으면 직접 연 사용자. 둘 다 없으면 null */
+val Program.hostName: String?
+    get() = (organization?.name ?: host?.name)?.takeIf { it.isNotBlank() }
