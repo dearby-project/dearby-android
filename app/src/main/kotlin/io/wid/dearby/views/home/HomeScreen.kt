@@ -355,7 +355,7 @@ private fun FullFailure(message: String, onRetry: () -> Unit) {
         icon = Icons.Outlined.Warning,
         title = stringResource(R.string.activities_load_failed_title),
         modifier = Modifier.fillMaxSize(),
-        description = message,
+        description = message.ifEmpty { null },
         actionLabel = stringResource(R.string.retry),
         onAction = onRetry,
     )

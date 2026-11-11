@@ -115,6 +115,26 @@ fun ProfileScreen(
         // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
+        if (signedIn && profile == MyProfileState.Missing) {
+            DearbyEmptyState(
+                icon = Icons.Outlined.AccountCircle,
+                title = stringResource(R.string.profile_none),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                actionLabel = stringResource(R.string.create_profile),
+                onAction = onCreateProfile,
+            )
+            return@Scaffold
+        }
+        if (signedIn && profile == MyProfileState.Failed) {
+            DearbyEmptyState(
+                icon = Icons.Outlined.AccountCircle,
+                title = stringResource(R.string.profile_load_failed),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                actionLabel = stringResource(R.string.retry),
+                onAction = onRetry,
+            )
+            return@Scaffold
+        }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             // 아래 막대가 숨은 만큼은 안전 영역을 직접 챙긴다(막대가 있으면 바깥이 이미 비워 두어 0이다)
@@ -144,25 +164,8 @@ fun ProfileScreen(
                         projectsSection(projects, onRetryProjects, onOpenProject)
                     }
 
-                    MyProfileState.Missing -> item {
-                        DearbyEmptyState(
-                            icon = Icons.Outlined.AccountCircle,
-                            title = stringResource(R.string.profile_none),
-                            modifier = Modifier.fillParentMaxSize(),
-                            actionLabel = stringResource(R.string.create_profile),
-                            onAction = onCreateProfile,
-                        )
-                    }
-
-                    MyProfileState.Failed -> item {
-                        DearbyEmptyState(
-                            icon = Icons.Outlined.AccountCircle,
-                            title = stringResource(R.string.profile_load_failed),
-                            modifier = Modifier.fillParentMaxSize(),
-                            actionLabel = stringResource(R.string.retry),
-                            onAction = onRetry,
-                        )
-                    }
+                    // 전체 화면 상태는 목록 밖에서 그린다(목록 여백에 밀려 스크롤되지 않게)
+                    MyProfileState.Missing, MyProfileState.Failed -> Unit
                 }
             }
         }
