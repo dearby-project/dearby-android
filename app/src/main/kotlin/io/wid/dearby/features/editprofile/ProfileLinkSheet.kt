@@ -28,8 +28,8 @@ import java.util.UUID
 
 /**
  * 직접 넣는 링크(개인 사이트 · 블로그) 한 개를 더하거나 고치는 시트: 주소 · 이름(선택) · 공개.
- * [original]이 null이면 추가다(연 때의 링크). 고치기 · 지우기는 보내는 순간 연 때의 주소로 다시 찾는다.
- * 입력과 저장은 [ProfileLinkViewModel]이 맡고 이 진입 Composable만 닿는다. 주소에 스킴이 없으면 `https://`를 붙여 보낸다. 같은 주소가 이미 있거나 5개를 넘으면 서버가 400의 `detail`로 알린다
+ * [original]이 null이면 추가다(연 때의 링크). 입력과 저장은 [ProfileLinkViewModel]이 맡고 이 진입 Composable만 닿는다.
+ * 주소에 스킴이 없으면 `https://`를 붙여 보낸다. 같은 주소가 이미 있거나 5개를 넘으면 서버가 400의 `detail`로 알린다
  */
 @Composable
 fun ProfileLinkSheet(original: ProfileLink?, store: MyProfileStore, onDismiss: () -> Unit) {
