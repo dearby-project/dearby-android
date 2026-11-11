@@ -105,7 +105,15 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
 
         // 받은 dearby:// 링크를 처리한다. 받는 화면이 없는 링크(Unrecognized)는 이동 없이 비운다
         LaunchedEffect(link) {
-            if (link is DeepLink.Tab) navController.openTab(link.tab)
+            if (link is DeepLink.Tab) {
+                // 로그인이 필요한 탭 링크는 탭 막대와 같은 규칙: 로그아웃이면 시트부터 올리고 성공하면 그 탭으로
+                if (link.tab.needsSignIn && !signedIn && canSignIn) {
+                    tabAfterSignIn = link.tab
+                    graph.signIn.open()
+                } else {
+                    navController.openTab(link.tab)
+                }
+            }
             if (link != null) onLinkHandled()
         }
 
