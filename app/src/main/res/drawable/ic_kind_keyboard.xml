@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 종류 해커톤 · 워크숍(키보드). 시안(mock-edit-2)의 선 아이콘 경로를 그대로 옮겼다(24 격자, 선 두께 1.8, 둥근 끝). 색은 쓰는 쪽이 tint로 정한다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M5.5,7h13a2.5,2.5 0 0,1 2.5,2.5v6a2.5,2.5 0 0,1 -2.5,2.5h-13A2.5,2.5 0 0,1 3,15.5v-6A2.5,2.5 0 0,1 5.5,7z"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M7,11h0.01M11,11h0.01M15,11h0.01M7,14.5h10"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>
