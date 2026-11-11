@@ -256,14 +256,7 @@ private fun LazyListScope.feedSection(
         }
 
         ActivityFeedState.Phase.Failed -> item(key = "$keyPrefix-failed") {
-            DearbyEmptyState(
-                icon = Icons.Outlined.Warning,
-                title = stringResource(R.string.activities_load_failed_title),
-                modifier = Modifier.fillMaxWidth(),
-                description = state.failure?.message().orEmpty(),
-                actionLabel = stringResource(R.string.retry),
-                onAction = onRetry,
-            )
+            Failure(state.failure?.message().orEmpty(), onRetry)
         }
 
         ActivityFeedState.Phase.Idle, ActivityFeedState.Phase.Loading ->

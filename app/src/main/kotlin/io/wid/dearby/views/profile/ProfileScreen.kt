@@ -1,6 +1,8 @@
 package io.wid.dearby.views.profile
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -13,11 +15,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -188,10 +188,11 @@ private fun LazyListScope.projectsSection(
         is MyProjectsState.Loaded ->
             if (projects.projects.isEmpty()) {
                 item {
-                    DearbyEmptyState(
-                        icon = Icons.AutoMirrored.Outlined.List,
-                        title = stringResource(R.string.projects_empty),
-                        modifier = Modifier.fillMaxWidth(),
+                    Text(
+                        stringResource(R.string.projects_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             } else {
@@ -210,12 +211,10 @@ private fun LazyListScope.projectsSection(
             }
 
         MyProjectsState.Failed -> item {
-            DearbyEmptyState(
-                icon = Icons.Outlined.Warning,
-                title = stringResource(R.string.projects_load_failed),
-                modifier = Modifier.fillMaxWidth(),
-                actionLabel = stringResource(R.string.retry),
-                onAction = onRetry,
+            Message(
+                stringResource(R.string.projects_load_failed),
+                stringResource(R.string.retry),
+                onRetry,
             )
         }
     }
@@ -225,6 +224,15 @@ private fun LazyListScope.projectsSection(
 private fun Loading() {
     Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
+    }
+}
+
+// 말 한 줄과 그 다음 행동 하나(프로젝트 목록 실패 줄)
+@Composable
+private fun Message(text: String, action: String, onAction: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+        PrimaryButton(action, onAction)
     }
 }
 
