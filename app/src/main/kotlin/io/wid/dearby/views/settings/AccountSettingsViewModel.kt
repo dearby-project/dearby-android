@@ -38,7 +38,7 @@ class AccountSettingsViewModel(
     private val _uiState = MutableStateFlow(AccountSettingsUiState())
     val uiState: StateFlow<AccountSettingsUiState> = _uiState.asStateFlow()
 
-    fun onUnlink(provider: String) = run(
+    fun onUnlink(provider: String) = launchRequest(
         onApiError = { e ->
             // 낡은 목록이 원인일 수 있다(마지막 수단 409 · 이미 끊김 404). 다시 받아 맞춘다
             refreshIdentities()
@@ -52,14 +52,14 @@ class AccountSettingsViewModel(
     ) { unlink(provider) }
 
     // 성공하면 로그아웃되어 화면이 닫힌다
-    fun onDelete() = run(
+    fun onDelete() = launchRequest(
         onApiError = { e -> AccountNotice.DeleteFailed(e.detail) },
         onOtherError = AccountNotice.DeleteFailed(null),
     ) { delete() }
 
     fun noticeShown() = _uiState.update { it.copy(notice = null) }
 
-    private fun run(
+    private fun launchRequest(
         onApiError: suspend (ApiException) -> AccountNotice?,
         onOtherError: AccountNotice,
         block: suspend () -> Unit,
@@ -71,8 +71,7 @@ class AccountSettingsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                val notice = onApiError(e)
-                _uiState.update { it.copy(notice = notice) }
+                onApiError(e)?.let { notice -> _uiState.update { it.copy(notice = notice) } }
             } catch (_: Exception) {
                 _uiState.update { it.copy(notice = onOtherError) }
             } finally {
