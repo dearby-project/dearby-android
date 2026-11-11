@@ -88,7 +88,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         val navController = rememberNavController()
         // 지금 탭 루트에 있으면 그 탭, 안쪽 화면이면 null(안쪽 화면에서는 탭 막대를 숨긴다)
         val currentTab = navController.currentBackStackEntryAsState().value?.destination?.tab()
-        // 로그인이 필요한 탭을 로그아웃 상태에서 누르면 그 자리에서 로그인 시트를 올리고, 성공하면 이 탭으로 간다
+        // 로그인이 필요한 탭(내 프로필 · 명함)을 로그아웃 상태에서 누르면 그 자리에서 로그인 시트를 올리고, 성공하면 이 탭으로 간다
         var tabAfterSignIn by remember { mutableStateOf<DearbyTab?>(null) }
         val canSignIn = signInState.providers.isNotEmpty()
         // 시트를 닫으면(로그인 없이) 원래 탭에 머문다
@@ -135,7 +135,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         selected = currentTab,
                         onSelect = { tab ->
                             // 쓸 수 있는 제공자가 없으면 빈 시트를 올리지 않고 안내가 있는 탭으로 보낸다
-                            if (tab == DearbyTab.Profile && !signedIn && canSignIn) {
+                            if (tab.needsSignIn && !signedIn && canSignIn) {
                                 tabAfterSignIn = tab
                                 graph.signIn.open()
                             } else {
@@ -342,3 +342,6 @@ private fun NavController.openTab(tab: DearbyTab) {
         restoreState = true
     }
 }
+
+private val DearbyTab.needsSignIn: Boolean
+    get() = this == DearbyTab.Profile || this == DearbyTab.Cards
