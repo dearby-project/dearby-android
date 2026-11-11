@@ -185,7 +185,7 @@ private fun InquiryContent(
                 Button(
                     onClick = onSend,
                     enabled = trimmedEmail.isNotEmpty() && trimmedContent.isNotEmpty() &&
-                        !state.sending,
+                        !state.sending && !state.sent,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = TealFill,
