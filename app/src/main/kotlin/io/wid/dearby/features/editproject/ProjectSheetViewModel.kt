@@ -19,6 +19,8 @@ import io.wid.dearby.entities.project.Repository
 import io.wid.dearby.entities.project.YearMonth
 import io.wid.dearby.entities.project.toGitHubFailure
 import io.wid.dearby.shared.lib.singleLine
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -128,19 +130,36 @@ class ProjectSheetViewModel(
 
     fun recount(fullNames: List<String>) = counter.recount(fullNames)
 
+    // 저장 · 지우기 요청. 화면(EntrySheetFrame 스코프)이 아니라 모델 스코프에서 돌려 회전해도 끊기지 않는다
+    private var inFlight: Deferred<Boolean>? = null
+
     /** 저장한다. 세는 중이면 끝나기를 기다린다: 서버가 센 기록이 있어야 저장할 때 숫자가 붙는다(실패해도 저장한다) */
-    suspend fun submit(): Boolean {
+    suspend fun submit(): Boolean = request {
         val toSave = draftState.value
         counter.settled(COUNT_WAIT_MILLIS)
-        return projects.runProjectSave({ failure.value = it }) {
+        projects.runProjectSave({ failure.value = it }) {
             failure.value = null
             save(toSave, originalId)
         }
     }
 
-    suspend fun remove(): Boolean = projects.runProjectSave({ failure.value = it }) {
-        failure.value = null
-        originalId?.let { delete(it) }
+    suspend fun remove(): Boolean = request {
+        projects.runProjectSave({ failure.value = it }) {
+            failure.value = null
+            originalId?.let { delete(it) }
+        }
+    }
+
+    /** 화면이 다시 만들어졌을 때 가는 중이던 요청이 있으면 끝나기를 기다려 성공 여부를 돌려준다(없으면 null) */
+    suspend fun awaitInFlight(): Boolean? = inFlight?.await()
+
+    // 가는 중에 다시 부르면 두 번째 요청은 보내지 않고 false다(중복 생성을 막는다)
+    private suspend fun request(block: suspend () -> Boolean): Boolean {
+        if (inFlight != null) return false
+        val work = viewModelScope.async { block() }
+        inFlight = work
+        work.invokeOnCompletion { inFlight = null }
+        return work.await()
     }
 
     fun stopCounting() = counter.cancel()

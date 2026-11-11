@@ -122,6 +122,7 @@ fun ProjectSheet(
         onRecount = model::recount,
         onSave = model::submit,
         onDelete = model::remove,
+        awaitInFlight = model::awaitInFlight,
         onDismiss = {
             model.dismissed()
             onDismiss()
@@ -149,6 +150,7 @@ private fun ProjectSheetContent(
     onRecount: (List<String>) -> Unit,
     onSave: suspend () -> Boolean,
     onDelete: suspend () -> Boolean,
+    awaitInFlight: suspend () -> Boolean?,
     onDismiss: () -> Unit,
 ) {
     val editing = state.editing
@@ -163,6 +165,10 @@ private fun ProjectSheetContent(
 
     LaunchedEffect(Unit) {
         if (!editing) runCatching { focus.requestFocus() }
+    }
+    // 회전으로 화면이 다시 만들어졌을 때 가는 중이던 저장 · 지우기가 성공으로 끝나면 닫는다
+    LaunchedEffect(Unit) {
+        if (awaitInFlight() == true) onDismiss()
     }
 
     EntrySheetFrame(
