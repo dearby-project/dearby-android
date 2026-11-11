@@ -37,8 +37,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +55,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.BuildConfig
 import io.wid.dearby.R
 import io.wid.dearby.entities.project.CatalogState
@@ -66,22 +66,17 @@ import io.wid.dearby.entities.project.GitHubStep
 import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.entities.project.ProjectInput
 import io.wid.dearby.entities.project.ProjectLimits
-import io.wid.dearby.entities.project.isDisconnected
 import io.wid.dearby.entities.project.mergeRepositories
 import io.wid.dearby.entities.project.toGitHubFailure
 import io.wid.dearby.entities.project.ui.GitHubMark
 import io.wid.dearby.shared.lib.openExternal
-import io.wid.dearby.shared.lib.singleLine
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
-import kotlinx.coroutines.launch
 
 private const val MODE_PICK = "pick"
 private const val MODE_MANUAL = "manual"
-
-private val NamesSaver = listSaver<List<String>, String>(save = { it }, restore = { it })
 
 /**
  * GitHub 저장소 추가 시트. 위의 구분으로 `GitHub에서 고르기`와 `직접 입력`을 오간다.
@@ -91,9 +86,8 @@ private val NamesSaver = listSaver<List<String>, String>(save = { it }, restore 
  *   있으면 `비공개 · 조직 저장소 더 가져오기`가 맨 위에 합친다.
  * - 내 역할은 고르지 않는다(서버가 저장할 때 GitHub 기록으로 정한다). 남은 자리(10개 상한)까지만 고른다.
  * GitHub 쪽 진입은 연결돼 있거나 연결할 Client ID 설정이 있을 때만 보이고 아니면 직접 입력만 보인다(로그인의 Google · 디스코드 숨김과 같다).
- * [added]는 이미 넣은 저장소 이름이다
+ * [added]는 이미 넣은 저장소 이름이다. 입력과 목록은 [RepositoryAddViewModel]이 맡고 이 진입 Composable만 닿는다
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepositoryAddSheet(
     added: List<String>,
@@ -103,17 +97,59 @@ fun RepositoryAddSheet(
     onAdd: (List<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val model = viewModel { RepositoryAddViewModel(createSavedStateHandle(), api, github) }
+    val manualName by model.manualName.collectAsState()
+    val query by model.query.collectAsState()
+    val chosen by model.chosen.collectAsState()
+    val cat by model.catalogState.collectAsState()
+    RepositoryAddContent(
+        added = added,
+        github = github,
+        gitHubConnected = gitHubConnected,
+        manualName = manualName,
+        query = query,
+        chosen = chosen,
+        cat = cat,
+        onManualNameChange = model::onManualNameChange,
+        onQueryChange = model::onQueryChange,
+        onToggle = model::onToggle,
+        onLoadFirst = model::loadFirst,
+        onRetryFirst = model::retryFirst,
+        onLoadNext = model::loadNext,
+        onAdd = onAdd,
+        // 시트가 닫히면 이 모델이 쥔 입력 · 목록 · 받던 요청을 비운다
+        onDismiss = {
+            model.reset()
+            onDismiss()
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RepositoryAddContent(
+    added: List<String>,
+    github: GitHubController,
+    gitHubConnected: Boolean,
+    manualName: String,
+    query: String,
+    chosen: List<String>,
+    cat: CatalogState,
+    onManualNameChange: (String) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onToggle: (String) -> Unit,
+    onLoadFirst: () -> Unit,
+    onRetryFirst: () -> Unit,
+    onLoadNext: () -> Unit,
+    onAdd: (List<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val ghState by github.state.collectAsState()
-    val catalog = remember { GitHubRepositoryCatalog { api.publicRepositories(it) } }
-    val cat by catalog.state.collectAsState()
     val describeGitHub = rememberGitHubText()
 
     var chosenMode by rememberSaveable { mutableStateOf<String?>(null) }
-    var manualName by rememberSaveable { mutableStateOf("") }
-    var query by rememberSaveable { mutableStateOf("") }
-    var chosen by rememberSaveable(stateSaver = NamesSaver) { mutableStateOf(emptyList()) }
 
     val canConnect = ghState.available(GitHubFlow.Connect)
     val showsPick = gitHubConnected || canConnect
@@ -132,26 +168,18 @@ fun RepositoryAddSheet(
         else -> null
     }
 
-    // 지난번 실패가 남아 있으면 지우고 시작한다
-    LaunchedEffect(Unit) { github.failureShown() }
     // 고르기에 들어갈 때(또는 GitHub를 방금 연결했을 때) 공개 목록의 첫 쪽을 받는다
     LaunchedEffect(mode, gitHubConnected) {
-        if (mode == MODE_PICK && gitHubConnected) catalog.loadFirst()
-    }
-    LaunchedEffect(cat.firstError) {
-        val failure = cat.firstError?.toGitHubFailure(GitHubStep.List) ?: return@LaunchedEffect
-        // 다른 곳에서 GitHub를 끊었다: 프로필을 다시 받아 버튼이 "연결하고 가져오기"가 되게 한다
-        if (failure.isDisconnected()) github.noteDisconnected()
+        if (mode == MODE_PICK && gitHubConnected) onLoadFirst()
     }
     // 검색하는 동안 남은 쪽을 상한까지 하나씩 이어 받는다. 실패하면 멈추고 `저장소 더 보기`로 다시 받는다.
-    // 키에는 쪽 수와 검색 여부만 넣는다(로딩 · 오류 상태를 넣으면 이어 받기를 시작하는 순간 작업이 스스로 취소된다)
+    // 키에는 쪽 수와 검색 여부만 넣는다(받는 일은 모델이 돌려 키가 바뀌어도 끊기지 않고, 중복 호출은 카탈로그가 막는다)
     val searching = query.isNotBlank()
     LaunchedEffect(cat.pagesLoaded, searching) {
-        val now = catalog.state.value
-        if (searching && gitHubConnected && now.hasNextPage && !now.loadingMore &&
-            now.moreError == null && now.pagesLoaded < GitHubRepositoryCatalog.SEARCH_PAGE_LIMIT
+        if (searching && gitHubConnected && cat.hasNextPage && !cat.loadingMore &&
+            cat.moreError == null && cat.pagesLoaded < GitHubRepositoryCatalog.SEARCH_PAGE_LIMIT
         ) {
-            catalog.loadNext()
+            onLoadNext()
         }
     }
 
@@ -193,9 +221,7 @@ fun RepositoryAddSheet(
             }
         }
         if (mode == MODE_MANUAL) {
-            ManualField(manualName, manualProblem) {
-                manualName = it.singleLine(ProjectLimits.REPOSITORY_INPUT)
-            }
+            ManualField(manualName, manualProblem, onManualNameChange)
         } else if (!gitHubConnected) {
             ConnectButton(ghState.busy == GitHubFlow.Connect, ghState.busy != null) {
                 activity?.let { github.start(GitHubFlow.Connect, it) }
@@ -203,16 +229,15 @@ fun RepositoryAddSheet(
         } else {
             PickList(
                 cat = cat,
-                catalog = catalog,
+                onRetryFirst = onRetryFirst,
+                onLoadNext = onLoadNext,
                 granted = ghState.granted,
                 added = added,
                 chosen = chosen,
                 remaining = remaining,
                 query = query,
-                onQuery = { query = it.singleLine(ProjectLimits.REPOSITORY_INPUT) },
-                onToggle = { name ->
-                    chosen = if (name in chosen) chosen - name else chosen + name
-                },
+                onQuery = onQueryChange,
+                onToggle = onToggle,
                 canGrant = canGrant,
                 granting = ghState.busy == GitHubFlow.Grant,
                 grantBusy = ghState.busy != null,
@@ -290,7 +315,8 @@ private fun ConnectButton(working: Boolean, disabled: Boolean, onClick: () -> Un
 @Composable
 private fun ColumnScope.PickList(
     cat: CatalogState,
-    catalog: GitHubRepositoryCatalog,
+    onRetryFirst: () -> Unit,
+    onLoadNext: () -> Unit,
     granted: GrantedRepositories?,
     added: List<String>,
     chosen: List<String>,
@@ -305,7 +331,6 @@ private fun ColumnScope.PickList(
     onInstall: () -> Unit,
 ) {
     val describe = rememberGitHubText()
-    val scope = rememberCoroutineScope()
     val items = remember(cat.items, granted) {
         mergeRepositories(granted?.items.orEmpty(), cat.items)
     }
@@ -355,7 +380,7 @@ private fun ColumnScope.PickList(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    TextButton(onClick = { scope.launch { catalog.retryFirst() } }) {
+                    TextButton(onClick = onRetryFirst) {
                         Text(stringResource(R.string.retry))
                     }
                 }
@@ -408,7 +433,7 @@ private fun ColumnScope.PickList(
                     val moreLabel =
                         if (cat.loadingMore) R.string.repo_more_loading else R.string.repo_more
                     TextButton(
-                        onClick = { scope.launch { catalog.loadNext() } },
+                        onClick = onLoadNext,
                         enabled = !cat.loadingMore,
                     ) { Text(stringResource(moreLabel)) }
                     cat.moreError?.let {

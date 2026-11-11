@@ -69,6 +69,11 @@ class GitHubRepositoryCatalog(private val fetch: suspend (page: Int) -> GitHubRe
         }
     }
 
+    /** 받아 둔 목록을 비운다(시트를 닫고 다시 열면 새로 받는다) */
+    fun reset() {
+        _state.value = CatalogState()
+    }
+
     /** 첫 쪽 오류를 지우고 다시 받는다 */
     suspend fun retryFirst() {
         _state.value = _state.value.copy(firstError = null)
