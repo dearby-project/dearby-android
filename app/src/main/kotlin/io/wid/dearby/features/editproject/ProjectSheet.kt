@@ -67,7 +67,6 @@ import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.MonthPickerDialog
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
-import java.util.UUID
 
 private const val ADDING_APP = "app"
 private const val ADDING_REPOSITORY = "repository"
@@ -93,11 +92,9 @@ fun ProjectSheet(
     gitHubConnected: Boolean,
     onDismiss: () -> Unit,
 ) {
-    // 시트를 열 때마다 새 키로 모델을 만든다(이전에 열었던 시트의 초안이 되살아나지 않게). 키는 회전 · 프로세스 재생성에도 남는다
-    val openKey = rememberSaveable { UUID.randomUUID().toString() }
-    val model = viewModel(key = openKey) {
-        ProjectSheetViewModel(createSavedStateHandle(), original, projects, api, github)
-    }
+    val model = viewModel { ProjectSheetViewModel(createSavedStateHandle(), projects, api, github) }
+    // 시트를 열 때 연 때의 프로젝트로 채운다(회전 · 프로세스 재생성에서는 그대로 둔다)
+    remember(model) { model.open(original) }
     // 컴포지션에서 빠지면(닫기 · 로그아웃 등) 세던 요청을 멈춘다. 받은 결과는 모델에 남는다
     DisposableEffect(model) { onDispose { model.stopCounting() } }
     val draft by model.draft.collectAsState()
@@ -124,7 +121,7 @@ fun ProjectSheet(
         onDelete = model::remove,
         awaitInFlight = model::awaitInFlight,
         onDismiss = {
-            model.dismissed()
+            model.reset()
             onDismiss()
         },
     )
