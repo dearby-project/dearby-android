@@ -16,24 +16,28 @@ import io.wid.dearby.features.editprofile.runSave
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.Serializable
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 private const val DRAFT = "draft"
 private const val BASELINE = "baseline"
 
 /** 이름 · 직업 · 소개와 공개 둘의 초안. 완료가 한 번에 저장한다(서버 PATCH가 이 다섯 칸을 바꾼다) */
+@Serializable
 data class Draft(
     val name: String,
     val job: String,
     val jobPublic: Boolean,
     val bio: String,
     val bioPublic: Boolean,
-) : Serializable {
+) {
     /** 앞뒤 공백을 지우고 값이 없는 직업 · 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다 */
     fun normalized(): Draft {
         val trimmedJob = job.trim()
@@ -82,8 +86,10 @@ class ProfileEditViewModel(
     private val rest = MutableStateFlow(ProfileEditUiState())
 
     // 입력 칸 값은 연산자를 거치지 않고 바로 내보낸다(한글 조합 중에 한 프레임 늦으면 커서가 튄다)
-    val draft: StateFlow<Draft?> = saved.getStateFlow<Draft?>(DRAFT, null)
-    private val baseline: StateFlow<Draft?> = saved.getStateFlow<Draft?>(BASELINE, null)
+    // 값은 StateFlow가 들고 바뀔 때마다 SavedStateHandle에 문자열(JSON)로 함께 적는다. 그 꼴은 받는 쪽이 확실하다
+    private val draftState = MutableStateFlow(read(DRAFT))
+    private val baseline = MutableStateFlow(read(BASELINE))
+    val draft: StateFlow<Draft?> = draftState.asStateFlow()
 
     val uiState: StateFlow<ProfileEditUiState> = combine(
         rest,
@@ -111,14 +117,14 @@ class ProfileEditViewModel(
         if (projectsStore.state.value is MyProjectsState.Loading) {
             viewModelScope.launch { projectsStore.load() }
         }
-        if (saved.get<Draft>(BASELINE) == null) {
+        if (baseline.value == null) {
             viewModelScope.launch {
                 val loaded = store.state.first { it is MyProfileState.Loaded }
                     as MyProfileState.Loaded
-                if (saved.get<Draft>(BASELINE) == null) {
+                if (baseline.value == null) {
                     val opened = Draft.of(loaded.profile)
-                    saved[BASELINE] = opened
-                    saved[DRAFT] = opened
+                    write(BASELINE, baseline, opened)
+                    write(DRAFT, draftState, opened)
                 }
             }
         }
@@ -152,7 +158,7 @@ class ProfileEditViewModel(
     }
 
     fun save() {
-        val next = draft.value?.normalized() ?: return
+        val next = draftState.value?.normalized() ?: return
         val base = baseline.value ?: return
         if (next == base) return rest.update { it.copy(closed = true) }
         rest.update { it.copy(saving = true, failure = null) }
@@ -183,8 +189,16 @@ class ProfileEditViewModel(
     fun closedHandled() = rest.update { it.copy(closed = false) }
 
     private fun edit(change: (Draft) -> Draft) {
-        val current = saved.get<Draft>(DRAFT) ?: return
-        saved[DRAFT] = change(current)
+        val current = draftState.value ?: return
+        write(DRAFT, draftState, change(current))
+    }
+
+    private fun read(key: String): Draft? =
+        saved.get<String>(key)?.let { Json.decodeFromString<Draft>(it) }
+
+    private fun write(key: String, state: MutableStateFlow<Draft?>, value: Draft) {
+        saved[key] = Json.encodeToString(value)
+        state.value = value
     }
 
     private fun derive(
