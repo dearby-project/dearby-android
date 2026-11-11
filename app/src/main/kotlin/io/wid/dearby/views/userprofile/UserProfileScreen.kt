@@ -38,6 +38,7 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.PublicProfile
 import io.wid.dearby.entities.profile.ui.ProfileSummary
+import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import kotlinx.coroutines.CancellationException
@@ -83,7 +84,7 @@ fun UserProfileScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.profile_title)) },
+                title = { DearbyScreenTitle(stringResource(R.string.profile_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

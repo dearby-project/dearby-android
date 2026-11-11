@@ -37,11 +37,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.shared.ui.DearbyScreenTitle
 
 /**
  * 설정 계열 안쪽 화면의 틀: 뒤로 가는 앱 막대, 세로 스크롤, 진행 중([busy])이면 막대 아래 진행 표시.
@@ -62,7 +62,7 @@ internal fun SettingsPage(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text(title, modifier = Modifier.semantics { heading() }) },
+                    title = { DearbyScreenTitle(title) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
