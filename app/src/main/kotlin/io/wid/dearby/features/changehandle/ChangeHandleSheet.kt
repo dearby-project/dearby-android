@@ -15,13 +15,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -29,24 +28,24 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.profile.HandleCheck
-import io.wid.dearby.entities.profile.HandleProblemException
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.ui.HandleField
-import io.wid.dearby.shared.api.ApiException
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
  * 핸들 바꾸기 시트(시안 ㉗-c2): 입력 + 형식 안내 한 줄 + 변경. 바꾸면 바로 저장하고 닫는다.
  * 옛 핸들은 바로 풀리고 옛 웹 주소는 이어지지 않는다(서버 profile.md "핸들 바꾸기"). 지금 핸들과 같으면 변경이 꺼져 있다.
- * 저장 때 서버가 거절한 까닭(예약어 · 사용 중)은 입력 칸 아래에 같은 방식으로 보인다
+ * 저장 때 서버가 거절한 까닭(예약어 · 사용 중)은 입력 칸 아래에 같은 방식으로 보인다. 입력과 저장은 [ChangeHandleViewModel]이 맡고
+ * 이 진입 Composable만 닿는다
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangeHandleSheet(
     current: String,
@@ -54,38 +53,52 @@ fun ChangeHandleSheet(
     onChanged: (MyProfile) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var saving by remember { mutableStateOf(false) }
-    val savingNow by rememberUpdatedState(saving)
+    // 시트를 열 때마다 새 키로 모델을 만든다(이전에 열었던 시트의 입력이 되살아나지 않게). 키는 회전 · 프로세스 재생성에도 남는다
+    val openKey = rememberSaveable { UUID.randomUUID().toString() }
+    val model = viewModel(key = openKey) {
+        ChangeHandleViewModel(createSavedStateHandle(), current, profiles)
+    }
+    val handle by model.handle.collectAsState()
+    val state by model.uiState.collectAsState()
+    ChangeHandleContent(
+        current = current,
+        handle = handle,
+        state = state,
+        onHandleChange = model::onHandleChange,
+        onSave = model::save,
+        onChanged = onChanged,
+        onChangedHandled = model::changedHandled,
+        onDismiss = onDismiss,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChangeHandleContent(
+    current: String,
+    handle: String,
+    state: ChangeHandleUiState,
+    onHandleChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onChanged: (MyProfile) -> Unit,
+    onChangedHandled: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val savingNow by rememberUpdatedState(state.saving)
     // 저장하는 동안은 내려가지 않는다(내려가면 서버에는 반영되고 화면은 옛 핸들로 남을 수 있다)
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { !(it == SheetValue.Hidden && savingNow) },
     )
     val scope = rememberCoroutineScope()
-    var handle by rememberSaveable { mutableStateOf(current) }
-    var check by remember { mutableStateOf(HandleCheck.Empty) }
-    var failure by remember { mutableStateOf<String?>(null) }
 
-    fun save() {
-        saving = true
-        failure = null
-        scope.launch {
-            try {
-                val changed = profiles.changeHandle(handle)
-                onChanged(changed)
-                sheetState.hide()
-                onDismiss()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: HandleProblemException) {
-                check = e.check
-            } catch (e: ApiException) {
-                failure = e.detail ?: ""
-            } catch (_: Exception) {
-                failure = ""
-            } finally {
-                saving = false
-            }
+    // 바뀌었으면 알리고 시트를 내린다
+    state.changed?.let { changed ->
+        LaunchedEffect(changed) {
+            onChanged(changed)
+            sheetState.hide()
+            onChangedHandled()
+            onDismiss()
         }
     }
 
@@ -100,18 +113,12 @@ fun ChangeHandleSheet(
             )
             HandleField(
                 handle = handle,
-                onHandleChange = {
-                    handle = it
-                    failure = null
-                },
-                check = check,
-                onCheckChange = { check = it },
-                profiles = profiles,
+                onHandleChange = onHandleChange,
+                check = state.check,
                 modifier = Modifier.fillMaxWidth(),
-                current = current,
                 imeAction = ImeAction.Done,
             )
-            failure?.let {
+            state.failure?.let {
                 Text(
                     it.ifEmpty { stringResource(R.string.change_handle_failed) },
                     style = MaterialTheme.typography.bodyMedium,
@@ -121,8 +128,9 @@ fun ChangeHandleSheet(
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(
-                    onClick = ::save,
-                    enabled = handle != current && check == HandleCheck.Available && !saving,
+                    onClick = onSave,
+                    enabled = handle != current && state.check == HandleCheck.Available &&
+                        !state.saving,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = TealFill,
@@ -138,7 +146,7 @@ fun ChangeHandleSheet(
                     onClick = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
                     },
-                    enabled = !saving,
+                    enabled = !state.saving,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.cancel))

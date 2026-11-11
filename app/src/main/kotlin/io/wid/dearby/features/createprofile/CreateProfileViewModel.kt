@@ -3,7 +3,9 @@ package io.wid.dearby.features.createprofile
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.wid.dearby.entities.profile.HANDLE_MAX_LENGTH
 import io.wid.dearby.entities.profile.HandleCheck
+import io.wid.dearby.entities.profile.HandleChecker
 import io.wid.dearby.entities.profile.HandleProblemException
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.ProfileApi
@@ -47,6 +49,7 @@ class CreateProfileViewModel(
     private val nameTouched get() = saved.get<Boolean>(NAME_TOUCHED) == true
     private var work: Job? = null
     private var prefill: Job? = null
+    private val checker = HandleChecker(viewModelScope, profiles)
 
     // 입력 칸 값은 연산자를 거치지 않고 바로 내보낸다(한글 조합 중에 한 프레임 늦으면 커서가 튄다)
     val handle: StateFlow<String> = saved.getStateFlow(HANDLE, "")
@@ -54,21 +57,27 @@ class CreateProfileViewModel(
     val uiState: StateFlow<CreateProfileUiState> = rest.asStateFlow()
 
     init {
+        // 핸들 확인 결과를 상태로 옮긴다(저장 때 서버가 거절한 까닭도 같은 자리로 온다)
+        viewModelScope.launch {
+            checker.check.collect { check -> rest.update { it.copy(check = check) } }
+        }
+        // 프로세스가 다시 만들어졌을 때 남은 핸들도 한 번 확인한다
+        checker.onHandleChange(saved.get<String>(HANDLE).orEmpty())
         viewModelScope.launch {
             onboarding.sheetOpen.collect { if (it) prefillName() else reset() }
         }
     }
 
     fun onHandleChange(handle: String) {
-        saved[HANDLE] = handle
+        val next = handle.lowercase().take(HANDLE_MAX_LENGTH)
+        saved[HANDLE] = next
+        checker.onHandleChange(next)
     }
 
     fun onNameChange(name: String) {
         saved[NAME_TOUCHED] = true
         saved[NAME] = name.filterNot(Char::isISOControl).takeCodePoints(NAME_MAX_LENGTH)
     }
-
-    fun onCheckChange(check: HandleCheck) = rest.update { it.copy(check = check) }
 
     fun submit() {
         rest.update { it.copy(submitting = true, failure = null, failed = false) }
@@ -80,7 +89,7 @@ class CreateProfileViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HandleProblemException) {
-                rest.update { it.copy(check = e.check) }
+                checker.report(e.check)
             } catch (e: ApiException) {
                 rest.update { it.copy(failure = e.detail, failed = true) }
             } catch (_: Exception) {
@@ -110,6 +119,7 @@ class CreateProfileViewModel(
         saved[HANDLE] = ""
         saved[NAME] = ""
         saved[NAME_TOUCHED] = false
+        checker.reset()
         rest.value = CreateProfileUiState()
     }
 }
