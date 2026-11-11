@@ -27,8 +27,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,8 +42,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
-import io.wid.dearby.entities.project.ContributionCounter
 import io.wid.dearby.entities.project.ContributionState
 import io.wid.dearby.entities.project.GitHubFailure
 import io.wid.dearby.entities.project.GitHubStep
@@ -53,16 +52,14 @@ import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.entities.project.Project
 import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.entities.project.ProjectDraft
-import io.wid.dearby.entities.project.ProjectInput
 import io.wid.dearby.entities.project.ProjectLimits
-import io.wid.dearby.entities.project.Repository
+import io.wid.dearby.entities.project.RelatedApp
 import io.wid.dearby.entities.project.YearMonth
 import io.wid.dearby.entities.project.isCountMissing
 import io.wid.dearby.entities.project.shownWith
 import io.wid.dearby.entities.project.toGitHubFailure
 import io.wid.dearby.entities.project.ui.RelatedAppLabel
 import io.wid.dearby.entities.project.ui.RepositoryLabel
-import io.wid.dearby.shared.lib.singleLine
 import io.wid.dearby.shared.ui.DearbyAddRow
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
@@ -70,23 +67,12 @@ import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.MonthPickerDialog
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
-import kotlinx.serialization.json.Json
-
-// 초안은 회전 · 프로세스 재생성에도 남기려고 JSON 문자열로 저장한다. 기본값도 적어 복원 때 값이 달라지지 않게 한다
-private val DraftJson = Json { encodeDefaults = true }
-
-private val DraftSaver = Saver<ProjectDraft, String>(
-    save = { DraftJson.encodeToString(it) },
-    restore = { runCatching { DraftJson.decodeFromString<ProjectDraft>(it) }.getOrNull() },
-)
+import java.util.UUID
 
 private const val ADDING_APP = "app"
 private const val ADDING_REPOSITORY = "repository"
 private const val PICKING_FROM = "from"
 private const val PICKING_TO = "to"
-
-// 저장 전에 세는 중인 기여 수 요청을 기다리는 상한(넘으면 그냥 저장한다. 센 숫자는 서버가 7일 기록해 다음 저장에 붙는다)
-private const val COUNT_WAIT_MILLIS = 8_000L
 
 /**
  * 프로젝트 만들기 · 고치기 시트(시안 ㉙-u2): 이름 · 작업 기간(시작, 진행 중이 아니면 끝) · 관련 앱 · GitHub 저장소. 최소는 이름과 시작이다.
@@ -107,36 +93,76 @@ fun ProjectSheet(
     gitHubConnected: Boolean,
     onDismiss: () -> Unit,
 ) {
-    val originalId = rememberSaveable { original?.id.orEmpty() }.takeIf(String::isNotEmpty)
-    val editing = originalId != null
-    val baseline by rememberSaveable(stateSaver = DraftSaver) {
-        mutableStateOf(original?.let(ProjectDraft::of) ?: ProjectDraft())
+    // 시트를 열 때마다 새 키로 모델을 만든다(이전에 열었던 시트의 초안이 되살아나지 않게). 키는 회전 · 프로세스 재생성에도 남는다
+    val openKey = rememberSaveable { UUID.randomUUID().toString() }
+    val model = viewModel(key = openKey) {
+        ProjectSheetViewModel(createSavedStateHandle(), original, projects, api, github)
     }
-    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(baseline) }
+    // 컴포지션에서 빠지면(닫기 · 로그아웃 등) 세던 요청을 멈춘다. 받은 결과는 모델에 남는다
+    DisposableEffect(model) { onDispose { model.stopCounting() } }
+    val draft by model.draft.collectAsState()
+    val counts by model.counts.collectAsState()
+    val state by model.uiState.collectAsState()
+    ProjectSheetContent(
+        draft = draft,
+        counts = counts,
+        state = state,
+        projects = projects,
+        api = api,
+        github = github,
+        gitHubConnected = gitHubConnected,
+        onNameChange = model::onNameChange,
+        onInProgressChange = model::onInProgressChange,
+        onFromPicked = model::onFromPicked,
+        onToPicked = model::onToPicked,
+        onAppAdded = model::onAppAdded,
+        onAppRemoved = model::onAppRemoved,
+        onRepositoriesAdded = model::onRepositoriesAdded,
+        onRepositoryRemoved = model::onRepositoryRemoved,
+        onRecount = model::recount,
+        onSave = model::submit,
+        onDelete = model::remove,
+        onDismiss = {
+            model.dismissed()
+            onDismiss()
+        },
+    )
+}
+
+@Composable
+private fun ProjectSheetContent(
+    draft: ProjectDraft,
+    counts: ContributionState,
+    state: ProjectSheetUiState,
+    projects: MyProjectsStore,
+    api: ProjectApi,
+    github: GitHubController,
+    gitHubConnected: Boolean,
+    onNameChange: (String) -> Unit,
+    onInProgressChange: (Boolean) -> Unit,
+    onFromPicked: (YearMonth) -> Unit,
+    onToPicked: (YearMonth) -> Unit,
+    onAppAdded: (RelatedApp) -> Unit,
+    onAppRemoved: (String) -> Unit,
+    onRepositoriesAdded: (List<String>, Boolean) -> Unit,
+    onRepositoryRemoved: (String) -> Unit,
+    onRecount: (List<String>) -> Unit,
+    onSave: suspend () -> Boolean,
+    onDelete: suspend () -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    val editing = state.editing
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
     val updating by projects.updating.collectAsState()
     val describe = rememberProjectSaveText()
     val describeGitHub = rememberGitHubText()
     val focus = remember { FocusRequester() }
 
-    val scope = rememberCoroutineScope()
-    val counter = remember { ContributionCounter(scope) { api.contributions(it) } }
-    DisposableEffect(counter) { onDispose { counter.cancel() } }
-    val counts by counter.state.collectAsState()
-
     val repositoryNames = draft.repositories.map { it.fullName }
-    val hasChanges = draft != baseline ||
-        repositoryNames.any { counts.results[it.lowercase()]?.hasAnyCount == true }
 
     LaunchedEffect(Unit) {
         if (!editing) runCatching { focus.requestFocus() }
-    }
-    // 기여 수를 세다 GitHub가 끊겨 있다고 답했다(다른 곳에서 끊음): 프로필을 다시 받아 연결 여부를 맞춘다
-    LaunchedEffect(counts.failure) {
-        val failure = counts.failure?.toGitHubFailure(GitHubStep.Count)
-        if (failure == GitHubFailure.NotConnected) github.noteDisconnected()
     }
 
     EntrySheetFrame(
@@ -146,39 +172,20 @@ fun ProjectSheet(
         saveLabel = stringResource(
             if (editing) R.string.entry_sheet_save else R.string.entry_sheet_add,
         ),
-        hasChanges = hasChanges,
-        canSave = draft.isValid && (hasChanges || !editing),
+        hasChanges = state.hasChanges,
+        canSave = state.canSave,
         busy = updating,
-        errorMessage = error,
-        onSave = {
-            val toSave = draft
-            // 세는 중이면 끝나기를 기다린다: 서버가 센 기록이 있어야 저장할 때 숫자가 붙는다(실패해도 저장한다)
-            counter.settled(COUNT_WAIT_MILLIS)
-            projects.runProjectSave(describe, { error = it }) {
-                error = null
-                save(toSave, originalId)
-            }
-        },
-        onDismiss = {
-            github.resetGrant()
-            onDismiss()
-        },
+        errorMessage = state.failure?.let(describe),
+        onSave = onSave,
+        onDismiss = onDismiss,
         deleteLabel = if (editing) stringResource(R.string.project_delete) else null,
         deleteMessage = stringResource(R.string.project_delete_message),
         scrollContent = true,
-        onDelete = {
-            projects.runProjectSave(describe, { error = it }) {
-                error = null
-                originalId?.let { delete(it) }
-            }
-        },
+        onDelete = onDelete,
     ) {
         TextField(
             value = draft.name,
-            onValueChange = {
-                draft = draft.copy(name = it.singleLine(ProjectLimits.NAME))
-                error = null
-            },
+            onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
             label = { Text(stringResource(R.string.project_name)) },
             singleLine = true,
@@ -191,34 +198,21 @@ fun ProjectSheet(
         PeriodGroup(
             draft = draft,
             onPick = { picking = it },
-            onInProgress = { inProgress ->
-                draft = draft.copy(
-                    to = if (inProgress) null else maxOf(draft.from, YearMonth.current()),
-                )
-                error = null
-            },
+            onInProgress = onInProgressChange,
         )
         AppsGroup(
             draft = draft,
             onAdd = { adding = ADDING_APP },
-            onRemove = { url ->
-                draft = draft.copy(relatedApps = draft.relatedApps.filterNot { it.url == url })
-                error = null
-            },
+            onRemove = onAppRemoved,
         )
         RepositoriesGroup(
             draft = draft,
             counts = counts,
-            counter = counter,
+            onRecount = onRecount,
             gitHubConnected = gitHubConnected,
             describeGitHub = describeGitHub,
             onAdd = { adding = ADDING_REPOSITORY },
-            onRemove = { name ->
-                draft = draft.copy(
-                    repositories = draft.repositories.filterNot { it.fullName == name },
-                )
-                error = null
-            },
+            onRemove = onRepositoryRemoved,
         )
     }
 
@@ -241,12 +235,7 @@ fun ProjectSheet(
             years = years.min()..years.max(),
             onPick = { year, month ->
                 val picked = YearMonth(year, month)
-                draft = if (which == PICKING_FROM) {
-                    draft.copy(from = picked)
-                } else {
-                    draft.copy(to = picked)
-                }
-                error = null
+                if (which == PICKING_FROM) onFromPicked(picked) else onToPicked(picked)
                 picking = null
             },
             onDismiss = { picking = null },
@@ -257,10 +246,7 @@ fun ProjectSheet(
         ADDING_APP -> AppAddSheet(
             added = draft.relatedApps.map { it.url },
             api = api,
-            onAdd = { app ->
-                draft = draft.copy(relatedApps = draft.relatedApps + app)
-                error = null
-            },
+            onAdd = onAppAdded,
             onDismiss = { adding = null },
         )
 
@@ -269,15 +255,7 @@ fun ProjectSheet(
             api = api,
             github = github,
             gitHubConnected = gitHubConnected,
-            onAdd = { names ->
-                val fresh = names.distinctBy { it.lowercase() }
-                    .filter { !ProjectInput.isRepositoryAdded(it, repositoryNames) }
-                val room = (ProjectLimits.ITEMS - draft.repositories.size).coerceAtLeast(0)
-                val taken = fresh.take(room)
-                draft = draft.copy(repositories = draft.repositories + taken.map(::Repository))
-                error = null
-                if (gitHubConnected) counter.count(taken)
-            },
+            onAdd = { names -> onRepositoriesAdded(names, gitHubConnected) },
             onDismiss = { adding = null },
         )
     }
@@ -389,7 +367,7 @@ private fun AppsGroup(draft: ProjectDraft, onAdd: () -> Unit, onRemove: (String)
 private fun RepositoriesGroup(
     draft: ProjectDraft,
     counts: ContributionState,
-    counter: ContributionCounter,
+    onRecount: (List<String>) -> Unit,
     gitHubConnected: Boolean,
     describeGitHub: (io.wid.dearby.entities.project.GitHubFailure, GitHubStep) -> String,
     onAdd: () -> Unit,
@@ -429,7 +407,7 @@ private fun RepositoriesGroup(
             }
         }
         if (gitHubConnected && recountNames.isNotEmpty() && !counting) {
-            TextButton(onClick = { counter.recount(recountNames) }) {
+            TextButton(onClick = { onRecount(recountNames) }) {
                 Text(
                     stringResource(
                         if (counts.failure != null || anyCounted) {
