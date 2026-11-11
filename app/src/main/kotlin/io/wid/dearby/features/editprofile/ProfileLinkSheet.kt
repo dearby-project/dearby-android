@@ -24,7 +24,6 @@ import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileLink
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
-import java.util.UUID
 
 /**
  * 직접 넣는 링크(개인 사이트 · 블로그) 한 개를 더하거나 고치는 시트: 주소 · 이름(선택) · 공개.
@@ -33,11 +32,9 @@ import java.util.UUID
  */
 @Composable
 fun ProfileLinkSheet(original: ProfileLink?, store: MyProfileStore, onDismiss: () -> Unit) {
-    // 시트를 열 때마다 새 키로 모델을 만든다(이전에 열었던 시트의 입력이 되살아나지 않게). 키는 회전 · 프로세스 재생성에도 남는다
-    val openKey = rememberSaveable { UUID.randomUUID().toString() }
-    val model = viewModel(key = openKey) {
-        ProfileLinkViewModel(createSavedStateHandle(), original, store)
-    }
+    val model = viewModel { ProfileLinkViewModel(createSavedStateHandle(), store) }
+    // 시트를 열 때 연 때의 링크로 채운다(회전 · 프로세스 재생성에서는 그대로 둔다)
+    remember(model) { model.open(original) }
     val url by model.url.collectAsState()
     val title by model.title.collectAsState()
     val isPublic by model.isPublic.collectAsState()
@@ -54,7 +51,11 @@ fun ProfileLinkSheet(original: ProfileLink?, store: MyProfileStore, onDismiss: (
         onPublicChange = model::onPublicChange,
         onSave = model::submit,
         onDelete = model::remove,
-        onDismiss = onDismiss,
+        // 시트가 닫히면 이 모델이 쥔 입력을 비운다
+        onDismiss = {
+            model.reset()
+            onDismiss()
+        },
     )
 }
 
