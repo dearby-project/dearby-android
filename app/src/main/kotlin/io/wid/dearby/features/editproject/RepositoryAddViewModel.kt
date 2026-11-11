@@ -11,6 +11,7 @@ import io.wid.dearby.entities.project.ProjectLimits
 import io.wid.dearby.entities.project.isDisconnected
 import io.wid.dearby.entities.project.toGitHubFailure
 import io.wid.dearby.shared.lib.singleLine
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,13 +25,15 @@ private const val CHOSEN = "chosen"
 
 /**
  * 저장소 추가 시트의 입력(직접 입력 · 검색 · 고른 것)과 공개 저장소 목록. 입력은 [SavedStateHandle]에 두어 프로세스가 다시 만들어져도
- * 남기고(고른 이름은 줄바꿈으로 이은 문자열), 목록은 모델이 쥐어 회전해도 다시 받지 않는다. 시트를 열 때마다 새 키로 만들어진다
+ * 남기고(고른 이름은 줄바꿈으로 이은 문자열), 목록은 모델이 쥐어 회전해도 다시 받지 않는다. 시트는 프로젝트 시트 안에서 조건부로 그려져
+ * 이 모델이 시트보다 오래 사므로, 시트가 닫힐 때([reset]) 입력과 목록, 받던 요청을 비운다
  */
 class RepositoryAddViewModel(
     private val saved: SavedStateHandle,
     api: ProjectApi,
     private val github: GitHubController,
 ) : ViewModel() {
+    private val running = mutableSetOf<Job>()
     private val catalog = GitHubRepositoryCatalog { api.publicRepositories(it) }
     private val chosenState = MutableStateFlow(
         saved.get<String>(CHOSEN)?.split('\n')?.filter(String::isNotEmpty).orEmpty(),
@@ -70,19 +73,26 @@ class RepositoryAddViewModel(
         chosenState.value = next
     }
 
-    /** 넣을 이름. 고르기에서 체크한 뒤 직접 입력으로 바꿔 넣어도 체크한 것을 버리지 않는다 */
-    fun selection(picking: Boolean): List<String> =
-        if (picking) chosenState.value else chosenState.value + manualName.value.trim()
+    fun loadFirst() = track { catalog.loadFirst() }
 
-    fun loadFirst() {
-        viewModelScope.launch { catalog.loadFirst() }
+    fun retryFirst() = track { catalog.retryFirst() }
+
+    fun loadNext() = track { catalog.loadNext() }
+
+    fun reset() {
+        running.toList().forEach(Job::cancel)
+        saved[MANUAL_NAME] = ""
+        saved[QUERY] = ""
+        saved[CHOSEN] = ""
+        chosenState.value = emptyList()
+        catalog.reset()
+        github.failureShown()
     }
 
-    fun retryFirst() {
-        viewModelScope.launch { catalog.retryFirst() }
-    }
-
-    fun loadNext() {
-        viewModelScope.launch { catalog.loadNext() }
+    // 받던 요청을 [reset]에서 멈출 수 있게 쥔다
+    private fun track(block: suspend () -> Unit) {
+        val job = viewModelScope.launch { block() }
+        running += job
+        job.invokeOnCompletion { running -= job }
     }
 }

@@ -74,7 +74,6 @@ import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
-import java.util.UUID
 
 private const val MODE_PICK = "pick"
 private const val MODE_MANUAL = "manual"
@@ -98,11 +97,7 @@ fun RepositoryAddSheet(
     onAdd: (List<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // 시트를 열 때마다 새 키로 모델을 만든다(이전에 열었던 시트의 입력 · 목록이 남지 않게). 키는 회전 · 프로세스 재생성에도 남는다
-    val openKey = rememberSaveable { UUID.randomUUID().toString() }
-    val model = viewModel(key = openKey) {
-        RepositoryAddViewModel(createSavedStateHandle(), api, github)
-    }
+    val model = viewModel { RepositoryAddViewModel(createSavedStateHandle(), api, github) }
     val manualName by model.manualName.collectAsState()
     val query by model.query.collectAsState()
     val chosen by model.chosen.collectAsState()
@@ -121,9 +116,12 @@ fun RepositoryAddSheet(
         onLoadFirst = model::loadFirst,
         onRetryFirst = model::retryFirst,
         onLoadNext = model::loadNext,
-        selection = model::selection,
         onAdd = onAdd,
-        onDismiss = onDismiss,
+        // 시트가 닫히면 이 모델이 쥔 입력 · 목록 · 받던 요청을 비운다
+        onDismiss = {
+            model.reset()
+            onDismiss()
+        },
     )
 }
 
@@ -143,7 +141,6 @@ private fun RepositoryAddContent(
     onLoadFirst: () -> Unit,
     onRetryFirst: () -> Unit,
     onLoadNext: () -> Unit,
-    selection: (Boolean) -> List<String>,
     onAdd: (List<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -176,7 +173,7 @@ private fun RepositoryAddContent(
         if (mode == MODE_PICK && gitHubConnected) onLoadFirst()
     }
     // 검색하는 동안 남은 쪽을 상한까지 하나씩 이어 받는다. 실패하면 멈추고 `저장소 더 보기`로 다시 받는다.
-    // 키에는 쪽 수와 검색 여부만 넣는다(로딩 · 오류 상태를 넣으면 이어 받기를 시작하는 순간 작업이 스스로 취소된다)
+    // 키에는 쪽 수와 검색 여부만 넣는다(받는 일은 모델이 돌려 키가 바뀌어도 끊기지 않고, 중복 호출은 카탈로그가 막는다)
     val searching = query.isNotBlank()
     LaunchedEffect(cat.pagesLoaded, searching) {
         if (searching && gitHubConnected && cat.hasNextPage && !cat.loadingMore &&
@@ -203,7 +200,8 @@ private fun RepositoryAddContent(
         busy = ghState.busy != null,
         errorMessage = failure?.let { describeGitHub(it, ghState.failureStep ?: GitHubStep.List) },
         onSave = {
-            onAdd(selection(mode == MODE_PICK))
+            // 고르기에서 체크한 뒤 직접 입력으로 바꿔 넣어도 체크한 것을 버리지 않는다
+            onAdd(if (mode == MODE_PICK) chosen else chosen + trimmedManual)
             true
         },
         onDismiss = onDismiss,
@@ -382,7 +380,7 @@ private fun ColumnScope.PickList(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    TextButton(onClick = { onRetryFirst() }) {
+                    TextButton(onClick = onRetryFirst) {
                         Text(stringResource(R.string.retry))
                     }
                 }
@@ -435,7 +433,7 @@ private fun ColumnScope.PickList(
                     val moreLabel =
                         if (cat.loadingMore) R.string.repo_more_loading else R.string.repo_more
                     TextButton(
-                        onClick = { onLoadNext() },
+                        onClick = onLoadNext,
                         enabled = !cat.loadingMore,
                     ) { Text(stringResource(moreLabel)) }
                     cat.moreError?.let {
