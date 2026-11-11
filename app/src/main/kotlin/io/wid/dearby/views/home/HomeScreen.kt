@@ -156,7 +156,11 @@ fun HomeScreen(
             if (bothFailed) {
                 FullFailure(
                     message = openState.failure?.message().orEmpty(),
-                    onRetry = refreshAll,
+                    // 자리 표시 행 위에 당김 표시가 또 돌지 않게 표시 플래그 없이 다시 받는다
+                    onRetry = {
+                        scope.launch { open.refresh() }
+                        scope.launch { upcoming.refresh() }
+                    },
                 )
             } else {
                 PullToRefreshBox(isRefreshing = refreshing, onRefresh = refreshAll) {

@@ -100,10 +100,10 @@ fun ActivityRow(activity: ActivitySummary, onClick: () -> Unit, modifier: Modifi
     }
 }
 
-// 종류 라벨: 아이콘과 이름을 작게(시안 `kd`, 11 보조색). 모르는 종류는 이름 없이 아이콘만 둔다
+// 종류 라벨: 아이콘과 이름을 작게(시안 `kd`, 11 보조색). 모르는 종류는 상세 머리처럼 라벨을 그리지 않는다
 @Composable
 private fun KindLabel(kind: String) {
-    val label = ProgramKind.label(kind)
+    val label = ProgramKind.label(kind) ?: return
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Icon(
             painterResource(programKindIcon(kind)),
@@ -111,15 +111,13 @@ private fun KindLabel(kind: String) {
             modifier = Modifier.size(13.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (label != null) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -254,7 +254,10 @@ private fun HostSection(activity: Activity, onOpenLink: (String) -> Unit) {
         if (official != null) {
             Row(
                 Modifier.fillMaxWidth()
-                    .clickable(role = Role.Button) { onOpenLink(official) }
+                    .clickable(
+                        onClickLabel = stringResource(R.string.project_open_link),
+                        role = Role.Button,
+                    ) { onOpenLink(official) }
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
