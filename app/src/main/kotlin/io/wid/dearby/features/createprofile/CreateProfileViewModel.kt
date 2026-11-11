@@ -14,8 +14,10 @@ import io.wid.dearby.shared.lib.takeCodePoints
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -54,13 +56,11 @@ class CreateProfileViewModel(
     // 입력 칸 값은 연산자를 거치지 않고 바로 내보낸다(한글 조합 중에 한 프레임 늦으면 커서가 튄다)
     val handle: StateFlow<String> = saved.getStateFlow(HANDLE, "")
     val name: StateFlow<String> = saved.getStateFlow(NAME, "")
-    val uiState: StateFlow<CreateProfileUiState> = rest.asStateFlow()
+    val uiState: StateFlow<CreateProfileUiState> = combine(rest, checker.check) { rest, check ->
+        rest.copy(check = check)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, rest.value)
 
     init {
-        // 핸들 확인 결과를 상태로 옮긴다(저장 때 서버가 거절한 까닭도 같은 자리로 온다)
-        viewModelScope.launch {
-            checker.check.collect { check -> rest.update { it.copy(check = check) } }
-        }
         // 프로세스가 다시 만들어졌을 때 남은 핸들도 한 번 확인한다
         checker.onHandleChange(saved.get<String>(HANDLE).orEmpty())
         viewModelScope.launch {

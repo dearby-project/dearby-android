@@ -17,12 +17,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
-import io.wid.dearby.entities.profile.HANDLE_MAX_LENGTH
 import io.wid.dearby.entities.profile.HandleCheck
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**
- * 핸들 입력 칸(프로필 만들기 · 핸들 바꾸기가 함께 쓴다): `@` 접두, 소문자로 받기, 쓸 수 있으면 체크 · 아니면 칸 아래 빨강 안내.
+ * 핸들 입력 칸(프로필 만들기 · 핸들 바꾸기가 함께 쓴다): `@` 접두, 쓸 수 있으면 체크 · 아니면 칸 아래 빨강 안내.
  * 값과 확인 결과([check])만 받아 그린다. 서버에 묻는 일은 [io.wid.dearby.entities.profile.HandleChecker]가 한다
  */
 @Composable
@@ -36,7 +35,7 @@ fun HandleField(
     val problem = check.problemText()
     TextField(
         value = handle,
-        onValueChange = { onHandleChange(it.lowercase().take(HANDLE_MAX_LENGTH)) },
+        onValueChange = onHandleChange,
         modifier = modifier,
         label = { Text(stringResource(R.string.create_profile_handle)) },
         prefix = { Text("@") },

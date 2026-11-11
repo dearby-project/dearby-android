@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,7 +39,6 @@ import io.wid.dearby.entities.profile.ui.HandleField
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /**
  * 핸들 바꾸기 시트(시안 ㉗-c2): 입력 + 형식 안내 한 줄 + 변경. 바꾸면 바로 저장하고 닫는다.
@@ -53,29 +53,29 @@ fun ChangeHandleSheet(
     onChanged: (MyProfile) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // 시트를 열 때마다 새 키로 모델을 만든다(이전에 열었던 시트의 입력이 되살아나지 않게). 키는 회전 · 프로세스 재생성에도 남는다
-    val openKey = rememberSaveable { UUID.randomUUID().toString() }
-    val model = viewModel(key = openKey) {
-        ChangeHandleViewModel(createSavedStateHandle(), current, profiles)
-    }
+    val model = viewModel { ChangeHandleViewModel(createSavedStateHandle(), profiles) }
+    // 시트를 열 때 연 때의 핸들로 채운다(회전 · 프로세스 재생성에서는 그대로 둔다)
+    remember(model) { model.open(current) }
     val handle by model.handle.collectAsState()
     val state by model.uiState.collectAsState()
     ChangeHandleContent(
-        current = current,
         handle = handle,
         state = state,
         onHandleChange = model::onHandleChange,
         onSave = model::save,
         onChanged = onChanged,
         onChangedHandled = model::changedHandled,
-        onDismiss = onDismiss,
+        // 시트가 닫히면 이 모델이 쥔 입력을 비운다
+        onDismiss = {
+            model.reset()
+            onDismiss()
+        },
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChangeHandleContent(
-    current: String,
     handle: String,
     state: ChangeHandleUiState,
     onHandleChange: (String) -> Unit,
@@ -84,7 +84,7 @@ private fun ChangeHandleContent(
     onChangedHandled: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val savingNow by rememberUpdatedState(state.saving)
+    val savingNow by rememberUpdatedState(state.busy)
     // 저장하는 동안은 내려가지 않는다(내려가면 서버에는 반영되고 화면은 옛 핸들로 남을 수 있다)
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
@@ -129,8 +129,8 @@ private fun ChangeHandleContent(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(
                     onClick = onSave,
-                    enabled = handle != current && state.check == HandleCheck.Available &&
-                        !state.saving,
+                    enabled = handle != state.current && state.check == HandleCheck.Available &&
+                        !state.busy,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = TealFill,
@@ -146,7 +146,7 @@ private fun ChangeHandleContent(
                     onClick = {
                         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
                     },
-                    enabled = !state.saving,
+                    enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.cancel))
