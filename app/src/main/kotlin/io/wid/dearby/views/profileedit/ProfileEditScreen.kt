@@ -42,8 +42,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,72 +57,25 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileApi
-import io.wid.dearby.entities.profile.ProfileInput
 import io.wid.dearby.entities.profile.ProfileLimits
-import io.wid.dearby.entities.profile.ProfilePatch
 import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
-import io.wid.dearby.features.editprofile.runSave
 import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
-import kotlinx.coroutines.launch
-
-// 이름 · 직업 · 소개와 공개 둘의 초안. 완료가 한 번에 저장한다(서버 PATCH가 이 다섯 칸을 바꾼다)
-private data class Draft(
-    val name: String,
-    val job: String,
-    val jobPublic: Boolean,
-    val bio: String,
-    val bioPublic: Boolean,
-) {
-    /** 앞뒤 공백을 지우고 값이 없는 직업 · 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다 */
-    fun normalized(): Draft {
-        val trimmedJob = job.trim()
-        val trimmedBio = bio.trim()
-        return Draft(
-            name = name.trim(),
-            job = trimmedJob,
-            jobPublic = jobPublic && trimmedJob.isNotEmpty(),
-            bio = trimmedBio,
-            bioPublic = bioPublic && trimmedBio.isNotEmpty(),
-        )
-    }
-
-    companion object {
-        fun of(profile: MyProfile) = Draft(
-            name = profile.name,
-            job = profile.job.orEmpty(),
-            jobPublic = profile.jobPublic,
-            bio = profile.bio.orEmpty(),
-            bioPublic = profile.bioPublic,
-        ).normalized()
-
-        val Saver = listSaver<Draft, Any>(
-            save = { listOf(it.name, it.job, it.jobPublic, it.bio, it.bioPublic) },
-            restore = {
-                Draft(
-                    it[0] as String,
-                    it[1] as String,
-                    it[2] as Boolean,
-                    it[3] as String,
-                    it[4] as Boolean,
-                )
-            },
-        )
-    }
-}
 
 /**
  * 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 수정 액션으로 연다): 첫 글자 원 → 핸들 → 기본(이름 · 직업 · 소개와
@@ -146,32 +97,41 @@ fun ProfileEditScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 화면이 다시 만들어져 프로필이 아직 비어 있으면(진입은 Loaded일 때만 열린다) 한 번 묻는다
-    LaunchedEffect(Unit) {
-        if (profile is MyProfileState.Loading) store.load()
-    }
+    val model = viewModel { ProfileEditViewModel(createSavedStateHandle(), store, projectsStore) }
+    val draft by model.draft.collectAsState()
+    val state by model.uiState.collectAsState()
     LaunchedEffect(profile) {
         if (profile == MyProfileState.Missing) onBack()
     }
-    // 설정에서 곧바로 열려 프로젝트 목록을 아직 묻지 않았으면 한 번 묻는다
-    LaunchedEffect(Unit) {
-        if (projects is MyProjectsState.Loading) projectsStore.load()
-    }
-    when (profile) {
-        is MyProfileState.Loaded ->
-            ProfileEditForm(
-                profile.profile,
-                store,
-                profiles,
-                projects,
-                projectsStore,
-                projectApi,
-                github,
-                onBack,
-                modifier,
-            )
-
-        else -> EditFrame(onClose = onBack, modifier = modifier) {
+    val current = draft
+    if (profile is MyProfileState.Loaded && current != null) {
+        ProfileEditForm(
+            profile = profile.profile,
+            draft = current,
+            state = state,
+            store = store,
+            profiles = profiles,
+            projects = projects,
+            projectsStore = projectsStore,
+            projectApi = projectApi,
+            github = github,
+            onNameChange = model::onNameChange,
+            onJobChange = model::onJobChange,
+            onBioChange = model::onBioChange,
+            onJobPublicChange = model::onJobPublicChange,
+            onBioPublicChange = model::onBioPublicChange,
+            onReloadProjects = model::reloadProjects,
+            onSave = model::save,
+            onFailureShown = model::failureShown,
+            onClosed = {
+                model.closedHandled()
+                onBack()
+            },
+            onBack = onBack,
+            modifier = modifier,
+        )
+    } else {
+        EditFrame(onClose = onBack, modifier = modifier) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (profile == MyProfileState.Failed) {
                     Column(
@@ -191,7 +151,7 @@ fun ProfileEditScreen(
                             ),
                         ) { Text(stringResource(R.string.retry)) }
                     }
-                } else if (profile == MyProfileState.Loading) {
+                } else if (profile == MyProfileState.Loading || profile is MyProfileState.Loaded) {
                     CircularProgressIndicator()
                 }
             }
@@ -247,63 +207,43 @@ private fun EditFrame(
 @Composable
 private fun ProfileEditForm(
     profile: MyProfile,
+    draft: Draft,
+    state: ProfileEditUiState,
     store: MyProfileStore,
     profiles: ProfileApi,
     projects: MyProjectsState,
     projectsStore: MyProjectsStore,
     projectApi: ProjectApi,
     github: GitHubController,
+    onNameChange: (String) -> Unit,
+    onJobChange: (String) -> Unit,
+    onBioChange: (String) -> Unit,
+    onJobPublicChange: (Boolean) -> Unit,
+    onBioPublicChange: (Boolean) -> Unit,
+    onReloadProjects: () -> Unit,
+    onSave: () -> Unit,
+    onFailureShown: () -> Unit,
+    onClosed: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scope = rememberCoroutineScope()
     val describe = rememberSaveFailureText()
-    // 초안과 연 때의 기준은 회전 · 프로세스 재생성에도 남긴다(기준이 바뀌면 바뀐 칸 판정이 흔들린다)
-    var draft by rememberSaveable(stateSaver = Draft.Saver) { mutableStateOf(Draft.of(profile)) }
-    val baseline by rememberSaveable(stateSaver = Draft.Saver) {
-        mutableStateOf(Draft.of(profile))
-    }
     // 열린 시트: "handle" · "entry:<type>" · "link:<주소>" · "link-new". 저장 가능한 문자열로 둔다
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf(false) }
     var confirmingClose by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
-    val updating by store.updating.collectAsState()
-    val projectUpdating by projectsStore.updating.collectAsState()
-
-    val busy = saving || updating
-    val next = draft.normalized()
-    val dirty = next != baseline
-    val canSave = next.name.isNotEmpty() && !busy
+    val busy = state.busy
 
     fun requestClose() {
         if (busy) return
-        if (dirty) confirmingClose = true else onBack()
+        if (state.dirty) confirmingClose = true else onBack()
     }
 
     // 저장 중에는 뒤로가 무시되고, 바뀐 것이 있으면 한 번 묻는다
-    BackHandler(enabled = busy || dirty) { requestClose() }
+    BackHandler(enabled = busy || state.dirty) { requestClose() }
 
-    fun save() {
-        if (!dirty) return onBack()
-        saving = true
-        failure = null
-        scope.launch {
-            try {
-                // 바꾼 칸만 보낸다: 건드리지 않은 칸을 다른 기기에서 바뀐 값 위에 덮어쓰지 않는다
-                val patch = ProfilePatch(
-                    name = next.name.takeIf { it != baseline.name },
-                    job = next.job.takeIf { it != baseline.job },
-                    jobPublic = next.jobPublic.takeIf { it != baseline.jobPublic },
-                    bio = next.bio.takeIf { it != baseline.bio },
-                    bioPublic = next.bioPublic.takeIf { it != baseline.bioPublic },
-                )
-                val done = store.runSave(describe, { failure = it }) { update { patch } }
-                if (done) onBack()
-            } finally {
-                saving = false
-            }
-        }
+    // 저장이 끝났거나 저장할 것이 없으면 닫는다
+    LaunchedEffect(state.closed) {
+        if (state.closed) onClosed()
     }
 
     EditFrame(
@@ -311,7 +251,7 @@ private fun ProfileEditForm(
         modifier = modifier,
         busy = busy,
         action = {
-            TextButton(onClick = ::save, enabled = canSave) {
+            TextButton(onClick = onSave, enabled = state.canSave) {
                 Text(stringResource(R.string.profile_edit_done))
             }
         },
@@ -326,13 +266,20 @@ private fun ProfileEditForm(
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp),
             )
             HandleRow(profile.handle, enabled = !busy) { sheet = SHEET_HANDLE }
-            BasicSection(draft) { draft = it }
+            BasicSection(
+                draft = draft,
+                onNameChange = onNameChange,
+                onJobChange = onJobChange,
+                onBioChange = onBioChange,
+                onJobPublicChange = onJobPublicChange,
+                onBioPublicChange = onBioPublicChange,
+            )
             EntryGroups(profile, enabled = !busy, onOpen = { sheet = it })
             ProjectEditGroup(
                 state = projects,
-                enabled = !busy && !projectUpdating,
+                enabled = !busy && !state.projectUpdating,
                 onOpen = { sheet = it },
-                onReload = { scope.launch { projectsStore.load() } },
+                onReload = onReloadProjects,
             )
         }
     }
@@ -377,13 +324,13 @@ private fun ProfileEditForm(
         )
     }
 
-    failure?.let { message ->
+    state.failure?.let { failure ->
         AlertDialog(
-            onDismissRequest = { failure = null },
+            onDismissRequest = onFailureShown,
             title = { Text(stringResource(R.string.profile_edit_save_failed)) },
-            text = { Text(message) },
+            text = { Text(describe(failure)) },
             confirmButton = {
-                TextButton(onClick = { failure = null }) {
+                TextButton(onClick = onFailureShown) {
                     Text(stringResource(R.string.confirm))
                 }
             },
@@ -434,7 +381,14 @@ private fun HandleRow(handle: String, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BasicSection(draft: Draft, onChange: (Draft) -> Unit) {
+private fun BasicSection(
+    draft: Draft,
+    onNameChange: (String) -> Unit,
+    onJobChange: (String) -> Unit,
+    onBioChange: (String) -> Unit,
+    onJobPublicChange: (Boolean) -> Unit,
+    onBioPublicChange: (Boolean) -> Unit,
+) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         DearbyGroupHeader(
             stringResource(R.string.profile_edit_basic),
@@ -452,9 +406,7 @@ private fun BasicSection(draft: Draft, onChange: (Draft) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextField(
             value = draft.name,
-            onValueChange = {
-                onChange(draft.copy(name = ProfileInput.line(it, ProfileLimits.NAME)))
-            },
+            onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.profile_edit_name)) },
             singleLine = true,
@@ -466,11 +418,7 @@ private fun BasicSection(draft: Draft, onChange: (Draft) -> Unit) {
         )
         TextField(
             value = draft.job,
-            onValueChange = {
-                val job = ProfileInput.line(it, ProfileLimits.JOB)
-                // 값을 비우면 공개는 꺼진다(서버 규칙). 다시 넣으면 꺼진 채 시작한다
-                onChange(draft.copy(job = job, jobPublic = draft.jobPublic && job.isNotBlank()))
-            },
+            onValueChange = onJobChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.profile_edit_job)) },
             trailingIcon = {
@@ -478,7 +426,7 @@ private fun BasicSection(draft: Draft, onChange: (Draft) -> Unit) {
                     checked = draft.jobPublic,
                     enabled = draft.job.isNotBlank(),
                     description = stringResource(R.string.profile_edit_job_public),
-                ) { onChange(draft.copy(jobPublic = it)) }
+                ) { onJobPublicChange(it) }
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -486,10 +434,7 @@ private fun BasicSection(draft: Draft, onChange: (Draft) -> Unit) {
         )
         TextField(
             value = draft.bio,
-            onValueChange = {
-                val bio = ProfileInput.bio(it)
-                onChange(draft.copy(bio = bio, bioPublic = draft.bioPublic && bio.isNotBlank()))
-            },
+            onValueChange = onBioChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.profile_edit_bio)) },
             trailingIcon = {
@@ -497,7 +442,7 @@ private fun BasicSection(draft: Draft, onChange: (Draft) -> Unit) {
                     checked = draft.bioPublic,
                     enabled = draft.bio.isNotBlank(),
                     description = stringResource(R.string.profile_edit_bio_public),
-                ) { onChange(draft.copy(bioPublic = it)) }
+                ) { onBioPublicChange(it) }
             },
             maxLines = ProfileLimits.BIO_LINES,
             colors = dearbyTextFieldColors(),

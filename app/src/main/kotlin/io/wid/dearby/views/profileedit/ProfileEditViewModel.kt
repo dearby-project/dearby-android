@@ -1,0 +1,206 @@
+package io.wid.dearby.views.profileedit
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.wid.dearby.entities.profile.MyProfile
+import io.wid.dearby.entities.profile.MyProfileState
+import io.wid.dearby.entities.profile.MyProfileStore
+import io.wid.dearby.entities.profile.ProfileInput
+import io.wid.dearby.entities.profile.ProfileLimits
+import io.wid.dearby.entities.profile.ProfilePatch
+import io.wid.dearby.entities.profile.ProfileSaveFailure
+import io.wid.dearby.entities.project.MyProjectsState
+import io.wid.dearby.entities.project.MyProjectsStore
+import io.wid.dearby.features.editprofile.runSave
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.Serializable
+
+private const val DRAFT = "draft"
+private const val BASELINE = "baseline"
+
+/** 이름 · 직업 · 소개와 공개 둘의 초안. 완료가 한 번에 저장한다(서버 PATCH가 이 다섯 칸을 바꾼다) */
+data class Draft(
+    val name: String,
+    val job: String,
+    val jobPublic: Boolean,
+    val bio: String,
+    val bioPublic: Boolean,
+) : Serializable {
+    /** 앞뒤 공백을 지우고 값이 없는 직업 · 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다 */
+    fun normalized(): Draft {
+        val trimmedJob = job.trim()
+        val trimmedBio = bio.trim()
+        return Draft(
+            name = name.trim(),
+            job = trimmedJob,
+            jobPublic = jobPublic && trimmedJob.isNotEmpty(),
+            bio = trimmedBio,
+            bioPublic = bioPublic && trimmedBio.isNotEmpty(),
+        )
+    }
+
+    companion object {
+        fun of(profile: MyProfile) = Draft(
+            name = profile.name,
+            job = profile.job.orEmpty(),
+            jobPublic = profile.jobPublic,
+            bio = profile.bio.orEmpty(),
+            bioPublic = profile.bioPublic,
+        ).normalized()
+    }
+}
+
+data class ProfileEditUiState(
+    val saving: Boolean = false,
+    val failure: ProfileSaveFailure? = null,
+    /** 저장이 끝났거나 저장할 것이 없다: 화면을 닫고 [ProfileEditViewModel.closedHandled]로 비운다 */
+    val closed: Boolean = false,
+    /** 저장 중이거나 프로필 · 프로젝트를 고치는 요청이 가는 중(입력을 막는다) */
+    val busy: Boolean = false,
+    val projectUpdating: Boolean = false,
+    val dirty: Boolean = false,
+    val canSave: Boolean = false,
+)
+
+/**
+ * 프로필 수정의 초안과 저장. 초안과 연 때의 기준은 [SavedStateHandle]에 두어 회전 · 프로세스 재생성에도 남긴다(기준이 바뀌면
+ * 바뀐 칸 판정이 흔들린다): 이미 있으면 덮지 않고, 없을 때만 프로필이 처음 불러와진 순간에 함께 찍는다
+ */
+class ProfileEditViewModel(
+    private val saved: SavedStateHandle,
+    private val store: MyProfileStore,
+    private val projectsStore: MyProjectsStore,
+) : ViewModel() {
+    private val rest = MutableStateFlow(ProfileEditUiState())
+
+    // 입력 칸 값은 연산자를 거치지 않고 바로 내보낸다(한글 조합 중에 한 프레임 늦으면 커서가 튄다)
+    val draft: StateFlow<Draft?> = saved.getStateFlow<Draft?>(DRAFT, null)
+    private val baseline: StateFlow<Draft?> = saved.getStateFlow<Draft?>(BASELINE, null)
+
+    val uiState: StateFlow<ProfileEditUiState> = combine(
+        rest,
+        draft,
+        baseline,
+        store.updating,
+        projectsStore.updating,
+        ::derive,
+    ).stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        derive(
+            rest.value,
+            draft.value,
+            baseline.value,
+            store.updating.value,
+            projectsStore.updating.value,
+        ),
+    )
+
+    init {
+        // 진입은 Loaded일 때만 열리지만, 프로세스가 다시 만들어져 아직 비어 있으면 한 번 묻는다
+        if (store.state.value is MyProfileState.Loading) viewModelScope.launch { store.load() }
+        // 설정에서 곧바로 열려 프로젝트 목록을 아직 묻지 않았으면 한 번 묻는다
+        if (projectsStore.state.value is MyProjectsState.Loading) {
+            viewModelScope.launch { projectsStore.load() }
+        }
+        if (saved.get<Draft>(BASELINE) == null) {
+            viewModelScope.launch {
+                val loaded = store.state.first { it is MyProfileState.Loaded }
+                    as MyProfileState.Loaded
+                if (saved.get<Draft>(BASELINE) == null) {
+                    val opened = Draft.of(loaded.profile)
+                    saved[BASELINE] = opened
+                    saved[DRAFT] = opened
+                }
+            }
+        }
+    }
+
+    fun onNameChange(text: String) = edit {
+        it.copy(name = ProfileInput.line(text, ProfileLimits.NAME))
+    }
+
+    fun onJobChange(text: String) = edit {
+        val job = ProfileInput.line(text, ProfileLimits.JOB)
+        // 값을 비우면 공개는 꺼진다(서버 규칙). 다시 넣으면 꺼진 채 시작한다
+        it.copy(job = job, jobPublic = it.jobPublic && job.isNotBlank())
+    }
+
+    fun onBioChange(text: String) = edit {
+        val bio = ProfileInput.bio(text)
+        it.copy(bio = bio, bioPublic = it.bioPublic && bio.isNotBlank())
+    }
+
+    fun onJobPublicChange(isPublic: Boolean) = edit {
+        it.copy(jobPublic = isPublic)
+    }
+
+    fun onBioPublicChange(isPublic: Boolean) = edit {
+        it.copy(bioPublic = isPublic)
+    }
+
+    fun reloadProjects() {
+        viewModelScope.launch { projectsStore.load() }
+    }
+
+    fun save() {
+        val next = draft.value?.normalized() ?: return
+        val base = baseline.value ?: return
+        if (next == base) return rest.update { it.copy(closed = true) }
+        rest.update { it.copy(saving = true, failure = null) }
+        viewModelScope.launch {
+            try {
+                // 바꾼 칸만 보낸다: 건드리지 않은 칸을 다른 기기에서 바뀐 값 위에 덮어쓰지 않는다
+                val patch = ProfilePatch(
+                    name = next.name.takeIf { it != base.name },
+                    job = next.job.takeIf { it != base.job },
+                    jobPublic = next.jobPublic.takeIf { it != base.jobPublic },
+                    bio = next.bio.takeIf { it != base.bio },
+                    bioPublic = next.bioPublic.takeIf { it != base.bioPublic },
+                )
+                val done = store.runSave(
+                    onFailure = { failure -> rest.update { it.copy(failure = failure) } },
+                ) {
+                    update { patch }
+                }
+                if (done) rest.update { it.copy(closed = true) }
+            } finally {
+                rest.update { it.copy(saving = false) }
+            }
+        }
+    }
+
+    fun failureShown() = rest.update { it.copy(failure = null) }
+
+    fun closedHandled() = rest.update { it.copy(closed = false) }
+
+    private fun edit(change: (Draft) -> Draft) {
+        val current = saved.get<Draft>(DRAFT) ?: return
+        saved[DRAFT] = change(current)
+    }
+
+    private fun derive(
+        rest: ProfileEditUiState,
+        draft: Draft?,
+        baseline: Draft?,
+        profileUpdating: Boolean,
+        projectUpdating: Boolean,
+    ): ProfileEditUiState {
+        val busy = rest.saving || profileUpdating
+        val next = draft?.normalized()
+        return rest.copy(
+            busy = busy,
+            projectUpdating = projectUpdating,
+            dirty = next != baseline,
+            canSave = next != null && next.name.isNotEmpty() && !busy,
+        )
+    }
+}
