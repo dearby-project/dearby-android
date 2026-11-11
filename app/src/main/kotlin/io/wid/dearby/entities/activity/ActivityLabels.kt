@@ -2,6 +2,7 @@ package io.wid.dearby.entities.activity
 
 import io.wid.dearby.entities.program.Program
 import io.wid.dearby.entities.program.ProgramKind
+import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.shared.lib.EndOfDay
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.StartOfDay
@@ -138,8 +139,9 @@ object ActivityLabels {
         return parts.joinToString(", ")
     }
 
-    /** `조직 · 프로그램` */
-    fun hostLine(program: Program): String = "${program.organization.name} · ${program.name}"
+    /** `조직 · 프로그램`. 주최 이름이 없으면 프로그램 이름만 */
+    fun hostLine(program: Program): String =
+        program.hostName?.let { "$it · ${program.name}" } ?: program.name
 
     // 날짜 소제목으로 묶기
 

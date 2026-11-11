@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.wid.dearby.entities.program.Program
+import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 
@@ -34,7 +35,8 @@ import io.wid.dearby.shared.ui.TealFill
  */
 @Composable
 fun ProgramThumbnail(program: Program, size: Dp, modifier: Modifier = Modifier) {
-    val logo = httpsOrNull(program.logo?.url) ?: httpsOrNull(program.organization.logoUrl)
+    val hostLogo = program.organization?.logoUrl ?: program.host?.logoUrl
+    val logo = httpsOrNull(program.logo?.url) ?: httpsOrNull(hostLogo)
     val shape = RoundedCornerShape(size * 0.19f)
     // 받는 동안과 받지 못했을 때는 뒤의 첫 글자 타일이 보인다(목록 행마다 하위 구성을 만들지 않으려고 겹쳐 그린다)
     var loaded by remember(logo) { mutableStateOf(false) }
@@ -70,8 +72,10 @@ fun ProgramThumbnail(program: Program, size: Dp, modifier: Modifier = Modifier) 
 @Composable
 private fun InitialTile(program: Program, size: Dp) {
     val tint = program.brandTint()
-    val initial = program.organization.initial?.takeIf { it.isNotBlank() }
-        ?: program.organization.name.take(1)
+    val initial = (program.organization?.initial ?: program.host?.initial)
+        ?.takeIf { it.isNotBlank() }
+        ?: program.hostName?.take(1)
+        ?: program.name.take(1)
     Box(
         Modifier.fillMaxSize().background(tint ?: TealFill),
         contentAlignment = Alignment.Center,
