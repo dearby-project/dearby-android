@@ -36,6 +36,12 @@ suspend fun MyProfileStore.runSave(
     describe: (ProfileSaveFailure) -> String,
     onError: (String) -> Unit,
     block: suspend MyProfileStore.() -> Unit,
+): Boolean = runSave({ onError(describe(it)) }, block)
+
+/** [runSave]와 같되 실패는 문장으로 바꾸지 않고 까닭 그대로 [onFailure]로 알린다(문장은 화면이 만든다) */
+suspend fun MyProfileStore.runSave(
+    onFailure: (ProfileSaveFailure) -> Unit,
+    block: suspend MyProfileStore.() -> Unit,
 ): Boolean = try {
     block()
     true
@@ -46,13 +52,13 @@ suspend fun MyProfileStore.runSave(
     if (failure == ProfileSaveFailure.Gone) {
         // 다시 받지 못하면 지워진 항목이 그대로 보일 수 있어 닫지 않고 알린다
         if (load() == MyProfileState.Failed) {
-            onError(describe(ProfileSaveFailure.Generic))
+            onFailure(ProfileSaveFailure.Generic)
             false
         } else {
             true
         }
     } else {
-        onError(describe(failure))
+        onFailure(failure)
         false
     }
 }
