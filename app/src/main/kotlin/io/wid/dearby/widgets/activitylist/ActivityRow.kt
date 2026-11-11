@@ -33,6 +33,7 @@ import io.wid.dearby.entities.activity.ui.trackGroupIcon
 import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.entities.program.ui.programKindIcon
+import io.wid.dearby.shared.ui.dearbySharedBounds
 
 private val ThumbnailSize = 64.dp
 
@@ -64,7 +65,11 @@ fun ActivityRow(activity: ActivitySummary, onClick: () -> Unit, modifier: Modifi
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 KindLabel(activity.program.kind)
-                ProgramThumbnail(activity.program, ThumbnailSize)
+                ProgramThumbnail(
+                    activity.program,
+                    ThumbnailSize,
+                    Modifier.dearbySharedBounds("thumbnail:${activity.id}"),
+                )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
@@ -76,6 +81,7 @@ fun ActivityRow(activity: ActivitySummary, onClick: () -> Unit, modifier: Modifi
                 )
                 Text(
                     activity.name,
+                    modifier = Modifier.dearbySharedBounds("title:${activity.id}"),
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

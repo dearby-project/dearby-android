@@ -30,6 +30,7 @@ import io.wid.dearby.entities.program.ui.programKindIcon
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.dearbySharedBounds
 import io.wid.dearby.shared.ui.rememberNow
 import java.time.Instant
 import java.time.LocalDate
@@ -44,7 +45,7 @@ fun ActivityHeadView(head: ActivityHead, modifier: Modifier = Modifier) {
     val now by rememberNow()
     val today = seoulToday(now)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ProgramCover(head.program)
+        ProgramCover(head.program, Modifier.dearbySharedBounds("thumbnail:${head.id}"))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ProgramKind.label(head.program.kind)?.let { label ->
                 Row(
@@ -72,7 +73,7 @@ fun ActivityHeadView(head: ActivityHead, modifier: Modifier = Modifier) {
             Text(
                 head.name,
                 style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.dearbySharedBounds("title:${head.id}").semantics { heading() },
             )
         }
         Badges(head, now)

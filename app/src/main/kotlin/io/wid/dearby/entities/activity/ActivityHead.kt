@@ -8,6 +8,7 @@ import io.wid.dearby.entities.program.Program
  * 값 대신 `〈묶음〉을 선택하면 볼 수 있어요`를 보인다
  */
 data class ActivityHead(
+    val id: String,
     val program: Program,
     val name: String,
     val status: RecruitmentStatus,
@@ -19,6 +20,7 @@ data class ActivityHead(
 ) {
     companion object {
         fun of(summary: ActivitySummary) = ActivityHead(
+            id = summary.id,
             program = summary.program,
             name = summary.name,
             status = summary.recruitmentStatus,
@@ -31,6 +33,7 @@ data class ActivityHead(
         )
 
         fun of(activity: Activity) = ActivityHead(
+            id = activity.id,
             program = activity.program,
             name = activity.name,
             status = activity.recruitmentStatus,

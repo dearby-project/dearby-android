@@ -10,6 +10,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,8 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
-import coil3.compose.SubcomposeAsyncImageContent
+import coil3.compose.AsyncImage
 import io.wid.dearby.entities.program.Program
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
@@ -33,6 +36,8 @@ import io.wid.dearby.shared.ui.TealFill
 fun ProgramThumbnail(program: Program, size: Dp, modifier: Modifier = Modifier) {
     val logo = httpsOrNull(program.logo?.url) ?: httpsOrNull(program.organization.logoUrl)
     val shape = RoundedCornerShape(size * 0.19f)
+    // 받는 동안과 받지 못했을 때는 뒤의 첫 글자 타일이 보인다(목록 행마다 하위 구성을 만들지 않으려고 겹쳐 그린다)
+    var loaded by remember(logo) { mutableStateOf(false) }
     Box(
         modifier
             .size(size)
@@ -40,27 +45,23 @@ fun ProgramThumbnail(program: Program, size: Dp, modifier: Modifier = Modifier) 
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clearAndSetSemantics {},
     ) {
-        if (logo == null) {
-            InitialTile(program, size)
-        } else {
-            SubcomposeAsyncImage(
+        if (!loaded) InitialTile(program, size)
+        if (logo != null) {
+            AsyncImage(
                 model = logo,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize()
+                    .then(
+                        if (loaded) {
+                            Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(size * 0.12f),
                 contentScale = ContentScale.Fit,
-                loading = { InitialTile(program, size) },
-                error = { InitialTile(program, size) },
-                success = {
-                    Box(
-                        Modifier.fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .padding(size * 0.12f),
-                    ) {
-                        this@SubcomposeAsyncImage.SubcomposeAsyncImageContent(
-                            Modifier.fillMaxSize(),
-                        )
-                    }
-                },
+                onSuccess = { loaded = true },
+                onError = { loaded = false },
             )
         }
     }
