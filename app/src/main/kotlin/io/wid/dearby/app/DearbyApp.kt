@@ -26,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.wid.dearby.app.navigation.AccountSettingsRoute
+import io.wid.dearby.app.navigation.ActivityDetailRoute
 import io.wid.dearby.app.navigation.CardsRoute
 import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
@@ -39,12 +40,14 @@ import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
+import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.LoginSheet
 import io.wid.dearby.features.createprofile.CreateProfileSheet
 import io.wid.dearby.shared.ui.DearbyMotion
 import io.wid.dearby.shared.ui.DearbyTheme
+import io.wid.dearby.views.activity.ActivityDetailScreen
 import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
@@ -126,7 +129,29 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                 popEnterTransition = { DearbyMotion.fadeThroughIn() },
                 popExitTransition = { DearbyMotion.fadeThroughOut() },
             ) {
-                composable<HomeRoute> { HomeScreen() }
+                composable<HomeRoute> { entry ->
+                    HomeScreen(
+                        open = graph.openActivities,
+                        upcoming = graph.upcomingActivities,
+                        onOpenActivity = { id ->
+                            navController.open(ActivityDetailRoute(id), entry)
+                        },
+                    )
+                }
+                composable<ActivityDetailRoute> { entry ->
+                    val id = entry.toRoute<ActivityDetailRoute>().activityId
+                    val details by graph.activityDetails.states.collectAsState()
+                    ActivityDetailScreen(
+                        activityId = id,
+                        state = details[id] ?: ActivityDetailState.Loading,
+                        // 목록에서 열었으면 가진 요약으로 머리를 먼저 그린다
+                        summary = graph.openActivities.find(
+                            id,
+                        ) ?: graph.upcomingActivities.find(id),
+                        onLoad = graph.activityDetails::load,
+                        onBack = { navController.back(entry) },
+                    )
+                }
                 composable<DiscoverRoute> { DiscoverScreen() }
                 composable<CardsRoute> { CardsScreen() }
                 composable<ProfileRoute> { entry ->
