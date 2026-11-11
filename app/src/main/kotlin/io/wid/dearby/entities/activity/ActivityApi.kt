@@ -1,0 +1,42 @@
+package io.wid.dearby.entities.activity
+
+import io.wid.dearby.shared.api.ApiClient
+import io.wid.dearby.shared.lib.isUuid
+
+/**
+ * 서버 activity.md의 공개 조회. 로그인 없이 부른다: 잘못됐거나 만료된 Bearer를 붙이면 조회도 401이라 붙이지 않는다
+ */
+class ActivityApi(private val api: ApiClient) {
+    /**
+     * 공개 목록의 한 쪽([page]는 0부터). [status]를 빼면 모집 중 → 모집 예정 → 지난 활동을 한 목록에 잇고,
+     * [programId]가 있으면 그 프로그램의 활동만 준다. 순서는 서버가 정한다(activity.md "GET /v1/activities")
+     */
+    suspend fun page(
+        status: RecruitmentStatus? = null,
+        page: Int = 0,
+        size: Int = PAGE_SIZE,
+        programId: String? = null,
+    ): ActivityPage {
+        require(status != RecruitmentStatus.Unknown)
+        val query = buildMap {
+            status?.let { put("recruitmentStatus", it.code) }
+            programId?.let {
+                require(isUuid(it))
+                put("programId", it)
+            }
+            put("page", page.toString())
+            put("size", size.toString())
+        }
+        return api.get("/v1/activities", query = query, authenticated = false)
+    }
+
+    /** 활동 한 건. 없으면 404, id가 UUID 모양이 아니면 400이다. 여기서는 모양이 틀리면 보내지 않는다 */
+    suspend fun get(id: String): Activity {
+        require(isUuid(id))
+        return api.get("/v1/activities/$id", authenticated = false)
+    }
+
+    companion object {
+        const val PAGE_SIZE = 20
+    }
+}
