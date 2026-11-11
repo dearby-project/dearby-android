@@ -20,10 +20,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.identity.IdentitiesState
 import io.wid.dearby.entities.identity.Identity
@@ -45,12 +45,9 @@ import io.wid.dearby.features.auth.LinkError
 import io.wid.dearby.features.auth.LinkUiState
 import io.wid.dearby.features.auth.SignInProvider
 import io.wid.dearby.features.changehandle.ChangeHandleSheet
-import io.wid.dearby.shared.api.ApiException
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 /** 알림창에 보일 제목과 문장 */
 private data class Notice(val title: String, val message: String)
@@ -69,7 +66,7 @@ private fun SignInProvider.label(): String = when (this) {
 /**
  * 계정(시안 ㉗-c): 핸들(누르면 바꾸기 시트 ㉗-c2) → 연결된 로그인 → 계정 삭제 · 가입일(프로필을 만든 날).
  * 패스키는 서버 결정으로 없다. 프로필이 없으면 핸들과 가입일 없이 연결된 로그인과 계정 삭제만 보인다.
- * 연결은 로그인과 같은 증표 받기를 쓰고(features/auth), 연결이 하나뿐이면 해제를 두지 않는다. 설정 값이 없거나 서버가 꺼 둔
+ * 로그인 해제와 탈퇴는 [AccountSettingsViewModel]이 맡고 이 진입 Composable만 닿는다. 연결은 로그인과 같은 증표 받기를 쓰고(features/auth), 연결이 하나뿐이면 해제를 두지 않는다. 설정 값이 없거나 서버가 꺼 둔
  * 제공자는 연결 줄도 숨긴다([linkable]). 탈퇴는 확인을 받은 뒤 부르고 성공하면 로그아웃되어 이 화면이 닫힌다
  */
 @Composable
@@ -90,14 +87,52 @@ fun AccountSettingsScreen(
     onDelete: suspend () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scope = rememberCoroutineScope()
+    val model = viewModel { AccountSettingsViewModel(onUnlink, onRefreshIdentities, onDelete) }
+    val state by model.uiState.collectAsState()
+    AccountSettingsContent(
+        profile = profile,
+        identities = identities,
+        linkable = linkable,
+        link = link,
+        state = state,
+        profiles = profiles,
+        onBack = onBack,
+        onRetryProfile = onRetryProfile,
+        onRetryIdentities = onRetryIdentities,
+        onProfileChanged = onProfileChanged,
+        onLink = onLink,
+        onLinkErrorShown = onLinkErrorShown,
+        onUnlink = model::onUnlink,
+        onDelete = model::onDelete,
+        onNoticeShown = model::noticeShown,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun AccountSettingsContent(
+    profile: MyProfileState,
+    identities: IdentitiesState,
+    linkable: List<SignInProvider>,
+    link: LinkUiState,
+    state: AccountSettingsUiState,
+    profiles: ProfileApi,
+    onBack: () -> Unit,
+    onRetryProfile: () -> Unit,
+    onRetryIdentities: () -> Unit,
+    onProfileChanged: (MyProfile) -> Unit,
+    onLink: (SignInProvider, Activity) -> Unit,
+    onLinkErrorShown: () -> Unit,
+    onUnlink: (String) -> Unit,
+    onDelete: () -> Unit,
+    onNoticeShown: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val activity = LocalActivity.current
     var changingHandle by rememberSaveable { mutableStateOf(false) }
     var unlinking by rememberSaveable { mutableStateOf<SignInProvider?>(null) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    var working by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf<Notice?>(null) }
-    val busy = working || link.busy != null
+    val busy = state.working || link.busy != null
 
     val tryLater = stringResource(R.string.account_try_later)
     val unlinkFailed = stringResource(R.string.account_unlink_failed)
@@ -112,6 +147,12 @@ fun AccountSettingsScreen(
         LinkError.Unavailable -> stringResource(R.string.account_link_unavailable)
         LinkError.NoBrowser -> stringResource(R.string.account_link_no_browser)
         LinkError.Generic -> stringResource(R.string.account_link_failed_retry)
+    }
+    val notice = when (val n = state.notice) {
+        null -> null
+        AccountNotice.UnlinkLast -> Notice(unlinkFailed, unlinkLast)
+        is AccountNotice.UnlinkFailed -> Notice(unlinkFailed, n.detail ?: tryLater)
+        is AccountNotice.DeleteFailed -> Notice(deleteFailed, n.detail ?: tryLater)
     }
     val shown = notice ?: linkMessage?.let { Notice(linkTitle, it) }
 
@@ -186,29 +227,7 @@ fun AccountSettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     unlinking = null
-                    scope.launch {
-                        working = true
-                        try {
-                            onUnlink(provider.serverName)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: ApiException) {
-                            // 낡은 목록이 원인일 수 있다(마지막 수단 409 · 이미 끊김 404). 다시 받아 맞춘다
-                            onRefreshIdentities()
-                            when {
-                                e.status == 409 && e.code == "LAST_SIGN_IN_METHOD" ->
-                                    notice = Notice(unlinkFailed, unlinkLast)
-
-                                e.status == 404 -> Unit
-
-                                else -> notice = Notice(unlinkFailed, e.detail ?: tryLater)
-                            }
-                        } catch (_: Exception) {
-                            notice = Notice(unlinkFailed, tryLater)
-                        } finally {
-                            working = false
-                        }
-                    }
+                    onUnlink(provider.serverName)
                 }) { Text(stringResource(R.string.account_login_unlink)) }
             },
             dismissButton = {
@@ -232,21 +251,7 @@ fun AccountSettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmingDelete = false
-                    scope.launch {
-                        working = true
-                        try {
-                            // 성공하면 로그아웃되어 이 화면이 닫힌다
-                            onDelete()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: ApiException) {
-                            notice = Notice(deleteFailed, e.detail ?: tryLater)
-                        } catch (_: Exception) {
-                            notice = Notice(deleteFailed, tryLater)
-                        } finally {
-                            working = false
-                        }
-                    }
+                    onDelete()
                 }) {
                     Text(
                         stringResource(R.string.account_delete),
@@ -265,14 +270,14 @@ fun AccountSettingsScreen(
     shown?.let {
         AlertDialog(
             onDismissRequest = {
-                notice = null
+                onNoticeShown()
                 onLinkErrorShown()
             },
             title = { Text(it.title) },
             text = { Text(it.message) },
             confirmButton = {
                 TextButton(onClick = {
-                    notice = null
+                    onNoticeShown()
                     onLinkErrorShown()
                 }) { Text(stringResource(R.string.confirm)) }
             },
