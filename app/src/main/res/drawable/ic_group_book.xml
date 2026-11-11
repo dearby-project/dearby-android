@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구분 묶음 BOOK(책). 시안(mock-edit-2)의 선 아이콘 경로를 그대로 옮겼다(24 격자, 선 두께 1.8, 둥근 끝). 색은 쓰는 쪽이 tint로 정한다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4,5.5c2.7,-0.9 5.3,-0.6 8,1v13c-2.7,-1.6 -5.3,-1.9 -8,-1zM20,5.5c-2.7,-0.9 -5.3,-0.6 -8,1v13c2.7,-1.6 5.3,-1.9 8,-1z"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>

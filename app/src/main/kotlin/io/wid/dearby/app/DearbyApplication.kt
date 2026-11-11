@@ -2,6 +2,10 @@ package io.wid.dearby.app
 
 import android.app.Application
 import io.wid.dearby.BuildConfig
+import io.wid.dearby.entities.activity.ActivityApi
+import io.wid.dearby.entities.activity.ActivityDetailStore
+import io.wid.dearby.entities.activity.ActivityFeedStore
+import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.identity.IdentityApi
 import io.wid.dearby.entities.identity.IdentityStore
 import io.wid.dearby.entities.profile.MyProfileStore
@@ -48,6 +52,12 @@ class AppGraph(app: Application) {
     val themeMode = ThemeModeStore(app)
     val inquiries = InquiryApi(api)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    // 홈의 공개 활동 목록 둘과 활동 상세. 로그인과 관계없는 공개 조회라 로그아웃해도 비우지 않는다
+    private val activityApi = ActivityApi(api)
+    val openActivities = ActivityFeedStore(activityApi, RecruitmentStatus.Open, scope)
+    val upcomingActivities = ActivityFeedStore(activityApi, RecruitmentStatus.Upcoming, scope)
+    val activityDetails = ActivityDetailStore(activityApi, scope)
     val signIn = SignInController(
         api,
         session,

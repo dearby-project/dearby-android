@@ -8,6 +8,7 @@ import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.wid.dearby.app.navigation.AccountSettingsRoute
+import io.wid.dearby.app.navigation.ActivityDetailRoute
 import io.wid.dearby.app.navigation.CardsRoute
 import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
@@ -39,12 +41,16 @@ import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
+import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.LoginSheet
 import io.wid.dearby.features.createprofile.CreateProfileSheet
 import io.wid.dearby.shared.ui.DearbyMotion
+import io.wid.dearby.shared.ui.DearbySharedTransitions
 import io.wid.dearby.shared.ui.DearbyTheme
+import io.wid.dearby.shared.ui.LocalSharedVisibilityScope
+import io.wid.dearby.views.activity.ActivityDetailScreen
 import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
@@ -116,129 +122,167 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                 }
             },
         ) { contentPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = HomeRoute,
-                // 안쪽 화면이 같은 안전 영역을 다시 더하지 않게 쓴 만큼 비운다(안쪽 Scaffold · 앱 막대 · 목록 아래 여백)
-                modifier = Modifier.padding(contentPadding).consumeWindowInsets(contentPadding),
-                enterTransition = { DearbyMotion.fadeThroughIn() },
-                exitTransition = { DearbyMotion.fadeThroughOut() },
-                popEnterTransition = { DearbyMotion.fadeThroughIn() },
-                popExitTransition = { DearbyMotion.fadeThroughOut() },
-            ) {
-                composable<HomeRoute> { HomeScreen() }
-                composable<DiscoverRoute> { DiscoverScreen() }
-                composable<CardsRoute> { CardsScreen() }
-                composable<ProfileRoute> { entry ->
-                    // 내 프로필 탭에 올 때마다 프로필이 있는지 묻는다(새로 시작해 로그인 상태를 되찾은 경우 포함)
-                    LaunchedEffect(signedIn) {
-                        if (signedIn) graph.onboarding.refresh()
+            DearbySharedTransitions {
+                NavHost(
+                    navController = navController,
+                    startDestination = HomeRoute,
+                    // 안쪽 화면이 같은 안전 영역을 다시 더하지 않게 쓴 만큼 비운다(안쪽 Scaffold · 앱 막대 · 목록 아래 여백)
+                    modifier = Modifier.padding(
+                        contentPadding,
+                    ).consumeWindowInsets(contentPadding),
+                    enterTransition = { DearbyMotion.fadeThroughIn() },
+                    exitTransition = { DearbyMotion.fadeThroughOut() },
+                    popEnterTransition = { DearbyMotion.fadeThroughIn() },
+                    popExitTransition = { DearbyMotion.fadeThroughOut() },
+                ) {
+                    composable<HomeRoute> { entry ->
+                        // 이 화면의 전환 범위를 공유 요소(행의 썸네일 · 제목)에 알린다
+                        CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
+                            HomeScreen(
+                                open = graph.openActivities,
+                                upcoming = graph.upcomingActivities,
+                                onOpenActivity = { id ->
+                                    navController.open(ActivityDetailRoute(id), entry)
+                                },
+                            )
+                        }
                     }
-                    // 프로젝트는 프로필이 있을 때만 묻는다(프로필이 없으면 보이지도 않는다)
-                    LaunchedEffect(signedIn, myProfile is MyProfileState.Loaded) {
-                        if (signedIn && myProfile is MyProfileState.Loaded) graph.myProjects.load()
+                    composable<ActivityDetailRoute> { entry ->
+                        val id = entry.toRoute<ActivityDetailRoute>().activityId
+                        val details by graph.activityDetails.states.collectAsState()
+                        // 목록에서 열었으면 가진 요약으로 머리를 먼저 그린다
+                        val summary =
+                            graph.openActivities.find(id) ?: graph.upcomingActivities.find(id)
+                        CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
+                            ActivityDetailScreen(
+                                activityId = id,
+                                state = details[id] ?: ActivityDetailState.Loading,
+                                summary = summary,
+                                onLoad = graph.activityDetails::load,
+                                onBack = { navController.back(entry) },
+                            )
+                        }
                     }
-                    ProfileScreen(
-                        signedIn = signedIn,
-                        canSignIn = signInState.providers.isNotEmpty(),
-                        profile = myProfile,
-                        projects = myProjects,
-                        onSignIn = graph.signIn::open,
-                        onCreateProfile = graph.onboarding::open,
-                        onRetry = graph.onboarding::refresh,
-                        onRetryProjects = { scope.launch { graph.myProjects.load() } },
-                        onOpenSettings = {
-                            navController.navigate(SettingsRoute) {
-                                launchSingleTop =
-                                    true
+                    composable<DiscoverRoute> { DiscoverScreen() }
+                    composable<CardsRoute> { CardsScreen() }
+                    composable<ProfileRoute> { entry ->
+                        // 내 프로필 탭에 올 때마다 프로필이 있는지 묻는다(새로 시작해 로그인 상태를 되찾은 경우 포함)
+                        LaunchedEffect(signedIn) {
+                            if (signedIn) graph.onboarding.refresh()
+                        }
+                        // 프로젝트는 프로필이 있을 때만 묻는다(프로필이 없으면 보이지도 않는다)
+                        LaunchedEffect(signedIn, myProfile is MyProfileState.Loaded) {
+                            if (signedIn &&
+                                myProfile is MyProfileState.Loaded
+                            ) {
+                                graph.myProjects.load()
                             }
-                        },
-                        onEditProfile = {
-                            navController.navigate(ProfileEditRoute) { launchSingleTop = true }
-                        },
-                        onOpenProject = { id ->
-                            navController.open(ProjectDetailRoute(id), entry)
-                        },
-                    )
-                }
-                composable<SettingsRoute> { entry ->
-                    SettingsScreen(
-                        themeMode = themeMode,
-                        profile = (myProfile as? MyProfileState.Loaded)?.profile,
-                        inquiryEmail = (myProfile as? MyProfileState.Loaded)?.profile?.contacts
-                            ?.firstOrNull { it.type == "email" }?.value.orEmpty(),
-                        inquiries = graph.inquiries,
-                        onBack = { navController.back(entry) },
-                        onOpenProfileEdit = { navController.open(ProfileEditRoute, entry) },
-                        onOpenAccount = { navController.open(AccountSettingsRoute, entry) },
-                        onOpenPermissions = { navController.open(PermissionsRoute, entry) },
-                        onOpenTheme = { navController.open(ThemeModeRoute, entry) },
-                        onSignOut = graph.session::signOut,
-                    )
-                }
-                composable<AccountSettingsRoute> { entry ->
-                    LaunchedEffect(signedIn) {
-                        if (signedIn) graph.identities.load()
+                        }
+                        ProfileScreen(
+                            signedIn = signedIn,
+                            canSignIn = signInState.providers.isNotEmpty(),
+                            profile = myProfile,
+                            projects = myProjects,
+                            onSignIn = graph.signIn::open,
+                            onCreateProfile = graph.onboarding::open,
+                            onRetry = graph.onboarding::refresh,
+                            onRetryProjects = { scope.launch { graph.myProjects.load() } },
+                            onOpenSettings = {
+                                navController.navigate(SettingsRoute) {
+                                    launchSingleTop =
+                                        true
+                                }
+                            },
+                            onEditProfile = {
+                                navController.navigate(ProfileEditRoute) {
+                                    launchSingleTop =
+                                        true
+                                }
+                            },
+                            onOpenProject = { id ->
+                                navController.open(ProjectDetailRoute(id), entry)
+                            },
+                        )
                     }
-                    AccountSettingsScreen(
-                        profile = myProfile,
-                        identities = identities,
-                        linkable = signInState.providers,
-                        link = linkState,
-                        profiles = graph.profiles,
-                        onBack = { navController.back(entry) },
-                        onRetryProfile = graph.onboarding::refresh,
-                        onRetryIdentities = { scope.launch { graph.identities.load() } },
-                        onProfileChanged = graph.myProfile::replace,
-                        onLink = graph.signIn::link,
-                        onLinkErrorShown = graph.signIn::linkErrorShown,
-                        onUnlink = { provider ->
-                            graph.identities.unlink(provider)
-                            // 디스코드를 끊으면 프로필 연락처도 달라진다
-                            graph.identities.load()
-                            graph.myProfile.load()
-                        },
-                        onRefreshIdentities = { graph.identities.load() },
-                        onDelete = graph.account::delete,
-                    )
-                }
-                composable<ProfileEditRoute> { entry ->
-                    ProfileEditScreen(
-                        profile = myProfile,
-                        store = graph.myProfile,
-                        profiles = graph.profiles,
-                        projects = myProjects,
-                        projectsStore = graph.myProjects,
-                        projectApi = graph.projectApi,
-                        github = graph.github,
-                        onBack = { navController.back(entry) },
-                        onRetry = graph.onboarding::refresh,
-                    )
-                }
-                composable<ProjectDetailRoute> { entry ->
-                    ProjectDetailScreen(
-                        projectId = entry.toRoute<ProjectDetailRoute>().projectId,
-                        state = myProjects,
-                        onLoad = graph.myProjects::load,
-                        onBack = { navController.back(entry) },
-                    )
-                }
-                composable<PermissionsRoute> { entry ->
-                    PermissionsScreen(onBack = { navController.back(entry) })
-                }
-                composable<ThemeModeRoute> { entry ->
-                    ThemeModeScreen(
-                        selected = themeMode,
-                        onSelect = graph.themeMode::set,
-                        onBack = { navController.back(entry) },
-                    )
-                }
-                composable<UserProfileRoute> { entry ->
-                    UserProfileScreen(
-                        handle = entry.toRoute<UserProfileRoute>().handle,
-                        profiles = graph.profiles,
-                        onBack = { navController.back(entry) },
-                    )
+                    composable<SettingsRoute> { entry ->
+                        SettingsScreen(
+                            themeMode = themeMode,
+                            profile = (myProfile as? MyProfileState.Loaded)?.profile,
+                            inquiryEmail = (myProfile as? MyProfileState.Loaded)?.profile?.contacts
+                                ?.firstOrNull { it.type == "email" }?.value.orEmpty(),
+                            inquiries = graph.inquiries,
+                            onBack = { navController.back(entry) },
+                            onOpenProfileEdit = { navController.open(ProfileEditRoute, entry) },
+                            onOpenAccount = { navController.open(AccountSettingsRoute, entry) },
+                            onOpenPermissions = { navController.open(PermissionsRoute, entry) },
+                            onOpenTheme = { navController.open(ThemeModeRoute, entry) },
+                            onSignOut = graph.session::signOut,
+                        )
+                    }
+                    composable<AccountSettingsRoute> { entry ->
+                        LaunchedEffect(signedIn) {
+                            if (signedIn) graph.identities.load()
+                        }
+                        AccountSettingsScreen(
+                            profile = myProfile,
+                            identities = identities,
+                            linkable = signInState.providers,
+                            link = linkState,
+                            profiles = graph.profiles,
+                            onBack = { navController.back(entry) },
+                            onRetryProfile = graph.onboarding::refresh,
+                            onRetryIdentities = { scope.launch { graph.identities.load() } },
+                            onProfileChanged = graph.myProfile::replace,
+                            onLink = graph.signIn::link,
+                            onLinkErrorShown = graph.signIn::linkErrorShown,
+                            onUnlink = { provider ->
+                                graph.identities.unlink(provider)
+                                // 디스코드를 끊으면 프로필 연락처도 달라진다
+                                graph.identities.load()
+                                graph.myProfile.load()
+                            },
+                            onRefreshIdentities = { graph.identities.load() },
+                            onDelete = graph.account::delete,
+                        )
+                    }
+                    composable<ProfileEditRoute> { entry ->
+                        ProfileEditScreen(
+                            profile = myProfile,
+                            store = graph.myProfile,
+                            profiles = graph.profiles,
+                            projects = myProjects,
+                            projectsStore = graph.myProjects,
+                            projectApi = graph.projectApi,
+                            github = graph.github,
+                            onBack = { navController.back(entry) },
+                            onRetry = graph.onboarding::refresh,
+                        )
+                    }
+                    composable<ProjectDetailRoute> { entry ->
+                        ProjectDetailScreen(
+                            projectId = entry.toRoute<ProjectDetailRoute>().projectId,
+                            state = myProjects,
+                            onLoad = graph.myProjects::load,
+                            onBack = { navController.back(entry) },
+                        )
+                    }
+                    composable<PermissionsRoute> { entry ->
+                        PermissionsScreen(onBack = { navController.back(entry) })
+                    }
+                    composable<ThemeModeRoute> { entry ->
+                        ThemeModeScreen(
+                            selected = themeMode,
+                            onSelect = graph.themeMode::set,
+                            onBack = { navController.back(entry) },
+                        )
+                    }
+                    composable<UserProfileRoute> { entry ->
+                        UserProfileScreen(
+                            handle = entry.toRoute<UserProfileRoute>().handle,
+                            profiles = graph.profiles,
+                            onBack = { navController.back(entry) },
+                        )
+                    }
                 }
             }
         }

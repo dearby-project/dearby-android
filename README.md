@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소)까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세까지 있습니다.
 
 ## 실행
 
@@ -66,9 +66,9 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
-    navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
-  views/      탭 루트 네 화면: home · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
-  widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다)
+    navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
+  views/      탭 루트 네 화면: home(홈) · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
+  widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행) · ActivityRowPlaceholder
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
     changehandle/  핸들 바꾸기 시트
@@ -83,10 +83,13 @@ app/src/main/kotlin/io/wid/dearby/
               · MyProfileStore(내 프로필을 나눠 쓴다 · 저장은 한 번에 하나) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리) · ui/Avatar(첫 글자 원) · 서비스 로고
     project/  Project(응답 모양 · 연 · 월 · 작업 기간) · ProjectEdit(폼 값 · 요청 본문 · 입력 규칙) · ProjectApi · ProjectLookups(미리 보기 · 저장소 목록 · 기여 수 응답) · MyProjectsStore(목록 · 저장은 한 번에 하나)
               · ContributionCounter(기여 수 세기) · GitHubRepositoryCatalog(공개 저장소 목록) · ProjectFailure(실패 분류) · ProjectLabels(글) · ui/ProjectRow · ui/RelatedAppIcon(Coil) · ui/ProjectLabelViews(앱 줄 · 저장소 줄) · ui/ProjectTag
+    activity/ ActivityModels(응답 모양 · 서울 날짜 · 시각 읽기) · ActivityApi(공개 목록 · 한 건) · ActivityFeedStore(홈 목록 하나) · ActivityDetailStore(상세) · ActivityLabels(행 · 머리 글 · 날짜 묶기 · 남은 시간)
+              · ActivityChoices(구분 안내 판정과 문구) · ActivityHead · ActivityFailure · ui/(TrackGroupIcon · ActivityFailureText)
+    program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramColors)
   shared/
     ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode · DearbyTextField
-              · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기)
-    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리)
+              · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
+    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · Uuid · WebUrl
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail
     storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소) · ThemeModeStore(화면 모드)
 ```
@@ -295,6 +298,22 @@ Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://git
 ### 만들지 않은 것
 
 App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기간 제안(웹은 가져온 저장소의 만든 날 · App Store 첫 출시일로 제안하지만 시안에 없음), 아이콘 직접 올리기, 프로젝트 순서 바꾸기(서버 API 없음), 다른 사람 프로필에 프로젝트 보이기(서버가 명함 도메인 뒤로 미룸), GitHub 연결 끊기, 줄을 밀어 지우기(시트의 닫기 단추로 뺍니다. 되돌리기 알림 없이 지워지고 TalkBack으로 찾기 어렵습니다).
+
+## 홈과 활동 상세
+
+홈 탭은 로그인 없이 공개 활동 목록 둘을 보입니다(서버 activity.md "GET /v1/activities"). 요청에는 Bearer를 붙이지 않습니다(`authenticated = false`: 서버는 만료된 Bearer가 있으면 조회도 401로 막습니다).
+
+- 묶음: "지원할 수 있는 활동"(`recruitmentStatus=OPEN`, 마감순, 보조 줄 "마감이 가까운 순")과 "모집 예정인 활동"(`UPCOMING`, 시작순, "시작이 가까운 순"). 두 요청은 병렬이고 쪽은 0부터 20개씩입니다. 서버 순서를 그대로 두고 날짜 소제목(열린 활동은 마감 날짜, 모집 예정은 시작 날짜, 서울 날짜)으로 앱이 묶습니다. 모집 예정에서 이미 지원할 수 있는 활동은 뺍니다(두 목록을 따로 받는 사이 시작 분이 지나면 양쪽에 들 수 있습니다). 한쪽이 비면 그 묶음을 그리지 않고, 둘 다 비면 글 하나, 한쪽만 실패하면 그 묶음 자리에 다시 시도, 둘 다 실패하면 전체 오류입니다.
+- 스토어(`entities/activity/ActivityFeedStore`, `AppGraph`에 열린 활동 · 모집 예정 하나씩): 새로 고침 세대 번호(새 새로 고침이 시작되면 늦게 오는 옛 답과 이어 받기를 버립니다), 보이던 목록은 새로 고침이 실패해도 유지, id 중복 거르기(쪽을 넘기는 사이 분이 바뀌면 활동이 다른 묶음으로 옮겨 겹칠 수 있다는 서버 문서), 더 있는지는 `totalCount`가 아니라 받은 쪽이 꽉 찼는지로 정함, 새 행 없이 쪽을 넘기면 최대 3쪽 자동 이어 받기, 이어 받기 실패는 자동 재시도 없이 줄을 눌러 다시, 5분이 지나면 화면이 다시 나타날 때 새로 받음. 요청은 스토어의 `CoroutineScope`에서 돌아 화면이 떠나거나 당겨서 새로 고치던 코루틴이 취소돼도 끝까지 가고 반영됩니다. 로그인과 관계없는 공개 데이터라 로그아웃해도 비우지 않습니다.
+- 행(`widgets/activitylist/ActivityRow`): 종류 라벨 + 64dp 로고(Coil, `https`만, 없거나 실패하면 브랜드 색 바탕의 조직 첫 글자) → 조직 · 프로그램 → 활동 이름 → 모집 줄(`17:00 마감`, 시각 없는 마감은 23:59, 시각 없는 시작은 00:00) → 장소 줄 → 구분 줄. 장소를 덮어쓰는 구분 항목이 있으면 장소 줄은 `캠퍼스별로 달라요`(묶음이 여럿이면 `캠퍼스·트랙별로 달라요`)입니다. 줄 전체가 버튼이고 TalkBack은 제목 → 모집 → 장소 → 구분 → 조직 → 종류 순으로 한 덩어리를 읽습니다.
+- 당겨서 새로 고침은 Material 3 `PullToRefreshBox`입니다. 보이던 목록이 있었는데 실패하면 Snackbar로 알립니다.
+- 활동 상세(`GET /v1/activities/{id}`): 머리(커버 · 종류 · 조직 · 이름 · 남은 시간 캡슐 · 모집 상태 · 모집 · 활동 · 장소) → 일정 → 자격 → 장소 → 주최 → 구분 → 참여비 · 혜택 → 고정 버튼(모집 중이면 `신청하러 가기`, 신청 링크가 없으면 공식 안내, 아니면 `공식 안내 보기`). 서버에 칸이 없는 소개 글은 그리지 않습니다. 목록에서 열었으면 홈 스토어의 요약으로 머리를 먼저 그리고 응답이 오면 채웁니다. 없는 활동(404)과 id 모양이 틀린 주소(UUID가 아니면 요청도 보내지 않음)는 `찾을 수 없는 활동이에요` 하나입니다.
+- 구분(캠퍼스 · 트랙)은 서버 "표시 규칙"대로 이름만 나열하고, 항목이 덮어쓰는 칸(장소 · 자격 · 참여비 · 혜택 · 활동 기간 · 대신당하는 기본 일정)은 값 대신 `〈묶음〉을 선택하면 볼 수 있어요`를 보입니다(`ActivityChoices`, iOS · 웹과 같은 판정과 문구). 누를 수 있는 것은 아니라서 링크처럼 꾸미지 않았습니다. 고르기 · 해석 · 캘린더 · 겹침 확인 · 지도는 다음 이슈입니다.
+- 남은 시간 캡슐: 기준 분은 열린 활동이 마감(시각이 없으면 23:59), 모집 예정이 시작(00:00)입니다. 24시간 이하는 `4시간 19분 후`, 넘으면 서울 달력의 일수 차 `D-6`, 같은 분은 `곧 마감`입니다(서버가 마감 분을 포함해 모집 중으로 보므로). 화면 시계는 30초마다 갱신하고 TalkBack은 `마감까지 6일`로 읽습니다.
+- 서울 날짜: 서버의 날짜 · 시각은 서울의 달력 날짜와 벽시계 시각이라 `SeoulDate`가 기기 시간대와 상관없이 서울로 셉니다. 모양이 틀린 날짜(`2026-02-30`, 네 자리가 아닌 연도, `24:00`)는 읽지 않고 실패로 봅니다.
+- 목록 → 상세 전환은 공유 요소 전환입니다(`SharedTransitionLayout`을 이동 그래프에 두고 행의 썸네일이 커버로, 제목이 제목으로 이어집니다. 길이 300ms). 실기기가 없어 화면 확인은 하지 못했습니다.
+- 뒤 이슈가 쓸 것: `entities/activity`(응답 모델 · `ActivityApi.page(status, page, size, programId)` · 한 건)와 `entities/program`(`Program` · `ProgramApi.get`, 조직 요약 · 상위 조직 사슬 · 활동 개수 포함)에 응답 모델과 공개 조회가 있습니다.
+- 만들지 않은 것: 맞춤 대기열, 내 활동 묶음과 행의 내 상태(서버 #104), 넓은 화면 두 칸, "발견에서 모두 보기", 소개 글(서버에 칸이 없음), 날짜 소제목 고정(sticky).
 
 ## 서비스 로고
 

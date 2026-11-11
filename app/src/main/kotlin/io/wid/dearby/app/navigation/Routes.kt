@@ -43,6 +43,10 @@ data object ProfileEditRoute
 @Serializable
 data class ProjectDetailRoute(val projectId: String)
 
+/** 활동 상세(홈 목록의 행). 탭 막대가 숨는다. [activityId]는 믿을 수 없는 입력이라 UUID 모양이 아니면 요청 없이 "찾을 수 없는 활동"이다 */
+@Serializable
+data class ActivityDetailRoute(val activityId: String)
+
 /** 로그인한 사용자의 설정 계열 화면인가(프로필 수정 · 프로젝트 상세 포함). 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
 fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
     (

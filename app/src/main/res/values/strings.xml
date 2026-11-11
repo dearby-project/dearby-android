@@ -286,4 +286,33 @@
     <string name="github_not_confirmed">GitHub 연결을 확인하지 못했어요. 처음부터 다시 연결해 주세요</string>
     <string name="github_no_browser">GitHub 인증 화면을 열 브라우저가 없어요</string>
     <string name="github_not_completed">GitHub 확인을 받지 못했어요. 다시 시도해 주세요</string>
+
+    <!-- 홈 · 활동 상세 -->
+    <string name="loading">불러오는 중</string>
+    <string name="activity_open_detail">활동 상세 보기</string>
+    <string name="failure_network">인터넷 연결을 확인하고 다시 시도해 주세요</string>
+    <string name="failure_too_many_requests">요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="activities_load_failed">활동을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="activity_title">활동</string>
+    <string name="activity_section_schedule">일정</string>
+    <string name="activity_schedule_selection">선발 과정</string>
+    <string name="activity_schedule_activity">활동 일정</string>
+    <string name="activity_section_eligibility">자격</string>
+    <string name="activity_section_place">장소</string>
+    <string name="activity_section_host">주최</string>
+    <string name="activity_section_tracks">구분</string>
+    <string name="activity_section_cost">참여비 · 혜택</string>
+    <string name="activity_official_open">공식 안내 보기</string>
+    <string name="activity_apply">신청하러 가기</string>
+    <string name="activity_note">자격과 최신 일정은 공식 사이트에서 확인해 주세요.</string>
+    <string name="activity_not_found">찾을 수 없는 활동이에요</string>
+    <string name="home_open_title">지원할 수 있는 활동</string>
+    <string name="home_open_sub">마감이 가까운 순</string>
+    <string name="home_upcoming_title">모집 예정인 활동</string>
+    <string name="home_upcoming_sub">시작이 가까운 순</string>
+    <string name="home_empty">지금 모집하는 활동이 없어요</string>
+    <string name="home_refresh_failed">새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="home_more_failed">더 불러오지 못했어요</string>
+    <string name="home_more_loading">더 불러오는 중</string>
+    <string name="activities_load_failed_title">활동을 불러오지 못했어요</string>
 </resources>
