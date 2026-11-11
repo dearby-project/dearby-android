@@ -60,9 +60,7 @@ internal object ActivityMomentSerializer : KSerializer<ActivityMoment> {
 
 /** 기간 `{from, to}`. 모르는 쪽이 null이다(마감만 공지된 모집, 시작일만 정해진 활동) */
 @Serializable
-data class ActivityRange(val from: ActivityMoment? = null, val to: ActivityMoment? = null) {
-    val isEmpty: Boolean get() = from == null && to == null
-}
+data class ActivityRange(val from: ActivityMoment? = null, val to: ActivityMoment? = null)
 
 /** 장소. 칸이 모두 선택이다. [short]는 목록 행의 장소 줄에 쓰는 짧은 꼴(`서울 관악구`) */
 @Serializable
