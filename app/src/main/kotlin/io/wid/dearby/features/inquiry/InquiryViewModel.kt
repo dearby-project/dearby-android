@@ -48,7 +48,7 @@ class InquiryViewModel(private val saved: SavedStateHandle, private val inquirie
     private val rest = MutableStateFlow(InquiryUiState())
     private var work: Job? = null
 
-    // 입력 칸 값은 연산자를 거치지 않고 바로 내보낸다(한글 조합 중에 한 프레임 늦으면 커서가 튄다).
+    // 입력 칸 값은 map · combine 같은 연산자를 거치지 않고 StateFlow 그대로 내보낸다(한글 조합 중 지연을 더하지 않는다).
     // typedEmail이 null이면 이메일 칸을 아직 건드리지 않아 미리 채운 값을 보인다
     val typedEmail: StateFlow<String?> = saved.getStateFlow<String?>(TYPED_EMAIL, null)
     val content: StateFlow<String> = saved.getStateFlow(CONTENT, "")
