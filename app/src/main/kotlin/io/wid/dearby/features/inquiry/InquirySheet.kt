@@ -20,12 +20,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,31 +36,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
-import io.wid.dearby.shared.api.ApiException
-import io.wid.dearby.shared.lib.takeCodePoints
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-private const val EMAIL_MAX_LENGTH = 254
-private const val CONTENT_MAX_LENGTH = 2000
-
-// 서버는 모양만 본다: 공백과 @가 없는 앞부분, @, 점이 든 도메인(inquiry.md). 나머지 검사는 서버의 400과 detail에 맡긴다
-private val EmailShape = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
-
-private sealed interface Problem {
-    data object EmailShape : Problem
-
-    data object RateLimited : Problem
-
-    data object Failed : Problem
-
-    /** 서버가 준 사용자에게 보여도 되는 문장(400) */
-    data class Server(val detail: String) : Problem
-}
 
 /**
  * 지원팀 문의 시트(서버 inquiry.md, 웹 · iOS와 같은 뜻): 답장 받을 이메일과 내용을 보낸다.
@@ -67,7 +50,6 @@ private sealed interface Problem {
  * 쓴 것이 있으면 스와이프 · 바깥 누르기 · 뒤로 가기 · 취소가 닫지 않고 한 번 묻는다(미리 채운 이메일만 있는 것은 쓴 것으로 치지 않는다).
  * 보내면 닫히고 [onSent]로 알린다
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InquirySheet(
     inquiries: InquiryApi,
@@ -75,22 +57,51 @@ fun InquirySheet(
     onSent: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val model = viewModel { InquiryViewModel(createSavedStateHandle(), inquiries) }
+    val typedEmail by model.typedEmail.collectAsState()
+    val content by model.content.collectAsState()
+    val state by model.uiState.collectAsState()
+    InquiryContent(
+        email = typedEmail ?: prefillEmail,
+        prefillEmail = prefillEmail,
+        content = content,
+        state = state,
+        onEmailChange = model::onEmailChange,
+        onContentChange = model::onContentChange,
+        onSend = { model.send(prefillEmail) },
+        onSent = onSent,
+        // 시트가 닫히면 이 모델이 쥔 입력을 비운다
+        onDismiss = {
+            model.reset()
+            onDismiss()
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InquiryContent(
+    email: String,
+    prefillEmail: String,
+    content: String,
+    state: InquiryUiState,
+    onEmailChange: (String) -> Unit,
+    onContentChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onSent: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
-    // null이면 이메일 칸을 아직 건드리지 않아 미리 채운 값을 보인다
-    var typedEmail by rememberSaveable { mutableStateOf<String?>(null) }
-    var content by rememberSaveable { mutableStateOf("") }
-    var sending by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<Problem?>(null) }
     var confirmingClose by remember { mutableStateOf(false) }
     // 버리기로 했거나 보냈으면 더는 막지 않는다
     var leaving by remember { mutableStateOf(false) }
 
-    val email = (typedEmail ?: prefillEmail).trim()
+    val trimmedEmail = email.trim()
     val trimmedContent = content.trim()
-    val hasInput = trimmedContent.isNotEmpty() || email != prefillEmail.trim()
+    val hasInput = trimmedContent.isNotEmpty() || trimmedEmail != prefillEmail.trim()
     val guarded by rememberUpdatedState(hasInput && !leaving)
 
-    val sendingNow by rememberUpdatedState(sending)
+    val sendingNow by rememberUpdatedState(state.sending)
 
     // 람다는 상태 객체만 잡아야 한다(M3가 이 람다를 시트 상태의 저장 키로 쓰므로 일반 지역 변수를 잡으면 재구성마다 상태가 새로 만들어진다)
     val sheetState = rememberModalBottomSheetState(
@@ -107,33 +118,13 @@ fun InquirySheet(
         },
     )
 
-    fun send() {
-        if (!EmailShape.matches(email)) {
-            problem = Problem.EmailShape
-            return
-        }
-        sending = true
-        problem = null
-        scope.launch {
-            try {
-                inquiries.send(email, trimmedContent)
-                leaving = true
-                sheetState.hide()
-                onSent()
-                onDismiss()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiException) {
-                problem = when {
-                    e.status == 429 -> Problem.RateLimited
-                    e.status == 400 && e.detail != null -> Problem.Server(e.detail)
-                    else -> Problem.Failed
-                }
-            } catch (_: Exception) {
-                problem = Problem.Failed
-            } finally {
-                sending = false
-            }
+    // 보냈으면 시트를 내린 뒤 알린다
+    if (state.sent) {
+        LaunchedEffect(Unit) {
+            leaving = true
+            sheetState.hide()
+            onSent()
+            onDismiss()
         }
     }
 
@@ -156,11 +147,8 @@ fun InquirySheet(
                 style = MaterialTheme.typography.headlineMedium,
             )
             TextField(
-                value = typedEmail ?: prefillEmail,
-                onValueChange = {
-                    typedEmail = it.take(EMAIL_MAX_LENGTH)
-                    problem = null
-                },
+                value = email,
+                onValueChange = onEmailChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.inquiry_email)) },
                 singleLine = true,
@@ -173,20 +161,17 @@ fun InquirySheet(
             )
             TextField(
                 value = content,
-                onValueChange = {
-                    content = it.takeCodePoints(CONTENT_MAX_LENGTH)
-                    problem = null
-                },
+                onValueChange = onContentChange,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
                 label = { Text(stringResource(R.string.inquiry_content)) },
                 colors = dearbyTextFieldColors(),
             )
-            val message = when (val p = problem) {
+            val message = when (val p = state.problem) {
                 null -> null
-                Problem.EmailShape -> stringResource(R.string.inquiry_email_invalid)
-                Problem.RateLimited -> stringResource(R.string.inquiry_rate_limited)
-                Problem.Failed -> stringResource(R.string.inquiry_failed)
-                is Problem.Server -> p.detail
+                InquiryProblem.EmailShape -> stringResource(R.string.inquiry_email_invalid)
+                InquiryProblem.RateLimited -> stringResource(R.string.inquiry_rate_limited)
+                InquiryProblem.Failed -> stringResource(R.string.inquiry_failed)
+                is InquiryProblem.Server -> p.detail
             }
             if (message != null) {
                 Text(
@@ -198,15 +183,16 @@ fun InquirySheet(
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(
-                    onClick = ::send,
-                    enabled = email.isNotEmpty() && trimmedContent.isNotEmpty() && !sending,
+                    onClick = onSend,
+                    enabled = trimmedEmail.isNotEmpty() && trimmedContent.isNotEmpty() &&
+                        !state.sending,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = TealFill,
                         contentColor = OnTealFill,
                     ),
                 ) {
-                    if (sending) {
+                    if (state.sending) {
                         CircularProgressIndicator(
                             Modifier.height(20.dp),
                             color = OnTealFill,
@@ -221,7 +207,7 @@ fun InquirySheet(
                 }
                 TextButton(
                     onClick = ::cancel,
-                    enabled = !sending,
+                    enabled = !state.sending,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.cancel))
