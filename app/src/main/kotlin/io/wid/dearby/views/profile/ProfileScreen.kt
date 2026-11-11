@@ -1,8 +1,6 @@
 package io.wid.dearby.views.profile
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -15,8 +13,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,6 +45,7 @@ import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.ui.ProfileSummary
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.ui.ProjectRow
+import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import kotlinx.coroutines.launch
@@ -143,18 +145,22 @@ fun ProfileScreen(
                     }
 
                     MyProfileState.Missing -> item {
-                        Message(
-                            stringResource(R.string.profile_none),
-                            stringResource(R.string.create_profile),
-                            onCreateProfile,
+                        DearbyEmptyState(
+                            icon = Icons.Outlined.AccountCircle,
+                            title = stringResource(R.string.profile_none),
+                            modifier = Modifier.fillParentMaxSize(),
+                            actionLabel = stringResource(R.string.create_profile),
+                            onAction = onCreateProfile,
                         )
                     }
 
                     MyProfileState.Failed -> item {
-                        Message(
-                            stringResource(R.string.profile_load_failed),
-                            stringResource(R.string.retry),
-                            onRetry,
+                        DearbyEmptyState(
+                            icon = Icons.Outlined.AccountCircle,
+                            title = stringResource(R.string.profile_load_failed),
+                            modifier = Modifier.fillParentMaxSize(),
+                            actionLabel = stringResource(R.string.retry),
+                            onAction = onRetry,
                         )
                     }
                 }
@@ -182,11 +188,10 @@ private fun LazyListScope.projectsSection(
         is MyProjectsState.Loaded ->
             if (projects.projects.isEmpty()) {
                 item {
-                    Text(
-                        stringResource(R.string.projects_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
+                    DearbyEmptyState(
+                        icon = Icons.AutoMirrored.Outlined.List,
+                        title = stringResource(R.string.projects_empty),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             } else {
@@ -205,10 +210,12 @@ private fun LazyListScope.projectsSection(
             }
 
         MyProjectsState.Failed -> item {
-            Message(
-                stringResource(R.string.projects_load_failed),
-                stringResource(R.string.retry),
-                onRetry,
+            DearbyEmptyState(
+                icon = Icons.Outlined.Warning,
+                title = stringResource(R.string.projects_load_failed),
+                modifier = Modifier.fillMaxWidth(),
+                actionLabel = stringResource(R.string.retry),
+                onAction = onRetry,
             )
         }
     }
@@ -218,15 +225,6 @@ private fun LazyListScope.projectsSection(
 private fun Loading() {
     Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
-    }
-}
-
-// 말 한 줄과 그 다음 행동 하나(프로필 만들기 · 다시 시도)
-@Composable
-private fun Message(text: String, action: String, onAction: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyLarge)
-        PrimaryButton(action, onAction)
     }
 }
 

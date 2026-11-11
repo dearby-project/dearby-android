@@ -13,6 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -53,6 +54,7 @@ import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.webUrlOrNull
+import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberNow
@@ -119,11 +121,10 @@ fun ActivityDetailScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (state is ActivityDetailState.NotFound) {
-                Text(
-                    stringResource(R.string.activity_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                DearbyEmptyState(
+                    icon = Icons.Outlined.Search,
+                    title = stringResource(R.string.activity_not_found),
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 PullToRefreshBox(
@@ -194,16 +195,14 @@ private fun Content(
                 }
             }
 
-            is ActivityDetailState.Failed -> Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    state.failure.message(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-            }
+            is ActivityDetailState.Failed -> DearbyEmptyState(
+                icon = Icons.Outlined.Warning,
+                title = stringResource(R.string.activities_load_failed_title),
+                modifier = Modifier.fillMaxWidth(),
+                description = state.failure.message(),
+                actionLabel = stringResource(R.string.retry),
+                onAction = onRetry,
+            )
 
             ActivityDetailState.NotFound -> Unit
         }

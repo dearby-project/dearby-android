@@ -14,8 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -47,11 +47,10 @@ import io.wid.dearby.entities.project.period
 import io.wid.dearby.entities.project.ui.RelatedAppLabel
 import io.wid.dearby.entities.project.ui.RepositoryLabel
 import io.wid.dearby.shared.lib.openExternal
+import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
-import io.wid.dearby.shared.ui.OnTealFill
-import io.wid.dearby.shared.ui.TealFill
 import kotlinx.coroutines.launch
 
 /**
@@ -119,23 +118,13 @@ fun ProjectDetailScreen(
                     }
                 }
 
-                state is MyProjectsState.Failed -> Column(
-                    Modifier.align(Alignment.Center).padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.projects_load_failed),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Button(
-                        onClick = { scope.launch { onLoad() } },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = TealFill,
-                            contentColor = OnTealFill,
-                        ),
-                    ) { Text(stringResource(R.string.retry)) }
-                }
+                state is MyProjectsState.Failed -> DearbyEmptyState(
+                    icon = Icons.Outlined.Warning,
+                    title = stringResource(R.string.projects_load_failed),
+                    modifier = Modifier.align(Alignment.Center),
+                    actionLabel = stringResource(R.string.retry),
+                    onAction = { scope.launch { onLoad() } },
+                )
 
                 state is MyProjectsState.Loading ->
                     CircularProgressIndicator(Modifier.align(Alignment.Center))

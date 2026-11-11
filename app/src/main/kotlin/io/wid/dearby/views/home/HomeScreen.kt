@@ -9,15 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -44,20 +44,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySummary
-import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.weekdayText
-import io.wid.dearby.shared.ui.OnTealFill
-import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
@@ -259,7 +256,14 @@ private fun LazyListScope.feedSection(
         }
 
         ActivityFeedState.Phase.Failed -> item(key = "$keyPrefix-failed") {
-            Failure(state.failure?.message().orEmpty(), onRetry)
+            DearbyEmptyState(
+                icon = Icons.Outlined.Warning,
+                title = stringResource(R.string.activities_load_failed_title),
+                modifier = Modifier.fillMaxWidth(),
+                description = state.failure?.message().orEmpty(),
+                actionLabel = stringResource(R.string.retry),
+                onAction = onRetry,
+            )
         }
 
         ActivityFeedState.Phase.Idle, ActivityFeedState.Phase.Loading ->
@@ -354,42 +358,22 @@ private fun Failure(message: String, onRetry: () -> Unit) {
 // 두 목록이 모두 실패했다: 화면 가운데 오류와 다시 시도
 @Composable
 private fun FullFailure(message: String, onRetry: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-    ) {
-        Text(
-            stringResource(R.string.activities_load_failed_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(
-            onClick = onRetry,
-            modifier = Modifier.height(48.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = TealFill,
-                contentColor = OnTealFill,
-            ),
-        ) {
-            Text(stringResource(R.string.retry), fontWeight = FontWeight.SemiBold)
-        }
-    }
+    DearbyEmptyState(
+        icon = Icons.Outlined.Warning,
+        title = stringResource(R.string.activities_load_failed_title),
+        modifier = Modifier.fillMaxSize(),
+        description = message,
+        actionLabel = stringResource(R.string.retry),
+        onAction = onRetry,
+    )
 }
 
-// 둘 다 비었다: 안내할 동작이 없어 글 하나만 둔다
+// 둘 다 비었다: 안내할 동작이 없어 아이콘과 제목만 둔다
 @Composable
 private fun EmptyState() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            stringResource(R.string.home_empty),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    DearbyEmptyState(
+        icon = Icons.Outlined.DateRange,
+        title = stringResource(R.string.home_empty),
+        modifier = Modifier.fillMaxSize(),
+    )
 }
