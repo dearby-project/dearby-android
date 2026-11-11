@@ -86,6 +86,8 @@ fun ProfileEntrySheet(
         },
         onDelete = { save(null) },
     ) {
+        // LINE은 앞부분을 보이지 않는다(붙여 넣기 정리 기준으로만 쓴다)
+        val shownPrefix = kind.urlPrefix.takeIf { kind != EntryKind.Line }
         TextField(
             value = value,
             onValueChange = {
@@ -95,7 +97,7 @@ fun ProfileEntrySheet(
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
             label = { Text(kind.label) },
             placeholder = { Text(kind.placeholder()) },
-            prefix = kind.urlPrefix?.let { prefix -> { Text(prefix) } },
+            prefix = shownPrefix?.let { prefix -> { Text(prefix) } },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
