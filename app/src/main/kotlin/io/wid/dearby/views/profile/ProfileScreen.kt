@@ -44,6 +44,7 @@ import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.ui.ProfileSummary
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.ui.ProjectRow
+import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import kotlinx.coroutines.launch
@@ -82,12 +83,7 @@ fun ProfileScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.tab_profile),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
+                title = { DearbyScreenTitle(stringResource(R.string.tab_profile)) },
                 actions = {
                     // 프로필이 있을 때만 수정할 수 있다. 설정은 늘 맨 오른쪽 같은 자리다
                     if (signedIn && profile is MyProfileState.Loaded) {
