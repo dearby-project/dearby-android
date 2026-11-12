@@ -10,4 +10,25 @@ class ProgramApi(private val api: ApiClient) {
         require(isUuid(id))
         return api.get("/v1/programs/$id", authenticated = false)
     }
+
+    /**
+     * 조직에 바로 딸린 프로그램의 한 쪽([page]는 0부터). 최근 활동 순이고 순서는 서버가 정한다.
+     * 하위 조직의 프로그램은 들지 않는다. 없는 조직이면 404다
+     */
+    suspend fun organizationPrograms(
+        organizationId: String,
+        page: Int = 0,
+        size: Int = PAGE_SIZE,
+    ): ProgramPage {
+        require(isUuid(organizationId))
+        return api.get(
+            "/v1/organizations/$organizationId/programs",
+            query = mapOf("page" to page.toString(), "size" to size.toString()),
+            authenticated = false,
+        )
+    }
+
+    companion object {
+        const val PAGE_SIZE = 20
+    }
 }
