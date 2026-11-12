@@ -46,7 +46,7 @@
     <string name="profile_tab_activities">활동</string>
     <string name="profile_section_participating">참여 중</string>
     <string name="profile_section_past">지난 활동</string>
-    <string name="profile_activities_empty">참여한 활동이 없어요</string>
+    <string name="profile_activities_empty">아직 참여한 활동이 없어요</string>
     <string name="projects_empty">아직 프로젝트가 없어요</string>
     <string name="projects_load_failed">프로젝트를 불러오지 못했어요</string>
     <string name="project_repositories_count">GitHub 저장소 %1$d개</string>
