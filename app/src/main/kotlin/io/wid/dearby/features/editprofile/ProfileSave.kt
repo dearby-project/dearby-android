@@ -31,7 +31,8 @@ fun rememberSaveFailureText(): (ProfileSaveFailure) -> String {
 
 /**
  * 저장을 돌려 끝났으면 true. 고치려던 대상이 없어졌으면(404: 프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김) 프로필을
- * 다시 받아 화면을 맞추고 끝난 것으로 본다. 실패는 까닭 그대로 [onFailure]로 알리고 false다(문장은 화면이 만든다)
+ * 다시 받아 화면을 맞추고 끝난 것으로 본다. 낡은 이메일 · 전화를 보냈을 때(400: 다른 기기가 인증으로 값을 바꾼 뒤)도 같다:
+ * 서버 문장은 이 상황에 맞지 않고 다시 보내도 같은 400이다. 실패는 까닭 그대로 [onFailure]로 알리고 false다(문장은 화면이 만든다)
  */
 suspend fun MyProfileStore.runSave(
     onFailure: (ProfileSaveFailure) -> Unit,
@@ -43,7 +44,9 @@ suspend fun MyProfileStore.runSave(
     throw e
 } catch (e: Exception) {
     val failure = e.toSaveFailure()
-    if (failure == ProfileSaveFailure.Gone) {
+    val outdated = failure == ProfileSaveFailure.Gone ||
+        (e is ApiException && e.code?.endsWith("_CHANGE_REQUIRES_VERIFICATION") == true)
+    if (outdated) {
         // 다시 받지 못하면 지워진 항목이 그대로 보일 수 있어 닫지 않고 알린다
         if (load() == MyProfileState.Failed) {
             onFailure(ProfileSaveFailure.Generic)
@@ -52,8 +55,6 @@ suspend fun MyProfileStore.runSave(
             true
         }
     } else {
-        // 낡은 이메일 · 전화를 보냈다(다른 기기가 인증으로 값을 바꾼 뒤): 다시 받아 두어야 다음 저장이 맞는다
-        if (e is ApiException && e.code?.endsWith("_CHANGE_REQUIRES_VERIFICATION") == true) load()
         onFailure(failure)
         false
     }

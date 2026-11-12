@@ -38,6 +38,7 @@ import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.ProfileEditing
 import io.wid.dearby.entities.profile.ProfileLimits
+import io.wid.dearby.entities.profile.domesticPhone
 import io.wid.dearby.features.changehandle.ChangeHandleSheet
 import io.wid.dearby.features.editprofile.ConnectedEntrySheet
 import io.wid.dearby.features.editprofile.EntryIcon
@@ -94,7 +95,11 @@ private fun EntryGroup(
     DearbyGroup {
         items.forEachIndexed { index, item ->
             if (index > 0) DearbyGroupDivider()
-            val value = if (item.kind.isPageUrl) item.value.withoutScheme() else item.value
+            val value = when {
+                item.kind.isPageUrl -> item.value.withoutScheme()
+                item.kind == EntryKind.Phone -> domesticPhone(item.value)
+                else -> item.value
+            }
             EntryRow(
                 headline = value,
                 isPublic = item.isPublic,

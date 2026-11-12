@@ -123,6 +123,16 @@ enum class EntryKind(
     }
 }
 
+/**
+ * 인증으로 들어온 국제 형식 전화(`+82` 뒤 숫자 10자리, 예 `+821012345678`)를 국내 표기 `010-1234-5678`로 바꾼다
+ * (서버 profile.md "연락처": 화면이 바꿔 보인다). 다른 꼴은 그대로 둔다. 보이는 글자만 바꾸고 서버에는 원문을 보낸다
+ */
+fun domesticPhone(value: String): String {
+    val rest = value.removePrefix("+82")
+    if (rest == value || rest.length != 10 || !rest.all(Char::isDigit)) return value
+    return "0${rest.substring(0, 2)}-${rest.substring(2, 6)}-${rest.substring(6)}"
+}
+
 /** 입력 한 칸의 값과 공개 여부 */
 data class ProfileEntry(val value: String, val isPublic: Boolean)
 

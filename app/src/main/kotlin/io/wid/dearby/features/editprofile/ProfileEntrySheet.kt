@@ -22,6 +22,7 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.profile.EntryKind
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileEntryItem
+import io.wid.dearby.entities.profile.domesticPhone
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
@@ -109,10 +110,17 @@ private fun ProfileEntryContent(
             null
         },
         onDelete = onDelete,
+        // 이메일 · 전화는 앱에서 다시 넣을 길이 없어 기본 문구("다시 넣을 수 있어요")가 맞지 않는다
+        deleteMessage = if (kind.requiresVerification) {
+            stringResource(R.string.entry_sheet_delete_verified_message)
+        } else {
+            null
+        },
     ) {
         if (kind.requiresVerification) {
             // 이메일 · 전화는 값을 고치지 않는다(인증을 거쳐서만 바뀐다). 공개 여부 바꾸기와 지우기만 한다
-            EntryValueRow(kind, value, status = verificationLabel(verified))
+            val shown = if (kind == EntryKind.Phone) domesticPhone(value) else value
+            EntryValueRow(kind, shown, status = verificationLabel(verified))
         } else {
             // LINE은 앞부분을 보이지 않는다(붙여 넣기 정리 기준으로만 쓴다)
             val shownPrefix = kind.urlPrefix.takeIf { kind != EntryKind.Line }
