@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.text.Normalizer
 
 private const val OPENED = "opened"
 private const val ORIGINAL = "original"
@@ -63,6 +64,17 @@ data class JobForm(
     val rankId: String? = null,
 ) {
     val hasOrganization: Boolean get() = organizationId != null || organizationName.isNotBlank()
+
+    /** 조직을 바꾼다. 다른 조직(다른 id 또는 다른 이름)이면 직급은 비우고(직급은 조직 맥락에 붙는다) 직무는 둔다 */
+    fun withOrganization(id: String?, name: String, note: String?): JobForm {
+        val changed = id != organizationId || name != organizationName
+        return copy(
+            organizationId = id,
+            organizationName = name,
+            organizationNote = note,
+            rankId = rankId.takeUnless { changed },
+        )
+    }
 
     fun toInput(): CurrentJobInput? {
         if (!hasOrganization) return null
@@ -94,8 +106,12 @@ sealed interface OrganizationSearch {
 
     data object Failed : OrganizationSearch
 
-    /** 첫 쪽(20개)뿐이다: 더 찾으려면 검색어를 좁힌다 */
-    data class Loaded(val items: List<Organization>) : OrganizationSearch
+    /**
+     * 첫 쪽(20개)뿐이다: 더 찾으려면 검색어를 좁힌다. [query]는 결과가 온 검색어이고, [canAdd]이면 같은 이름의 결과가 없어
+     * `새로 더하기` 줄을 보인다
+     */
+    data class Loaded(val query: String, val items: List<Organization>, val canAdd: Boolean) :
+        OrganizationSearch
 }
 
 /** 직무 나무 고르기 상태. [Rows]는 지금 검색어에 맞는 줄이다 */
@@ -176,6 +192,8 @@ class CurrentJobViewModel(
             }.distinctUntilChanged().debounce { if (it.isEmpty()) 0 else SEARCH_DEBOUNCE_MS }
                 .collectLatest { search(it) }
         }
+        // 프로세스가 다시 만들어져 직무 고르기 쪽이 복원됐으면 나무를 다시 받는다(회전은 모델이 살아 이어진다)
+        if (page.value == JobPage.Job) loadTree()
     }
 
     /** 시트를 열 때 연 때의 줄(null이면 추가)로 채운다. 이미 열려 있으면(회전 · 프로세스 재생성) 그대로 둔다 */
@@ -226,22 +244,16 @@ class CurrentJobViewModel(
 
     fun pickOrganization(organization: Organization) {
         editForm {
-            it.copy(
-                organizationId = organization.id,
-                organizationName = organization.name,
-                organizationNote = organization.subtitle(),
-            )
+            it.withOrganization(organization.id, organization.name, organization.subtitle())
         }
         backToForm()
     }
 
     /** 목록에 없는 조직을 검색어 그대로 이름으로 더한다(id 없이 보낸다) */
     fun addOrganizationByName() {
-        val name = orgQuery.value.trim().takeCodePoints(ORG_NAME_MAX)
-        if (name.isEmpty()) return
-        editForm {
-            it.copy(organizationId = null, organizationName = name, organizationNote = null)
-        }
+        // 줄에 보인 검색어(결과가 온 검색어)로 더한다: 그 뒤에 더 친 글자가 섞이지 않게
+        val name = (searchState.value as? OrganizationSearch.Loaded)?.query ?: return
+        editForm { it.withOrganization(null, name, null) }
         backToForm()
     }
 
@@ -279,8 +291,8 @@ class CurrentJobViewModel(
         searchState.value = OrganizationSearch.Loading
         try {
             val page = organizations.search(query)
-            searchState.value =
-                OrganizationSearch.Loaded(page.items)
+            val canAdd = page.items.none { sameName(it.name, query) }
+            searchState.value = OrganizationSearch.Loaded(query, page.items, canAdd)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -330,6 +342,11 @@ class CurrentJobViewModel(
             failure = failure,
         )
     }
+
+    // 앞뒤 공백을 지우고 한글은 조합형으로 맞춰 대소문자 없이 견준다(서버가 이름을 정리하는 규칙과 같다)
+    private fun sameName(a: String, b: String): Boolean =
+        Normalizer.normalize(a.trim(), Normalizer.Form.NFC)
+            .equals(Normalizer.normalize(b.trim(), Normalizer.Form.NFC), ignoreCase = true)
 
     private companion object {
         const val EDITING = "editing"

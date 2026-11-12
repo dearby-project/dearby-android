@@ -57,7 +57,7 @@ internal fun currentJobKeyOf(sheetId: String): CurrentJobKey? {
 /**
  * 직업 묶음(세 플랫폼 구성안 v2): 지금 상태 줄(누르면 메뉴) → 고른 현직업 줄들 + `현직업 추가` → 공개 스위치.
  * 현직업 줄을 누르면 고치기 시트가 열린다. 무직일 때는 현직업 줄과 추가 줄을 숨긴다(서버: 무직이면 현직업이 없어야 한다).
- * 지금 상태와 공개는 바로 저장한다. 공개는 지금 상태 · 현직업 · 희망 직무 가운데 하나라도 있어야 켜고 끌 수 있다
+ * 지금 상태와 공개는 바로 저장한다. 공개 줄은 지금 상태 · 현직업 · 희망 직무 가운데 하나라도 있어야 보인다
  * (서버는 값이 없으면 늘 비공개다)
  */
 @Composable
@@ -83,13 +83,15 @@ internal fun JobGroup(
                 AddRow(stringResource(R.string.job_add), enabled) { onOpen(SHEET_NEW_JOB) }
             }
         }
-        DearbyGroupDivider()
-        PublicSwitchRow(
-            checked = profile.jobPublic,
-            onCheckedChange = onPublicChange,
-            enabled = enabled &&
-                (status != null || jobs.isNotEmpty() || profile.desiredJobs.isNotEmpty()),
-        )
+        // 공개할 값이 하나도 없으면 줄을 숨긴다(서버는 그때 jobPublic을 늘 끈다. 처음 채우면 비공개로 시작한다)
+        if (status != null || jobs.isNotEmpty() || profile.desiredJobs.isNotEmpty()) {
+            DearbyGroupDivider()
+            PublicSwitchRow(
+                checked = profile.jobPublic,
+                onCheckedChange = onPublicChange,
+                enabled = enabled,
+            )
+        }
     }
 }
 

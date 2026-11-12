@@ -87,9 +87,6 @@ fun CurrentJobSheet(
     val describe = rememberSaveFailureText()
     val editing = state.editing
 
-    // 고르기에서 뒤로 가면 시트가 닫히지 않고 폼으로 돌아간다
-    BackHandler(enabled = page != JobPage.Form) { model.backToForm() }
-
     EntrySheetFrame(
         title = when (page) {
             JobPage.Form -> stringResource(
@@ -116,6 +113,8 @@ fun CurrentJobSheet(
         actions = page == JobPage.Form,
         onDelete = model::remove,
     ) {
+        // 고르기에서 뒤로 가면 시트가 닫히지 않고 폼으로 돌아간다. 시트는 별도 창이라 이 안에서 받아야 시트의 뒤로가 먼저 오지 않는다
+        BackHandler(enabled = page != JobPage.Form) { model.backToForm() }
         when (page) {
             JobPage.Form -> JobFormPage(
                 form = form,
@@ -240,7 +239,6 @@ private fun PickerHeader(
 private fun OrganizationPicker(model: CurrentJobViewModel) {
     val query by model.orgQuery.collectAsState()
     val search by model.organizationSearch.collectAsState()
-    val trimmed = query.trim()
     PickerHeader(
         query = query,
         placeholder = stringResource(R.string.job_organization_search),
@@ -256,39 +254,41 @@ private fun OrganizationPicker(model: CurrentJobViewModel) {
             OrganizationSearch.Failed -> item { LoadFailed(model::retryOrganizations) }
 
             is OrganizationSearch.Loaded -> {
+                // 결과 맨 위의 새로 더하기 줄: 같은 이름의 결과가 없을 때만. 목록에 없는 조직을 이름으로 더한다
+                if (state.canAdd) {
+                    item(key = "new") {
+                        NewOrganizationRow(state.query, model::addOrganizationByName)
+                    }
+                }
                 items(state.items, key = { it.id }) { organization ->
                     OrganizationResult(organization) { model.pickOrganization(organization) }
                 }
             }
         }
-        // 검색어가 있으면 맨 아래에 새로 더하기 줄(결과가 없으면 그 한 줄뿐): 목록에 없는 조직을 이름으로 더한다
-        if (trimmed.isNotEmpty() && search !is OrganizationSearch.Loading) {
-            item(key = "new") {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            stringResource(R.string.job_organization_new, trimmed),
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    leadingContent = {
-                        Icon(
-                            Icons.Outlined.Add,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                    modifier = Modifier.clickable(
-                        role = Role.Button,
-                        onClick = model::addOrganizationByName,
-                    ),
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                )
-            }
-        }
     }
+}
+
+@Composable
+private fun NewOrganizationRow(query: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = {
+            Text(
+                stringResource(R.string.job_organization_new, query),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingContent = {
+            Icon(
+                Icons.Outlined.Add,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        },
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
 }
 
 // 결과 줄: 로고 · 이름 · 부제(상위 조직 사슬과 지역). 같은 이름의 학과 · 기관을 가른다
