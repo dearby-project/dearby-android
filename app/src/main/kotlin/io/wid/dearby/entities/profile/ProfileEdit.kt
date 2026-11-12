@@ -383,6 +383,16 @@ sealed interface ProfileSaveFailure {
     data object Generic : ProfileSaveFailure
 }
 
+/**
+ * 낡은 이메일 · 전화를 보냈다(400): 다른 기기에서 인증으로 값이 바뀐 뒤라 contacts에 실은 값이 지금 저장된 값과 다르다.
+ * 프로필을 다시 받아 그 위에 얹어 보내면 통과한다
+ */
+val Throwable.isStaleVerifiedContact: Boolean
+    get() = this is ApiException && status == 400 && code in StaleVerifiedContactCodes
+
+private val StaleVerifiedContactCodes =
+    setOf("EMAIL_CHANGE_REQUIRES_VERIFICATION", "PHONE_CHANGE_REQUIRES_VERIFICATION")
+
 fun Throwable.toSaveFailure(): ProfileSaveFailure = when (this) {
     is ApiException -> when (status) {
         400 -> ProfileSaveFailure.Rejected(detail)
