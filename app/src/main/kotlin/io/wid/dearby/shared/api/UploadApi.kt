@@ -1,7 +1,6 @@
 package io.wid.dearby.shared.api
 
 import kotlinx.serialization.Serializable
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -28,8 +27,10 @@ class UploadRejectedException(val status: Int) :
  * 파일 올리기(서버 uploads.md "흐름"): `POST /v1/uploads`로 업로드 id와 올릴 주소를 받고, 그 주소로 파일 바이트를 그대로 PUT한 뒤
  * 업로드 id를 돌려준다. 호출한 쪽이 이 id를 파일을 받는 API(예: 프로필의 `imageUploadId`)에 보낸다. 한 id는 한 번만 붙는다.
  *
- * 저장소 PUT에는 Bearer도 쿠키도 서버가 준 헤더 밖의 헤더도 붙이지 않는다. 그래서 세션의 클라이언트가 아니라
- * 인터셉터가 없는 [storage]로 보낸다(서명이 맞지 않으면 저장소가 거절하고, 토큰이 저장소로 새면 안 된다).
+ * 저장소 PUT에는 Authorization도 쿠키도 서버가 준 헤더 밖의 헤더도 붙이지 않는다(서명이 맞지 않으면 저장소가 거절한다).
+ * 세션의 클라이언트도 Bearer를 우리 API 주소에만 붙이지만, 이 요청이 토큰 붙이기 · refresh에 얽히지 않게
+ * 인터셉터가 없는 [storage]로 보낸다. Content-Type은 서버가 준 헤더 값 그대로 나가도록 본문에는 종류를 주지 않는다
+ * (OkHttp는 본문의 종류로 이 헤더를 덮어쓴다).
  * 본문은 길이를 아는 바이트 배열이어야 한다(`Content-Length`가 서명에 들어 있어 chunked는 거절된다).
  * 서버가 저장소 설정이 없으면 503 `STORAGE_DISABLED`([ApiException])이다
  */
@@ -39,13 +40,10 @@ class UploadApi(private val api: ApiClient, private val storage: OkHttpClient = 
             "/v1/uploads",
             UploadRequest(purpose.name, contentType, bytes.size),
         )
-        // 본문 종류는 서명에 든 헤더 값 그대로 보낸다
-        val type = ticket.headers.entries
-            .firstOrNull { it.key.equals("content-type", ignoreCase = true) }?.value ?: contentType
         val request = Request.Builder()
             .url(ticket.url)
             .apply { ticket.headers.forEach { (name, value) -> header(name, value) } }
-            .put(bytes.toRequestBody(type.toMediaType()))
+            .put(bytes.toRequestBody())
             .build()
         storage.newCall(request).await().use { response ->
             if (!response.isSuccessful) throw UploadRejectedException(response.code)

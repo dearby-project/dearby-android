@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,10 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -52,7 +49,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -264,7 +260,6 @@ private fun ProfileEditForm(
             PhotoHeader(
                 name = draft.name,
                 imageUrl = profile.imageUrl,
-                uploading = state.photoUploading,
                 changeVisible = state.photoAvailable,
                 changeEnabled = !busy,
                 onPicked = onPhotoPicked,
@@ -345,13 +340,12 @@ private fun ProfileEditForm(
 // 올려 줄이는 사진의 한 변(px). 서버는 이미지를 줄이지 않고 화면은 원 96dp까지 그려 512로 충분하다
 private const val PHOTO_SIDE = 512
 
-// 사진 원(올리는 동안 흐린 막 위에 진행 표시)과 그 아래 `사진 바꾸기`. 저장소가 꺼져 있으면(changeVisible false) 글자를 숨긴다.
-// 고르기는 시스템 Photo Picker(권한이 필요 없다)다
+// 사진 원과 그 아래 `사진 바꾸기`. 올리는 동안은 화면 위 busy 막대가 알리고 글자는 누를 수 없다.
+// 저장소가 꺼져 있으면(changeVisible false) 글자를 숨긴다. 고르기는 시스템 Photo Picker(권한이 필요 없다)다
 @Composable
 private fun PhotoHeader(
     name: String,
     imageUrl: String?,
-    uploading: Boolean,
     changeVisible: Boolean,
     changeEnabled: Boolean,
     onPicked: (Uri) -> Unit,
@@ -363,16 +357,7 @@ private fun PhotoHeader(
         Modifier.fillMaxWidth().padding(top = 16.dp, bottom = if (changeVisible) 0.dp else 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Avatar(name = name, size = 96.dp, imageUrl = imageUrl)
-            if (uploading) {
-                Box(
-                    Modifier.size(96.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
-                    contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator(Modifier.size(32.dp)) }
-            }
-        }
+        Avatar(name = name, size = 96.dp, imageUrl = imageUrl)
         if (changeVisible) {
             TextButton(
                 onClick = {

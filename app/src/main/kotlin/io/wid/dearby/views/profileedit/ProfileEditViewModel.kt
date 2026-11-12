@@ -201,7 +201,7 @@ class ProfileEditViewModel(
      * 올린 id는 한 번만 붙어서 실패하면 다음에 처음부터 다시 올린다. 저장소 설정이 없으면(503) 사진 바꾸기를 숨긴다
      */
     fun changePhoto(uri: Uri) {
-        if (uiState.value.busy) return
+        if (rest.value.photoUploading || uiState.value.busy) return
         rest.update { it.copy(photoUploading = true, failure = null) }
         viewModelScope.launch {
             try {
