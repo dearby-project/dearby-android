@@ -49,8 +49,8 @@ class AppAddViewModel(private val saved: SavedStateHandle, private val api: Proj
     val preview: StateFlow<AppPreview> = _preview.asStateFlow()
 
     init {
-        // 프로세스가 다시 만들어졌을 때 남은 링크도 한 번 묻는다
-        startPreview(link.value.trim(), force = false)
+        // 프로세스가 다시 만들어져 링크가 남아 있으면 한 번 묻는다
+        if (link.value.isNotBlank()) startPreview(link.value.trim(), force = false)
     }
 
     fun onLinkChange(text: String) {
