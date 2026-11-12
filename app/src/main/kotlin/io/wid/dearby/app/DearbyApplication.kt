@@ -6,6 +6,8 @@ import io.wid.dearby.entities.activity.ActivityApi
 import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.RecruitmentStatus
+import io.wid.dearby.entities.category.JobCategoryApi
+import io.wid.dearby.entities.category.JobCategoryStore
 import io.wid.dearby.entities.identity.IdentityApi
 import io.wid.dearby.entities.identity.IdentityStore
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
@@ -70,6 +72,9 @@ class AppGraph(app: Application) {
     // 프로그램 · 조직 화면. 화면마다 ViewModel이 불러온다(공개 조회라 로그아웃해도 비우지 않는다)
     val programApi = ProgramApi(api)
     val organizationApi = OrganizationApi(api)
+
+    // 프로필 수정의 직무 고르기. 나무를 한 번 받아 나눠 쓴다(공개 조회)
+    val jobCategories = JobCategoryStore(JobCategoryApi(api))
 
     // 홈의 내 활동 묶음(로그인한 사용자). 로그아웃하면 비운다
     val myActivityApi = MyActivityApi(api)

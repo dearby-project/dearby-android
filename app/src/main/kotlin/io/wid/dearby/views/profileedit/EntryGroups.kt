@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.entities.category.JobCategoryStore
+import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.profile.EntryKind
 import io.wid.dearby.entities.profile.LinkGroup
 import io.wid.dearby.entities.profile.MyProfile
@@ -39,8 +41,10 @@ import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.ProfileEditing
 import io.wid.dearby.entities.profile.ProfileLimits
 import io.wid.dearby.entities.profile.domesticPhone
+import io.wid.dearby.entities.profile.key
 import io.wid.dearby.features.changehandle.ChangeHandleSheet
 import io.wid.dearby.features.editprofile.ConnectedEntrySheet
+import io.wid.dearby.features.editprofile.CurrentJobSheet
 import io.wid.dearby.features.editprofile.EntryIcon
 import io.wid.dearby.features.editprofile.ProfileEntrySheet
 import io.wid.dearby.features.editprofile.ProfileLinkSheet
@@ -209,7 +213,7 @@ private fun EntryRow(
 
 // 추가 줄
 @Composable
-private fun AddRow(title: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun AddRow(title: String, enabled: Boolean, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(title, color = MaterialTheme.colorScheme.primary) },
         modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
@@ -267,9 +271,32 @@ internal fun EditSheets(
     profile: MyProfile,
     store: MyProfileStore,
     profiles: ProfileApi,
+    organizations: OrganizationApi,
+    categories: JobCategoryStore,
     onDismiss: () -> Unit,
 ) {
     when {
+        id == SHEET_NEW_JOB -> CurrentJobSheet(
+            existing = null,
+            store = store,
+            organizations = organizations,
+            categories = categories,
+            onDismiss = onDismiss,
+        )
+
+        id.startsWith(SHEET_JOB) -> {
+            val job = remember(id) {
+                currentJobKeyOf(id)?.let { key ->
+                    profile.currentJobs.firstOrNull { it.key == key }
+                }
+            }
+            if (job != null) {
+                CurrentJobSheet(job, store, organizations, categories, onDismiss)
+            } else {
+                CloseNow(onDismiss)
+            }
+        }
+
         id == SHEET_HANDLE -> ChangeHandleSheet(
             current = profile.handle,
             profiles = profiles,

@@ -36,3 +36,13 @@ data class Organization(
 /** `GET /v1/organizations/{id}/children`의 한 쪽. [totalCount]는 쪽과 관계없는 바로 아래 하위 조직 수다 */
 @Serializable
 data class OrganizationPage(val items: List<Organization>, val totalCount: Int)
+
+/**
+ * 같은 이름의 조직을 가르는 한 줄: 상위 조직 사슬(`서울대학교 › 공과대학`)과 지역(`경기 수원시`). 목록 · 검색 항목은 이름 사슬
+ * [Organization.ancestorNames]가, 프로필 응답은 상위 조직 객체 [Organization.ancestors]가 채워져 온다. 둘 다 없으면 null이다
+ */
+fun Organization.subtitle(): String? {
+    val chain = ancestorNames.ifEmpty { ancestors.map { it.name } }.joinToString(" › ")
+    return listOf(chain, region.orEmpty()).filter(String::isNotBlank).joinToString(" · ")
+        .takeIf(String::isNotEmpty)
+}

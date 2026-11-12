@@ -4,10 +4,12 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.wid.dearby.entities.profile.EmploymentStatus
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.PhotoFailure
+import io.wid.dearby.entities.profile.ProfileEditing
 import io.wid.dearby.entities.profile.ProfileInput
 import io.wid.dearby.entities.profile.ProfileLimits
 import io.wid.dearby.entities.profile.ProfilePatch
@@ -37,23 +39,17 @@ import java.io.IOException
 private const val DRAFT = "draft"
 private const val BASELINE = "baseline"
 
-/** 이름 · 직업 · 소개와 공개 둘의 초안. 완료가 한 번에 저장한다(서버 PATCH가 이 다섯 칸을 바꾼다) */
+/**
+ * 이름 · 소개와 소개 공개의 초안. 완료가 한 번에 저장한다. 직업(지금 상태 · 현직업)은 초안이 아니라 줄을 누르면 열리는 시트가
+ * 바로 저장한다
+ */
 @Serializable
-data class Draft(
-    val name: String,
-    val job: String,
-    val jobPublic: Boolean,
-    val bio: String,
-    val bioPublic: Boolean,
-) {
-    /** 앞뒤 공백을 지우고 값이 없는 직업 · 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다 */
+data class Draft(val name: String, val bio: String, val bioPublic: Boolean) {
+    /** 앞뒤 공백을 지우고 값이 없는 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다 */
     fun normalized(): Draft {
-        val trimmedJob = job.trim()
         val trimmedBio = bio.trim()
         return Draft(
             name = name.trim(),
-            job = trimmedJob,
-            jobPublic = jobPublic && trimmedJob.isNotEmpty(),
             bio = trimmedBio,
             bioPublic = bioPublic && trimmedBio.isNotEmpty(),
         )
@@ -62,8 +58,6 @@ data class Draft(
     companion object {
         fun of(profile: MyProfile) = Draft(
             name = profile.name,
-            job = profile.job.orEmpty(),
-            jobPublic = profile.jobPublic,
             bio = profile.bio.orEmpty(),
             bioPublic = profile.bioPublic,
         ).normalized()
@@ -88,6 +82,8 @@ data class ProfileEditUiState(
     val photoFailure: PhotoFailure? = null,
     /** 사진을 바꾸거나 지웠다: 화면이 알리고 [ProfileEditViewModel.photoNoticeShown]으로 비운다 */
     val photoNotice: PhotoNotice? = null,
+    /** 지금 상태 · 공개 바꾸기가 실패한 까닭: 화면이 알림을 띄우고 [ProfileEditViewModel.jobFailureShown]으로 비운다 */
+    val jobFailure: ProfileSaveFailure? = null,
     val dirty: Boolean = false,
     val canSave: Boolean = false,
 )
@@ -161,19 +157,9 @@ class ProfileEditViewModel(
         it.copy(name = ProfileInput.line(text, ProfileLimits.NAME))
     }
 
-    fun onJobChange(text: String) = edit {
-        val job = ProfileInput.line(text, ProfileLimits.JOB)
-        // 값을 비우면 공개는 꺼진다(서버 규칙). 다시 넣으면 꺼진 채 시작한다
-        it.copy(job = job, jobPublic = it.jobPublic && job.isNotBlank())
-    }
-
     fun onBioChange(text: String) = edit {
         val bio = ProfileInput.bio(text)
         it.copy(bio = bio, bioPublic = it.bioPublic && bio.isNotBlank())
-    }
-
-    fun onJobPublicChange(isPublic: Boolean) = edit {
-        it.copy(jobPublic = isPublic)
     }
 
     fun onBioPublicChange(isPublic: Boolean) = edit {
@@ -195,8 +181,6 @@ class ProfileEditViewModel(
                 // 바꾼 칸만 보낸다: 건드리지 않은 칸을 다른 기기에서 바뀐 값 위에 덮어쓰지 않는다
                 val patch = ProfilePatch(
                     name = next.name.takeIf { it != base.name },
-                    job = next.job.takeIf { it != base.job },
-                    jobPublic = next.jobPublic.takeIf { it != base.jobPublic },
                     bio = next.bio.takeIf { it != base.bio },
                     bioPublic = next.bioPublic.takeIf { it != base.bioPublic },
                 )
@@ -211,6 +195,29 @@ class ProfileEditViewModel(
             }
         }
     }
+
+    /**
+     * 지금 상태를 바로 바꾼다(null이면 비운다). 무직으로 바꾸면 현직업도 함께 지운다. 다른 저장이 가는 중이면 무시하고,
+     * 실패하면 [ProfileEditUiState.jobFailure]로 알린다
+     */
+    fun changeEmployment(status: EmploymentStatus?) =
+        saveJob { update { ProfileEditing.settingEmployment(status, it) } }
+
+    /** 직업(지금 상태 · 현직업 · 희망 직무)의 공개를 바로 바꾼다 */
+    fun changeJobPublic(isPublic: Boolean) =
+        saveJob { update { ProfilePatch(jobPublic = isPublic) } }
+
+    private fun saveJob(block: suspend MyProfileStore.() -> Unit) {
+        if (rest.value.saving || store.updating.value) return
+        rest.update { it.copy(jobFailure = null) }
+        viewModelScope.launch {
+            store.runSave(onFailure = { failure ->
+                rest.update { it.copy(jobFailure = failure) }
+            }, block)
+        }
+    }
+
+    fun jobFailureShown() = rest.update { it.copy(jobFailure = null) }
 
     /**
      * 고른 사진을 줄여 올리고 프로필에 붙인다(서버 profile.md "사진", 웹 photo.ts와 같은 흐름). 이미 올리는 중이거나 다른 저장이

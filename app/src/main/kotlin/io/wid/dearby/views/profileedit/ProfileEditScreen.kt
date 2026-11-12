@@ -67,6 +67,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
+import io.wid.dearby.entities.category.JobCategoryStore
+import io.wid.dearby.entities.organization.OrganizationApi
+import io.wid.dearby.entities.profile.EmploymentStatus
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.MyProfileStore
@@ -89,10 +92,10 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**
- * 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 수정 액션으로 연다): 첫 글자 원 → 핸들 → 기본(이름 · 직업 · 소개와
- * 직업 · 소개 공개) → 연락처 → SNS → 링크. 사진은 원 아래 `사진 바꾸기`로 고르면(Photo Picker) 완료와 따로 바로 올려 붙인다.
- * 이름 · 직업 · 소개와 공개 스위치 둘은 이 화면의 초안이고 `완료`가 바뀐 칸만 한 번에 저장한다.
- * 연락처 · SNS · 링크 항목은 줄을 누르면 열리는 시트에서 바로 저장한다(완료와 따로). 편집 화면이라 뒤로 가기 대신 닫기(X)를 두고,
+ * 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 수정 액션으로 연다): 첫 글자 원 → 핸들 → 기본(이름 · 소개와
+ * 소개 공개) → 직업(지금 상태 · 현직업, 세 플랫폼 구성안 v2) → 연락처 → SNS → 링크. 사진은 원 아래 `사진 바꾸기`로 고르면
+ * (Photo Picker) 완료와 따로 바로 올려 붙인다. 이름 · 소개와 소개 공개 스위치는 이 화면의 초안이고 `완료`가 바뀐 칸만
+ * 한 번에 저장한다. 직업 · 연락처 · SNS · 링크 항목은 줄을 누르면 열리는 시트(지금 상태는 메뉴)에서 바로 저장한다(완료와 따로). 편집 화면이라 뒤로 가기 대신 닫기(X)를 두고,
  * 초안이 바뀌었으면 닫기 · 시스템 뒤로가 한 번 묻는다. 프로필이 사라지면(Missing) 닫는다
  */
 @Composable
@@ -100,6 +103,8 @@ fun ProfileEditScreen(
     profile: MyProfileState,
     store: MyProfileStore,
     profiles: ProfileApi,
+    organizations: OrganizationApi,
+    categories: JobCategoryStore,
     uploads: UploadApi,
     projects: MyProjectsState,
     projectsStore: MyProjectsStore,
@@ -128,15 +133,18 @@ fun ProfileEditScreen(
             state = state,
             store = store,
             profiles = profiles,
+            organizations = organizations,
+            categories = categories,
             projects = projects,
             projectsStore = projectsStore,
             projectApi = projectApi,
             github = github,
             onNameChange = model::onNameChange,
-            onJobChange = model::onJobChange,
             onBioChange = model::onBioChange,
-            onJobPublicChange = model::onJobPublicChange,
             onBioPublicChange = model::onBioPublicChange,
+            onEmploymentChange = model::changeEmployment,
+            onJobPublicChange = model::changeJobPublic,
+            onJobFailureShown = model::jobFailureShown,
             onPhotoPicked = model::changePhoto,
             onPhotoRemove = model::removePhoto,
             onPhotoRetry = model::retryPhoto,
@@ -219,15 +227,18 @@ private fun ProfileEditForm(
     state: ProfileEditUiState,
     store: MyProfileStore,
     profiles: ProfileApi,
+    organizations: OrganizationApi,
+    categories: JobCategoryStore,
     projects: MyProjectsState,
     projectsStore: MyProjectsStore,
     projectApi: ProjectApi,
     github: GitHubController,
     onNameChange: (String) -> Unit,
-    onJobChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
-    onJobPublicChange: (Boolean) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
+    onEmploymentChange: (EmploymentStatus?) -> Unit,
+    onJobPublicChange: (Boolean) -> Unit,
+    onJobFailureShown: () -> Unit,
     onPhotoPicked: (Uri) -> Unit,
     onPhotoRemove: () -> Unit,
     onPhotoRetry: () -> Unit,
@@ -296,10 +307,15 @@ private fun ProfileEditForm(
             BasicSection(
                 draft = draft,
                 onNameChange = onNameChange,
-                onJobChange = onJobChange,
                 onBioChange = onBioChange,
-                onJobPublicChange = onJobPublicChange,
                 onBioPublicChange = onBioPublicChange,
+            )
+            JobGroup(
+                profile = profile,
+                enabled = !busy,
+                onStatusChange = onEmploymentChange,
+                onPublicChange = onJobPublicChange,
+                onOpen = { sheet = it },
             )
             EntryGroups(profile, enabled = !busy, onOpen = { sheet = it })
             ProjectEditGroup(
@@ -328,6 +344,8 @@ private fun ProfileEditForm(
                 profile = profile,
                 store = store,
                 profiles = profiles,
+                organizations = organizations,
+                categories = categories,
                 onDismiss = { sheet = null },
             )
         }
@@ -373,6 +391,19 @@ private fun ProfileEditForm(
                 }
             } else {
                 null
+            },
+        )
+    }
+
+    state.jobFailure?.let { failure ->
+        AlertDialog(
+            onDismissRequest = onJobFailureShown,
+            title = { Text(stringResource(R.string.profile_edit_save_failed)) },
+            text = { Text(describe(failure)) },
+            confirmButton = {
+                TextButton(onClick = onJobFailureShown) {
+                    Text(stringResource(R.string.confirm))
+                }
             },
         )
     }
@@ -518,9 +549,7 @@ private fun HandleRow(handle: String, enabled: Boolean, onClick: () -> Unit) {
 private fun BasicSection(
     draft: Draft,
     onNameChange: (String) -> Unit,
-    onJobChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
-    onJobPublicChange: (Boolean) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
@@ -548,22 +577,6 @@ private fun BasicSection(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Next,
             ),
-            colors = dearbyTextFieldColors(),
-        )
-        TextField(
-            value = draft.job,
-            onValueChange = onJobChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.profile_edit_job)) },
-            trailingIcon = {
-                PublicSwitch(
-                    checked = draft.jobPublic,
-                    enabled = draft.job.isNotBlank(),
-                    description = stringResource(R.string.profile_edit_job_public),
-                ) { onJobPublicChange(it) }
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             colors = dearbyTextFieldColors(),
         )
         TextField(

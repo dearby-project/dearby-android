@@ -53,7 +53,8 @@ import kotlinx.coroutines.launch
  * [busy]는 다른 곳에서 이 프로필을 저장하는 중이라는 뜻이다.
  * [scrollContent]가 true면 본문만 세로로 스크롤하고(남는 높이까지만 차지) 제목 · 오류 · 단추는 고정이다.
  * 본문 자체가 LazyColumn이면 false로 두고 본문이 `Modifier.weight(1f, fill = false)`를 준다.
- * [deleteMessage]는 지우기 확인 문구이고 없으면 프로필 항목의 문구다
+ * [deleteMessage]는 지우기 확인 문구이고 없으면 프로필 항목의 문구다.
+ * [actions]가 false이면 아래 단추(저장 · 지우기 · 취소)를 그리지 않는다: 시트 안에서 본문을 갈아끼우는 고르기 쪽이 쓴다
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +71,7 @@ fun EntrySheetFrame(
     deleteLabel: String? = null,
     deleteMessage: String? = null,
     scrollContent: Boolean = false,
+    actions: Boolean = true,
     onDelete: suspend () -> Boolean = { true },
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -145,55 +147,57 @@ fun EntrySheetFrame(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (deleteLabel != null) {
-                        val error = MaterialTheme.colorScheme.error
-                        OutlinedIconButton(
-                            onClick = { confirmingDelete = true },
-                            enabled = !blocked,
-                            modifier = Modifier.size(48.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                error.copy(alpha = if (blocked) 0.38f else 1f),
-                            ),
-                            colors = IconButtonDefaults.outlinedIconButtonColors(
-                                contentColor = error,
+            if (actions) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (deleteLabel != null) {
+                            val error = MaterialTheme.colorScheme.error
+                            OutlinedIconButton(
+                                onClick = { confirmingDelete = true },
+                                enabled = !blocked,
+                                modifier = Modifier.size(48.dp),
+                                border = BorderStroke(
+                                    1.dp,
+                                    error.copy(alpha = if (blocked) 0.38f else 1f),
+                                ),
+                                colors = IconButtonDefaults.outlinedIconButtonColors(
+                                    contentColor = error,
+                                ),
+                            ) {
+                                Icon(Icons.Outlined.Delete, contentDescription = deleteLabel)
+                            }
+                        }
+                        Button(
+                            onClick = { run(onSave) },
+                            enabled = canSave && !blocked,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = TealFill,
+                                contentColor = OnTealFill,
                             ),
                         ) {
-                            Icon(Icons.Outlined.Delete, contentDescription = deleteLabel)
+                            if (working) {
+                                val saving = stringResource(R.string.profile_edit_busy)
+                                CircularProgressIndicator(
+                                    Modifier.size(20.dp).semantics { contentDescription = saving },
+                                    color = OnTealFill,
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Text(saveLabel, style = MaterialTheme.typography.titleMedium)
+                            }
                         }
                     }
-                    Button(
-                        onClick = { run(onSave) },
-                        enabled = canSave && !blocked,
-                        modifier = Modifier.weight(1f).height(48.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = TealFill,
-                            contentColor = OnTealFill,
-                        ),
+                    TextButton(
+                        onClick = ::cancel,
+                        enabled = !blocked,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        if (working) {
-                            val saving = stringResource(R.string.profile_edit_busy)
-                            CircularProgressIndicator(
-                                Modifier.size(20.dp).semantics { contentDescription = saving },
-                                color = OnTealFill,
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Text(saveLabel, style = MaterialTheme.typography.titleMedium)
-                        }
+                        Text(stringResource(R.string.cancel))
                     }
-                }
-                TextButton(
-                    onClick = ::cancel,
-                    enabled = !blocked,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.cancel))
                 }
             }
         }
