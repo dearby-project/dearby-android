@@ -78,9 +78,10 @@ fun MyActivityRow(
                     Modifier.dearbySharedBounds("thumbnail:${activity.id}"),
                 )
                 if (status != null) {
-                    // 이름이 길면 좌우로 조금 나가게 둔다(가운데 정렬 유지)
+                    // 열 폭을 꽉 채운 뒤 가운데에 두고, 이름이 길면 좌우로 조금 나가게 한다
                     Row(
-                        Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
+                        Modifier.fillMaxWidth()
+                            .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
                             .widthIn(max = StatusMaxWidth),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),

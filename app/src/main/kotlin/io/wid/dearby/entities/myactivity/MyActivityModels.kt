@@ -90,7 +90,7 @@ data class ScheduleRecord(
     val statusOptionId: String,
     val kind: String,
     val label: String,
-    val recordedAt: String,
+    val recordedAt: String? = null,
 )
 
 /** 고른 구분으로 해석한 일정 한 줄. 공개 상세의 일정에 내가 남긴 [record]가 붙는다(지원함일 때만) */
@@ -211,11 +211,12 @@ internal object IsoDateSerializer : KSerializer<LocalDate> {
 
     override fun deserialize(decoder: Decoder): LocalDate {
         val text = decoder.decodeString()
+        // 연도는 네 자리만 받는다(활동 일정의 날짜와 같은 규칙)
         return try {
-            LocalDate.parse(text)
+            LocalDate.parse(text).takeIf { it.year in 1000..9999 }
         } catch (_: DateTimeException) {
-            throw SerializationException("date")
-        }
+            null
+        } ?: throw SerializationException("date")
     }
 
     override fun serialize(encoder: Encoder, value: LocalDate) =

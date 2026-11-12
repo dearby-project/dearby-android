@@ -25,8 +25,8 @@ data class NextLine(val label: String, val value: String, val spoken: String)
  */
 object MyActivityLabels {
     /**
-     * 상태 줄. 선발 중의 이름은 승인 대기(앱 참여 신청) → 모집 중이면 `지원`(첫 선발 단계 전의 지원 단계는 일정이 아니라
-     * 모집 기간이 말한다) → 현재 단계의 일정 제목 → `선발 중`. 상태를 모르거나 없으면(캘린더에만) null이라 줄을 그리지 않는다
+     * 상태 줄. 선발 중의 이름은 승인 대기(앱 참여 신청) → 모집이 끝나기 전이면 `지원`(첫 선발 단계 전의 지원 단계는
+     * 일정이 아니라 모집 기간이 말한다. 모집 예정에 담은 활동도 같다) → 현재 단계의 일정 제목 → `선발 중`. 상태를 모르거나 없으면(캘린더에만) null이라 줄을 그리지 않는다
      */
     fun status(item: MyActivity): StatusLine? {
         val status = item.status ?: return null
@@ -44,7 +44,10 @@ object MyActivityLabels {
     }
 
     private fun selectingName(item: MyActivity): String {
-        if (item.activity.recruitmentStatus == RecruitmentStatus.Open) return "지원"
+        val recruiting = item.activity.recruitmentStatus
+        if (recruiting == RecruitmentStatus.Open || recruiting == RecruitmentStatus.Upcoming) {
+            return "지원"
+        }
         val stage = item.currentStageId?.let { id -> item.resolved.schedules.find { it.id == id } }
         return ActivityLabels.nonEmpty(stage?.title) ?: "선발 중"
     }
@@ -53,8 +56,9 @@ object MyActivityLabels {
      * 달력 줄. 종류는 `next.type`이 정한다(참여 중이어도 기간 안에 남은 일정이 있으면 그 일정이고 없을 때만 `종료`).
      * 값은 분 단위로 세어 24시간을 넘으면 서울 달력의 일수 `D-6`, 이하면 `4시간 19분 후`(1시간 미만 `35분 후`).
      * 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 본다. 이미 시작한 일정은 `진행 중`이다
-     * (서버는 시각 있는 끝이 없는 일정을 시작 분에 지난 것으로 보므로 종일 일정이나 끝이 있는 일정에서만 보인다).
-     * 시작 종류가 0분 이하인 것은 늦게 온 응답뿐이고, 마감 · 끝은 그 분까지 다음 일정이라 0분이 정상이며 `임박`이다
+     * (서버는 일정을 끝(`to`, 없으면 `from`)의 분까지 다음 일정으로 두므로 끝이 없는 일정은 시작 분이 지나면 빠진다).
+     * 모집 · 활동 시작이 0분 이하인 것은 늦게 온 응답뿐이라 줄을 그리지 않는다.
+     * 마감 · 끝은 그 분까지 다음 일정이라 0분이 정상이다(`0분 후`)
      */
     fun nextLine(item: MyActivity, now: Instant): NextLine? {
         val next = item.next ?: return null
@@ -76,15 +80,14 @@ object MyActivityLabels {
         val time = next.at.time ?: if (ending) EndOfDay else StartOfDay
         val target = LocalDateTime.of(next.at.date, time).atZone(SeoulZone).toEpochSecond() / 60
         val minutes = target - now.epochSecond.floorDiv(60)
-        if (minutes <= 0) {
-            return when (next.type) {
-                NextType.RecruitmentStart -> NextLine("모집", PROGRESS, "모집 $PROGRESS")
-                NextType.PeriodStart -> NextLine("활동", PROGRESS, "활동 $PROGRESS")
-                NextType.Schedule -> NextLine(label, PROGRESS, "$label $PROGRESS")
-                else -> NextLine(label, IMMINENT, "$label $IMMINENT")
+        if (minutes <= 0 && !ending) {
+            return if (next.type == NextType.Schedule) {
+                NextLine(label, PROGRESS, "$label $PROGRESS")
+            } else {
+                null
             }
         }
-        val (value, spoken) = remaining(minutes, next.at.date, seoulToday(now))
+        val (value, spoken) = remaining(minutes.coerceAtLeast(0), next.at.date, seoulToday(now))
         return NextLine(label, value, "$label $spoken")
     }
 
@@ -118,11 +121,12 @@ object MyActivityLabels {
         val remaining = mutableListOf<String>()
         var laterOverridden = false
         for (group in item.activity.trackGroups.asReversed()) {
-            val picked = group.tracks.filter { it.id in chosen }
+            // 한 묶음에서 둘 이상 들어온 옛 기록은 처음 항목만 본다(서버 activity.md)
+            val picked = group.tracks.firstOrNull { it.id in chosen }
             when {
-                picked.any { it.place != null } -> laterOverridden = true
+                picked?.place != null -> laterOverridden = true
 
-                picked.isEmpty() && !laterOverridden && group.tracks.any { it.place != null } ->
+                picked == null && !laterOverridden && group.tracks.any { it.place != null } ->
                     remaining += group.name
             }
         }
@@ -154,5 +158,4 @@ object MyActivityLabels {
     }
 
     private const val PROGRESS = "진행 중"
-    private const val IMMINENT = "임박"
 }
