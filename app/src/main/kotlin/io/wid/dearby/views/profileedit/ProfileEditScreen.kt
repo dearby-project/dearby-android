@@ -26,6 +26,8 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -136,9 +138,10 @@ fun ProfileEditScreen(
             onJobPublicChange = model::onJobPublicChange,
             onBioPublicChange = model::onBioPublicChange,
             onPhotoPicked = model::changePhoto,
+            onPhotoRemove = model::removePhoto,
             onPhotoRetry = model::retryPhoto,
             onPhotoFailureShown = model::photoFailureShown,
-            onPhotoChangedShown = model::photoChangedShown,
+            onPhotoNoticeShown = model::photoNoticeShown,
             onReloadProjects = model::reloadProjects,
             onSave = model::save,
             onFailureShown = model::failureShown,
@@ -226,9 +229,10 @@ private fun ProfileEditForm(
     onJobPublicChange: (Boolean) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
     onPhotoPicked: (Uri) -> Unit,
+    onPhotoRemove: () -> Unit,
     onPhotoRetry: () -> Unit,
     onPhotoFailureShown: () -> Unit,
-    onPhotoChangedShown: () -> Unit,
+    onPhotoNoticeShown: () -> Unit,
     onReloadProjects: () -> Unit,
     onSave: () -> Unit,
     onFailureShown: () -> Unit,
@@ -255,14 +259,14 @@ private fun ProfileEditForm(
         if (state.closed) onClosed()
     }
 
-    // 사진을 바꿨다는 알림(웹의 토스트)
+    // 사진을 바꿨다 · 지웠다는 알림(웹의 토스트)
     val snackbar = remember { SnackbarHostState() }
     val photoChanged = stringResource(R.string.profile_edit_photo_changed)
-    LaunchedEffect(state.photoChanged) {
-        if (state.photoChanged) {
-            onPhotoChangedShown()
-            snackbar.showSnackbar(photoChanged)
-        }
+    val photoRemoved = stringResource(R.string.profile_edit_photo_removed)
+    LaunchedEffect(state.photoNotice) {
+        val notice = state.photoNotice ?: return@LaunchedEffect
+        onPhotoNoticeShown()
+        snackbar.showSnackbar(if (notice == PhotoNotice.Changed) photoChanged else photoRemoved)
     }
 
     EditFrame(
@@ -286,6 +290,7 @@ private fun ProfileEditForm(
                 changeVisible = state.photoAvailable,
                 changeEnabled = !busy,
                 onPicked = onPhotoPicked,
+                onRemove = onPhotoRemove,
             )
             HandleRow(profile.handle, enabled = !busy) { sheet = SHEET_HANDLE }
             BasicSection(
@@ -397,6 +402,9 @@ private fun photoFailureText(failure: PhotoFailure): String = when (failure) {
 
     PhotoFailure.StorageDisabled -> stringResource(R.string.photo_failed_storage_disabled)
 
+    is PhotoFailure.RemoveFailed ->
+        failure.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.photo_failed_remove)
+
     is PhotoFailure.RateLimited ->
         failure.detail?.takeIf(String::isNotBlank)
             ?: stringResource(R.string.photo_failed_rate_limited)
@@ -408,8 +416,9 @@ private fun photoFailureText(failure: PhotoFailure): String = when (failure) {
 // 올려 줄이는 사진의 한 변(px). 서버는 이미지를 줄이지 않고 화면은 원 96dp까지 그려 512로 충분하다
 private const val PHOTO_SIDE = 512
 
-// 사진 원과 그 아래 `사진 바꾸기`. 올리는 동안은 화면 위 busy 막대가 알리고 글자는 누를 수 없다.
-// 저장소가 꺼져 있으면(changeVisible false) 글자를 숨긴다. 고르기는 시스템 Photo Picker(권한이 필요 없다)다
+// 사진 원과 그 아래 `사진 바꾸기`. 사진이 있으면 글자가 작은 메뉴(사진 고르기 · 사진 지우기)를 열고 없으면 바로 고른다.
+// 올리는 동안은 화면 위 busy 막대가 알리고 글자는 누를 수 없다. 저장소가 꺼져 있으면(changeVisible false) 글자를 숨긴다.
+// 고르기는 시스템 Photo Picker(권한이 필요 없다)다
 @Composable
 private fun PhotoHeader(
     name: String,
@@ -417,24 +426,48 @@ private fun PhotoHeader(
     changeVisible: Boolean,
     changeEnabled: Boolean,
     onPicked: (Uri) -> Unit,
+    onRemove: () -> Unit,
 ) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
         if (it != null) onPicked(it)
     }
+    val pick = {
+        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+    var menuOpen by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().padding(top = 16.dp, bottom = if (changeVisible) 0.dp else 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Avatar(name = name, size = 96.dp, imageUrl = imageUrl)
         if (changeVisible) {
-            TextButton(
-                onClick = {
-                    picker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            Box {
+                TextButton(
+                    onClick = { if (imageUrl != null) menuOpen = true else pick() },
+                    enabled = changeEnabled,
+                ) { Text(stringResource(R.string.profile_edit_photo_change)) }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.profile_edit_photo_pick)) },
+                        onClick = {
+                            menuOpen = false
+                            pick()
+                        },
                     )
-                },
-                enabled = changeEnabled,
-            ) { Text(stringResource(R.string.profile_edit_photo_change)) }
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(R.string.profile_edit_photo_remove),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onRemove()
+                        },
+                    )
+                }
+            }
         }
     }
 }

@@ -143,6 +143,10 @@
     <string name="profile_edit_busy">저장하는 중</string>
     <string name="profile_edit_photo_change">사진 바꾸기</string>
     <string name="profile_edit_photo_changed">사진을 바꿨어요</string>
+    <string name="profile_edit_photo_removed">사진을 지웠어요</string>
+    <string name="profile_edit_photo_pick">사진 고르기</string>
+    <string name="profile_edit_photo_remove">사진 지우기</string>
+    <string name="photo_failed_remove">사진을 지우지 못했어요. 다시 시도해 주세요</string>
     <string name="photo_failed_unusable">이 사진은 쓸 수 없어요. 다른 사진을 골라 주세요</string>
     <string name="photo_failed_upload">사진을 올리지 못했어요. 연결을 확인하고 다시 시도해 주세요</string>
     <string name="photo_failed_missing">올린 사진을 찾지 못했어요. 다시 시도하면 새로 올려요</string>

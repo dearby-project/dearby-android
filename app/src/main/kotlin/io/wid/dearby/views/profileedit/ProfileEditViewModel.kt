@@ -70,6 +70,8 @@ data class Draft(
     }
 }
 
+enum class PhotoNotice { Changed, Removed }
+
 data class ProfileEditUiState(
     val saving: Boolean = false,
     val failure: ProfileSaveFailure? = null,
@@ -78,14 +80,14 @@ data class ProfileEditUiState(
     /** 저장 중이거나 사진을 올리는 중이거나 프로필 · 프로젝트를 고치는 요청이 가는 중(입력을 막는다) */
     val busy: Boolean = false,
     val projectUpdating: Boolean = false,
-    /** 고른 사진을 줄여 올리고 프로필에 붙이는 중(완료 저장과 따로 간다) */
-    val photoUploading: Boolean = false,
+    /** 고른 사진을 줄여 올리고 붙이는 중이거나 사진을 지우는 중(완료 저장과 따로 간다) */
+    val photoBusy: Boolean = false,
     /** false이면 사진 바꾸기를 숨긴다: 이 서버에 파일 저장소 설정이 없다(503 `STORAGE_DISABLED`) */
     val photoAvailable: Boolean = true,
     /** 사진 바꾸기가 실패한 까닭: 화면이 알림을 띄우고 [ProfileEditViewModel.photoFailureShown]으로 비운다 */
     val photoFailure: PhotoFailure? = null,
-    /** 사진을 바꿨다: 화면이 알리고 [ProfileEditViewModel.photoChangedShown]으로 비운다 */
-    val photoChanged: Boolean = false,
+    /** 사진을 바꾸거나 지웠다: 화면이 알리고 [ProfileEditViewModel.photoNoticeShown]으로 비운다 */
+    val photoNotice: PhotoNotice? = null,
     val dirty: Boolean = false,
     val canSave: Boolean = false,
 )
@@ -220,19 +222,32 @@ class ProfileEditViewModel(
         if (jpeg == null) photoFailed(PhotoFailure.Unusable) else send(PendingPhoto(jpeg))
     }
 
+    /** 사진을 지운다(`PATCH /v1/profiles/me {imageUploadId: null}`). 실패해도 올리던 사진은 없으므로 다시 시도는 없다 */
+    fun removePhoto() = startPhoto {
+        pendingPhoto = null
+        try {
+            store.update { ProfilePatch.withoutPhoto() }
+            rest.update { it.copy(photoNotice = PhotoNotice.Removed) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            photoFailed(PhotoFailure.RemoveFailed((e as? ApiException)?.detail))
+        }
+    }
+
     /** 실패한 사진을 다시 올린다: 저장(PATCH)만 실패했으면 같은 업로드 id로 저장만, 그 밖에는 올릴 주소부터 새로 한다 */
     fun retryPhoto() {
         pendingPhoto?.let { photo -> startPhoto { send(photo) } }
     }
 
     private fun startPhoto(work: suspend () -> Unit) {
-        if (rest.value.photoUploading || rest.value.saving || store.updating.value) return
-        rest.update { it.copy(photoUploading = true, photoFailure = null) }
+        if (rest.value.photoBusy || rest.value.saving || store.updating.value) return
+        rest.update { it.copy(photoBusy = true, photoFailure = null) }
         viewModelScope.launch {
             try {
                 work()
             } finally {
-                rest.update { it.copy(photoUploading = false) }
+                rest.update { it.copy(photoBusy = false) }
             }
         }
     }
@@ -243,9 +258,9 @@ class ProfileEditViewModel(
             val uploadId = photo.uploadId ?: uploads
                 .upload(UploadPurpose.PROFILE_IMAGE, "image/jpeg", photo.jpeg)
                 .also { photo.uploadId = it }
-            store.update { ProfilePatch(imageUploadId = uploadId) }
+            store.update { ProfilePatch.photo(uploadId) }
             pendingPhoto = null
-            rest.update { it.copy(photoChanged = true) }
+            rest.update { it.copy(photoNotice = PhotoNotice.Changed) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -264,7 +279,7 @@ class ProfileEditViewModel(
 
     fun photoFailureShown() = rest.update { it.copy(photoFailure = null) }
 
-    fun photoChangedShown() = rest.update { it.copy(photoChanged = false) }
+    fun photoNoticeShown() = rest.update { it.copy(photoNotice = null) }
 
     fun failureShown() = rest.update { it.copy(failure = null) }
 
@@ -290,7 +305,7 @@ class ProfileEditViewModel(
         profileUpdating: Boolean,
         projectUpdating: Boolean,
     ): ProfileEditUiState {
-        val busy = rest.saving || rest.photoUploading || profileUpdating
+        val busy = rest.saving || rest.photoBusy || profileUpdating
         val next = draft?.normalized()
         return rest.copy(
             busy = busy,
