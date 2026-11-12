@@ -331,7 +331,7 @@ private fun SectionTitle(title: Int, sub: Int?) {
     ) {
         Text(
             stringResource(title),
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
         )
         if (sub != null) {
