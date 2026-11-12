@@ -1,13 +1,16 @@
 package io.wid.dearby.entities.matchqueue
 
 import io.wid.dearby.R
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * 오늘의 맞춤 대기열 예시 7개(웹 `entities/activity/api/sample.ts`의 QUEUE_PROGRAMS와 같은 내용, 시안 ㉒-0).
  * 서버에 대기열 API가 생기면 이 파일을 걷는다. 지금 볼 카드가 [SEEN] 번째이고 그 앞은 본 것이다
  */
 object QueueSample {
+    /** 예시의 지금(시안 상태 표시줄 9:41, 서울 시각). 마감 D-day가 이 시각을 기준으로 한다 */
+    val NOW: LocalDateTime = LocalDateTime.of(2026, 11, 3, 9, 41)
+
     /** 시안 ①의 "3개 봤어요" */
     const val SEEN = 3
 
@@ -23,7 +26,7 @@ object QueueSample {
             logo = R.drawable.queue_logo_22,
             cover = R.drawable.queue_cover_22,
             reasons = listOf(similar),
-            deadline = LocalDate.of(2026, 11, 15),
+            deadline = LocalDateTime.of(2026, 11, 15, 23, 59),
         ),
         QueueProgram(
             id = "42",
@@ -32,7 +35,7 @@ object QueueSample {
             organization = "크래프톤",
             cover = R.drawable.queue_cover_42,
             reasons = listOf(similar),
-            opensAt = LocalDate.of(2026, 12, 28),
+            opensAt = LocalDateTime.of(2026, 12, 28, 0, 0),
         ),
         QueueProgram(
             id = "13",
@@ -49,7 +52,7 @@ object QueueSample {
                 QueueTag("field", "데이터·AI"),
             ),
             reasons = listOf(followSamsung, similar),
-            deadline = LocalDate.of(2026, 11, 9),
+            deadline = LocalDateTime.of(2026, 11, 9, 17, 0),
         ),
         QueueProgram(
             id = "62",
@@ -66,7 +69,7 @@ object QueueSample {
             organization = "현대자동차그룹",
             cover = R.drawable.queue_cover_21,
             reasons = listOf(similar),
-            deadline = LocalDate.of(2026, 11, 3),
+            deadline = LocalDateTime.of(2026, 11, 3, 14, 0),
         ),
         QueueProgram(
             id = "41",
@@ -76,7 +79,7 @@ object QueueSample {
             logo = R.drawable.queue_logo_41,
             color = 0xFFEAAB4A,
             reasons = listOf(similar),
-            deadline = LocalDate.of(2026, 11, 8),
+            deadline = LocalDateTime.of(2026, 11, 8, 23, 59),
         ),
         QueueProgram(
             id = "43",
@@ -86,7 +89,7 @@ object QueueSample {
             logo = R.drawable.queue_logo_sk,
             color = 0xFFD0102A,
             reasons = listOf(similar),
-            deadline = LocalDate.of(2026, 11, 15),
+            deadline = LocalDateTime.of(2026, 11, 15, 23, 59),
         ),
     )
 }

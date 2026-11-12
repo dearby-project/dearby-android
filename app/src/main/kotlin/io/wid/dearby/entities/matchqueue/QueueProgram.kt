@@ -1,7 +1,7 @@
 package io.wid.dearby.entities.matchqueue
 
 import androidx.annotation.DrawableRes
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** 카드 위 태그 칩 하나(시안 ㉒). [icon]은 칩 앞 그림의 이름이고 없으면 글만 그린다 */
 data class QueueTag(val icon: String?, val text: String)
@@ -11,7 +11,7 @@ data class QueueReason(val text: String)
 
 /**
  * 맞춤 대기열의 프로그램 한 장. 서버에 대기열 API가 없어 [QueueSample]의 예시로만 움직인다.
- * 커버가 없으면 [color] 바탕 위쪽에 [logo]를 둔다. 모집 중이면 [deadline], 모집 예정이면 [opensAt]을 쓴다(서울 날짜)
+ * 커버가 없으면 [color] 바탕 위쪽에 [logo]를 둔다. 모집 중이면 [deadline], 모집 예정이면 [opensAt]을 쓴다(서울 시각)
  */
 data class QueueProgram(
     val id: String,
@@ -24,6 +24,6 @@ data class QueueProgram(
     val color: Long? = null,
     val tags: List<QueueTag> = emptyList(),
     val reasons: List<QueueReason> = emptyList(),
-    val deadline: LocalDate? = null,
-    val opensAt: LocalDate? = null,
+    val deadline: LocalDateTime? = null,
+    val opensAt: LocalDateTime? = null,
 )
