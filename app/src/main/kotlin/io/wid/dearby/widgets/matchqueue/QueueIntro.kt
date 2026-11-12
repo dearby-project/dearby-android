@@ -28,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -94,9 +96,12 @@ fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modi
                 )
             }
         }
+        // 진입 화면을 열면 처음 초점은 "첫 카드 보기"
+        val startFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { startFocus.requestFocus() }
         Button(
             onClick = onStart,
-            modifier = Modifier.align(
+            modifier = Modifier.focusRequester(startFocus).align(
                 Alignment.BottomCenter,
             ).fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp).height(52.dp),
             colors = ButtonDefaults.buttonColors(

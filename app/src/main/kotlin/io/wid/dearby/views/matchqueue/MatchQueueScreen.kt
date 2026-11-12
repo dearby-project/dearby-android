@@ -38,6 +38,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -103,11 +106,16 @@ private fun QueueBody(
     // 카드를 보기 시작한 때: 건너뛰기가 이른지 가르는 기준
     val shownAt = remember(state.index) { SystemClock.elapsedRealtime() }
     val program = state.program
+    // 단계가 바뀌면 TalkBack 초점을 새 단계의 첫 요소(닫기)로 옮긴다
+    val closeFocus = remember { FocusRequester() }
+    LaunchedEffect(state.stage) { closeFocus.requestFocus() }
 
     fun leave(signal: QueueSignal?) {
         if (program == null || leaving) return
         signal?.let { QueueSignal.send(it, program.id) }
-        if (reduce) store.next() else leaving = true
+        // 처리 중에는 입력을 막는다(연타로 신호가 겹치거나 카드가 두 장 넘어가지 않게). 동작 줄이기면 바로 다음 카드
+        leaving = true
+        if (reduce) store.next(state.index)
     }
 
     fun openSheet() {
@@ -126,6 +134,7 @@ private fun QueueBody(
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize()) {
             TopRow(
+                closeFocus = closeFocus,
                 position = if (ended) state.total else state.index + 1,
                 total = state.total,
                 moreEnabled = !ended,
@@ -151,7 +160,7 @@ private fun QueueBody(
                             onSkip = ::skip,
                             onDismiss = { leave(QueueSignal.DISMISS) },
                             onOpen = ::openSheet,
-                            onLeft = store::next,
+                            onLeft = { store.next(state.index) },
                         )
                     }
                 }
@@ -246,6 +255,7 @@ private fun ReasonChip(text: String, icon: ImageVector) {
 // 닫기 · "3 / 7" · ⋯. 보이는 글은 "3 / 7", 읽히는 글은 "7개 중 3번째"이고 카드를 넘기면 바뀐 순서를 알린다
 @Composable
 private fun TopRow(
+    closeFocus: FocusRequester,
     position: Int,
     total: Int,
     moreEnabled: Boolean,
@@ -261,7 +271,7 @@ private fun TopRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        CloseButton(onClose)
+        CloseButton(onClose, Modifier.focusRequester(closeFocus))
         Surface(
             shape = RoundedCornerShape(percent = 50),
             color = MaterialTheme.colorScheme.background,

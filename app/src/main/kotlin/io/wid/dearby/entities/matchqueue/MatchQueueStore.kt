@@ -50,8 +50,12 @@ class MatchQueueStore {
     /** 진입 화면의 "첫 카드 보기" */
     fun start() = _state.update { it.copy(entered = true, seen = maxOf(it.seen, it.index + 1)) }
 
-    /** 다음 카드로. 마지막 장을 넘기면 끝 화면 */
-    fun next() = _state.update {
+    /**
+     * [from]번째 카드에서 다음 카드로. 마지막 장을 넘기면 끝 화면.
+     * 이미 넘어간 카드의 늦은 호출(연타 · 겹친 애니메이션 끝)은 무시해 카드를 두 장 건너뛰지 않게 한다
+     */
+    fun next(from: Int) = _state.update {
+        if (it.index != from) return@update it
         val next = it.index + 1
         if (next >=
             it.total
