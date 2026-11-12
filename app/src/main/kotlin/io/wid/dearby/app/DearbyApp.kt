@@ -36,6 +36,7 @@ import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
+import io.wid.dearby.app.navigation.MyActivityHistoryRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
@@ -45,7 +46,6 @@ import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
-import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.LoginSheet
@@ -59,6 +59,7 @@ import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.matchqueue.MatchQueueScreen
+import io.wid.dearby.views.myactivity.MyActivityHistoryScreen
 import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.views.profileedit.ProfileEditScreen
 import io.wid.dearby.views.projectdetail.ProjectDetailScreen
@@ -83,6 +84,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         val signInState by graph.signIn.state.collectAsState()
         val myProfile by graph.myProfile.state.collectAsState()
         val myProjects by graph.myProjects.state.collectAsState()
+        val profileActivities by graph.profileActivities.state.collectAsState()
         val identities by graph.identities.state.collectAsState()
         val linkState by graph.signIn.link.collectAsState()
         val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
@@ -184,11 +186,23 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 signedIn = signedIn,
                                 onSignIn = graph.signIn::open,
                                 onOpenQueue = { navController.open(MatchQueueRoute, entry) },
+                                onOpenMyActivities = {
+                                    navController.open(MyActivityHistoryRoute, entry)
+                                },
                                 onOpenActivity = { id ->
                                     navController.open(ActivityDetailRoute(id), entry)
                                 },
                             )
                         }
+                    }
+                    composable<MyActivityHistoryRoute> { entry ->
+                        MyActivityHistoryScreen(
+                            api = graph.myActivityApi,
+                            onOpenActivity = { id ->
+                                navController.open(ActivityDetailRoute(id), entry)
+                            },
+                            onBack = { navController.back(entry) },
+                        )
                     }
                     composable<MatchQueueRoute> { entry ->
                         MatchQueueScreen(
@@ -198,16 +212,14 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     }
                     composable<ActivityDetailRoute> { entry ->
                         val id = entry.toRoute<ActivityDetailRoute>().activityId
-                        val details by graph.activityDetails.states.collectAsState()
                         // 목록에서 열었으면 가진 요약으로 머리를 먼저 그린다
                         val summary =
                             graph.openActivities.find(id) ?: graph.upcomingActivities.find(id)
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
                             ActivityDetailScreen(
                                 activityId = id,
-                                state = details[id] ?: ActivityDetailState.Loading,
+                                details = graph.activityDetails,
                                 summary = summary,
-                                onLoad = graph.activityDetails::load,
                                 onBack = { navController.back(entry) },
                             )
                         }
@@ -219,12 +231,14 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         LaunchedEffect(signedIn) {
                             if (signedIn) graph.onboarding.refresh()
                         }
-                        // 프로젝트는 프로필이 있을 때만 묻는다(프로필이 없으면 보이지도 않는다)
+                        // 프로젝트와 활동은 프로필이 있을 때만 묻는다(프로필이 없으면 보이지도 않는다).
+                        // 탭에 올 때마다 활동을 다시 받아 상세에서 바꾼 참여가 맞는다
                         LaunchedEffect(signedIn, myProfile is MyProfileState.Loaded) {
                             if (signedIn &&
                                 myProfile is MyProfileState.Loaded
                             ) {
-                                graph.myProjects.load()
+                                launch { graph.myProjects.load() }
+                                graph.profileActivities.refresh()
                             }
                         }
                         ProfileScreen(
@@ -232,10 +246,17 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             canSignIn = signInState.providers.isNotEmpty(),
                             profile = myProfile,
                             projects = myProjects,
+                            activities = profileActivities,
                             onSignIn = graph.signIn::open,
                             onCreateProfile = graph.onboarding::open,
                             onRetry = graph.onboarding::refresh,
                             onRetryProjects = { scope.launch { graph.myProjects.load() } },
+                            onRetryActivities = {
+                                scope.launch { graph.profileActivities.refresh() }
+                            },
+                            onOpenActivity = { id ->
+                                navController.open(ActivityDetailRoute(id), entry)
+                            },
                             onOpenSettings = {
                                 navController.navigate(SettingsRoute) {
                                     launchSingleTop =

@@ -10,8 +10,11 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.time.DateTimeException
+import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.OffsetDateTime
 import java.util.Locale
 
 // 활동 API의 모양(서버 activity.md). 날짜는 서울 달력의 `yyyy-MM-dd`, 시각은 `HH:mm`이고 시각을 모르면 null이다.
@@ -31,17 +34,63 @@ private class MomentJson(val date: String, val time: String? = null)
 private val DatePattern = Regex("""\d{4}-\d{2}-\d{2}""")
 private val TimePattern = Regex("""\d{2}:\d{2}""")
 
+// `yyyy-MM-dd`(연도 네 자리). 메시지에 본문을 싣지 않는다
+private fun parseDate(text: String): LocalDate = try {
+    text.takeIf(DatePattern::matches)?.let(LocalDate::parse)
+} catch (_: DateTimeException) {
+    null
+}?.takeIf { it.year in 1000..9999 } ?: throw SerializationException("date")
+
+/** 날짜만 있는 칸(반복의 `until` · `skipDates`) */
+internal object ActivityDateSerializer : KSerializer<LocalDate> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("ActivityDate", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): LocalDate = parseDate(decoder.decodeString())
+
+    override fun serialize(encoder: Encoder, value: LocalDate) =
+        encoder.encodeString(value.toString())
+}
+
+/** UTC ISO 8601 시각(`2026-11-11T13:06:26.569873Z`) */
+internal object ActivityInstantSerializer : KSerializer<Instant> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("ActivityInstant", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): Instant = try {
+        OffsetDateTime.parse(decoder.decodeString()).toInstant()
+    } catch (_: DateTimeException) {
+        throw SerializationException("instant")
+    }
+
+    override fun serialize(encoder: Encoder, value: Instant) =
+        encoder.encodeString(value.toString())
+}
+
+/** 대문자 이름 그대로 오는 열거 값. 모르는 값은 [fallback]으로 읽는다 */
+internal open class CodeSerializer<T : Enum<T>>(
+    name: String,
+    private val entries: List<T>,
+    private val code: (T) -> String,
+    private val fallback: T,
+) : KSerializer<T> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor(name, PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): T {
+        val text = decoder.decodeString()
+        return entries.firstOrNull { code(it) == text } ?: fallback
+    }
+
+    override fun serialize(encoder: Encoder, value: T) = encoder.encodeString(code(value))
+}
+
 internal object ActivityMomentSerializer : KSerializer<ActivityMoment> {
     override val descriptor: SerialDescriptor = MomentJson.serializer().descriptor
 
     override fun deserialize(decoder: Decoder): ActivityMoment {
         val raw = MomentJson.serializer().deserialize(decoder)
-        // 메시지에 본문을 싣지 않는다
-        val date = try {
-            raw.date.takeIf(DatePattern::matches)?.let(LocalDate::parse)
-        } catch (_: DateTimeException) {
-            null
-        }?.takeIf { it.year in 1000..9999 } ?: throw SerializationException("date")
+        val date = parseDate(raw.date)
         val time = raw.time?.let { text ->
             try {
                 text.takeIf(TimePattern::matches)?.let(LocalTime::parse)
@@ -83,19 +132,12 @@ enum class RecruitmentStatus(val code: String) {
     Unknown("UNKNOWN"),
 }
 
-internal object RecruitmentStatusSerializer : KSerializer<RecruitmentStatus> {
-    override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("RecruitmentStatus", PrimitiveKind.STRING)
-
-    override fun deserialize(decoder: Decoder): RecruitmentStatus {
-        val text = decoder.decodeString()
-        return RecruitmentStatus.entries.firstOrNull { it.code == text }
-            ?: RecruitmentStatus.Unknown
-    }
-
-    override fun serialize(encoder: Encoder, value: RecruitmentStatus) =
-        encoder.encodeString(value.code)
-}
+internal object RecruitmentStatusSerializer : CodeSerializer<RecruitmentStatus>(
+    "RecruitmentStatus",
+    RecruitmentStatus.entries,
+    RecruitmentStatus::code,
+    RecruitmentStatus.Unknown,
+)
 
 /** 일정의 묶음. 모르는 값은 활동 일정으로 그린다 */
 @Serializable(with = SchedulePhaseSerializer::class)
@@ -104,25 +146,89 @@ enum class SchedulePhase(val code: String) {
     Activity("ACTIVITY"),
 }
 
-internal object SchedulePhaseSerializer : KSerializer<SchedulePhase> {
-    override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("SchedulePhase", PrimitiveKind.STRING)
-
-    override fun deserialize(decoder: Decoder): SchedulePhase {
-        val text = decoder.decodeString()
-        return SchedulePhase.entries.firstOrNull { it.code == text } ?: SchedulePhase.Activity
-    }
-
-    override fun serialize(encoder: Encoder, value: SchedulePhase) =
-        encoder.encodeString(value.code)
-}
+internal object SchedulePhaseSerializer : CodeSerializer<SchedulePhase>(
+    "SchedulePhase",
+    SchedulePhase.entries,
+    SchedulePhase::code,
+    SchedulePhase.Activity,
+)
 
 /** 선발 단계에서 사용자가 남길 수 있는 결과 선택지(홈과 상세는 그리지 않는다). [kind]는 `PASSED` · `FAILED` · `OTHER` */
 @Serializable
 data class ScheduleStatusOption(val id: String, val kind: String, val label: String)
 
+/** 반복의 빈도. 모르는 값은 [Unknown]이고 그 일정은 반복을 펼치지 않는다 */
+@Serializable(with = RepeatFrequencySerializer::class)
+enum class RepeatFrequency(val code: String) {
+    Daily("DAILY"),
+    Weekly("WEEKLY"),
+    Monthly("MONTHLY"),
+    Yearly("YEARLY"),
+
+    /** 서버가 값을 늘렸을 때 */
+    Unknown("UNKNOWN"),
+}
+
+internal object RepeatFrequencySerializer : CodeSerializer<RepeatFrequency>(
+    "RepeatFrequency",
+    RepeatFrequency.entries,
+    RepeatFrequency::code,
+    RepeatFrequency.Unknown,
+)
+
+// 요일은 `MONDAY`~`SUNDAY` 일곱 개로 정해져 있어 늘지 않는다. 모양이 틀리면 날짜처럼 실패로 본다
+internal object WeekdaySerializer : KSerializer<DayOfWeek> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("Weekday", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): DayOfWeek {
+        val text = decoder.decodeString()
+        return DayOfWeek.entries.firstOrNull { it.name == text }
+            ?: throw SerializationException("weekday")
+    }
+
+    override fun serialize(encoder: Encoder, value: DayOfWeek) = encoder.encodeString(value.name)
+}
+
+/** 매월 · 매년의 날: [day](그달의 15일)나 [nth] · [weekday](셋째 주 토요일, 마지막 주는 -1) 가운데 한쪽만 값이 있다 */
+@Serializable
+data class RepeatMonthly(
+    val day: Int? = null,
+    val nth: Int? = null,
+    @Serializable(with = WeekdaySerializer::class) val weekday: DayOfWeek? = null,
+)
+
+/**
+ * 반복 규칙(서버 activity.md "반복"). 시작 날짜가 첫 회차이고 비운 칸은 시작 날짜를 따른다.
+ * [until]과 [count]가 둘 다 없으면 끝이 없다. 가까운 회차는 일정의 `occurrences`가 펼쳐 준다
+ */
+@Serializable
+data class ScheduleRepeat(
+    val frequency: RepeatFrequency,
+    val interval: Int = 1,
+    val weekdays: List<
+        @Serializable(with = WeekdaySerializer::class)
+        DayOfWeek,
+        > = emptyList(),
+    val monthly: RepeatMonthly? = null,
+    val month: Int? = null,
+    @Serializable(with = ActivityDateSerializer::class) val until: LocalDate? = null,
+    val count: Int? = null,
+    val skipDates: List<
+        @Serializable(with = ActivityDateSerializer::class)
+        LocalDate,
+        > =
+        emptyList(),
+)
+
+/** 펼친 회차 하나. [to]는 일정에 끝이 있을 때만 있다 */
+@Serializable
+data class ScheduleOccurrence(val from: ActivityMoment, val to: ActivityMoment? = null)
+
 /**
  * 일정 한 줄. 날짜가 정해지지 않았으면 [from]이 null이고 [dateLabel](`12월 중`)이 날짜 자리의 글이다.
+ * [place] · [onlineUrl]이 둘 다 없으면 활동의 장소를 쓴다(서버가 채우지 않는다).
+ * [repeat]는 반복하는 활동 일정에만 있고, [occurrences]는 반복 일정이면 오늘부터 가까운 회차(92일 안, 100개까지), 아니면 null이다.
  * [replaces] · [replacesScheduleId]는 구분 항목의 일정(기본 일정을 대신하는 일정)에만 있다
  */
 @Serializable
@@ -134,6 +240,11 @@ data class ActivitySchedule(
     val to: ActivityMoment? = null,
     val dateLabel: String? = null,
     val statusOptions: List<ScheduleStatusOption> = emptyList(),
+    val place: ActivityPlace? = null,
+    /** 온라인 모임 주소(`https`) */
+    val onlineUrl: String? = null,
+    val repeat: ScheduleRepeat? = null,
+    val occurrences: List<ScheduleOccurrence>? = null,
     val replaces: Int? = null,
     val replacesScheduleId: String? = null,
 )
@@ -162,14 +273,17 @@ data class ActivityTrackSummary(val id: String, val name: String, val place: Act
 @Serializable
 data class ActivityTrackOverrides(
     val place: ActivityPlace? = null,
+    /** 필수 조건 */
     val eligibility: List<String>? = null,
+    /** 우대 조건. 필수 조건과 따로 덮어쓴다 */
+    val preferredEligibility: List<String>? = null,
     val fee: String? = null,
     val benefits: List<String>? = null,
     val period: ActivityRange? = null,
     val schedules: List<ActivitySchedule> = emptyList(),
 )
 
-/** 상세의 구분 항목: 기본값을 덮어쓰는 값을 그대로 가진다. 고르기와 해석은 활동 상세의 구분 이슈가 한다 */
+/** 상세의 구분 항목: 기본값을 덮어쓰는 값을 그대로 가진다. 고른 항목으로 정하는 값은 화면이 해석한다 */
 @Serializable
 data class ActivityTrack(
     val id: String,
@@ -196,6 +310,29 @@ data class ActivitySummary(
     val program: Program,
 )
 
+/** 참여 방식(서버 activity.md "참여 방식"). 모르는 값은 [Unknown]이고 화면은 [External]처럼 다룬다 */
+@Serializable(with = JoinModeSerializer::class)
+enum class JoinMode(val code: String) {
+    /** 바깥 신청 링크(`applyUrl`)로 지원한다 */
+    External("EXTERNAL"),
+
+    /** 앱에서 바로 참여한다 */
+    Instant("INSTANT"),
+
+    /** 앱에서 신청하고 개설자가 승인 · 거절한다 */
+    Approval("APPROVAL"),
+
+    /** 서버가 값을 늘렸을 때 */
+    Unknown("UNKNOWN"),
+}
+
+internal object JoinModeSerializer : CodeSerializer<JoinMode>(
+    "JoinMode",
+    JoinMode.entries,
+    JoinMode::code,
+    JoinMode.Unknown,
+)
+
 /** 활동 한 건(`GET /v1/activities/{id}`). 관리 화면용 `trackConflicts`는 읽지 않는다 */
 @Serializable
 data class Activity(
@@ -209,13 +346,23 @@ data class Activity(
     val applyUrl: String? = null,
     /** 공식 안내(`https`) */
     val officialUrl: String? = null,
+    /** 자격의 필수 조건 */
     val eligibility: List<String> = emptyList(),
+    /** 자격의 우대 조건 */
+    val preferredEligibility: List<String> = emptyList(),
     val fee: String? = null,
     val benefits: List<String> = emptyList(),
     val schedules: List<ActivitySchedule> = emptyList(),
     val trackGroups: List<ActivityTrackGroup<ActivityTrack>> = emptyList(),
     val recruitmentStatus: RecruitmentStatus,
     val program: Program,
+    val joinMode: JoinMode = JoinMode.External,
+    /** 정원(앱 참여에만). 없으면 제한 없음 */
+    val capacity: Int? = null,
+    /** 최소 인원(앱 참여에만) */
+    val minParticipants: Int? = null,
+    /** 개설자가 모집을 닫은 시각. 닫았으면 [recruitmentStatus]가 `CLOSED`다 */
+    @Serializable(with = ActivityInstantSerializer::class) val closedAt: Instant? = null,
 )
 
 /** `GET /v1/activities`의 한 쪽. [totalCount]는 쪽과 관계없는 조건에 맞는 활동 수다 */

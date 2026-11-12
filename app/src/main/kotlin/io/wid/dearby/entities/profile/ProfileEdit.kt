@@ -86,6 +86,12 @@ enum class EntryKind(
     /** 연결해서 들어오는 종류(GitHub · 디스코드). 값은 읽기만 하고 공개 여부만 바꾼다 */
     val connected: Boolean get() = service?.connected == true
 
+    /**
+     * 값을 인증을 거쳐서만 바꾸는 종류(이메일 · 전화, 서버 profile.md "이메일 바꾸기" · "전화 바꾸기"). 고치기로 다른 값이나
+     * 없던 값을 보내면 400이라 앱에서는 값을 고치거나 더하지 않고 공개 여부 바꾸기와 지우기만 한다
+     */
+    val requiresVerification: Boolean get() = this == Email || this == Phone
+
     /** Notion은 사용자 이름 대신 페이지 주소를 받는다 */
     val isPageUrl: Boolean get() = this == Notion
 
@@ -131,14 +137,32 @@ enum class EntryKind(
     }
 }
 
+/**
+ * 인증으로 들어온 국제 형식 전화(`+82` 뒤 숫자 10자리, 예 `+821012345678`)를 국내 표기 `010-1234-5678`로 바꾼다
+ * (서버 profile.md "연락처": 화면이 바꿔 보인다). 다른 꼴은 그대로 둔다. 보이는 글자만 바꾸고 서버에는 원문을 보낸다
+ */
+fun domesticPhone(value: String): String {
+    val rest = value.removePrefix("+82")
+    if (rest == value || rest.length != 10 || !rest.all(Char::isDigit)) return value
+    return "0${rest.substring(0, 2)}-${rest.substring(2, 6)}-${rest.substring(6)}"
+}
+
 /** 입력 한 칸의 값과 공개 여부 */
 data class ProfileEntry(val value: String, val isPublic: Boolean)
 
 /** 직접 넣은 링크 한 개의 값 */
 data class LinkEntry(val url: String, val title: String?, val isPublic: Boolean)
 
-/** 줄로 보이는 항목 한 개. [value]는 서버에 저장된 값(사용자 이름 · 번호 · Notion은 스킴이 든 페이지 주소) */
-data class ProfileEntryItem(val kind: EntryKind, val value: String, val isPublic: Boolean)
+/**
+ * 줄로 보이는 항목 한 개. [value]는 서버에 저장된 값(사용자 이름 · 번호 · Notion은 스킴이 든 페이지 주소),
+ * [verified]는 이메일 · 전화만 true · false다
+ */
+data class ProfileEntryItem(
+    val kind: EntryKind,
+    val value: String,
+    val isPublic: Boolean,
+    val verified: Boolean? = null,
+)
 
 /**
  * 입력 정리. 입력 도중 바로 고칠 수 있는 것만 한다: 길이, 줄바꿈, 제어 문자, 프로필 주소 통째로 붙이기.
@@ -255,7 +279,7 @@ object ProfileEditing {
         if (kind.inContacts) {
             val contact = profile.contacts.firstOrNull { it.type == kind.type } ?: return null
             val value = contact.value?.takeIf(String::isNotEmpty) ?: return null
-            return ProfileEntryItem(kind, value, contact.isPublic)
+            return ProfileEntryItem(kind, value, contact.isPublic, contact.verified)
         }
         val link = profile.socialLinks.firstOrNull { it.type == kind.type } ?: return null
         val value = (if (kind.isPageUrl) link.url else link.username)?.takeIf(String::isNotEmpty)
@@ -267,9 +291,12 @@ object ProfileEditing {
     fun items(group: LinkGroup, profile: MyProfile): List<ProfileEntryItem> =
         EntryKind.kindsIn(group).mapNotNull { item(it, profile) }
 
-    /** 묶음에 더할 수 있는 종류: 아직 넣지 않았고 값을 입력하는 종류. 연결해서 들어오는 종류는 여기서 더하지 않는다 */
-    fun addable(group: LinkGroup, profile: MyProfile): List<EntryKind> =
-        EntryKind.kindsIn(group).filter { !it.connected && item(it, profile) == null }
+    /**
+     * 묶음에 더할 수 있는 종류: 아직 넣지 않았고 값을 입력하는 종류. 연결해서 들어오는 종류와 인증을 거쳐야 하는 종류
+     * (이메일 · 전화)는 여기서 더하지 않는다
+     */
+    fun addable(group: LinkGroup, profile: MyProfile): List<EntryKind> = EntryKind.kindsIn(group)
+        .filter { !it.connected && !it.requiresVerification && item(it, profile) == null }
 
     /**
      * [kind]를 [entry]로 바꾼 본문. [entry]가 null이거나 값이 비면 그 종류를 뺀다.
@@ -369,6 +396,16 @@ sealed interface ProfileSaveFailure {
 
     data object Generic : ProfileSaveFailure
 }
+
+/**
+ * 낡은 이메일 · 전화를 보냈다(400): 다른 기기에서 인증으로 값이 바뀐 뒤라 contacts에 실은 값이 지금 저장된 값과 다르다.
+ * 프로필을 다시 받아 그 위에 얹어 보내면 통과한다
+ */
+val Throwable.isStaleVerifiedContact: Boolean
+    get() = this is ApiException && status == 400 && code in StaleVerifiedContactCodes
+
+private val StaleVerifiedContactCodes =
+    setOf("EMAIL_CHANGE_REQUIRES_VERIFICATION", "PHONE_CHANGE_REQUIRES_VERIFICATION")
 
 fun Throwable.toSaveFailure(): ProfileSaveFailure = when (this) {
     is ApiException -> when (status) {

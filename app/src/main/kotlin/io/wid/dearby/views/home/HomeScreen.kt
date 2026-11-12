@@ -1,5 +1,6 @@
 package io.wid.dearby.views.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Schedule
@@ -34,6 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -45,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,19 +62,21 @@ import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
+import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
-import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.seoulToday
-import io.wid.dearby.shared.lib.weekdayText
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.rememberNow
+import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
+import io.wid.dearby.widgets.activitylist.MyActivityRow
 import io.wid.dearby.widgets.matchqueue.QueueEntryCard
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 
 private const val PLACEHOLDER_ROWS = 3
@@ -95,6 +101,7 @@ fun HomeScreen(
     signedIn: Boolean,
     onSignIn: () -> Unit,
     onOpenQueue: () -> Unit,
+    onOpenMyActivities: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -187,6 +194,8 @@ fun HomeScreen(
                     mineSection(
                         signedIn = signedIn,
                         state = mineState,
+                        now = now,
+                        onOpenAll = onOpenMyActivities,
                         onOpenActivity = onOpenActivity,
                         onRetry = { scope.launch { mine.refresh() } },
                     )
@@ -230,11 +239,16 @@ fun HomeScreen(
 // 내 활동 묶음: 제목만 두고(보조 줄 없음) 행은 서버가 정한 상태 순 그대로 둔다. 로그아웃 상태도 빈 표시만 둔다(로그인 안내는 맞춤 대기열 카드가 맡는다)
 private fun LazyListScope.mineSection(
     signedIn: Boolean,
-    state: ActivityFeedState,
+    state: MyActivitiesState,
+    now: State<Instant>,
+    onOpenAll: () -> Unit,
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
-    item(key = "m-title") { SectionTitle(R.string.home_mine_title, null) }
+    // 로그인했을 때만 `내 활동 ›`이 참여 이력으로 간다(로그아웃 상태는 갈 곳이 없다)
+    item(key = "m-title") {
+        SectionTitle(R.string.home_mine_title, null, onClick = onOpenAll.takeIf { signedIn })
+    }
     if (!signedIn) {
         item(key = "m-empty") {
             EmptyLine(
@@ -254,14 +268,16 @@ private fun LazyListScope.mineSection(
                     )
                 }
             } else {
-                itemsIndexedKeyed(state.items, "m") { index, activity ->
-                    if (index > 0) {
-                        HorizontalDivider(
-                            Modifier.padding(start = 92.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
+                state.items.forEachIndexed { index, item ->
+                    item(key = "m:${item.activityId}") {
+                        if (index > 0) {
+                            HorizontalDivider(
+                                Modifier.padding(start = 92.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
+                        MyActivityRow(item, now, onClick = { onOpenActivity(item.activityId) })
                     }
-                    ActivityRow(activity, onClick = { onOpenActivity(activity.id) })
                 }
             }
 
@@ -301,7 +317,7 @@ private fun LazyListScope.feedSection(
             val lastId = items.last().id
             ActivityLabels.groupByDay(items, store.status).forEach { group ->
                 group.day?.let { day ->
-                    item(key = "$keyPrefix-day-$day") { DayHeader(day, today()) }
+                    item(key = "$keyPrefix-day-$day") { ActivityDayHeader(day, today()) }
                 }
                 itemsIndexedKeyed(group.items, keyPrefix) { index, activity ->
                     if (index > 0) {
@@ -352,17 +368,27 @@ private fun LazyListScope.itemsIndexedKeyed(
     }
 }
 
-// 큰 섹션 제목(시안 `h2`, 22/700)과 보조 줄
+// 큰 섹션 제목(시안 `h2`, 22/700)과 보조 줄. [onClick]이 있으면 제목 뒤에 꺾쇠가 붙은 이동 버튼이다(`내 활동 ›`)
 @Composable
-private fun SectionTitle(title: Int, sub: Int?) {
+private fun SectionTitle(title: Int, sub: Int?, onClick: (() -> Unit)? = null) {
+    val tap = onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
     Column(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
     ) {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row(tap, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (onClick != null) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (sub != null) {
             Text(
                 stringResource(sub),
@@ -370,28 +396,6 @@ private fun SectionTitle(title: Int, sub: Int?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-// 날짜 소제목(시안 `dh`): `11월 9일` 17/600 뒤에 `월요일` 13 보조색. 화면 읽기에는 한 덩어리 제목이다
-@Composable
-private fun DayHeader(day: LocalDate, today: LocalDate) {
-    val spoken = "${day.dayText(today)} ${day.weekdayText()}"
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 2.dp)
-            .semantics(mergeDescendants = true) {
-                heading()
-                contentDescription = spoken
-            },
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(day.dayText(today), style = MaterialTheme.typography.titleLarge)
-        Text(
-            day.weekdayText(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
