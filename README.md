@@ -68,7 +68,7 @@ app/src/main/kotlin/io/wid/dearby/
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
     navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 · 프로그램 · 조직 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
   views/      탭 루트 네 화면: home(홈) · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
-  widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행. 지난 활동 스타일 포함) · ActivityRowPlaceholder · programlist: ProgramRow(조직 화면의 프로그램 행) · organizationlist: OrganizationRow(하위 조직 행) · loadstate: LoadFailureRow · MoreFooter(다시 시도 줄 · 더 보기 줄)
+  widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행. 지난 활동 스타일 포함) · ActivityRowPlaceholder · programlist: ProgramRow(조직 화면의 프로그램 행) · organizationlist: OrganizationRow(하위 조직 행) · loadstate: LoadFailureRow · MoreFooter · DetailStatus(다시 시도 줄 · 더 보기 줄 · 상세 상태 자리)
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
     changehandle/  핸들 바꾸기 시트
@@ -86,12 +86,12 @@ app/src/main/kotlin/io/wid/dearby/
     activity/ ActivityModels(응답 모양 · 서울 날짜 · 시각 읽기) · ActivityApi(공개 목록 · 한 건) · ActivityFeedStore(홈 목록 하나) · ActivityDetailStore(상세) · ActivityLabels(행 · 머리 글 · 날짜 묶기 · 남은 시간)
               · ActivityChoices(구분 안내 판정과 문구) · PastActivityLabels(지난 활동 기준일 · 상태 줄) · ActivityHead · ActivityFailure · ui/(TrackGroupIcon · ActivityFailureText)
     program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건 · 조직별 목록) · ProgramLabels(개수 줄 · 최근 활동 글) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramKindLabel · ProgramColors)
-    organization/ Organization · OrganizationSummary(응답 모양) · OrganizationApi(한 건 · 하위 조직) · OrganizationLogo(썸네일 후보 순서) · ui/OrganizationThumbnail
+    organization/ Organization(응답 모양. 목록 항목은 상위 사슬이 빈 같은 모양) · OrganizationApi(한 건 · 하위 조직) · OrganizationLogo(썸네일 후보 순서) · ui/OrganizationThumbnail
   shared/
     ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode · DearbyTextField
               · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
-              · LogoTile(로고 후보 타일) · BrandColor · DearbyBannerHead(배너 + 걸친 로고) · DearbyCountLine · DearbyListCard · DearbyMetaLine · DearbyDayHeader · DearbyTagChip
-    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · Share(웹 주소 · 공유 시트)
+              · LogoTile(로고 후보 타일) · BrandColor · DearbyBannerHead(배너 + 걸친 로고) · DearbyCountLine · DearbyListCard · DearbyMetaLine · DearbyDayHeader
+    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · DetailState(상세 한 건 상태) · Share(웹 주소 · 공유 시트)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail
     storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소) · ThemeModeStore(화면 모드)
 ```
