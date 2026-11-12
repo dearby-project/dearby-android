@@ -1,5 +1,6 @@
 package io.wid.dearby.widgets.matchqueue
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,13 +73,14 @@ fun QueueEntryCard(
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         shape = CardShape,
-        // 라이트는 청록 그라데이션, 다크는 평평한 카드색(웹과 같게)
+        // 라이트는 청록 그라데이션, 다크는 검은 바탕에 테두리(회색 채움을 쓰지 않는다)
         color = if (dark) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+            MaterialTheme.colorScheme.background
         } else {
             MaterialTheme.colorScheme.primaryContainer
         },
         shadowElevation = 2.dp,
+        border = if (dark) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
         onClick = if (signedIn) onOpen else onSignIn,
     ) {
         Row(
