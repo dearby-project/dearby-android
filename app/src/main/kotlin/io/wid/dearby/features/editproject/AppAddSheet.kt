@@ -14,12 +14,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -33,36 +30,22 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
-import io.wid.dearby.entities.project.PreviewFailure
 import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.entities.project.ProjectInput
-import io.wid.dearby.entities.project.ProjectLimits
 import io.wid.dearby.entities.project.RelatedApp
 import io.wid.dearby.entities.project.RelatedAppPreview
-import io.wid.dearby.entities.project.toPreviewFailure
 import io.wid.dearby.entities.project.ui.RelatedAppLabel
-import io.wid.dearby.shared.lib.singleLine
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-
-private sealed interface Preview {
-    data object Idle : Preview
-
-    data object Loading : Preview
-
-    /** [link]는 이 미리 보기를 받은 입력이다(입력이 바뀌었는데 낡은 미리 보기로 추가하지 않게) */
-    data class Loaded(val link: String, val app: RelatedAppPreview) : Preview
-
-    data class Failed(val failure: PreviewFailure) : Preview
-}
 
 /**
  * 관련 앱을 링크로 추가하는 시트(시안 ㉙-u8의 링크로 추가): 링크를 넣고 0.4초 멈추면 미리 보기(`GET /v1/related-apps/preview`)로
  * 이름 · 아이콘 · 출시 여부를 보이고 추가한다. 찾지 못한 앱(Google Play · 웹, App Store에서 못 찾음)은 이름을 받는다.
- * [added]는 이미 넣은 앱의 주소(서버가 바꾼 모양)이고 같은 앱이면 넣지 않는다. App Store Connect · Play Console에서 가져오기는 웹에만 있다
+ * [added]는 이미 넣은 앱의 주소(서버가 바꾼 모양)이고 같은 앱이면 넣지 않는다. App Store Connect · Play Console에서 가져오기는 웹에만 있다.
+ * 입력과 미리 보기는 [AppAddViewModel]이 맡고 이 진입 Composable만 닿는다
  */
 @Composable
 fun AppAddSheet(
@@ -71,36 +54,48 @@ fun AppAddSheet(
     onAdd: (RelatedApp) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var link by rememberSaveable { mutableStateOf("") }
-    var name by rememberSaveable { mutableStateOf("") }
-    var preview by remember { mutableStateOf<Preview>(Preview.Idle) }
-    // 다시 시도를 누른 횟수(입력이 바뀔 때와 같이 앞의 요청을 취소하고 새로 건다)
-    var retries by remember { mutableIntStateOf(0) }
+    val model = viewModel { AppAddViewModel(createSavedStateHandle(), api) }
+    val link by model.link.collectAsState()
+    val name by model.name.collectAsState()
+    val preview by model.preview.collectAsState()
+    AppAddContent(
+        added = added,
+        link = link,
+        name = name,
+        preview = preview,
+        onLinkChange = model::onLinkChange,
+        onNameChange = model::onNameChange,
+        onRetry = model::retry,
+        onAdd = onAdd,
+        // 시트가 닫히면 이 모델이 쥔 입력과 미리 보기를 비운다
+        onDismiss = {
+            model.reset()
+            onDismiss()
+        },
+    )
+}
+
+@Composable
+private fun AppAddContent(
+    added: List<String>,
+    link: String,
+    name: String,
+    preview: AppPreview,
+    onLinkChange: (String) -> Unit,
+    onNameChange: (String) -> Unit,
+    onRetry: () -> Unit,
+    onAdd: (RelatedApp) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val describe = rememberPreviewText()
     val focus = remember { FocusRequester() }
 
     val trimmedLink = link.trim()
     val trimmedName = name.trim()
-    val loaded = (preview as? Preview.Loaded)?.takeIf { it.link == trimmedLink }?.app
+    val loaded = (preview as? AppPreview.Loaded)?.takeIf { it.link == trimmedLink }?.app
     val duplicate = loaded?.let { ProjectInput.isAppAdded(it.url, added) } == true
     val resolvedName = loaded?.name ?: trimmedName
 
-    LaunchedEffect(trimmedLink, retries) {
-        if (trimmedLink.isEmpty()) {
-            preview = Preview.Idle
-            return@LaunchedEffect
-        }
-        preview = Preview.Loading
-        // 입력이 바뀌면 이 작업이 취소돼 앞의 답은 버려진다
-        delay(PREVIEW_DELAY_MILLIS)
-        preview = try {
-            Preview.Loaded(trimmedLink, api.preview(trimmedLink))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Preview.Failed(e.toPreviewFailure())
-        }
-    }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     EntrySheetFrame(
@@ -119,7 +114,7 @@ fun AppAddSheet(
     ) {
         TextField(
             value = link,
-            onValueChange = { link = it.singleLine(ProjectLimits.APP_URL) },
+            onValueChange = onLinkChange,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
             label = { Text(stringResource(R.string.app_add_link)) },
             placeholder = { Text(stringResource(R.string.app_add_link_hint)) },
@@ -134,17 +129,15 @@ fun AppAddSheet(
         )
         if (trimmedLink.isNotEmpty()) {
             when (val state = preview) {
-                Preview.Idle, Preview.Loading -> Loading()
+                AppPreview.Idle, AppPreview.Loading -> Loading()
 
-                is Preview.Loaded -> if (state.link == trimmedLink) {
-                    Found(state.app, resolvedName, duplicate, name) {
-                        name = it.singleLine(ProjectLimits.APP_NAME)
-                    }
+                is AppPreview.Loaded -> if (state.link == trimmedLink) {
+                    Found(state.app, resolvedName, duplicate, name, onNameChange)
                 } else {
                     Loading()
                 }
 
-                is Preview.Failed -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                is AppPreview.Failed -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         describe(state.failure),
                         style = MaterialTheme.typography.bodyMedium,
@@ -152,7 +145,7 @@ fun AppAddSheet(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     if (state.failure.canRetry) {
-                        TextButton(onClick = { retries++ }) {
+                        TextButton(onClick = onRetry) {
                             Text(stringResource(R.string.retry))
                         }
                     }
@@ -161,8 +154,6 @@ fun AppAddSheet(
         }
     }
 }
-
-private const val PREVIEW_DELAY_MILLIS = 400L
 
 @Composable
 private fun Loading() {
