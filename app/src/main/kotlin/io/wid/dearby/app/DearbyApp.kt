@@ -36,6 +36,7 @@ import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
+import io.wid.dearby.app.navigation.MyActivityHistoryRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
@@ -59,6 +60,7 @@ import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.matchqueue.MatchQueueScreen
+import io.wid.dearby.views.myactivity.MyActivityHistoryScreen
 import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.views.profileedit.ProfileEditScreen
 import io.wid.dearby.views.projectdetail.ProjectDetailScreen
@@ -184,11 +186,23 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 signedIn = signedIn,
                                 onSignIn = graph.signIn::open,
                                 onOpenQueue = { navController.open(MatchQueueRoute, entry) },
+                                onOpenMyActivities = {
+                                    navController.open(MyActivityHistoryRoute, entry)
+                                },
                                 onOpenActivity = { id ->
                                     navController.open(ActivityDetailRoute(id), entry)
                                 },
                             )
                         }
+                    }
+                    composable<MyActivityHistoryRoute> { entry ->
+                        MyActivityHistoryScreen(
+                            api = graph.myActivityApi,
+                            onOpenActivity = { id ->
+                                navController.open(ActivityDetailRoute(id), entry)
+                            },
+                            onBack = { navController.back(entry) },
+                        )
                     }
                     composable<MatchQueueRoute> { entry ->
                         MatchQueueScreen(

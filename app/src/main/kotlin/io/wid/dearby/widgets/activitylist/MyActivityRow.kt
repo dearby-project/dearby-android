@@ -113,7 +113,12 @@ fun MyActivityRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 next?.let {
-                    MetaLine(R.drawable.ic_meta_calendar, it.label, it.value, emphasized = true)
+                    MetaLine(
+                        R.drawable.ic_meta_calendar,
+                        it.label,
+                        it.value,
+                        emphasized = it.emphasized,
+                    )
                 }
                 MyActivityLabels.placeLine(item)?.let {
                     MetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
