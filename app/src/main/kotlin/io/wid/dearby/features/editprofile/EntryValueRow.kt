@@ -44,8 +44,7 @@ internal fun EntryValueRow(kind: EntryKind, value: String, status: String? = nul
     }
 }
 
-/** 이메일 · 전화의 인증 여부 글자(계약 문구). 인증 여부가 없는 종류(null)는 null이다 */
+/** 인증된 이메일 · 전화의 `인증됨`(시안 ㉗-b). 인증 안 됨(false)과 인증 여부가 없는 종류(null)는 아무것도 붙이지 않는다 */
 @Composable
-fun verificationLabel(verified: Boolean?): String? = verified?.let {
-    stringResource(if (it) R.string.profile_edit_verified else R.string.profile_edit_unverified)
-}
+fun verificationLabel(verified: Boolean?): String? =
+    if (verified == true) stringResource(R.string.profile_edit_verified) else null

@@ -141,7 +141,6 @@
     <string name="profile_edit_state_public">공개</string>
     <string name="profile_edit_state_private">비공개</string>
     <string name="profile_edit_verified">인증됨</string>
-    <string name="profile_edit_unverified">인증 안 됨</string>
     <string name="profile_edit_busy">저장하는 중</string>
     <string name="profile_edit_discard_title">수정한 내용을 저장하지 않고 닫을까요?</string>
     <string name="profile_edit_discard">저장하지 않고 닫기</string>
