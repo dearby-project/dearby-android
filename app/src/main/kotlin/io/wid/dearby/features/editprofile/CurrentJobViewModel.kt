@@ -384,10 +384,9 @@ class CurrentJobViewModel(
             !broadened && root != null -> {
                 // 뿌리 자신은 소제목 자리라 고르지 않는다(자손이 없으면 뿌리가 곧 직급이다)
                 val rows = root.children.ifEmpty { listOf(root) }.rows(query)
-                val ofOrganization = narrow.source != OrganizationRanks.SOURCE_DEFAULT
-                val source = narrow.sourceOrganization?.takeIf { ofOrganization }
-                    ?.let { RankSource(it.name, ofOrganization = true) }
-                    ?: RankSource(root.name, ofOrganization = false)
+                val source =
+                    narrow.sourceOrganization?.let { RankSource(it.name, ofOrganization = true) }
+                        ?: RankSource(root.name, ofOrganization = false)
                 TreePicker.Rows(rows, source, broadenable = true)
             }
 

@@ -6,21 +6,14 @@ import kotlinx.serialization.Serializable
 
 /**
  * 조직에서 쓸 직급(`GET /v1/organizations/{id}/rank-categories`). [rankCategory]는 쓸 직급의 뿌리 노드와 그 아래 분류 모두이고
- * 쓸 것이 없으면 null이다. [source]는 [SOURCE_SELF] · [SOURCE_ANCESTOR] · [SOURCE_DEFAULT] · null(쓸 것 없음)이며
- * 서버가 늘려도 깨지지 않게 문자열로 받는다. [sourceOrganization]은 SELF · ANCESTOR일 때 붙인 조직이다
+ * 쓸 것이 없으면 null이다. [sourceOrganization]은 그 직급을 붙인 조직이다(이 조직이나 상위 조직, `SELF` · `ANCESTOR`). 종류
+ * 기본값(`DEFAULT`)이면 null이고 출처는 뿌리 노드의 이름(회사 · 대학교 …)이다
  */
 @Serializable
 data class OrganizationRanks(
-    val source: String? = null,
     val sourceOrganization: RankSourceOrganization? = null,
     val rankCategory: CategoryNode? = null,
-) {
-    companion object {
-        const val SOURCE_SELF = "SELF"
-        const val SOURCE_ANCESTOR = "ANCESTOR"
-        const val SOURCE_DEFAULT = "DEFAULT"
-    }
-}
+)
 
 @Serializable
 data class RankSourceOrganization(val id: String, val name: String)
