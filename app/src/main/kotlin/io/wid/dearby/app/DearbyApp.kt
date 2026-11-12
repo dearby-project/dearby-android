@@ -45,7 +45,6 @@ import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
-import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.LoginSheet
@@ -198,16 +197,14 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     }
                     composable<ActivityDetailRoute> { entry ->
                         val id = entry.toRoute<ActivityDetailRoute>().activityId
-                        val details by graph.activityDetails.states.collectAsState()
                         // 목록에서 열었으면 가진 요약으로 머리를 먼저 그린다
                         val summary =
                             graph.openActivities.find(id) ?: graph.upcomingActivities.find(id)
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
                             ActivityDetailScreen(
                                 activityId = id,
-                                state = details[id] ?: ActivityDetailState.Loading,
+                                details = graph.activityDetails,
                                 summary = summary,
-                                onLoad = graph.activityDetails::load,
                                 onBack = { navController.back(entry) },
                             )
                         }

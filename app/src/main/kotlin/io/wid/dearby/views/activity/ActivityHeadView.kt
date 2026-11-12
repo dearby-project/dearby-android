@@ -36,12 +36,16 @@ import java.time.Instant
 import java.time.LocalDate
 
 /**
- * 활동 상세의 머리(시안 ③ ④): 커버 → 종류 → 조직 · 프로그램 → 활동 이름 → 남은 시간 캡슐과 상태 배지 → 모집 · 활동 · 장소 줄.
+ * 활동 상세의 머리(시안 ③ ④): 커버 → 종류 → 조직 · 프로그램 → 활동 이름 → 구분 표시([trackPicker]) → 남은 시간 캡슐과 상태 배지 → 모집 · 활동 · 장소 줄.
  * 목록의 요약으로도 상세 응답으로도 그릴 수 있어서 상세가 오기 전에 목록에서 가진 것으로 머리를 먼저 보인다.
- * 내 활동에 추가 · 캘린더 연동 버튼(다음 이슈)이 이 아래에 붙는다
+ * 구분 표시는 고르기 전 · 일부 · 고른 뒤 모두 활동명 아래 줄이다(시안 2026-11-04). 내 활동에 추가 · 캘린더 연동 버튼(다음 이슈)이 이 아래에 붙는다
  */
 @Composable
-fun ActivityHeadView(head: ActivityHead, modifier: Modifier = Modifier) {
+fun ActivityHeadView(
+    head: ActivityHead,
+    modifier: Modifier = Modifier,
+    trackPicker: @Composable () -> Unit = {},
+) {
     val now by rememberNow()
     val today = seoulToday(now)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -75,6 +79,7 @@ fun ActivityHeadView(head: ActivityHead, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.headlineLarge,
                 modifier = Modifier.dearbySharedBounds("title:${head.id}").semantics { heading() },
             )
+            trackPicker()
         }
         Badges(head, now)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {

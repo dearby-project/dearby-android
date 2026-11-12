@@ -301,6 +301,11 @@
     <string name="activity_section_place">장소</string>
     <string name="activity_section_host">주최</string>
     <string name="activity_section_tracks">구분</string>
+    <string name="activity_tracks_choose">구분 고르기</string>
+    <string name="activity_tracks_none">선택 안 함</string>
+    <string name="activity_tracks_pick">선택하기</string>
+    <string name="activity_eligibility_required">필수</string>
+    <string name="activity_eligibility_preferred">우대</string>
     <string name="activity_section_cost">참여비 · 혜택</string>
     <string name="activity_official_open">공식 안내 보기</string>
     <string name="activity_apply">신청하러 가기</string>
