@@ -9,15 +9,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -44,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFeedState
@@ -53,11 +49,10 @@ import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.weekdayText
-import io.wid.dearby.shared.ui.OnTealFill
-import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
@@ -70,24 +65,29 @@ import java.time.LocalDate
 private const val PLACEHOLDER_ROWS = 3
 
 /**
- * 홈 탭(시안 ① ②): 앱 막대 `홈` 아래 "지원할 수 있는 활동"(마감이 가까운 순)과 "모집 예정인 활동"(시작이 가까운 순).
- * 두 목록은 로그인 없이 병렬로 받고, 날짜 소제목(마감일 · 시작일, 서울 날짜)으로 묶는다. 목록 끝에서 다음 쪽을 이어 받고
- * 아래로 당겨 두 목록을 다시 받는다. 행을 누르면 활동 상세로 간다.
+ * 홈 탭(시안 ① ②): 앱 막대 `홈` 아래 "내 활동" → "지원할 수 있는 활동"(마감이 가까운 순) → "모집 예정인 활동"(시작이 가까운 순).
+ * 세 묶음은 비어도 항상 제목과 함께 보인다. 공개 두 목록은 로그인 없이 병렬로 받고, 날짜 소제목(마감일 · 시작일, 서울 날짜)으로
+ * 묶는다. 내 활동은 로그인했을 때만 받고(서버가 정한 상태 순) 날짜 소제목 없이 행만 둔다. 공개 목록은 끝에서 다음 쪽을 이어 받고
+ * 아래로 당겨 보이는 목록을 모두 다시 받는다. 행을 누르면 활동 상세로 간다.
  *
- * 비는 경우: 한쪽 목록이 비면 그 묶음을 그리지 않고(안내할 동작이 없다), 둘 다 비면 빈 상태 하나만 둔다.
- * 한쪽만 실패하면 그 묶음 자리에 다시 시도 줄을, 둘 다 실패하면 전체 오류를 둔다.
- * 맞춤 대기열(맞춤 대기열 이슈)과 내 활동(서버 #104)은 이 목록 위에 붙는다
+ * 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(홈 전체 빈 상태는 없다). 로그아웃 상태의 내 활동은 그 자리에 로그인 버튼 한 줄을 둔다.
+ * 실패는 그 묶음 자리에 다시 시도 줄을 둔다.
+ * 맞춤 대기열(맞춤 대기열 이슈)은 이 목록 위에 붙는다
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     open: ActivityFeedStore,
     upcoming: ActivityFeedStore,
+    mine: MyActivitiesStore,
+    signedIn: Boolean,
+    onSignIn: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val openState by open.state.collectAsState()
     val upcomingState by upcoming.state.collectAsState()
+    val mineState by mine.state.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var refreshing by remember { mutableStateOf(false) }
@@ -103,19 +103,16 @@ fun HomeScreen(
             launch { upcoming.loadIfNeeded() }
         }
     }
+    // 로그인하면 내 활동을 받는다(로그아웃하면 스토어가 비워진다)
+    LaunchedEffect(signedIn) { if (signedIn) mine.loadIfNeeded() }
 
     // 모집 예정에서 이미 지원할 수 있는 활동은 뺀다(두 목록을 따로 받는 사이 시작 분이 지나면 양쪽에 들 수 있다)
     val upcomingItems = remember(openState.items, upcomingState.items) {
         val openIds = openState.items.mapTo(HashSet()) { it.id }
         upcomingState.items.filter { it.id !in openIds }
     }
-    val bothFailed = openState.phase == ActivityFeedState.Phase.Failed &&
-        upcomingState.phase == ActivityFeedState.Phase.Failed
-    val hasNoItems = openState.phase == ActivityFeedState.Phase.Loaded &&
-        upcomingState.phase == ActivityFeedState.Phase.Loaded &&
-        openState.items.isEmpty() && upcomingItems.isEmpty()
 
-    // 두 목록을 병렬로 다시 받는다. 보이던 목록이 있었는데 실패한 쪽이 있으면 알린다
+    // 보이는 목록을 병렬로 다시 받는다. 보이던 목록이 있었는데 실패한 쪽이 있으면 알린다
     // (없던 쪽은 그 자리의 다시 시도 줄이 말한다)
     val refreshAll: () -> Unit = {
         scope.launch {
@@ -124,10 +121,16 @@ fun HomeScreen(
             try {
                 val hadOpen = openState.items.isNotEmpty()
                 val hadUpcoming = upcomingState.items.isNotEmpty()
-                val (openOk, upcomingOk) = coroutineScope {
-                    awaitAll(async { open.refresh() }, async { upcoming.refresh() })
+                val hadMine = mineState.items.isNotEmpty()
+                val (openOk, upcomingOk, mineOk) = coroutineScope {
+                    awaitAll(
+                        async { open.refresh() },
+                        async { upcoming.refresh() },
+                        async { if (signedIn) mine.refresh() else true },
+                    )
                 }
-                failedWithList = (!openOk && hadOpen) || (!upcomingOk && hadUpcoming)
+                failedWithList = (!openOk && hadOpen) || (!upcomingOk && hadUpcoming) ||
+                    (!mineOk && hadMine)
             } finally {
                 refreshing = false
             }
@@ -156,54 +159,94 @@ fun HomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            if (bothFailed) {
-                FullFailure(
-                    message = openState.failure?.message().orEmpty(),
-                    // 자리 표시 행 위에 당김 표시가 또 돌지 않게 표시 플래그 없이 다시 받는다
-                    onRetry = {
-                        scope.launch { open.refresh() }
-                        scope.launch { upcoming.refresh() }
-                    },
-                )
-            } else {
-                PullToRefreshBox(isRefreshing = refreshing, onRefresh = refreshAll) {
-                    LazyColumn(
-                        Modifier.fillMaxSize(),
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                    ) {
-                        feedSection(
-                            keyPrefix = "o",
-                            title = R.string.home_open_title,
-                            sub = R.string.home_open_sub,
-                            store = open,
-                            state = openState,
-                            items = openState.items,
-                            today = { today },
-                            onOpenActivity = onOpenActivity,
-                            onRetry = { scope.launch { open.refresh() } },
-                        )
-                        feedSection(
-                            keyPrefix = "u",
-                            title = R.string.home_upcoming_title,
-                            sub = R.string.home_upcoming_sub,
-                            store = upcoming,
-                            state = upcomingState,
-                            items = upcomingItems,
-                            today = { today },
-                            onOpenActivity = onOpenActivity,
-                            onRetry = { scope.launch { upcoming.refresh() } },
-                        )
-                        // 아래 막대가 숨은 만큼은 안전 영역을 챙긴다. 바깥 NavHost가 소비한 만큼은 빠져(막대가 보이면 0,
-                        // 완전히 숨으면 내비게이션 막대 높이 전체) 두 번 더해지지 않는다
-                        item(key = "bottom-inset") {
-                            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-                        }
+            PullToRefreshBox(isRefreshing = refreshing, onRefresh = refreshAll) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                ) {
+                    mineSection(
+                        signedIn = signedIn,
+                        state = mineState,
+                        today = { today },
+                        onSignIn = onSignIn,
+                        onOpenActivity = onOpenActivity,
+                        onRetry = { scope.launch { mine.refresh() } },
+                    )
+                    feedSection(
+                        keyPrefix = "o",
+                        title = R.string.home_open_title,
+                        sub = R.string.home_open_sub,
+                        empty = R.string.home_open_empty,
+                        store = open,
+                        state = openState,
+                        items = openState.items,
+                        today = { today },
+                        onOpenActivity = onOpenActivity,
+                        onRetry = { scope.launch { open.refresh() } },
+                    )
+                    feedSection(
+                        keyPrefix = "u",
+                        title = R.string.home_upcoming_title,
+                        sub = R.string.home_upcoming_sub,
+                        empty = R.string.home_upcoming_empty,
+                        store = upcoming,
+                        state = upcomingState,
+                        items = upcomingItems,
+                        today = { today },
+                        onOpenActivity = onOpenActivity,
+                        onRetry = { scope.launch { upcoming.refresh() } },
+                    )
+                    // 아래 막대가 숨은 만큼은 안전 영역을 챙긴다. 바깥 NavHost가 소비한 만큼은 빠져(막대가 보이면 0,
+                    // 완전히 숨으면 내비게이션 막대 높이 전체) 두 번 더해지지 않는다
+                    item(key = "bottom-inset") {
+                        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                     }
-                    if (hasNoItems) EmptyState()
                 }
             }
         }
+    }
+}
+
+// 내 활동 묶음: 제목만 두고(보조 줄 없음) 행은 서버가 정한 상태 순 그대로 둔다. 로그아웃 상태는 로그인 버튼 한 줄이 빈 표시 자리다
+private fun LazyListScope.mineSection(
+    signedIn: Boolean,
+    state: ActivityFeedState,
+    onSignIn: () -> Unit,
+    onOpenActivity: (String) -> Unit,
+    onRetry: () -> Unit,
+) {
+    item(key = "m-title") { SectionTitle(R.string.home_mine_title, null) }
+    if (!signedIn) {
+        item(key = "m-sign-in") { SignInLine(onSignIn) }
+        return
+    }
+    when (state.phase) {
+        ActivityFeedState.Phase.Loaded ->
+            if (state.items.isEmpty()) {
+                item(key = "m-empty") { EmptyLine(stringResource(R.string.home_mine_empty)) }
+            } else {
+                itemsIndexedKeyed(state.items, "m") { index, activity ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            Modifier.padding(start = 92.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                    }
+                    ActivityRow(activity, onClick = { onOpenActivity(activity.id) })
+                }
+            }
+
+        ActivityFeedState.Phase.Failed -> item(key = "m-failed") {
+            Failure(state.failure?.message().orEmpty(), onRetry)
+        }
+
+        ActivityFeedState.Phase.Idle, ActivityFeedState.Phase.Loading ->
+            repeat(PLACEHOLDER_ROWS) { index ->
+                item(key = "m-placeholder-$index") {
+                    ActivityRowPlaceholder(announcesLoading = index == 0)
+                }
+            }
     }
 }
 
@@ -212,6 +255,7 @@ private fun LazyListScope.feedSection(
     keyPrefix: String,
     title: Int,
     sub: Int,
+    empty: Int,
     store: ActivityFeedStore,
     state: ActivityFeedState,
     items: List<ActivitySummary>,
@@ -219,15 +263,12 @@ private fun LazyListScope.feedSection(
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
-    when (state.phase) {
-        // 안내할 동작이 없는 빈 묶음은 그리지 않는다
-        ActivityFeedState.Phase.Loaded -> if (items.isEmpty()) return
-
-        else -> Unit
-    }
     item(key = "$keyPrefix-title") { SectionTitle(title, sub) }
     when (state.phase) {
-        ActivityFeedState.Phase.Loaded -> {
+        // 빈 묶음은 제목 아래 한 줄로 알린다
+        ActivityFeedState.Phase.Loaded -> if (items.isEmpty()) {
+            item(key = "$keyPrefix-empty") { EmptyLine(stringResource(empty)) }
+        } else {
             val lastId = items.last().id
             ActivityLabels.groupByDay(items, store.status).forEach { group ->
                 group.day?.let { day ->
@@ -284,7 +325,7 @@ private fun LazyListScope.itemsIndexedKeyed(
 
 // 큰 섹션 제목(시안 `h2`, 22/700)과 보조 줄
 @Composable
-private fun SectionTitle(title: Int, sub: Int) {
+private fun SectionTitle(title: Int, sub: Int?) {
     Column(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
     ) {
@@ -293,11 +334,13 @@ private fun SectionTitle(title: Int, sub: Int) {
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
-            stringResource(sub),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (sub != null) {
+            Text(
+                stringResource(sub),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -351,45 +394,21 @@ private fun Failure(message: String, onRetry: () -> Unit) {
     }
 }
 
-// 두 목록이 모두 실패했다: 화면 가운데 오류와 다시 시도
+// 묶음이 비었다: 안내할 동작이 없어 글 한 줄만 둔다
 @Composable
-private fun FullFailure(message: String, onRetry: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-    ) {
-        Text(
-            stringResource(R.string.activities_load_failed_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(
-            onClick = onRetry,
-            modifier = Modifier.height(48.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = TealFill,
-                contentColor = OnTealFill,
-            ),
-        ) {
-            Text(stringResource(R.string.retry), fontWeight = FontWeight.SemiBold)
-        }
-    }
+private fun EmptyLine(message: String) {
+    Text(
+        message,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+    )
 }
 
-// 둘 다 비었다: 안내할 동작이 없어 글 하나만 둔다
+// 로그아웃 상태의 내 활동: 빈 표시 자리에 로그인 버튼 한 줄(누르면 로그인 시트)
 @Composable
-private fun EmptyState() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            stringResource(R.string.home_empty),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun SignInLine(onSignIn: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        OutlinedButton(onClick = onSignIn) { Text(stringResource(R.string.home_mine_sign_in)) }
     }
 }

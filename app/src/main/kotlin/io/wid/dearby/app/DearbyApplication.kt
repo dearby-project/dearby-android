@@ -8,6 +8,8 @@ import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.identity.IdentityApi
 import io.wid.dearby.entities.identity.IdentityStore
+import io.wid.dearby.entities.myactivity.MyActivitiesStore
+import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.project.MyProjectsStore
@@ -58,6 +60,9 @@ class AppGraph(app: Application) {
     val openActivities = ActivityFeedStore(activityApi, RecruitmentStatus.Open, scope)
     val upcomingActivities = ActivityFeedStore(activityApi, RecruitmentStatus.Upcoming, scope)
     val activityDetails = ActivityDetailStore(activityApi, scope)
+
+    // 홈의 내 활동 묶음(로그인한 사용자). 로그아웃하면 비운다
+    val myActivities = MyActivitiesStore(MyActivityApi(api), scope)
     val signIn = SignInController(
         api,
         session,
@@ -88,6 +93,7 @@ class AppGraph(app: Application) {
                     myProjects.clear()
                     github.clear()
                     identities.clear()
+                    myActivities.clear()
                 }
             }
         }
