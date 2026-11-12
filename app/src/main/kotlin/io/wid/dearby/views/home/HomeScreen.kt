@@ -57,6 +57,7 @@ import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.seoulToday
@@ -65,6 +66,7 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
+import io.wid.dearby.widgets.matchqueue.QueueEntryCard
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -79,9 +81,9 @@ private const val PLACEHOLDER_ROWS = 3
  * 묶는다. 내 활동은 로그인했을 때만 받고(서버가 정한 상태 순) 날짜 소제목 없이 행만 둔다. 공개 목록은 끝에서 다음 쪽을 이어 받고
  * 아래로 당겨 보이는 목록을 모두 다시 받는다. 행을 누르면 활동 상세로 간다.
  *
- * 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(홈 전체 빈 상태는 없다). 로그아웃 상태의 내 활동은 그 자리에 로그인 버튼 한 줄을 둔다.
+ * 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(홈 전체 빈 상태는 없다).
  * 실패는 그 묶음 자리에 다시 시도 줄을 둔다.
- * 맞춤 대기열(맞춤 대기열 이슈)은 이 목록 위에 붙는다
+ * 맞춤 대기열 카드는 이 목록 맨 위에 붙는다
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,14 +91,17 @@ fun HomeScreen(
     open: ActivityFeedStore,
     upcoming: ActivityFeedStore,
     mine: MyActivitiesStore,
+    queue: MatchQueueStore,
     signedIn: Boolean,
     onSignIn: () -> Unit,
+    onOpenQueue: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val openState by open.state.collectAsState()
     val upcomingState by upcoming.state.collectAsState()
     val mineState by mine.state.collectAsState()
+    val queueState by queue.state.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var refreshing by remember { mutableStateOf(false) }
@@ -169,10 +174,19 @@ fun HomeScreen(
                     state = listState,
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
+                    item(key = "queue") {
+                        QueueEntryCard(
+                            signedIn = signedIn,
+                            covers = queueState.covers,
+                            seen = queueState.seen,
+                            total = queueState.total,
+                            onOpen = onOpenQueue,
+                            onSignIn = onSignIn,
+                        )
+                    }
                     mineSection(
                         signedIn = signedIn,
                         state = mineState,
-                        onSignIn = onSignIn,
                         onOpenActivity = onOpenActivity,
                         onRetry = { scope.launch { mine.refresh() } },
                     )
@@ -213,17 +227,21 @@ fun HomeScreen(
     }
 }
 
-// 내 활동 묶음: 제목만 두고(보조 줄 없음) 행은 서버가 정한 상태 순 그대로 둔다. 로그아웃 상태는 로그인 버튼 한 줄이 빈 표시 자리다
+// 내 활동 묶음: 제목만 두고(보조 줄 없음) 행은 서버가 정한 상태 순 그대로 둔다. 로그아웃 상태도 빈 표시만 둔다(로그인 안내는 맞춤 대기열 카드가 맡는다)
 private fun LazyListScope.mineSection(
     signedIn: Boolean,
     state: ActivityFeedState,
-    onSignIn: () -> Unit,
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
     item(key = "m-title") { SectionTitle(R.string.home_mine_title, null) }
     if (!signedIn) {
-        item(key = "m-sign-in") { SignInLine(onSignIn) }
+        item(key = "m-empty") {
+            EmptyLine(
+                Icons.AutoMirrored.Outlined.EventNote,
+                stringResource(R.string.home_mine_empty),
+            )
+        }
         return
     }
     when (state.phase) {
@@ -433,17 +451,4 @@ private fun EmptyIcon(icon: ImageVector) {
         modifier = Modifier.size(36.dp),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-// 로그아웃 상태의 내 활동: 같은 아이콘 아래 로그인 버튼 한 줄(누르면 로그인 시트)
-@Composable
-private fun SignInLine(onSignIn: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        EmptyIcon(Icons.AutoMirrored.Outlined.EventNote)
-        OutlinedButton(onClick = onSignIn) { Text(stringResource(R.string.home_mine_sign_in)) }
-    }
 }

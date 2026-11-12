@@ -8,6 +8,7 @@ import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.identity.IdentityApi
 import io.wid.dearby.entities.identity.IdentityStore
+import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.profile.MyProfileStore
@@ -63,6 +64,9 @@ class AppGraph(app: Application) {
 
     // 홈의 내 활동 묶음(로그인한 사용자). 로그아웃하면 비운다
     val myActivities = MyActivitiesStore(MyActivityApi(api), scope)
+
+    // 홈의 맞춤 대기열 카드. 서버 API가 없어 예시로 움직인다
+    val matchQueue = MatchQueueStore()
     val signIn = SignInController(
         api,
         session,
