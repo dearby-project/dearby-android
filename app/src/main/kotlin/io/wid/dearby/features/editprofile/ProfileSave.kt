@@ -30,15 +30,8 @@ fun rememberSaveFailureText(): (ProfileSaveFailure) -> String {
 
 /**
  * 저장을 돌려 끝났으면 true. 고치려던 대상이 없어졌으면(404: 프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김) 프로필을
- * 다시 받아 화면을 맞추고 끝난 것으로 본다. 실패는 [onError]로 사용자 문장을 알리고 false다
+ * 다시 받아 화면을 맞추고 끝난 것으로 본다. 실패는 까닭 그대로 [onFailure]로 알리고 false다(문장은 화면이 만든다)
  */
-suspend fun MyProfileStore.runSave(
-    describe: (ProfileSaveFailure) -> String,
-    onError: (String) -> Unit,
-    block: suspend MyProfileStore.() -> Unit,
-): Boolean = runSave({ onError(describe(it)) }, block)
-
-/** [runSave]와 같되 실패는 문장으로 바꾸지 않고 까닭 그대로 [onFailure]로 알린다(문장은 화면이 만든다) */
 suspend fun MyProfileStore.runSave(
     onFailure: (ProfileSaveFailure) -> Unit,
     block: suspend MyProfileStore.() -> Unit,
