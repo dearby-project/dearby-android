@@ -208,12 +208,10 @@ private fun schedulePoint(row: ScheduleRow, today: LocalDate): Point = when (row
     )
 }
 
-// 날짜 뒤에 그 일정의 장소(짧은 꼴 → 이름 → 주소)와 온라인(시안 ③-g `12월 1일 (화) 10:00 · 서울 캠퍼스`, iOS · 웹과 같은 순서)
+// 날짜 뒤에 그 일정의 장소(이름, 없으면 짧은 꼴)와 온라인(시안 ③-g `12월 1일 (화) 10:00 · 서울 캠퍼스`, 둘째 시안 ②-a `· 온라인`, iOS와 같다)
 private fun scheduleText(schedule: ActivitySchedule, today: LocalDate): String? {
-    val place = schedule.place?.let {
-        ActivityLabels.nonEmpty(it.short) ?: ActivityLabels.nonEmpty(it.name)
-            ?: ActivityLabels.nonEmpty(it.address)
-    }
+    val place = ActivityLabels.nonEmpty(schedule.place?.name)
+        ?: ActivityLabels.nonEmpty(schedule.place?.short)
     val online = if (webUrlOrNull(schedule.onlineUrl) != null) "온라인" else null
     return listOfNotNull(ActivityLabels.scheduleWhen(schedule, today), place, online)
         .joinToString(" · ").ifEmpty { null }
