@@ -54,8 +54,14 @@ import io.wid.dearby.entities.activity.Activity
 import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivitySummary
+import io.wid.dearby.entities.activity.JoinMode
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.myactivity.MyActivityApi
+import io.wid.dearby.entities.myactivity.SaveType
+import io.wid.dearby.entities.profile.ProfileSaveFailure
+import io.wid.dearby.entities.session.SessionState
+import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.webUrlOrNull
@@ -65,6 +71,7 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberNow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -72,39 +79,70 @@ import kotlinx.coroutines.launch
  * 목록에서 열었으면 이미 가진 요약([summary])으로 머리를 먼저 그리고 응답이 오면 나머지를 채운다. 없는 활동(404)은 글 하나만 둔다.
  * 구분이 있으면 활동명 아래에서 고르고 화면 값은 고른 구분으로 해석한다. 상태는 [ActivityDetailViewModel]이 맡고 이 진입 Composable만 닿는다.
  * 모집 중이면 아래에 떠 있는 버튼이 신청 링크(없으면 공식 안내)를, 아니면 공식 안내를 연다.
- * 탭 막대는 숨는 안쪽 화면이다. 담기 · 캘린더 · 겹침 확인 · 지도는 뒤 이슈가 더한다
+ * 머리 아래 행동 줄에서 지원함 · 찜으로 담고 뺀다([SaveActions]). 탭 막대는 숨는 안쪽 화면이다. 캘린더 · 겹침 확인 · 지도는 뒤 이슈가 더한다
  */
 @Composable
 fun ActivityDetailScreen(
     activityId: String,
     details: ActivityDetailStore,
     summary: ActivitySummary?,
+    myActivities: MyActivityApi,
+    session: StateFlow<SessionState>,
+    requireSignIn: suspend () -> Boolean,
+    onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val model = viewModel {
-        ActivityDetailViewModel(activityId, details, summary, createSavedStateHandle())
+        ActivityDetailViewModel(
+            activityId,
+            details,
+            summary,
+            createSavedStateHandle(),
+            myActivities,
+            session,
+            requireSignIn,
+        )
     }
     val state by model.uiState.collectAsState()
     ActivityDetailContent(
         state = state,
-        onRefresh = model::refresh,
-        onChoose = model::choose,
-        onClearChoices = model::clearChoices,
-        onNoticeShown = model::noticeShown,
+        actions = remember(model) {
+            DetailActions(
+                refresh = model::refresh,
+                choose = model::choose,
+                clearChoices = model::clearChoices,
+                noticeShown = model::noticeShown,
+                save = model::save,
+                remove = model::remove,
+                tracksAsked = model::tracksAsked,
+                saveMessageShown = model::saveMessageShown,
+            )
+        },
+        onOpenProgram = onOpenProgram,
         onBack = onBack,
         modifier = modifier,
     )
 }
 
+// 화면의 사용자 동작(상태 올리기). 진입 Composable이 ViewModel의 함수로 채운다
+private class DetailActions(
+    val refresh: () -> Unit,
+    val choose: (groupId: String, trackId: String) -> Unit,
+    val clearChoices: () -> Unit,
+    val noticeShown: () -> Unit,
+    val save: (SaveType) -> Unit,
+    val remove: () -> Unit,
+    val tracksAsked: () -> Unit,
+    val saveMessageShown: () -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActivityDetailContent(
     state: ActivityDetailUiState,
-    onRefresh: () -> Unit,
-    onChoose: (groupId: String, trackId: String) -> Unit,
-    onClearChoices: () -> Unit,
-    onNoticeShown: () -> Unit,
+    actions: DetailActions,
+    onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -126,7 +164,15 @@ private fun ActivityDetailContent(
     LaunchedEffect(state.notice) {
         state.notice?.let {
             showMessage(it)
-            onNoticeShown()
+            actions.noticeShown()
+        }
+    }
+    val failureText = rememberSaveFailureText()
+    val saveMessage = state.saveMessage?.let { saveMessageText(it, failureText) }
+    LaunchedEffect(state.saveMessage) {
+        saveMessage?.let {
+            showMessage(it)
+            actions.saveMessageShown()
         }
     }
     val cta = state.activity?.let(::callToAction)
@@ -160,15 +206,14 @@ private fun ActivityDetailContent(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh) {
+                PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = actions.refresh) {
                     Content(
                         state = state,
+                        actions = actions,
                         bottom = reserve,
                         showNote = cta != null,
-                        onRetry = onRefresh,
                         onOpenLink = openLink,
-                        onChoose = onChoose,
-                        onClearChoices = onClearChoices,
+                        onOpenProgram = onOpenProgram,
                     )
                 }
             }
@@ -197,12 +242,11 @@ private fun ActivityDetailContent(
 @Composable
 private fun Content(
     state: ActivityDetailUiState,
+    actions: DetailActions,
     bottom: Dp,
     showNote: Boolean,
-    onRetry: () -> Unit,
     onOpenLink: (String) -> Unit,
-    onChoose: (groupId: String, trackId: String) -> Unit,
-    onClearChoices: () -> Unit,
+    onOpenProgram: (String) -> Unit,
 ) {
     val now by rememberNow()
     val today = seoulToday(now)
@@ -220,6 +264,13 @@ private fun Content(
             }
         }
     }
+    // 지원함에 담았는데 고르지 않은 묶음이 남았으면 구분 메뉴를 열어 준다(시안 ③-d · 설명 글)
+    LaunchedEffect(state.askTracks) {
+        if (state.askTracks) {
+            actions.tracksAsked()
+            openPicker()
+        }
+    }
     val activity = state.activity
     val choices = state.choices
     Column(
@@ -228,7 +279,7 @@ private fun Content(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         state.head?.let { head ->
-            ActivityHeadView(head) {
+            ActivityHeadView(head, onOpenProgram = { onOpenProgram(head.program.id) }) {
                 if (activity != null && choices != null && activity.trackGroups.isNotEmpty()) {
                     TrackPicker(
                         groups = activity.trackGroups,
@@ -236,12 +287,25 @@ private fun Content(
                         text = choices.pickerText,
                         expanded = pickerOpen,
                         onExpandedChange = { pickerOpen = it },
-                        onChoose = onChoose,
-                        onClear = onClearChoices,
+                        onChoose = actions.choose,
+                        onClear = actions.clearChoices,
                         requester = picker,
                     )
                 }
             }
+        }
+        if (activity != null) {
+            SaveActions(
+                saved = state.saved,
+                enabled = !state.saveBusy,
+                // 앱 참여 활동은 지원함이 신청으로만 된다(서버 409 USE_APPLICATION)
+                canApply = activity.joinMode == JoinMode.External ||
+                    activity.joinMode == JoinMode.Unknown,
+                locked = state.saveLocked,
+                confirmRemove = state.removeNeedsConfirm,
+                onSave = actions.save,
+                onRemove = actions.remove,
+            )
         }
         when (val detail = state.detail) {
             is ActivityDetailState.Loaded -> {
@@ -252,6 +316,7 @@ private fun Content(
                         today = today,
                         onOpenLink = onOpenLink,
                         onChoose = openPicker,
+                        onOpenProgram = onOpenProgram,
                     )
                 }
                 if (showNote) {
@@ -282,12 +347,30 @@ private fun Content(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                OutlinedButton(onClick = actions.refresh) { Text(stringResource(R.string.retry)) }
             }
 
             ActivityDetailState.NotFound -> Unit
         }
     }
+}
+
+@Composable
+private fun saveMessageText(
+    message: SaveMessage,
+    failureText: (ProfileSaveFailure) -> String,
+): String = when (message) {
+    is SaveMessage.Saved -> stringResource(
+        if (message.type == SaveType.Applied) {
+            R.string.activity_saved_applied
+        } else {
+            R.string.activity_save_bookmarked
+        },
+    )
+
+    SaveMessage.Removed -> stringResource(R.string.activity_removed)
+
+    is SaveMessage.Failed -> failureText(message.failure)
 }
 
 private class CallToAction(val title: Int, val url: String)
