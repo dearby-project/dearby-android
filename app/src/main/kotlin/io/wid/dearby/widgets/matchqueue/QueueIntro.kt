@@ -67,9 +67,14 @@ fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modi
             verticalArrangement = Arrangement.spacedBy(34.dp, Alignment.CenterVertically),
         ) {
             Box(Modifier.width(220.dp).height(300.dp)) {
-                programs.forEachIndexed { n, program -> IntroCard(program, n, programs.size, reduce) }
+                programs.forEachIndexed { n, program ->
+                    IntroCard(program, n, programs.size, reduce)
+                }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
                     stringResource(R.string.queue_intro_title, programs.size),
                     style = MaterialTheme.typography.titleLarge,
@@ -86,10 +91,18 @@ fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modi
         }
         Button(
             onClick = onStart,
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp).height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = TealFill, contentColor = OnTealFill),
+            modifier = Modifier.align(
+                Alignment.BottomCenter,
+            ).fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp).height(52.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = TealFill,
+                contentColor = OnTealFill,
+            ),
         ) {
-            Text(stringResource(R.string.queue_intro_start), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.queue_intro_start),
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
     }
 }
@@ -123,12 +136,19 @@ private fun IntroCard(program: QueueProgram, n: Int, count: Int, reduce: Boolean
         contentAlignment = Alignment.Center,
     ) {
         if (program.cover != null) {
-            Image(painterResource(program.cover), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Image(
+                painterResource(program.cover),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
         } else if (program.logo != null) {
             Image(
                 painterResource(program.logo),
                 contentDescription = null,
-                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(10.dp),
+                modifier = Modifier.size(
+                    64.dp,
+                ).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(10.dp),
             )
         }
     }

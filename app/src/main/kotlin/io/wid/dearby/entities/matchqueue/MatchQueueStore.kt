@@ -53,7 +53,19 @@ class MatchQueueStore {
     /** 다음 카드로. 마지막 장을 넘기면 끝 화면 */
     fun next() = _state.update {
         val next = it.index + 1
-        if (next >= it.total) it.copy(index = next) else it.copy(index = next, seen = maxOf(it.seen, next + 1))
+        if (next >=
+            it.total
+        ) {
+            it.copy(index = next)
+        } else {
+            it.copy(
+                index = next,
+                seen = maxOf(
+                    it.seen,
+                    next + 1,
+                ),
+            )
+        }
     }
 
     /** 끝 화면의 "더 받기". 새 분량을 줄 서버가 없어 예시 분량을 처음부터 다시 돈다 */

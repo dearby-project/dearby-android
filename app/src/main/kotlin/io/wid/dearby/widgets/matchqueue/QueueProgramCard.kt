@@ -123,7 +123,10 @@ fun QueueProgramCard(
             KindLine(program)
             Text(
                 program.title,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 32.sp),
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 28.sp,
+                    lineHeight = 32.sp,
+                ),
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
             )
@@ -190,7 +193,9 @@ private fun KindLine(program: QueueProgram) {
             Image(
                 painterResource(program.logo),
                 contentDescription = null,
-                modifier = Modifier.size(16.dp).clip(RoundedCornerShape(4.dp)).background(Color.White),
+                modifier = Modifier.size(
+                    16.dp,
+                ).clip(RoundedCornerShape(4.dp)).background(Color.White),
             )
         }
         Text(
@@ -204,11 +209,15 @@ private fun KindLine(program: QueueProgram) {
 @Composable
 private fun TagChip(icon: String?, text: String) {
     Row(
-        Modifier.clip(RoundedCornerShape(percent = 50)).background(Glass).padding(horizontal = 11.dp, vertical = 6.dp),
+        Modifier.clip(
+            RoundedCornerShape(percent = 50),
+        ).background(Glass).padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        tagIcon(icon)?.let { Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+        tagIcon(icon)?.let {
+            Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+        }
         Text(text, style = MaterialTheme.typography.labelMedium, color = Color.White)
     }
 }
@@ -219,16 +228,30 @@ private fun Deadline(program: QueueProgram) {
     val text = when {
         program.deadline != null ->
             stringResource(R.string.queue_deadline, queueDday(program.deadline, QueueSample.NOW))
+
         program.opensAt != null -> queueDday(program.opensAt, QueueSample.NOW)
+
         else -> return
     }
     Row(
-        Modifier.clip(RoundedCornerShape(percent = 50)).background(TealFill).padding(horizontal = 12.dp, vertical = 7.dp),
+        Modifier.clip(
+            RoundedCornerShape(percent = 50),
+        ).background(TealFill).padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Icon(Icons.Outlined.Flag, contentDescription = null, tint = OnTealFill, modifier = Modifier.size(15.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = OnTealFill, fontWeight = FontWeight.Bold)
+        Icon(
+            Icons.Outlined.Flag,
+            contentDescription = null,
+            tint = OnTealFill,
+            modifier = Modifier.size(15.dp),
+        )
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = OnTealFill,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 

@@ -11,7 +11,11 @@ import java.time.temporal.ChronoUnit
 fun queueDday(target: LocalDateTime, now: LocalDateTime): String {
     val left = Duration.between(now, target)
     if (left.isNegative || left.isZero) return "진행 중"
-    if (left > Duration.ofDays(1)) return "D-${ChronoUnit.DAYS.between(now.toLocalDate(), target.toLocalDate())}"
+    if (left >
+        Duration.ofDays(1)
+    ) {
+        return "D-${ChronoUnit.DAYS.between(now.toLocalDate(), target.toLocalDate())}"
+    }
     val minutes = left.toMinutes()
     val hours = minutes / 60
     return if (hours > 0) "${hours}시간 ${minutes % 60}분 후" else "${minutes}분 후"
