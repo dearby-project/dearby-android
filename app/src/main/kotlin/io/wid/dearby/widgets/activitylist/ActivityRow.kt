@@ -37,7 +37,7 @@ import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.dearbySharedBounds
 import java.time.LocalDate
 
-private val ThumbnailSize = 64.dp
+internal val ThumbnailSize = 64.dp
 
 /** 행의 종류: 기본은 모집 줄 · 장소 줄 · 구분 줄이고, 프로그램 화면의 지난 활동은 상태 줄(`활동 종료`)만 둔다(시안 ⑥) */
 sealed interface ActivityRowStyle {
@@ -50,7 +50,7 @@ sealed interface ActivityRowStyle {
  * 활동 목록의 행 하나(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고, 글 열은 조직 · 프로그램 줄 → 활동 이름 →
  * 모집 줄 → 장소 줄 → 구분 줄(묶음마다 한 줄). 날짜는 소제목에 있어 모집 줄은 시각만 쓴다.
  * 줄 전체가 하나의 버튼이고 화면 읽기에는 한 덩어리로 읽는다(제목 → 모집 → 장소 → 구분 → 조직 → 종류).
- * 내 활동 상태 라벨(서버 #104)이 생기면 왼쪽 열 로고 아래에 더한다
+ * 내 활동 행은 상태 줄과 다음 일정이 더해져 [MyActivityRow]가 그린다
  */
 @Composable
 fun ActivityRow(
