@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +53,7 @@ import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.webUrlOrNull
+import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
@@ -114,11 +116,10 @@ fun ActivityDetailScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (state is ActivityDetailState.NotFound) {
-                Text(
-                    stringResource(R.string.activity_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                DearbyEmptyState(
+                    icon = Icons.Outlined.Search,
+                    title = stringResource(R.string.activity_not_found),
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 PullToRefreshBox(

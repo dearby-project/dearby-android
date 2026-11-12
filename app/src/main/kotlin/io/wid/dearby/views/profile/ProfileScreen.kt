@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
@@ -44,6 +45,7 @@ import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.ui.ProfileSummary
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.ui.ProjectRow
+import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
@@ -109,6 +111,26 @@ fun ProfileScreen(
         // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
+        if (signedIn && profile == MyProfileState.Missing) {
+            DearbyEmptyState(
+                icon = Icons.Outlined.AccountCircle,
+                title = stringResource(R.string.profile_none),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                actionLabel = stringResource(R.string.create_profile),
+                onAction = onCreateProfile,
+            )
+            return@Scaffold
+        }
+        if (signedIn && profile == MyProfileState.Failed) {
+            DearbyEmptyState(
+                icon = Icons.Outlined.AccountCircle,
+                title = stringResource(R.string.profile_load_failed),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                actionLabel = stringResource(R.string.retry),
+                onAction = onRetry,
+            )
+            return@Scaffold
+        }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             // 아래 막대가 숨은 만큼은 안전 영역을 직접 챙긴다(막대가 있으면 바깥이 이미 비워 두어 0이다)
@@ -138,21 +160,8 @@ fun ProfileScreen(
                         projectsSection(projects, onRetryProjects, onOpenProject)
                     }
 
-                    MyProfileState.Missing -> item {
-                        Message(
-                            stringResource(R.string.profile_none),
-                            stringResource(R.string.create_profile),
-                            onCreateProfile,
-                        )
-                    }
-
-                    MyProfileState.Failed -> item {
-                        Message(
-                            stringResource(R.string.profile_load_failed),
-                            stringResource(R.string.retry),
-                            onRetry,
-                        )
-                    }
+                    // 전체 화면 상태는 목록 밖에서 그린다(목록 여백에 밀려 스크롤되지 않게)
+                    MyProfileState.Missing, MyProfileState.Failed -> Unit
                 }
             }
         }
@@ -217,7 +226,7 @@ private fun Loading() {
     }
 }
 
-// 말 한 줄과 그 다음 행동 하나(프로필 만들기 · 다시 시도)
+// 말 한 줄과 그 다음 행동 하나(프로젝트 목록 실패 줄)
 @Composable
 private fun Message(text: String, action: String, onAction: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

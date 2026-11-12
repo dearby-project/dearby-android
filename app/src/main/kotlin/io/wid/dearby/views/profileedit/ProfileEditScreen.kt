@@ -18,10 +18,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -70,11 +69,10 @@ import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.features.editproject.GitHubController
+import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
-import io.wid.dearby.shared.ui.OnTealFill
-import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**
@@ -134,23 +132,12 @@ fun ProfileEditScreen(
         EditFrame(onClose = onBack, modifier = modifier) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (profile == MyProfileState.Failed) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.padding(16.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.profile_load_failed),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Button(
-                            onClick = onRetry,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = TealFill,
-                                contentColor = OnTealFill,
-                            ),
-                        ) { Text(stringResource(R.string.retry)) }
-                    }
+                    DearbyEmptyState(
+                        icon = Icons.Outlined.AccountCircle,
+                        title = stringResource(R.string.profile_load_failed),
+                        actionLabel = stringResource(R.string.retry),
+                        onAction = onRetry,
+                    )
                 } else if (profile == MyProfileState.Loading || profile is MyProfileState.Loaded) {
                     CircularProgressIndicator()
                 }

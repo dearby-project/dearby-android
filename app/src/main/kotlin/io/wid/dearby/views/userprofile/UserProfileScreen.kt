@@ -1,27 +1,22 @@
 package io.wid.dearby.views.userprofile
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,11 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.profile.ProfileApi
-import io.wid.dearby.entities.profile.PublicProfile
 import io.wid.dearby.entities.profile.ui.ProfileSummary
+import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
-import io.wid.dearby.shared.ui.OnTealFill
-import io.wid.dearby.shared.ui.TealFill
 import kotlinx.coroutines.launch
 
 /**
@@ -109,47 +102,19 @@ private fun UserProfileContent(
                 )
             }
 
-            UserProfileUiState.NotFound -> Message(
-                stringResource(R.string.profile_not_found),
-                action = null,
-                onAction = {},
-                Modifier.padding(padding),
+            UserProfileUiState.NotFound -> DearbyEmptyState(
+                icon = Icons.Outlined.Search,
+                title = stringResource(R.string.profile_not_found),
+                modifier = Modifier.fillMaxSize().padding(padding),
             )
 
-            UserProfileUiState.Failed -> Message(
-                stringResource(R.string.profile_load_failed),
-                stringResource(R.string.retry),
+            UserProfileUiState.Failed -> DearbyEmptyState(
+                icon = Icons.Outlined.AccountCircle,
+                title = stringResource(R.string.profile_load_failed),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                actionLabel = stringResource(R.string.retry),
                 onAction = onRetry,
-                Modifier.padding(padding),
             )
-        }
-    }
-}
-
-@Composable
-private fun Message(
-    text: String,
-    action: String?,
-    onAction: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge)
-        if (action != null) {
-            Button(
-                onClick = onAction,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = TealFill,
-                    contentColor = OnTealFill,
-                ),
-            ) {
-                Text(action, style = MaterialTheme.typography.titleMedium)
-            }
         }
     }
 }
