@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -37,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -178,6 +181,7 @@ fun HomeScreen(
                         title = R.string.home_open_title,
                         sub = R.string.home_open_sub,
                         empty = R.string.home_open_empty,
+                        icon = R.drawable.ic_empty_open,
                         store = open,
                         state = openState,
                         items = openState.items,
@@ -190,6 +194,7 @@ fun HomeScreen(
                         title = R.string.home_upcoming_title,
                         sub = R.string.home_upcoming_sub,
                         empty = R.string.home_upcoming_empty,
+                        icon = R.drawable.ic_empty_upcoming,
                         store = upcoming,
                         state = upcomingState,
                         items = upcomingItems,
@@ -224,7 +229,9 @@ private fun LazyListScope.mineSection(
     when (state.phase) {
         ActivityFeedState.Phase.Loaded ->
             if (state.items.isEmpty()) {
-                item(key = "m-empty") { EmptyLine(stringResource(R.string.home_mine_empty)) }
+                item(key = "m-empty") {
+                    EmptyLine(R.drawable.ic_empty_mine, stringResource(R.string.home_mine_empty))
+                }
             } else {
                 itemsIndexedKeyed(state.items, "m") { index, activity ->
                     if (index > 0) {
@@ -256,6 +263,7 @@ private fun LazyListScope.feedSection(
     title: Int,
     sub: Int,
     empty: Int,
+    icon: Int,
     store: ActivityFeedStore,
     state: ActivityFeedState,
     items: List<ActivitySummary>,
@@ -267,7 +275,7 @@ private fun LazyListScope.feedSection(
     when (state.phase) {
         // 빈 묶음은 제목 아래 한 줄로 알린다
         ActivityFeedState.Phase.Loaded -> if (items.isEmpty()) {
-            item(key = "$keyPrefix-empty") { EmptyLine(stringResource(empty)) }
+            item(key = "$keyPrefix-empty") { EmptyLine(icon, stringResource(empty)) }
         } else {
             val lastId = items.last().id
             ActivityLabels.groupByDay(items, store.status).forEach { group ->
@@ -396,25 +404,43 @@ private fun Failure(message: String, onRetry: () -> Unit) {
     }
 }
 
-// 묶음이 비었다: 안내할 동작이 없어 글 한 줄만 둔다
+// 묶음이 비었다: 안내할 동작이 없어 아이콘(위)과 글 한 줄만 가운데에 둔다(묶음 안에 들어가는 작은 크기)
 @Composable
-private fun EmptyLine(message: String) {
-    Text(
-        message,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+private fun EmptyLine(icon: Int, message: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        EmptyIcon(icon)
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun EmptyIcon(icon: Int) {
+    Icon(
+        painterResource(icon),
+        contentDescription = null,
+        modifier = Modifier.size(36.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
-// 로그아웃 상태의 내 활동: 빈 표시 자리에 로그인 버튼 한 줄(누르면 로그인 시트)
+// 로그아웃 상태의 내 활동: 같은 아이콘 아래 로그인 버튼 한 줄(누르면 로그인 시트)
 @Composable
 private fun SignInLine(onSignIn: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        EmptyIcon(R.drawable.ic_empty_mine)
         OutlinedButton(onClick = onSignIn) { Text(stringResource(R.string.home_mine_sign_in)) }
     }
 }
