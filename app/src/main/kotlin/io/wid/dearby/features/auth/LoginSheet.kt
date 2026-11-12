@@ -1,10 +1,10 @@
 package io.wid.dearby.features.auth
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -101,14 +102,9 @@ private fun ProviderButton(
 ) {
     val dark = isDearbyDark()
     val look = when (provider) {
-        // Google 지침: 라이트 #FFFFFF 바탕 · #747775 테두리 · #1F1F1F 글자, 다크 #131314 · #8E918F · #E3E3E3.
-        // 공식 G 그림(drawable-nodpi/google_g(_dark).png. 앱 화면 모드가 시스템과 달라도 맞도록 -night 한정자를 쓰지 않는다)의 모서리에 이 바탕색이 들어 있어 바탕을 바꾸지 않는다
-        SignInProvider.Google ->
-            if (dark) {
-                ButtonLook(Color(0xFF131314), Color(0xFFE3E3E3), Color(0xFF8E918F))
-            } else {
-                ButtonLook(Color.White, Color(0xFF1F1F1F), Color(0xFF747775))
-            }
+        // Google 지침 Neutral: #F2F2F2 바탕 · #1F1F1F 글자 · 테두리 없음(라이트와 다크가 같다).
+        // 공식 G 그림(drawable-nodpi/google_g_neutral.png, 묶음의 Neutral · 글자 없음 · 필 · Android+Web 4x)은 같은 #F2F2F2 원 안에 G가 들어 있어 바탕을 바꾸지 않는다
+        SignInProvider.Google -> ButtonLook(Color(0xFFF2F2F2), Color(0xFF1F1F1F))
 
         // Apple: 라이트는 검정, 다크는 흰 버튼. Apple 로고 자산이 저장소에 없어 글자만 쓴다
         SignInProvider.Apple ->
@@ -120,14 +116,20 @@ private fun ProviderButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().height(48.dp),
+        // 로고 그림은 불투명이라 바탕만 흐리면 어긋난다. 비활성은 버튼 전체를 흐리게 한다
+        modifier = Modifier.fillMaxWidth().height(BUTTON_HEIGHT).alpha(if (enabled) 1f else 0.6f),
         colors = ButtonDefaults.buttonColors(
             containerColor = look.container,
             contentColor = look.content,
-            disabledContainerColor = look.container.copy(alpha = 0.6f),
-            disabledContentColor = look.content.copy(alpha = 0.6f),
+            disabledContainerColor = look.container,
+            disabledContentColor = look.content,
         ),
-        border = look.border?.let { BorderStroke(1.dp, it) },
+        // Google은 로고 그림이 버튼 높이만큼 차지하고 좌우 여백이 그림 안에 있다
+        contentPadding = if (provider == SignInProvider.Google) {
+            PaddingValues(0.dp)
+        } else {
+            ButtonDefaults.ContentPadding
+        },
     ) {
         if (busy) {
             val label = stringResource(provider.label)
@@ -140,10 +142,11 @@ private fun ProviderButton(
             return@Button
         }
         when (provider) {
+            // 공식 규격(높이 40 기준 G 20, 앞 12 · 뒤 10, 글자 뒤 12)을 56dp로 키운 비율: 그림은 높이만큼, 글자 뒤 17dp
             SignInProvider.Google -> Image(
-                painterResource(if (dark) R.drawable.google_g_dark else R.drawable.google_g),
+                painterResource(R.drawable.google_g_neutral),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(BUTTON_HEIGHT),
             )
 
             SignInProvider.Discord -> Image(
@@ -153,12 +156,15 @@ private fun ProviderButton(
 
             SignInProvider.Apple -> Unit
         }
-        if (provider != SignInProvider.Apple) Spacer(Modifier.width(10.dp))
+        if (provider == SignInProvider.Discord) Spacer(Modifier.width(10.dp))
         Text(stringResource(provider.label), style = MaterialTheme.typography.titleMedium)
+        if (provider == SignInProvider.Google) Spacer(Modifier.width(17.dp))
     }
 }
 
-private class ButtonLook(val container: Color, val content: Color, val border: Color? = null)
+private val BUTTON_HEIGHT = 56.dp
+
+private class ButtonLook(val container: Color, val content: Color)
 
 private val SignInProvider.label: Int
     get() = when (this) {
