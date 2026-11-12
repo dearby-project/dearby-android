@@ -7,6 +7,7 @@ import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.profile.toSaveFailure
+import io.wid.dearby.shared.api.ApiException
 import kotlinx.coroutines.CancellationException
 
 /** 저장하지 못한 까닭을 사용자 문장으로 바꾸는 함수. 400 · 409는 서버가 준 문장(`detail`)을 그대로 보인다 */
@@ -51,6 +52,8 @@ suspend fun MyProfileStore.runSave(
             true
         }
     } else {
+        // 낡은 이메일 · 전화를 보냈다(다른 기기가 인증으로 값을 바꾼 뒤): 다시 받아 두어야 다음 저장이 맞는다
+        if (e is ApiException && e.code?.endsWith("_CHANGE_REQUIRES_VERIFICATION") == true) load()
         onFailure(failure)
         false
     }

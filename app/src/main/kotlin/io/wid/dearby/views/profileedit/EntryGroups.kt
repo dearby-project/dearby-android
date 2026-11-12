@@ -1,7 +1,9 @@
 package io.wid.dearby.views.profileedit
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircle
 import androidx.compose.material.icons.outlined.Lock
@@ -18,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -26,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.profile.EntryKind
 import io.wid.dearby.entities.profile.LinkGroup
@@ -39,6 +43,7 @@ import io.wid.dearby.features.editprofile.ConnectedEntrySheet
 import io.wid.dearby.features.editprofile.EntryIcon
 import io.wid.dearby.features.editprofile.ProfileEntrySheet
 import io.wid.dearby.features.editprofile.ProfileLinkSheet
+import io.wid.dearby.features.editprofile.verificationLabel
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
@@ -96,6 +101,7 @@ private fun EntryGroup(
                 enabled = enabled,
                 icon = { EntryIcon(item.kind, description = item.kind.label) },
                 onClick = { onOpen(SHEET_ENTRY + item.kind.type) },
+                status = verificationLabel(item.verified),
             )
         }
         if (addable.isNotEmpty()) {
@@ -138,7 +144,8 @@ private fun CustomLinksGroup(profile: MyProfile, enabled: Boolean, onOpen: (Stri
     }
 }
 
-// 넣은 항목 한 줄: 줄 전체가 하나의 누르는 대상이고 화면 읽기가 "종류, 값, 공개 여부, 버튼, 고치기" 순으로 읽는다
+// 넣은 항목 한 줄: 줄 전체가 하나의 누르는 대상이고 화면 읽기가 "종류, 값, 공개 여부, 버튼, 고치기" 순으로 읽는다.
+// [status]는 오른쪽 보조 글자(이메일 · 전화의 인증 여부)이고, 비공개이면 그 오른쪽에 자물쇠가 붙는다
 @Composable
 private fun EntryRow(
     headline: String,
@@ -147,6 +154,7 @@ private fun EntryRow(
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
     supporting: String? = null,
+    status: String? = null,
 ) {
     val state = stringResource(
         if (isPublic) R.string.profile_edit_state_public else R.string.profile_edit_state_private,
@@ -165,15 +173,29 @@ private fun EntryRow(
             { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         },
         leadingContent = icon,
-        trailingContent = if (isPublic) {
+        trailingContent = if (isPublic && status == null) {
             null
         } else {
             {
-                Icon(
-                    Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (status != null) {
+                        Text(
+                            status,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (!isPublic) {
+                        Icon(
+                            Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -268,6 +290,9 @@ internal fun EditSheets(
             val item = remember(id) { kind?.let { ProfileEditing.item(it, profile) } }
             when {
                 kind == null -> CloseNow(onDismiss)
+
+                // 이메일 · 전화는 더하지 못한다: 넣은 항목이 없어졌으면(다른 곳에서 지워짐) 닫는다
+                kind.requiresVerification && item == null -> CloseNow(onDismiss)
 
                 kind.connected ->
                     if (item != null) {
