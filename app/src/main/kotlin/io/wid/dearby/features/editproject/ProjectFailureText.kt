@@ -123,11 +123,10 @@ fun rememberGitHubText(): (GitHubFailure, GitHubStep) -> String {
 
 /**
  * 프로젝트 저장 · 지우기를 돌려 끝났으면 true. 고치려던 프로젝트가 없어졌으면(404 · 403) 목록을 다시 받아 맞추고 끝난 것으로 본다.
- * 실패는 [onError]로 사용자 문장을 알리고 false다
+ * 실패는 까닭 그대로 [onFailure]로 알리고 false다(문장은 화면이 만든다)
  */
 suspend fun MyProjectsStore.runProjectSave(
-    describe: (ProjectSaveFailure) -> String,
-    onError: (String) -> Unit,
+    onFailure: (ProjectSaveFailure) -> Unit,
     block: suspend MyProjectsStore.() -> Unit,
 ): Boolean = try {
     block()
@@ -140,7 +139,7 @@ suspend fun MyProjectsStore.runProjectSave(
         load()
         true
     } else {
-        onError(describe(failure))
+        onFailure(failure)
         false
     }
 }

@@ -50,6 +50,7 @@ import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
+import io.wid.dearby.shared.ui.DearbyScreenTitle
 import kotlinx.coroutines.launch
 
 /**
@@ -81,12 +82,7 @@ fun ProjectDetailScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.project_detail_title),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
+                title = { DearbyScreenTitle(stringResource(R.string.project_detail_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(

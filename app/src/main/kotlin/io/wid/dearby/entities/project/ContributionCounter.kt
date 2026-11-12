@@ -94,6 +94,12 @@ class ContributionCounter(
         running?.cancel()
     }
 
+    /** 시트를 닫고 다시 열 때: 받아 둔 결과까지 모두 비운다 */
+    fun reset() {
+        cancel()
+        _state.value = ContributionState()
+    }
+
     private companion object {
         const val MAX_BATCH = 10
     }

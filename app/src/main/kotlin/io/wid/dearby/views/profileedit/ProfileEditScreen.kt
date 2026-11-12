@@ -50,7 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -73,6 +72,7 @@ import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupHeader
+import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**
@@ -161,12 +161,7 @@ private fun EditFrame(
         topBar = {
             Column {
                 TopAppBar(
-                    title = {
-                        Text(
-                            stringResource(R.string.profile_edit_title),
-                            modifier = Modifier.semantics { heading() },
-                        )
-                    },
+                    title = { DearbyScreenTitle(stringResource(R.string.profile_edit_title)) },
                     navigationIcon = {
                         IconButton(onClick = onClose, enabled = !busy) {
                             Icon(
