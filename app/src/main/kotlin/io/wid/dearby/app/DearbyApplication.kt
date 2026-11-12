@@ -63,7 +63,8 @@ class AppGraph(app: Application) {
     val activityDetails = ActivityDetailStore(activityApi, scope)
 
     // 홈의 내 활동 묶음(로그인한 사용자). 로그아웃하면 비운다
-    val myActivities = MyActivitiesStore(MyActivityApi(api), scope)
+    val myActivityApi = MyActivityApi(api)
+    val myActivities = MyActivitiesStore(myActivityApi, scope)
 
     // 홈의 맞춤 대기열 카드. 서버 API가 없어 예시로 움직인다
     val matchQueue = MatchQueueStore()

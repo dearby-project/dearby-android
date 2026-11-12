@@ -15,7 +15,30 @@ class MyActivityApi(private val api: ApiClient) {
         ),
     )
 
+    /**
+     * 참여 이력(시안 ⑧-0): 담은 활동 전부(끝난 활동 · 찜 포함)를 서버 날짜순(`sort=DATE`, 과거가 위)으로, 쪽을 모두 이어 받는다.
+     * 한 사용자가 담는 활동은 수십 건이라 보통 한 번이다. 쪽 사이에 분이 바뀌어 겹친 활동은 먼저 받은 쪽만 둔다
+     */
+    suspend fun history(): List<MyActivity> {
+        val all = LinkedHashMap<String, MyActivity>()
+        var page = 0
+        do {
+            val result: MyActivityPage = api.get(
+                "/v1/my-activities",
+                query = mapOf(
+                    "sort" to "DATE",
+                    "page" to page.toString(),
+                    "size" to HISTORY_PAGE_SIZE.toString(),
+                ),
+            )
+            result.items.forEach { all.putIfAbsent(it.activityId, it) }
+            page++
+        } while (result.items.size == HISTORY_PAGE_SIZE && all.size < result.totalCount)
+        return all.values.toList()
+    }
+
     companion object {
         const val PAGE_SIZE = 5
+        const val HISTORY_PAGE_SIZE = 100
     }
 }

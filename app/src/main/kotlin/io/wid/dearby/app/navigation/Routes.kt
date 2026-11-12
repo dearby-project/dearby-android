@@ -51,12 +51,17 @@ data object MatchQueueRoute
 @Serializable
 data class ActivityDetailRoute(val activityId: String)
 
+/** 내 활동 참여 이력(홈의 `내 활동 ›`). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
+@Serializable
+data object MyActivityHistoryRoute
+
 /** 로그인한 사용자의 설정 계열 화면인가(프로필 수정 · 프로젝트 상세 포함). 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
 fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
     (
         hasRoute<SettingsRoute>() || hasRoute<AccountSettingsRoute>() ||
             hasRoute<PermissionsRoute>() || hasRoute<ThemeModeRoute>() ||
-            hasRoute<ProfileEditRoute>() || hasRoute<ProjectDetailRoute>()
+            hasRoute<ProfileEditRoute>() || hasRoute<ProjectDetailRoute>() ||
+            hasRoute<MyActivityHistoryRoute>()
         )
 
 val DearbyTab.route: Any
