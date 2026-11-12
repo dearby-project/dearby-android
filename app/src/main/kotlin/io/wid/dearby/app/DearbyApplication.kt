@@ -26,6 +26,7 @@ import io.wid.dearby.features.createprofile.ProfileOnboarding
 import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.features.inquiry.InquiryApi
 import io.wid.dearby.shared.api.ApiClient
+import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.storage.SecureStore
 import io.wid.dearby.shared.storage.ThemeModeStore
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +50,7 @@ class AppGraph(app: Application) {
     val session = Session(BuildConfig.DEARBY_API_ORIGIN, store)
     private val api = ApiClient(BuildConfig.DEARBY_API_ORIGIN, session.http)
     val profiles = ProfileApi(api)
+    val uploads = UploadApi(api)
     val myProfile = MyProfileStore(profiles)
     val projectApi = ProjectApi(api)
     val myProjects = MyProjectsStore(projectApi)

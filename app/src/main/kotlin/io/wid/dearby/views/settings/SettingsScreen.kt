@@ -209,7 +209,12 @@ private fun ProfileCard(profile: MyProfile, onClick: () -> Unit) {
             Text("@${profile.handle}", style = MaterialTheme.typography.bodyMedium)
         },
         leadingContent = {
-            Avatar(profile.name, size = 56.dp, textStyle = MaterialTheme.typography.titleLarge)
+            Avatar(
+                profile.name,
+                size = 56.dp,
+                textStyle = MaterialTheme.typography.titleLarge,
+                imageUrl = profile.imageUrl,
+            )
         },
         trailingContent = {
             Icon(

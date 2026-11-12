@@ -52,7 +52,7 @@ import io.wid.dearby.shared.ui.isDearbyDark
 import kotlinx.coroutines.launch
 
 /**
- * 프로필 머리(시안 ㉗-a · ㉗-i, 웹 ProfileSummary와 같은 배치): 이름 첫 글자 원 옆 이름 · @핸들 · 직업, 아래 소개(3줄까지) ·
+ * 프로필 머리(시안 ㉗-a · ㉗-i, 웹 ProfileSummary와 같은 배치): 사진(없으면 이름 첫 글자) 원 옆 이름 · @핸들 · 직업, 아래 소개(3줄까지) ·
  * 가입 시기 · 아이콘 줄 두 묶음("연락처" · "SNS") · 이메일 · 전화 줄. 내 프로필과 다른 사람 프로필이 함께 쓴다.
  * 보일 칸이 없는 묶음은 라벨도 그리지 않는다. [joinedAt]은 내 프로필에만 있다(다른 사람 프로필에는 가입일이 오지 않는다).
  * 링크를 열 수 없거나 값을 복사했을 때(Android 12L 이하만) 알릴 말은 [showMessage]로 넘긴다
@@ -66,7 +66,7 @@ fun ProfileSummary(
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(profile.name)
+            Avatar(profile.name, imageUrl = profile.imageUrl)
             Column(Modifier.padding(start = 16.dp)) {
                 Text(
                     profile.name,

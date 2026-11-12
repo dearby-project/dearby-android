@@ -3,6 +3,9 @@ package io.wid.dearby.entities.profile
 import io.wid.dearby.shared.api.ApiException
 import io.wid.dearby.shared.lib.takeCodePoints
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.IOException
 import java.net.URLDecoder
 
@@ -26,7 +29,9 @@ object ProfileLimits {
  * **모든 칸의 기본값이 null이어야 한다**: ApiClient의 Json은 기본값과 같은 칸을 쓰지 않는데(encodeDefaults = false),
  * 이 동작이 "빼면 그대로"를 만든다. 서버에서 `name: null`은 400이고 `job: null`은 직업을 지운다.
  * 직업 · 소개를 비울 때는 빈 문자열을 보내고, `jobPublic` · `bioPublic`을 빼면 그대로다.
- * 배열 항목은 응답 모델을 그대로 쓴다: `public`이 false면 키가 빠지는데 서버는 빠진 것을 비공개로 읽는다
+ * 배열 항목은 응답 모델을 그대로 쓴다: `public`이 false면 키가 빠지는데 서버는 빠진 것을 비공개로 읽는다.
+ * `imageUploadId`는 올린 사진의 업로드 id(한 번만 붙는다)이고 서버에서 `null`은 사진을 지운다. 코틀린 null은 본문에서 빠지므로
+ * (= 그대로) 지우기는 [JsonNull]을 실어야 한다: [photo] · [withoutPhoto]로 만든다
  */
 @Serializable
 data class ProfilePatch(
@@ -38,7 +43,16 @@ data class ProfilePatch(
     val socialLinks: List<SocialLink>? = null,
     val links: List<ProfileLink>? = null,
     val contacts: List<Contact>? = null,
-)
+    val imageUploadId: JsonElement? = null,
+) {
+    companion object {
+        /** 올린 사진(업로드 id)으로 바꾼다 */
+        fun photo(uploadId: String) = ProfilePatch(imageUploadId = JsonPrimitive(uploadId))
+
+        /** 사진을 지운다(`"imageUploadId": null`) */
+        fun withoutPhoto() = ProfilePatch(imageUploadId = JsonNull)
+    }
+}
 
 /** 프로필 수정에서 한 칸을 차지하는 종류: 이메일 · 전화와 로고로 보이는 서비스 열세 가지 */
 enum class EntryKind(
