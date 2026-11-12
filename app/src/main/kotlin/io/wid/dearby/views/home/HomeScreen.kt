@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFeedState
@@ -382,10 +383,12 @@ private fun MoreLoading() {
 private fun Failure(message: String, onRetry: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             message,
+            textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -400,6 +403,7 @@ private fun EmptyLine(message: String) {
         message,
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }
@@ -407,7 +411,10 @@ private fun EmptyLine(message: String) {
 // 로그아웃 상태의 내 활동: 빈 표시 자리에 로그인 버튼 한 줄(누르면 로그인 시트)
 @Composable
 private fun SignInLine(onSignIn: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         OutlinedButton(onClick = onSignIn) { Text(stringResource(R.string.home_mine_sign_in)) }
     }
 }
