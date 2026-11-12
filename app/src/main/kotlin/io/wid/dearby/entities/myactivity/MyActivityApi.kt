@@ -1,6 +1,13 @@
 package io.wid.dearby.entities.myactivity
 
 import io.wid.dearby.shared.api.ApiClient
+import io.wid.dearby.shared.api.ApiException
+import io.wid.dearby.shared.lib.isUuid
+import kotlinx.serialization.Serializable
+
+/** 담기 · 바꾸기 본문(participation.md "PUT /v1/my-activities/{activityId}"). 전체 바꾸기라 지금의 [trackIds]를 늘 함께 보낸다 */
+@Serializable
+private data class SaveBody(val saveType: SaveType, val trackIds: List<String>)
 
 /** 로그인한 사용자의 내 활동(지원함 · 찜). 401이면 [ApiClient]가 refresh를 한 번 한다 */
 class MyActivityApi(private val api: ApiClient) {
@@ -38,6 +45,31 @@ class MyActivityApi(private val api: ApiClient) {
             page++
         } while (result.items.size == HISTORY_PAGE_SIZE && all.size < result.totalCount)
         return all.values.toList()
+    }
+
+    /** 그 활동의 내 기록(캘린더에만 넣은 것 포함). 담지 않았으면 null(404 `MY_ACTIVITY_NOT_FOUND`) */
+    suspend fun get(activityId: String): MyActivity? {
+        require(isUuid(activityId))
+        return try {
+            api.get("/v1/my-activities/$activityId")
+        } catch (e: ApiException) {
+            if (e.status == 404) null else throw e
+        }
+    }
+
+    /**
+     * 담거나 담은 방식 · 고른 구분을 통째로 바꾼다(participation.md "담은 방식과 전이" · "고른 구분"). [saveType]은 서버 값 그대로 보낸다.
+     * 응답의 trackIds는 묶음 순서다. 앱 참여 활동을 신청 없이 지원함으로 담으면 409 `USE_APPLICATION`, 신청한 기록의 방식을 바꾸면 409 `APPLICATION_EXISTS`
+     */
+    suspend fun put(activityId: String, saveType: SaveType, trackIds: List<String>): MyActivity {
+        require(isUuid(activityId))
+        return api.put("/v1/my-activities/$activityId", SaveBody(saveType, trackIds))
+    }
+
+    /** 내 활동에서 뺀다. 고른 구분과 단계 기록도 함께 지워진다. 담지 않았어도 성공(204)이다 */
+    suspend fun delete(activityId: String) {
+        require(isUuid(activityId))
+        api.delete("/v1/my-activities/$activityId")
     }
 
     companion object {

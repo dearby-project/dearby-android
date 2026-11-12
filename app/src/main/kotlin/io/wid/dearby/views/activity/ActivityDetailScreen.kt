@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,8 +55,12 @@ import io.wid.dearby.entities.activity.Activity
 import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivitySummary
+import io.wid.dearby.entities.activity.JoinMode
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.myactivity.MyActivityApi
+import io.wid.dearby.entities.myactivity.SaveType
+import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.webUrlOrNull
@@ -65,6 +70,7 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberNow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -79,32 +85,60 @@ fun ActivityDetailScreen(
     activityId: String,
     details: ActivityDetailStore,
     summary: ActivitySummary?,
+    myActivities: MyActivityApi,
+    session: StateFlow<SessionState>,
+    requireSignIn: suspend () -> Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val model = viewModel {
-        ActivityDetailViewModel(activityId, details, summary, createSavedStateHandle())
+        ActivityDetailViewModel(
+            activityId,
+            details,
+            summary,
+            createSavedStateHandle(),
+            myActivities,
+            session,
+            requireSignIn,
+        )
     }
     val state by model.uiState.collectAsState()
     ActivityDetailContent(
         state = state,
-        onRefresh = model::refresh,
-        onChoose = model::choose,
-        onClearChoices = model::clearChoices,
-        onNoticeShown = model::noticeShown,
+        actions = DetailActions(
+            refresh = model::refresh,
+            choose = model::choose,
+            clearChoices = model::clearChoices,
+            noticeShown = model::noticeShown,
+            save = model::save,
+            remove = model::remove,
+            tracksAsked = model::tracksAsked,
+            pickerClosed = model::pickerClosed,
+            saveMessageShown = model::saveMessageShown,
+        ),
         onBack = onBack,
         modifier = modifier,
     )
 }
 
+// 화면의 사용자 동작(상태 올리기). 진입 Composable이 ViewModel의 함수로 채운다
+private class DetailActions(
+    val refresh: () -> Unit,
+    val choose: (groupId: String, trackId: String) -> Unit,
+    val clearChoices: () -> Unit,
+    val noticeShown: () -> Unit,
+    val save: (SaveType) -> Unit,
+    val remove: () -> Unit,
+    val tracksAsked: () -> Unit,
+    val pickerClosed: () -> Unit,
+    val saveMessageShown: () -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActivityDetailContent(
     state: ActivityDetailUiState,
-    onRefresh: () -> Unit,
-    onChoose: (groupId: String, trackId: String) -> Unit,
-    onClearChoices: () -> Unit,
-    onNoticeShown: () -> Unit,
+    actions: DetailActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -126,7 +160,14 @@ private fun ActivityDetailContent(
     LaunchedEffect(state.notice) {
         state.notice?.let {
             showMessage(it)
-            onNoticeShown()
+            actions.noticeShown()
+        }
+    }
+    val saveMessage = state.saveMessage?.let { saveMessageText(it) }
+    LaunchedEffect(state.saveMessage) {
+        saveMessage?.let {
+            showMessage(it)
+            actions.saveMessageShown()
         }
     }
     val cta = state.activity?.let(::callToAction)
@@ -160,15 +201,13 @@ private fun ActivityDetailContent(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh) {
+                PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = actions.refresh) {
                     Content(
                         state = state,
+                        actions = actions,
                         bottom = reserve,
                         showNote = cta != null,
-                        onRetry = onRefresh,
                         onOpenLink = openLink,
-                        onChoose = onChoose,
-                        onClearChoices = onClearChoices,
                     )
                 }
             }
@@ -197,17 +236,16 @@ private fun ActivityDetailContent(
 @Composable
 private fun Content(
     state: ActivityDetailUiState,
+    actions: DetailActions,
     bottom: Dp,
     showNote: Boolean,
-    onRetry: () -> Unit,
     onOpenLink: (String) -> Unit,
-    onChoose: (groupId: String, trackId: String) -> Unit,
-    onClearChoices: () -> Unit,
 ) {
     val now by rememberNow()
     val today = seoulToday(now)
     val scope = rememberCoroutineScope()
-    var pickerOpen by remember { mutableStateOf(false) }
+    // 회전해도 열린 채로 남는다(지원함이 구분을 기다리는 중이면 그 흐름이 이어진다)
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
     val picker = remember { BringIntoViewRequester() }
     // 카드의 "선택하기"는 머리의 구분 표시를 화면에 보이게 한 뒤 그 아래로 메뉴를 연다(시안 ③-h)
     val openPicker: () -> Unit = {
@@ -218,6 +256,13 @@ private fun Content(
             } finally {
                 pickerOpen = true
             }
+        }
+    }
+    // 지원함을 누를 때 고르지 않은 묶음이 있으면 구분 메뉴를 열어 준다(시안 ③-d · 설명 글)
+    LaunchedEffect(state.askTracks) {
+        if (state.askTracks) {
+            actions.tracksAsked()
+            openPicker()
         }
     }
     val activity = state.activity
@@ -235,13 +280,27 @@ private fun Content(
                         chosen = choices.chosen,
                         text = choices.pickerText,
                         expanded = pickerOpen,
-                        onExpandedChange = { pickerOpen = it },
-                        onChoose = onChoose,
-                        onClear = onClearChoices,
+                        onExpandedChange = { open ->
+                            pickerOpen = open
+                            if (!open) actions.pickerClosed()
+                        },
+                        onChoose = actions.choose,
+                        onClear = actions.clearChoices,
                         requester = picker,
                     )
                 }
             }
+        }
+        if (activity != null) {
+            SaveActions(
+                saved = state.saved,
+                enabled = !state.saveBusy,
+                // 앱 참여 활동은 지원함이 신청으로만 된다(서버 409 USE_APPLICATION)
+                canApply = activity.joinMode == JoinMode.External ||
+                    activity.joinMode == JoinMode.Unknown,
+                onSave = actions.save,
+                onRemove = actions.remove,
+            )
         }
         when (val detail = state.detail) {
             is ActivityDetailState.Loaded -> {
@@ -282,12 +341,27 @@ private fun Content(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                OutlinedButton(onClick = actions.refresh) { Text(stringResource(R.string.retry)) }
             }
 
             ActivityDetailState.NotFound -> Unit
         }
     }
+}
+
+@Composable
+private fun saveMessageText(message: SaveMessage): String = when (message) {
+    is SaveMessage.Saved -> stringResource(
+        if (message.type == SaveType.Applied) {
+            R.string.activity_saved_applied
+        } else {
+            R.string.activity_saved_bookmarked
+        },
+    )
+
+    SaveMessage.Removed -> stringResource(R.string.activity_removed)
+
+    is SaveMessage.Failed -> message.detail ?: stringResource(R.string.activity_save_failed)
 }
 
 private class CallToAction(val title: Int, val url: String)
