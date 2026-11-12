@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -115,12 +116,13 @@ private fun ProviderButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().height(BUTTON_HEIGHT),
+        // 로고 그림은 불투명이라 바탕만 흐리면 어긋난다. 비활성은 버튼 전체를 흐리게 한다
+        modifier = Modifier.fillMaxWidth().height(BUTTON_HEIGHT).alpha(if (enabled) 1f else 0.6f),
         colors = ButtonDefaults.buttonColors(
             containerColor = look.container,
             contentColor = look.content,
-            disabledContainerColor = look.container.copy(alpha = 0.6f),
-            disabledContentColor = look.content.copy(alpha = 0.6f),
+            disabledContainerColor = look.container,
+            disabledContentColor = look.content,
         ),
         // Google은 로고 그림이 버튼 높이만큼 차지하고 좌우 여백이 그림 안에 있다
         contentPadding = if (provider == SignInProvider.Google) {

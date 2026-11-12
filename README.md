@@ -203,7 +203,7 @@ Google · Apple · 디스코드 세 가지입니다([서버 auth.md](https://git
 - 로그인 요청에는 Bearer를 붙이지 않습니다. nonce · 로그인은 `authenticated = false`로 부르고, refresh · 로그아웃은 세션이 인터셉터 없는 클라이언트로 직접 보냅니다.
 - 취소(Credential Manager 취소, 애플 `error=cancelled`, 디스코드 `error=access_denied`, 브라우저를 닫고 돌아옴)는 알리지 않고 버튼만 다시 풉니다. 실패는 시트 아래 한 줄(서버 `detail`이 있으면 그 문장)로 알리고, 시트가 닫힌 채 콜백이 실패하면 시트를 열어 알립니다.
 - 버튼은 같은 폭 · 높이 56의 캡슐입니다(iOS와 같다). Google은 지침의 Neutral 테마(#F2F2F2 바탕 · #1F1F1F 글자 · 테두리 없음, 라이트와 다크 같다)에 공식 "G"(`res/drawable-nodpi/google_g_neutral.png`, 공식 묶음 `signin-assets.zip`의 Neutral · 글자 없음 · 필 · Android+Web 4x)를 높이 40 기준 규격(G 20, 앞 12 · 뒤 10, 글자 뒤 12)의 1.4배 비율로 놓습니다. Apple은 라이트 검정 · 다크 흰 버튼에 글자만이라 HIG 규격에 못 미칩니다(Apple Design Resources의 Sign in with Apple 로고가 필요하다). 디스코드는 블러플(#5865F2) 바탕에 흰 공식 심볼(`res/drawable/discord_symbol.xml`)이고 공식 로그인 버튼 규격은 없습니다. 순서는 Android 관례로 Google · Apple · 디스코드입니다. 글자는 앱 글꼴(Pretendard 15/600)이라 Google 지침의 Google Sans Medium 14와 다릅니다(한글이 없어 Pretendard를 쓴다).
-- Google "G"는 Google이 공개한 signin-assets.zip의 `PNG @4x` 라이트 · 다크 버튼에서 G 영역 80×80만 잘라 낸 그림으로 iOS와 같은 파일입니다(SHA-256 라이트 `232f08aa…1fd2da` · 다크 `778712f3…eacd14`, 출처와 사용 조건은 옛 모노레포 `shared/assets/prototype/google-sign-in/README.md`). 모서리에 바탕색이 들어 있어 버튼 바탕을 바꾸지 않습니다. 디스코드 심볼은 디자인 시스템 `icons.ts`의 `discord` 경로(디스코드 브랜드 페이지 공식 심볼)를 그대로 옮겼습니다.
+- Google "G"는 Google이 공개한 signin-assets.zip(https://developers.google.com/static/identity/images/signin-assets.zip)의 `Android + Web/PNG @4x/Neutral`, 글자 없음 · 필 파일을 그대로 쓴 것입니다(SHA-256 앞 8자리 `c8325817…`). 원 안에 #F2F2F2 바탕이 들어 있어 버튼 바탕을 바꾸지 않고, 비활성일 때는 그림만이 아니라 버튼 전체를 흐리게 합니다. 디스코드 심볼은 디자인 시스템 `icons.ts`의 `discord` 경로(디스코드 브랜드 페이지 공식 심볼)를 그대로 옮겼습니다.
 
 ### 제공자 설정
 
