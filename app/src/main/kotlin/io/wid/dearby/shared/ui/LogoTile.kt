@@ -85,10 +85,10 @@ private fun InitialTile(initial: String, tint: Color?, size: Dp) {
     ) {
         Text(
             initial,
-            style = if (size >= 56.dp) {
-                MaterialTheme.typography.headlineMedium
-            } else {
-                MaterialTheme.typography.titleLarge
+            style = when {
+                size >= 56.dp -> MaterialTheme.typography.headlineMedium
+                size >= 40.dp -> MaterialTheme.typography.titleLarge
+                else -> MaterialTheme.typography.labelMedium
             },
             color = tint?.onBrandColor() ?: OnTealFill,
         )
