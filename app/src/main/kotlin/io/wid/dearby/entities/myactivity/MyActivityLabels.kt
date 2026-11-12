@@ -30,8 +30,8 @@ object MyActivityLabels {
      */
     fun status(item: MyActivity): StatusLine? {
         val status = item.status ?: return null
-        val rejected = item.approvalStatus == ApprovalStatus.Rejected
         val pending = item.approvalStatus == ApprovalStatus.Pending
+        val rejected = item.approvalStatus == ApprovalStatus.Rejected
         val text = when (status) {
             MyActivityStatus.Participating -> "참여 중"
             MyActivityStatus.Waiting -> "대기 중"
@@ -88,26 +88,19 @@ object MyActivityLabels {
         return NextLine(label, value, "$label $spoken")
     }
 
-    // 값과 읽는 글
-    private fun remaining(minutes: Long, date: LocalDate, today: LocalDate): Pair<String, String> =
-        when {
-            minutes < 60 -> "${minutes}분 후".let { it to it }
-
-            minutes <= 24 * 60 ->
-                (
-                    if (minutes % 60 ==
-                        0L
-                    ) {
-                        "${minutes / 60}시간 후"
-                    } else {
-                        "${minutes / 60}시간 ${minutes % 60}분 후"
-                    }
-                    )
-                    .let { it to it }
-
-            else -> ChronoUnit.DAYS.between(today, date).coerceAtLeast(1)
-                .let { "D-$it" to "${it}일 후" }
+    // 값과 읽는 글: 24시간을 넘으면 일수 `D-6`(읽을 때는 `6일 후`), 이하면 같은 글 `4시간 19분 후`
+    private fun remaining(minutes: Long, date: LocalDate, today: LocalDate): Pair<String, String> {
+        if (minutes > 24 * 60) {
+            val days = ChronoUnit.DAYS.between(today, date).coerceAtLeast(1)
+            return "D-$days" to "${days}일 후"
         }
+        val text = when {
+            minutes < 60 -> "${minutes}분 후"
+            minutes % 60 == 0L -> "${minutes / 60}시간 후"
+            else -> "${minutes / 60}시간 ${minutes % 60}분 후"
+        }
+        return text to text
+    }
 
     /**
      * 장소 줄. 아직 고르지 않아 값이 갈리는 묶음(남은 묶음, 서버 activity.md "표시 규칙")이 있으면
