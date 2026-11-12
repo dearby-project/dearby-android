@@ -40,6 +40,10 @@ data class Program(
     val mode: String? = null,
     /** 한 줄 설명 */
     val description: String? = null,
+    /** 소개 세 칸(이런 분께 추천해요 · 미리 알면 좋아요 · 얻어 가는 것). 화면이 아직 그리지 않는다(시안에 칸이 없다) */
+    val recommendedFor: List<String> = emptyList(),
+    val goodToKnow: List<String> = emptyList(),
+    val takeaways: List<String> = emptyList(),
     /** 브랜드 색 `#RRGGBB` */
     val brandColor: String? = null,
     val cover: ProgramImage? = null,
