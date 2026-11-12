@@ -88,6 +88,7 @@ fun ActivityDetailScreen(
     myActivities: MyActivityApi,
     session: StateFlow<SessionState>,
     requireSignIn: suspend () -> Boolean,
+    onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -116,6 +117,7 @@ fun ActivityDetailScreen(
             pickerClosed = model::pickerClosed,
             saveMessageShown = model::saveMessageShown,
         ),
+        onOpenProgram = onOpenProgram,
         onBack = onBack,
         modifier = modifier,
     )
@@ -139,6 +141,7 @@ private class DetailActions(
 private fun ActivityDetailContent(
     state: ActivityDetailUiState,
     actions: DetailActions,
+    onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -208,6 +211,7 @@ private fun ActivityDetailContent(
                         bottom = reserve,
                         showNote = cta != null,
                         onOpenLink = openLink,
+                        onOpenProgram = onOpenProgram,
                     )
                 }
             }
@@ -240,6 +244,7 @@ private fun Content(
     bottom: Dp,
     showNote: Boolean,
     onOpenLink: (String) -> Unit,
+    onOpenProgram: (String) -> Unit,
 ) {
     val now by rememberNow()
     val today = seoulToday(now)
@@ -273,7 +278,7 @@ private fun Content(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         state.head?.let { head ->
-            ActivityHeadView(head) {
+            ActivityHeadView(head, onOpenProgram = { onOpenProgram(head.program.id) }) {
                 if (activity != null && choices != null && activity.trackGroups.isNotEmpty()) {
                     TrackPicker(
                         groups = activity.trackGroups,
@@ -298,6 +303,8 @@ private fun Content(
                 // 앱 참여 활동은 지원함이 신청으로만 된다(서버 409 USE_APPLICATION)
                 canApply = activity.joinMode == JoinMode.External ||
                     activity.joinMode == JoinMode.Unknown,
+                locked = state.saveLocked,
+                confirmRemove = state.removeNeedsConfirm,
                 onSave = actions.save,
                 onRemove = actions.remove,
             )
@@ -311,6 +318,7 @@ private fun Content(
                         today = today,
                         onOpenLink = onOpenLink,
                         onChoose = openPicker,
+                        onOpenProgram = onOpenProgram,
                     )
                 }
                 if (showNote) {
@@ -361,7 +369,9 @@ private fun saveMessageText(message: SaveMessage): String = when (message) {
 
     SaveMessage.Removed -> stringResource(R.string.activity_removed)
 
-    is SaveMessage.Failed -> message.detail ?: stringResource(R.string.activity_save_failed)
+    is SaveMessage.Failed -> message.detail ?: stringResource(
+        if (message.network) R.string.activity_save_offline else R.string.activity_save_failed,
+    )
 }
 
 private class CallToAction(val title: Int, val url: String)

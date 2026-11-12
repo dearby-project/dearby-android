@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /** 받은 활동과 고른 구분으로 정한 화면 값. 구분이 없는 활동은 모두 기본값이다 */
 data class ActivityChoicesView(
@@ -50,8 +51,8 @@ sealed interface SaveMessage {
 
     data object Removed : SaveMessage
 
-    /** [detail]은 서버가 준 사용자에게 보여도 되는 문장(없으면 일반 문구) */
-    data class Failed(val detail: String?) : SaveMessage
+    /** [detail]은 서버가 준 사용자에게 보여도 되는 문장(없으면 일반 문구), [network]는 연결 문제 */
+    data class Failed(val detail: String?, val network: Boolean) : SaveMessage
 }
 
 data class ActivityDetailUiState(
@@ -67,6 +68,10 @@ data class ActivityDetailUiState(
     val saved: SaveType? = null,
     /** 내 기록을 받는 중이거나 바꾸는 중이라 담기를 막는다 */
     val saveBusy: Boolean = false,
+    /** 앱 참여 신청으로 담긴 기록이라 여기서 방식을 바꾸거나 뺄 수 없다(서버 409 `APPLICATION_EXISTS`) */
+    val saveLocked: Boolean = false,
+    /** 지원함에 남긴 선발 결과가 있어 빼기 전에 묻는다(빼면 함께 지워진다) */
+    val removeNeedsConfirm: Boolean = false,
     /** 지원함을 누를 때 고르지 않은 묶음이 있어 구분 메뉴를 열어야 한다. 열었으면 [ActivityDetailViewModel.tracksAsked] */
     val askTracks: Boolean = false,
     /** 보였으면 [ActivityDetailViewModel.saveMessageShown] */
@@ -182,6 +187,8 @@ class ActivityDetailViewModel(
             // 방금 로그인했으면 내 기록부터 받는다(그 기록의 구분이 화면 선택보다 먼저다)
             io.withLock { }
             val activity = loadedActivity() ?: return@launch
+            // 로그인해 보니 이미 같은 방식으로 담겨 있으면 그대로 둔다
+            if (local.value.record?.saveType == type) return@launch
             val unchosen = ActivityChoices.chosen(activity, trackIds.value).any { it == null }
             if (type == SaveType.Applied && unchosen) {
                 handle[APPLY_AFTER_TRACKS] = true
@@ -261,7 +268,12 @@ class ActivityDetailViewModel(
         } catch (e: Exception) {
             local.value.record?.let { handle[TRACK_IDS] = ArrayList(it.trackIds) }
             local.update {
-                it.copy(saveMessage = SaveMessage.Failed((e as? ApiException)?.detail))
+                it.copy(
+                    saveMessage = SaveMessage.Failed(
+                        detail = (e as? ApiException)?.detail,
+                        network = e is IOException,
+                    ),
+                )
             }
         } finally {
             local.update { it.copy(writes = it.writes - 1) }
@@ -298,6 +310,9 @@ class ActivityDetailViewModel(
             saved = local.record?.saveType
                 ?.takeIf { it == SaveType.Applied || it == SaveType.Bookmarked },
             saveBusy = local.recordLoading || local.writes > 0,
+            saveLocked = local.record?.approvalStatus != null,
+            removeNeedsConfirm = local.record?.saveType == SaveType.Applied &&
+                local.record.resolved.schedules.any { it.record != null },
             askTracks = local.askTracks,
             saveMessage = local.saveMessage,
         )

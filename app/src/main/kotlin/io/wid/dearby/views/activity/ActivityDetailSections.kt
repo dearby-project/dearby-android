@@ -73,13 +73,14 @@ fun ActivityDetailSections(
     today: LocalDate,
     onOpenLink: (String) -> Unit,
     onChoose: () -> Unit,
+    onOpenProgram: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScheduleSection(activity, choices, today, onChoose)
         EligibilitySection(choices, onChoose)
         PlaceSection(choices, onChoose)
-        HostSection(activity, onOpenLink)
+        HostSection(activity, onOpenLink, onOpenProgram)
         TrackGroupsSection(activity, choices)
         CostSection(choices, onChoose)
     }
@@ -360,17 +361,27 @@ private fun PlaceSection(choices: ActivityChoicesView, onChoose: () -> Unit) {
 // 주최: 프로그램과 조직, 공식 안내 링크(활동의 공식 안내, 없으면 프로그램의 공식 사이트)
 
 @Composable
-private fun HostSection(activity: Activity, onOpenLink: (String) -> Unit) {
+private fun HostSection(
+    activity: Activity,
+    onOpenLink: (String) -> Unit,
+    onOpenProgram: (String) -> Unit,
+) {
     val program = activity.program
     val official = webUrlOrNull(activity.officialUrl) ?: webUrlOrNull(program.websiteUrl)
     SectionCard(stringResource(R.string.activity_section_host)) {
+        // 누르면 프로그램 화면(시안 `.hr`: 썸네일 · 프로그램 · 조직 · 꺾쇠가 한 행). 조직은 프로그램 화면의 조직 줄에서 간다
         Row(
-            Modifier.semantics(mergeDescendants = true) {},
+            Modifier.fillMaxWidth()
+                .clickable(
+                    onClickLabel = stringResource(R.string.program_open),
+                    role = Role.Button,
+                ) { onOpenProgram(program.id) }
+                .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ProgramThumbnail(program, 44.dp)
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(program.name, style = MaterialTheme.typography.titleMedium)
                 program.hostName?.let {
                     Text(
@@ -380,6 +391,11 @@ private fun HostSection(activity: Activity, onOpenLink: (String) -> Unit) {
                     )
                 }
             }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         if (official != null) {
             Row(

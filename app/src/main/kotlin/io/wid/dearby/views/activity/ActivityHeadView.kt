@@ -1,5 +1,6 @@
 package io.wid.dearby.views.activity
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +47,7 @@ import java.time.LocalDate
 fun ActivityHeadView(
     head: ActivityHead,
     modifier: Modifier = Modifier,
+    onOpenProgram: (() -> Unit)? = null,
     trackPicker: @Composable () -> Unit = {},
 ) {
     val now by rememberNow()
@@ -69,10 +73,18 @@ fun ActivityHeadView(
                     )
                 }
             }
+            // 조직 · 프로그램 줄: 누르면 프로그램 화면(시안 설명 글)
             Text(
                 ActivityLabels.hostLine(head.program),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = onOpenProgram?.let {
+                    Modifier.clickable(
+                        onClickLabel = stringResource(R.string.program_open),
+                        role = Role.Button,
+                        onClick = it,
+                    )
+                } ?: Modifier,
             )
             Text(
                 head.name,

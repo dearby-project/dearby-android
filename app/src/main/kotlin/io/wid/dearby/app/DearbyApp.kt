@@ -227,6 +227,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 myActivities = graph.myActivityApi,
                                 session = graph.session.state,
                                 requireSignIn = graph.signIn::requireSignIn,
+                                onOpenProgram = { programId ->
+                                    navController.open(ProgramRoute(programId), entry)
+                                },
                                 onBack = { navController.back(entry) },
                             )
                         }
