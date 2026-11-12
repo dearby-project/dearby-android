@@ -1,15 +1,6 @@
 package io.wid.dearby.entities.myactivity
 
-import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.shared.api.ApiClient
-import kotlinx.serialization.Serializable
-
-/** 내 활동 한 건에서 홈이 쓰는 칸만(서버 participation.md "내 활동(응답 하나)"). 행은 `activity` 요약으로 그린다 */
-@Serializable
-data class MyActivity(val activityId: String, val activity: ActivitySummary)
-
-@Serializable
-data class MyActivityPage(val items: List<MyActivity>, val totalCount: Int)
 
 /** 로그인한 사용자의 내 활동(지원함 · 찜). 401이면 [ApiClient]가 refresh를 한 번 한다 */
 class MyActivityApi(private val api: ApiClient) {
