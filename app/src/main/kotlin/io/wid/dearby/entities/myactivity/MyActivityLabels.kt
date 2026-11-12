@@ -180,7 +180,7 @@ object MyActivityLabels {
         return ActivityLabels.rowTrackLines(item.activity.copy(trackGroups = unchosen))
     }
 
-    /** 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 다음 일정 → 장소 → 구분 → 조직 · 프로그램 → 종류 */
+    /** 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 다음 일정 → 장소 → 구분 → 조직 · 프로그램 → 종류 → 진행 트랙 */
     fun rowSpoken(item: MyActivity, now: Instant): String {
         val parts = mutableListOf(item.activity.name)
         status(item)?.let { parts += it.text }
@@ -189,6 +189,7 @@ object MyActivityLabels {
         trackLines(item).forEach { parts += "${it.name} ${it.values}" }
         parts += ActivityLabels.hostLine(item.activity.program)
         ProgramKind.label(item.activity.program.kind)?.let { parts += it }
+        MyActivityTrack.of(item, now)?.let { parts += it.spoken }
         return parts.joinToString(", ")
     }
 

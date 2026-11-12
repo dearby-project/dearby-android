@@ -28,9 +28,13 @@ import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ui.trackGroupIcon
 import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityLabels
+import io.wid.dearby.entities.myactivity.MyActivityTrack
+import io.wid.dearby.entities.myactivity.ui.ProgressTrackView
 import io.wid.dearby.entities.myactivity.ui.StatusGlyph
 import io.wid.dearby.entities.myactivity.ui.myActivityStatusColor
+import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
+import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.dearbySharedBounds
 import java.time.Instant
 
@@ -39,7 +43,7 @@ private val StatusMaxWidth = ThumbnailSize + 12.dp
 
 /**
  * 내 활동 행(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고 → 상태 줄(원 글리프 + 이름, 가운데),
- * 글 열은 조직 · 프로그램 줄 → 활동 이름 → 달력 줄(다음 일정 종류 + 청록 D-day) → 장소 줄 → 구분 줄(아직 고르지 않은 묶음만).
+ * 글 열은 조직 · 프로그램 줄 → 활동 이름 → 달력 줄(다음 일정 종류 + 청록 D-day) → 장소 줄 → 구분 줄(아직 고르지 않은 묶음만) → 진행 트랙.
  * 모집 줄은 없다(담은 활동의 다음 일정이 말한다). 줄 전체가 하나의 버튼이고 화면 읽기에는 한 덩어리로 읽는다
  * (제목 → 상태 → 다음 일정 → 장소 → 구분 → 조직 → 종류). [now]가 바뀌면(30초) 남은 시간을 다시 센다.
  * 이미 좌우 여백이 있는 목록(내 프로필 탭)은 [horizontalPadding]을 0으로 준다
@@ -55,6 +59,7 @@ fun MyActivityRow(
     val activity = item.activity
     val status = MyActivityLabels.status(item)
     val next = MyActivityLabels.nextLine(item, now.value)
+    val track = MyActivityTrack.of(item, now.value)
     val spoken = MyActivityLabels.rowSpoken(item, now.value)
     Box(
         modifier
@@ -74,7 +79,7 @@ fun MyActivityRow(
                 Modifier.width(ThumbnailSize),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                KindLabel(activity.program.kind)
+                ProgramKindLabel(activity.program.kind)
                 ProgramThumbnail(
                     activity.program,
                     ThumbnailSize,
@@ -116,7 +121,7 @@ fun MyActivityRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 next?.let {
-                    MetaLine(
+                    DearbyMetaLine(
                         R.drawable.ic_meta_calendar,
                         it.label,
                         it.value,
@@ -124,11 +129,13 @@ fun MyActivityRow(
                     )
                 }
                 MyActivityLabels.placeLine(item)?.let {
-                    MetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
+                    DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
                 }
                 MyActivityLabels.trackLines(item).forEach {
-                    MetaLine(trackGroupIcon(it.icon), it.name, it.values, wrap = true)
+                    DearbyMetaLine(trackGroupIcon(it.icon), it.name, it.values, wrap = true)
                 }
+                // 글 열 맨 아래. 왼쪽 열이 더 높아도 트랙은 글 바로 아래에 붙는다
+                track?.let { ProgressTrackView(it, Modifier.padding(top = 3.dp)) }
             }
         }
     }

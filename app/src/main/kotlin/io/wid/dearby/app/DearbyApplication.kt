@@ -12,8 +12,10 @@ import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.ProfileActivitiesStore
+import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileApi
+import io.wid.dearby.entities.program.ProgramApi
 import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.entities.session.AccountApi
@@ -24,6 +26,7 @@ import io.wid.dearby.features.createprofile.ProfileOnboarding
 import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.features.inquiry.InquiryApi
 import io.wid.dearby.shared.api.ApiClient
+import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.storage.SecureStore
 import io.wid.dearby.shared.storage.ThemeModeStore
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +50,7 @@ class AppGraph(app: Application) {
     val session = Session(BuildConfig.DEARBY_API_ORIGIN, store)
     private val api = ApiClient(BuildConfig.DEARBY_API_ORIGIN, session.http)
     val profiles = ProfileApi(api)
+    val uploads = UploadApi(api)
     val myProfile = MyProfileStore(profiles)
     val projectApi = ProjectApi(api)
     val myProjects = MyProjectsStore(projectApi)
@@ -58,10 +62,14 @@ class AppGraph(app: Application) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     // 홈의 공개 활동 목록 둘과 활동 상세. 로그인과 관계없는 공개 조회라 로그아웃해도 비우지 않는다
-    private val activityApi = ActivityApi(api)
+    val activityApi = ActivityApi(api)
     val openActivities = ActivityFeedStore(activityApi, RecruitmentStatus.Open, scope)
     val upcomingActivities = ActivityFeedStore(activityApi, RecruitmentStatus.Upcoming, scope)
     val activityDetails = ActivityDetailStore(activityApi, scope)
+
+    // 프로그램 · 조직 화면. 화면마다 ViewModel이 불러온다(공개 조회라 로그아웃해도 비우지 않는다)
+    val programApi = ProgramApi(api)
+    val organizationApi = OrganizationApi(api)
 
     // 홈의 내 활동 묶음(로그인한 사용자). 로그아웃하면 비운다
     val myActivityApi = MyActivityApi(api)

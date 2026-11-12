@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면까지 있습니다.
 
 ## 실행
 
@@ -66,9 +66,9 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
-    navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
-  views/      탭 루트 네 화면: home(홈) · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
-  widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행) · ActivityRowPlaceholder
+    navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 · 프로그램 · 조직 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
+  views/      탭 루트 네 화면: home(홈) · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
+  widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행. 지난 활동 스타일 포함) · ActivityRowPlaceholder · programlist: ProgramRow(조직 화면의 프로그램 행) · organizationlist: OrganizationRow(하위 조직 행) · loadstate: LoadFailureRow · MoreFooter · DetailStatus(다시 시도 줄 · 더 보기 줄 · 상세 상태 자리)
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
     changehandle/  핸들 바꾸기 시트
@@ -80,17 +80,19 @@ app/src/main/kotlin/io/wid/dearby/
     session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃) · AccountApi(탈퇴)
     identity/ Identity · IdentityApi(연결된 로그인 목록 · 해제) · IdentityStore
     profile/  ProfileApi(내 프로필 · 다른 사람 프로필 · 만들기 · 고치기 · 핸들 확인) · Profile(응답 모양) · ProfileLinks(연락처 · 소셜 링크를 아이콘 줄 · 이메일 전화 줄로) · ProfileEdit(고치기 본문 · 입력 정리 · 항목 종류 · 저장 실패 분류) · ui/HandleField(핸들 입력 칸)
-              · MyProfileStore(내 프로필을 나눠 쓴다 · 저장은 한 번에 하나) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리) · ui/Avatar(첫 글자 원) · 서비스 로고
+              · MyProfileStore(내 프로필을 나눠 쓴다 · 저장은 한 번에 하나) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리) · ui/Avatar(사진 · 첫 글자 원) · 서비스 로고
     project/  Project(응답 모양 · 연 · 월 · 작업 기간) · ProjectEdit(폼 값 · 요청 본문 · 입력 규칙) · ProjectApi · ProjectLookups(미리 보기 · 저장소 목록 · 기여 수 응답) · MyProjectsStore(목록 · 저장은 한 번에 하나)
               · ContributionCounter(기여 수 세기) · GitHubRepositoryCatalog(공개 저장소 목록) · ProjectFailure(실패 분류) · ProjectLabels(글) · ui/ProjectRow · ui/RelatedAppIcon(Coil) · ui/ProjectLabelViews(앱 줄 · 저장소 줄) · ui/ProjectTag
     activity/ ActivityModels(응답 모양 · 서울 날짜 · 시각 읽기) · ActivityApi(공개 목록 · 한 건) · ActivityFeedStore(홈 목록 하나) · ActivityDetailStore(상세) · ActivityLabels(행 · 머리 글 · 날짜 묶기 · 남은 시간)
-              · ActivityChoices(구분 안내 판정과 문구) · ActivityHead · ActivityFailure · ui/(TrackGroupIcon · ActivityFailureText)
-    program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramColors)
+              · ActivityChoices(구분 안내 판정과 문구) · PastActivityLabels(지난 활동 기준일 · 상태 줄) · ActivityHead · ActivityFailure · ui/(TrackGroupIcon · ActivityFailureText)
+    program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건 · 조직별 목록) · ProgramLabels(개수 줄 · 최근 활동 글) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramKindLabel · ProgramColors)
+    organization/ Organization(응답 모양. 목록 항목은 상위 사슬이 빈 같은 모양) · OrganizationApi(한 건 · 하위 조직) · OrganizationLogo(썸네일 후보 순서) · ui/OrganizationThumbnail
   shared/
     ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode · DearbyTextField
               · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
-    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · Uuid · WebUrl
-    api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail
+              · LogoTile(로고 후보 타일) · BrandColor · DearbyBannerHead(배너 + 걸친 로고) · DearbyCountLine · DearbyListCard · DearbyMetaLine
+    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · SquareImage(고른 그림을 정사각 JPEG로 줄이기) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · DetailState(상세 한 건 상태) · Share(웹 주소 · 공유 시트)
+    api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail · UploadApi(파일 올리기: 올릴 주소 받기 + 저장소 PUT)
     storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소) · ThemeModeStore(화면 모드)
 ```
 
@@ -101,7 +103,7 @@ app/src/main/kotlin/io/wid/dearby/
 
 내 프로필 탭(`views/profile`)과 다른 사람 프로필(`views/userprofile`)은 같은 프로필 머리(`entities/profile/ui/ProfileSummary`)를 씁니다(시안 ㉗-a · ㉗-aK · ㉗-i, 보기만. 프로필 수정과 설정은 다른 이슈). 서버 계약은 [profile.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) · [project.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md)입니다.
 
-- 머리: 이름 첫 글자 원(사진은 서버에 아직 없다) 옆 이름 · `@핸들` · 직업, 아래 소개(3줄까지), 가입 시기(`2026년 10월에 가입`, 프로필을 만든 시각을 서울 시각으로. 내 프로필에만), 아이콘 줄, 이메일 · 전화 줄. 값이 없는 칸은 그리지 않습니다.
+- 머리: 프로필 사진 원(사진이 없거나 받는 동안 · 받지 못했을 때는 이름 첫 글자) 옆 이름 · `@핸들` · 직업, 아래 소개(3줄까지), 가입 시기(`2026년 10월에 가입`, 프로필을 만든 시각을 서울 시각으로. 내 프로필에만), 아이콘 줄, 이메일 · 전화 줄. 값이 없는 칸은 그리지 않습니다.
 - 아이콘 줄은 웹과 같은 두 묶음입니다(2026-11-10 사용자 결정): `연락처`(디스코드 · LINE · WhatsApp, 메신저 · 통화)와 `SNS`(GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion, 끝에 사용자가 넣은 링크). 종류 → 묶음 표와 순서는 `ProfileLinks.kt`의 `ServiceKind` 한 곳이고 항목이 없는 묶음은 라벨도 그리지 않습니다. 버튼은 `OutlinedIconButton`(40dp, 누르는 영역 48dp)이고 서비스 로고는 벡터 드로어블(아래 "서비스 로고")이며 화면 읽기 이름은 서비스 이름입니다(Pinterest만 지침의 행동 유도 문구 "Pinterest에서 보기"). 사용자가 넣은 링크는 링크 아이콘(↗)이고 이름은 넣은 제목이나 주소의 호스트입니다.
 - 주소 만들기(서버는 사용자 이름만 저장하고 주소는 앱이 붙인다, profile.md "소셜 링크" · "연락처"): GitHub `github.com/{이름}`, LinkedIn `www.linkedin.com/in/{이름}`, Behance `www.behance.net/{이름}`, Pinterest `www.pinterest.com/{이름}`, Threads `www.threads.com/@{이름}`, TikTok `www.tiktok.com/@{이름}`, Facebook `www.facebook.com/{이름 또는 숫자 ID}`, X `x.com/{이름}`, Instagram `www.instagram.com/{이름}`, LINE `https://line.me/R/ti/p/~{ID}`, WhatsApp `https://wa.me/{숫자}`, 디스코드 `https://discord.com/users/{externalId}`(숫자 id가 없으면 항목을 뺀다), Notion은 받은 페이지 주소 그대로. 이름은 경로 조각으로 퍼센트 인코딩합니다(한글 LinkedIn 이름 등). 서버가 주는 주소(Notion · 사용자 링크)는 `http(s)`에 호스트가 있을 때만 쓰고, 열 때도 `https · http · mailto · tel`만 엽니다(`intent:` · `javascript:` 등은 열지 않는다). 모르는 종류는 그리지 않습니다(서버가 종류를 늘려도 깨지지 않는다).
 - 이메일 · 전화는 줄(`ListItem`)입니다. 줄을 누르면 값을 복사하고 오른쪽 ↗를 따로 누르면 메일 쓰기 · 전화 걸기(`mailto:` · `tel:`, 숫자와 `+`만)를 엽니다. 복사 확인은 Android 13(API 33) 이상이 시스템 표시를 띄우므로 앱은 알리지 않고, 12L(API 32) 이하에서만 Snackbar로 "복사했어요"를 알립니다. 이 머리에는 인증 표시를 붙이지 않습니다(시안 ㉗-a · ㉗-i에 없고, 인증 여부는 프로필 수정에서만 보입니다). 인증된 전화(`+82` 뒤 10자리)는 여기서도 `010-1234-5678`로 보이고 복사하며 걸기 주소(`tel:`)만 원문을 씁니다. 바깥 링크는 `Intent.ACTION_VIEW`로 열고 열 앱이 없으면 Snackbar로 알립니다.
@@ -137,7 +139,7 @@ app/src/main/kotlin/io/wid/dearby/
 
 | 영역 | 동작 | API |
 | --- | --- | --- |
-| 첫 글자 원 | 누를 수 없다(사진 바꾸기는 업로드가 붙은 뒤) | 없음 |
+| 사진 | 원 아래 `사진 바꾸기`로 Photo Picker에서 고르면 완료와 따로 바로 올려 붙인다(아래). 사진이 있으면 `사진 바꾸기`가 작은 메뉴(사진 고르기 · 사진 지우기)를 열고 없으면 바로 고른다(메뉴는 시안에 없고 사용자 결정, 2026-11-12) | `POST /v1/uploads`, 저장소 `PUT`, `PATCH /v1/profiles/me`의 `imageUploadId` |
 | 핸들 | 줄을 누르면 `ChangeHandleSheet` | `PATCH /v1/profiles/me`의 `handle` |
 | 기본 | 이름(필수) · 직업 · 소개 칸. 직업 · 소개 칸 끝에 공개 스위치(값이 비면 꺼지고 눌리지 않는다). `완료`가 바뀐 칸만 한 번에 저장하고 닫는다 | `PATCH /v1/profiles/me`의 `name` `job` `jobPublic` `bio` `bioPublic` |
 | 연락처 | 이메일 · 전화 · 디스코드 · LINE · WhatsApp. 이메일 · 전화는 값을 고치지 않는다(아래) | `contacts` 배열 |
@@ -154,8 +156,9 @@ app/src/main/kotlin/io/wid/dearby/
 - WhatsApp 시트에만 "공개로 켜면 번호가 그대로 보여요" 한 줄이 있습니다(서버 문서의 요구). 다른 화면에는 설명 줄을 두지 않습니다.
 - 저장 실패(`ProfileSaveFailure`): 네트워크 "인터넷 연결을 확인하고 다시 시도해 주세요", 400 서버 `detail`(없으면 "입력한 내용을 확인해 주세요"), 401 "로그인이 만료됐어요. 다시 로그인해 주세요"(세션이 refresh로 먼저 흡수해 거의 닿지 않고 끝난 세션은 화면이 닫힙니다), 429 "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요", 409는 `detail`이 있을 때만 그 문장, 나머지 "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요". 404(프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김)는 프로필을 다시 불러와 맞추고 시트를 닫습니다(프로필이 없어지면 화면도 닫힙니다). 시트 안은 빨간 글(화면 읽기 낭독)이고 화면(완료)은 알림창입니다.
 - 접근성: 스위치는 "직업 공개" 같은 이름을 직접 주고(머리글 옆 "공개" 글자는 읽지 않습니다), 항목 줄은 하나의 버튼으로 "종류, 값, (인증된 이메일 · 전화는 인증됨), 공개/비공개, 버튼, 고치기" 순으로 읽습니다. 지우기 단추 이름은 "<종류> 지우기"입니다.
+- 사진(서버 profile.md "사진" · uploads.md, 웹 `photo.ts`와 같은 흐름): 고르면 `ProfileEditViewModel.changePhoto`가 그림을 정사각형 가운데 자르기 · 한 변 512px(작은 원본은 키우지 않음) · JPEG 품질 85로 줄이고(`shared/lib/SquareImage`, 어떤 형식이든 JPEG로 다시 인코딩해 HEIC(Android 9 이상) · 투명 PNG(흰 바탕)도 같은 길이고 EXIF 회전을 따르며 EXIF · GPS는 새 파일에 복사하지 않습니다), `UploadApi.upload`로 업로드 id를 받아 저장소에 PUT한 뒤 `PATCH /v1/profiles/me`에 `imageUploadId`만 보냅니다(이름 · 직업 · 소개 초안과 따로 가서 `완료`와 닫기 확인에 얽히지 않습니다). 올리는 동안 `busy`가 켜져 화면 위 진행 막대가 뜨고 닫기 · 완료 · 다른 저장 · `사진 바꾸기`가 막힙니다. 성공하면 Snackbar "사진을 바꿨어요"를 보입니다. 저장소 PUT은 Authorization · 쿠키 없이, 앱이 더하는 헤더 없이 서버가 준 `content-type`만 붙여 보냅니다(OkHttp 기본 헤더 Host · User-Agent · Accept-Encoding · Content-Length는 서명 밖입니다. 세션 클라이언트도 Bearer를 우리 API 주소에만 붙이지만 토큰 붙이기 · refresh에 얽히지 않게 인터셉터가 없는 별도 `OkHttpClient`로 보내고, 본문에는 종류를 주지 않아 서버가 준 헤더가 그대로 나갑니다). 실패하면 알림창(`PhotoFailure`, 웹 문장)에 `다시 시도`가 있고 실패한 단계부터 다시 합니다: 저장(PATCH)이 연결 실패 · 5xx면 같은 업로드 id로 저장만, 그 밖(`UPLOAD_NOT_FOUND` · `UPLOAD_MISMATCH` · 저장소 PUT 실패 · 429 등)은 같은 사진으로 올릴 주소부터 새로 올립니다(한 업로드 id는 한 번만 붙습니다). 그림을 읽지 못했거나(그림이 아님 · 너무 커서 메모리 모자람) 저장소가 꺼져 있으면 다시 시도가 없습니다. 서버가 저장소 설정이 없으면(503 `STORAGE_DISABLED`, 올릴 주소 받기든 PATCH든) "지금은 사진을 바꿀 수 없어요"(웹과 같은 문구)를 보이고 그 화면에서 `사진 바꾸기`를 숨깁니다. 응답의 `imageUrl`은 `Avatar`(`SubcomposeAsyncImage`, `https`만)가 그립니다. 사진 지우기는 `PATCH /v1/profiles/me`에 `{"imageUploadId": null}`을 보내고(`ProfilePatch.withoutPhoto`: 코틀린 null은 본문에서 빠져 "그대로"가 되므로 `JsonNull`을 싣습니다) 성공하면 Snackbar "사진을 지웠어요", 실패하면 알림창(다시 시도 없이 `사진 지우기`를 다시 고릅니다)입니다. 지우기는 저장소를 쓰지 않아 저장소가 꺼져 있어도 서버는 받지만, 그 화면에서는 `사진 바꾸기`와 함께 숨깁니다. 프로필 만들기(`POST /v1/profiles`)에는 사진 칸 시안이 없어 `imageUploadId`를 연결하지 않았습니다.
 - 맨 아래 `프로젝트` 묶음은 아래 "프로젝트"에 있습니다.
-- 아직 없는 것: 사진 바꾸기(업로드), 이메일 · 전화 값 바꾸기(Firebase 인증, fixabley/dearby-android#74), 활동 이력 · 내 정보(시안 ㉗-b의 나머지), 디스코드 연결 · 끊기와 GitHub 끊기.
+- 아직 없는 것: 이메일 · 전화 값 바꾸기(Firebase 인증, fixabley/dearby-android#74), 활동 이력 · 내 정보(시안 ㉗-b의 나머지), 디스코드 연결 · 끊기와 GitHub 끊기.
 
 ## 이동과 탭 막대
 
@@ -315,6 +318,19 @@ App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기
 - 목록 → 상세 전환은 공유 요소 전환입니다(`SharedTransitionLayout`을 이동 그래프에 두고 행의 썸네일이 커버로, 제목이 제목으로 이어집니다. 길이 300ms). 실기기가 없어 화면 확인은 하지 못했습니다.
 - 뒤 이슈가 쓸 것: `entities/activity`(응답 모델 · `ActivityApi.page(status, page, size, programId)` · 한 건)와 `entities/program`(`Program` · `ProgramApi.get`, 조직 요약 · 상위 조직 사슬 · 활동 개수 포함)에 응답 모델과 공개 조회가 있습니다.
 - 만들지 않은 것: 맞춤 대기열, 내 활동 묶음과 행의 내 상태(서버 #104), 넓은 화면 두 칸, "발견에서 모두 보기", 소개 글(서버에 칸이 없음), 날짜 소제목 고정(sticky).
+
+## 프로그램과 조직 화면
+
+활동 상세의 주최 줄과 서로를 잇는 안쪽 화면 둘입니다(시안 ⑤ ⑥ ⑦, 웹 [docs/flows/program.md](https://github.com/fixabley/dearby-web/blob/main/docs/flows/program.md)와 같은 흐름). 라우트는 `ProgramRoute(programId)` · `OrganizationRoute(organizationId)`로 탭 막대가 숨고, id가 UUID 모양이 아니면 요청 없이 "찾을 수 없는 …"입니다. 모두 로그인 없이 부르고 Bearer를 붙이지 않습니다. 화면 하나마다 ViewModel(`ProgramViewModel` · `OrganizationViewModel`)이 `StateFlow<UiState>`를 주고, 이어 받는 목록은 `shared/lib/PagedFeed`가 맡습니다.
+
+- 들어오는 길: 프로그램 화면은 활동 상세의 주최 줄(활동 상세 담당이 `ProgramRoute`로 잇는다)과 조직 화면의 프로그램 행에서, 조직 화면은 프로그램 화면의 조직 줄 · 드롭다운과 조직 화면의 경로 줄 · 하위 조직 행에서 옵니다. 프로그램 화면의 활동 행은 활동 상세로 갑니다. 오른쪽 위 공유는 `DEARBY_WEB_ORIGIN`의 `/programs/{id}` · `/organizations/{id}`를 시스템 공유 시트로 보냅니다.
+- 프로그램 화면(`GET /v1/programs/{id}`, `GET /v1/activities?programId=&size=100`): 배너(커버, 없으면 프로그램 · 조직 브랜드 색 면)와 걸친 로고 → 이름 → 조직 줄 → 종류 → 태그 → 개수 줄(`activityCounts`) → 모집 중 · 모집 예정 · 지난 활동 카드 → 공식 사이트. 조직 줄은 상위 조직이 없으면 오른쪽 꺾쇠로 바로 조직 화면, 있으면 아래 꺾쇠이고 `DropdownMenu`에 이 조직("조직")부터 위로 상위 조직("상위 조직")이 나옵니다(서버가 단계를 막지 않아 자르지 않는다. 시안의 "최대 5단계"는 쓰지 않는다). 사용자가 직접 연 프로그램은 열 조직 화면이 없어 이름만 보입니다.
+- 활동은 서버가 모집 중 → 모집 예정 → 지난 활동 순으로 이어 주므로 순서를 그대로 두고 `recruitmentStatus`로 나눕니다(모르는 상태는 지난 활동). 날짜 소제목은 모집 중은 마감일, 모집 예정은 시작일, 지난 활동은 서버의 기준일(`PastActivityLabels.basis`: 활동 기간 끝, 시작, 모집 마감, 모집 시작 순)입니다. 지난 활동 행은 상태 줄만 두고, 활동 기간의 끝이 오늘 전이면 `활동 종료`, 아니면(진행 중이거나 앞둔 기수) 모집 마감을 알 때 `모집 마감`입니다. 100개를 넘으면 `활동 더 보기`로 잇습니다. 빈 묶음은 그리지 않습니다.
+- 조직 화면(`GET /v1/organizations/{id}`, `/programs`, `/children`): 배너(브랜드 색)와 걸친 로고 → 이름 → 경로 줄(`삼성 › 삼성전자`, 상위 조직은 청록 글자로 눌러 이동, 현재는 굵게) → 지역(`region`, 같은 이름의 조직을 가르는 한 줄) → 개수 줄(`프로그램 목록의 totalCount · activityCounts.open · closed`) → 프로그램 카드(최근 활동 순, 모집 중 활동이 있으면 `모집 중 n` 캡슐, `최근 활동 2026년 10월`. 날짜가 오늘 뒤면 `활동 예정`) → 하위 조직 카드(이름 아래 지역). 두 목록은 20개씩 `… 더 보기`로 잇습니다. 하위 조직의 프로그램은 세지 않습니다(서버 규칙). 빈 카드는 그리지 않고 시안의 "하위 조직이 없어요" 줄도 CTA가 없는 설명이라 그리지 않습니다.
+- 썸네일(`entities/organization/OrganizationLogo`, 서버 organization.md "썸네일"): 프로그램 로고(프로그램에만) → 보여 줄 로고(`logoUrl`) → 자동 아이콘(`autoIconUrl`) → `kind`가 `COMPANY`이고 도메인이 있을 때만 Brandfetch 로고(`https://cdn.brandfetch.io/{domain}/fallback/404/icon?c={id}`) → 첫 글자. 이미지 하나가 실패하면 다음 후보로 넘어갑니다(`shared/ui/LogoTile`). 종류 아이콘 단계는 디자인 시스템에 아직 없어(fixabley/dearby-design-system#98) 건너뜁니다. Brandfetch는 `DEARBY_BRANDFETCH_CLIENT_ID`(`-P` · 환경 변수 · `local.properties`, 영문 · 숫자 · 밑줄 · 하이픈)가 있을 때만 부르고, 없으면 그 단계를 건너뜁니다. 약관상 내려받아 저장하지 않고 이미지로 바로 띄우기만 합니다(이 주소만 Coil 디스크 캐시를 끄고 메모리 캐시는 실행 중에만 남습니다. 상업 이용 조건은 상업 전환 때 다시 봅니다). 실기기에서 이미지가 오는지는 확인하지 못했습니다(Referer를 보내지 않는 클라이언트가 안내 문서로 넘어가는지 포함).
+- 상태: 머리를 받는 동안 진행 표시, 없는 id(404 · 400)는 `찾을 수 없는 …이에요`, 연결 실패 · 5xx는 `다시 시도`입니다. 목록은 묶음 자리에서 자리 표시 행 → 실패하면 `다시 시도` → 이어 받기가 실패하면 줄을 눌러 `다시 불러오기`입니다. 받은 것이 있으면 아래로 당겨 새로 받다 실패해도 그대로 둡니다.
+- 만들지 않은 것: 팔로우(서버 #107), 지역 · 분야 화면(서버 #106), 후기(서버 #141), 프로그램 소개 글(서버 `description`은 있으나 시안 ⑤ ⑥에 칸이 없다. 웹 · iOS도 그리지 않는다). 맞춤 대기열 카드와 ⓘ는 서버 대기열이 없어 예시 시트 그대로입니다(예시 프로그램 id가 UUID가 아니라 이 화면으로 열 수 없다).
+- 확인: ktlint · 디버그 빌드만 돌렸습니다. 실기기 화면 확인(공유 요소 전환, 드롭다운, 공유 시트 포함)은 하지 못했습니다(미실행).
 
 ## 서비스 로고
 
