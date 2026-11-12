@@ -313,6 +313,13 @@
     <string name="queue_card_title">오늘의 맞춤 대기열</string>
     <string name="queue_card_sub">프로그램 %1$d개 중 %2$d개 봤어요</string>
     <string name="queue_card_sub_signed_out">나에게 맞는 활동을 골라 드려요</string>
+    <string name="queue_counts">모집 중 %1$d · 모집 예정 %2$d · 지난 활동 %3$d</string>
+    <string name="queue_open_title">모집 중</string>
+    <string name="queue_activity_deadline">%1$s 마감</string>
+    <string name="queue_info">자세히</string>
+    <string name="queue_action_skip">건너뛰기</string>
+    <string name="queue_action_follow">팔로우</string>
+    <string name="queue_action_dismiss">관심 없음</string>
     <string name="queue_cover_of">%1$s 커버</string>
     <string name="queue_deadline">마감 %1$s</string>
     <string name="queue_intro_title">오늘 프로그램 %1$d개를 골랐어요</string>

@@ -66,12 +66,13 @@ import io.wid.dearby.shared.ui.rememberReduceMotion
 import io.wid.dearby.widgets.matchqueue.QueueEnd
 import io.wid.dearby.widgets.matchqueue.QueueIntro
 import io.wid.dearby.widgets.matchqueue.QueueProgramCard
+import io.wid.dearby.widgets.matchqueue.QueueProgramSheet
 
 /**
  * 맞춤 대기열 전체 화면(시안 ㉒-0 → ㉒ → ㉒-b). 홈 카드를 누르면 열리고 탭 막대가 숨는다.
  * 진입 화면은 처음 한 번만이고(보다 말고 다시 들어오면 카드로 바로 간다), 카드 단계는 위에 닫기 · "3 / 7" · ⋯, 아래에 행동 줄(관심 없음 · 건너뛰기 · 팔로우),
  * 다 보면 끝 화면(더 받기 · 홈으로)이다. 카드를 넘기면 위로 날아가고(동작 줄이기면 바로 바뀐다) 다음 카드가 나온다.
- * 프로그램 화면은 앱에 아직 없어 카드를 한 번 누르는 동작과 ⓘ는 만들지 않았다(신호 OPEN_DETAIL은 그때 더한다)
+ * 카드를 한 번 누르거나 ⓘ를 누르면 프로그램 시트가 열린다(앱에 실제 프로그램 화면이 생기기 전까지 대기열 전용 예시 시트)
  */
 @Composable
 fun MatchQueueScreen(store: MatchQueueStore, onClose: () -> Unit, modifier: Modifier = Modifier) {
@@ -97,6 +98,8 @@ private fun QueueBody(
     val ended = state.stage == QueueStage.End
     // 카드를 넘기는 중(위로 날아가는 중). 카드가 바뀌면 새로 시작한다
     var leaving by remember(state.index) { mutableStateOf(false) }
+    // 프로그램 시트가 열려 있는가(카드나 ⓘ를 누르면 열린다)
+    var sheet by remember(state.index) { mutableStateOf(false) }
     // 카드를 보기 시작한 때: 건너뛰기가 이른지 가르는 기준
     val shownAt = remember(state.index) { SystemClock.elapsedRealtime() }
     val program = state.program
@@ -107,12 +110,19 @@ private fun QueueBody(
         if (reduce) store.next() else leaving = true
     }
 
+    fun openSheet() {
+        if (program == null) return
+        QueueSignal.send(QueueSignal.OPEN_DETAIL, program.id)
+        sheet = true
+    }
+
     fun skip() {
         val early =
             SystemClock.elapsedRealtime() - shownAt < QueueSignal.SKIP_EARLY_WITHIN.toMillis()
         leave(if (early) QueueSignal.SKIP_EARLY else QueueSignal.COMPLETE)
     }
 
+    if (sheet && program != null) QueueProgramSheet(program, onDismiss = { sheet = false })
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize()) {
             TopRow(
@@ -139,6 +149,8 @@ private fun QueueBody(
                             leaving = leaving,
                             onFollow = { leave(QueueSignal.LIKE) },
                             onSkip = ::skip,
+                            onDismiss = { leave(QueueSignal.DISMISS) },
+                            onOpen = ::openSheet,
                             onLeft = store::next,
                         )
                     }
@@ -164,6 +176,8 @@ private fun CardStage(
     leaving: Boolean,
     onFollow: () -> Unit,
     onSkip: () -> Unit,
+    onDismiss: () -> Unit,
+    onOpen: () -> Unit,
     onLeft: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(top = 4.dp, bottom = 14.dp)) {
@@ -195,6 +209,8 @@ private fun CardStage(
                 leaving = leaving,
                 onFollow = onFollow,
                 onSkip = onSkip,
+                onDismiss = onDismiss,
+                onOpen = onOpen,
                 onLeft = onLeft,
                 modifier = Modifier.fillMaxSize(),
             )

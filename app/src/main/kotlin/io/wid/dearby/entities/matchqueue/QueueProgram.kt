@@ -26,4 +26,24 @@ data class QueueProgram(
     val reasons: List<QueueReason> = emptyList(),
     val deadline: LocalDateTime? = null,
     val opensAt: LocalDateTime? = null,
+    /** 프로그램 화면의 분야 칩 */
+    val fields: List<String> = emptyList(),
+    val desc: String = "",
+    /** 모집 중 · 모집 예정 · 지난 활동 개수 */
+    val counts: List<Int> = listOf(0, 0, 0),
+    /** 이 프로그램의 모집 중 예시 활동 id([QueueSample.activities]에서 찾는다) */
+    val activityIds: List<String> = emptyList(),
+)
+
+/** 프로그램 화면 "모집 중"에 싣는 예시 활동 한 줄. 서버에 없는 활동이라 눌러도 열리지 않고 표시만 한다 */
+data class QueueActivity(
+    val id: String,
+    val kind: String,
+    val title: String,
+    val host: String,
+    @DrawableRes val logo: Int? = null,
+    @DrawableRes val cover: Int? = null,
+    val color: Long? = null,
+    val deadline: LocalDateTime,
+    val placeShort: String? = null,
 )

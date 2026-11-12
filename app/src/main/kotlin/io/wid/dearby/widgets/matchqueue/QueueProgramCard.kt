@@ -11,19 +11,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Paid
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +45,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,7 +61,7 @@ import io.wid.dearby.entities.program.ui.programKindIcon
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 
-private val CardShape = RoundedCornerShape(24.dp)
+private val CardShape = RoundedCornerShape(20.dp)
 private val Glass = Color.White.copy(alpha = 0.22f)
 private const val LEAVE_MILLIS = 200
 private const val FLY_SPAN = 1.1f
@@ -72,6 +78,8 @@ fun QueueProgramCard(
     leaving: Boolean,
     onFollow: () -> Unit,
     onSkip: () -> Unit,
+    onDismiss: () -> Unit,
+    onOpen: () -> Unit,
     onLeft: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,16 +93,41 @@ fun QueueProgramCard(
     }
     val swipe = with(androidx.compose.ui.platform.LocalDensity.current) { SwipeDistance.toPx() }
     val coverLabel = stringResource(R.string.queue_cover_of, program.title)
+    val skipLabel = stringResource(R.string.queue_action_skip)
+    val followLabel = stringResource(R.string.queue_action_follow)
+    val dismissLabel = stringResource(R.string.queue_action_dismiss)
+    val infoLabel = stringResource(R.string.queue_info)
     Box(
         modifier
             .graphicsLayer {
                 translationY = -size.height * FLY_SPAN * fly.value
                 alpha = 1f - fly.value
             }
+            .semantics {
+                // 제스처 대신 TalkBack용 사용자 지정 동작
+                customActions = listOf(
+                    CustomAccessibilityAction(skipLabel) {
+                        onSkip()
+                        true
+                    },
+                    CustomAccessibilityAction(followLabel) {
+                        onFollow()
+                        true
+                    },
+                    CustomAccessibilityAction(dismissLabel) {
+                        onDismiss()
+                        true
+                    },
+                    CustomAccessibilityAction(infoLabel) {
+                        onOpen()
+                        true
+                    },
+                )
+            }
             .clip(CardShape)
             .background(Color(program.color ?: DEFAULT_COLOR))
             .pointerInput(program.id) {
-                detectTapGestures(onDoubleTap = { onFollow() })
+                detectTapGestures(onTap = { onOpen() }, onDoubleTap = { onFollow() })
             }
             .pointerInput(program.id) {
                 var dragged = 0f
@@ -139,7 +172,25 @@ fun QueueProgramCard(
                     program.tags.forEach { TagChip(it.icon, it.text) }
                 }
             }
-            Deadline(program)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Deadline(program)
+                Spacer(Modifier.weight(1f))
+                IconButton(
+                    onClick = onOpen,
+                    modifier = Modifier.size(36.dp).background(Glass, CircleShape),
+                ) {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = infoLabel,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
     }
 }
