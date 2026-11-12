@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,11 +20,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,6 +36,8 @@ import io.wid.dearby.entities.activity.ActivityChoices
 import io.wid.dearby.entities.activity.ActivityChoices.Field
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySchedule
+import io.wid.dearby.entities.activity.ActivityTrack
+import io.wid.dearby.entities.activity.ActivityTrackGroup
 import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.ScheduleRow
 import io.wid.dearby.entities.activity.ui.trackGroupIcon
@@ -79,21 +84,35 @@ fun ActivityDetailSections(
     }
 }
 
-// 섹션 카드: 제목(15/600) 아래에 내용
+// 섹션 카드: 제목(15/600, [icon]이 있으면 그 앞에) 아래에 내용
 @Composable
-private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun SectionCard(
+    title: String,
+    icon: Int? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     DearbyCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+            GroupTitle(title, icon, MaterialTheme.typography.titleMedium)
             content()
         }
+    }
+}
+
+// 아이콘(꾸밈) + 제목. 구분 묶음의 아이콘은 작성자가 정한다(시안 `.gh`)
+@Composable
+private fun GroupTitle(title: String, icon: Int?, style: TextStyle) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        icon?.let {
+            Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(17.dp))
+        }
+        Text(title, style = style, modifier = Modifier.semantics { heading() })
     }
 }
 
@@ -129,8 +148,8 @@ private fun PendingText(names: List<String>, what: String, onChoose: () -> Unit)
 
 /**
  * 선발 과정: 모집 기간 점 → 선발 일정. 활동 일정: 활동 기간 점 → 활동 일정(해석된 순서, 대신한 일정은 그 phase 묶음에 그린다).
- * 남은 묶음이 바꾸는 기본 일정과 활동 기간은 날짜 대신 안내하고, 더하는 일정을 가진 묶음을 고르지 않았으면 카드 아래에 안내를 단다
- * (보일 일정이 없으면 일정을 볼 수 있다는, 있으면 더 있다는 안내. 시안 ③-h)
+ * 남은 묶음이 바꾸는 기본 일정과 활동 기간은 날짜 대신 안내하고, 더하는 일정을 가진 묶음을 고르지 않았으면 카드 아래에 안내를 단다.
+ * 보일 일정이 하나도 없으면 모집 점만 남기고 일정을 볼 수 있다고, 있으면 더 있다고 안내한다(시안 ③-h, 서버 표시 규칙)
  */
 @Composable
 private fun ScheduleSection(
@@ -142,24 +161,24 @@ private fun ScheduleSection(
     val recruitment = ActivityLabels.recruitmentPoint(activity.recruitment, today)
         ?.let { (title, text) -> listOf(Point("recruitment", title, text)) }
         .orEmpty()
-    val rows = choices.scheduleRows
-    fun points(selection: Boolean) = rows.filter {
-        (it.phase == SchedulePhase.Selection) ==
-            selection
-    }
-        .map { schedulePoint(it, today) }
-    val selection = recruitment + points(selection = true)
-    val activityPoints = periodPoint(choices, today) + points(selection = false)
+    val (selectionRows, activityRows) =
+        choices.scheduleRows.partition { it.phase == SchedulePhase.Selection }
     val adding = choices.pending.adding
+    val noRows = choices.scheduleRows.isEmpty()
+    val selection = recruitment + selectionRows.map { schedulePoint(it, today) }
+    val activityPoints = if (noRows && adding.isNotEmpty()) {
+        emptyList()
+    } else {
+        periodPoint(choices, today) + activityRows.map { schedulePoint(it, today) }
+    }
     if (selection.isEmpty() && activityPoints.isEmpty() && adding.isEmpty()) return
     SectionCard(stringResource(R.string.activity_section_schedule)) {
         PointGroup(stringResource(R.string.activity_schedule_selection), selection, onChoose)
         PointGroup(stringResource(R.string.activity_schedule_activity), activityPoints, onChoose)
         if (adding.isNotEmpty()) {
-            val shown = rows.any { it is ScheduleRow.Shown }
             PendingText(
                 adding,
-                if (shown) "더 볼 수 있는 일정이 있어요" else "일정을 볼 수 있어요",
+                if (noRows) "일정을 볼 수 있어요" else "더 볼 수 있는 일정이 있어요",
                 onChoose,
             )
         }
@@ -189,11 +208,14 @@ private fun schedulePoint(row: ScheduleRow, today: LocalDate): Point = when (row
     )
 }
 
-// 날짜 뒤에 그 일정의 장소(시안 ③-g `12월 1일 (화) 10:00 · 서울 캠퍼스`)
+// 날짜 뒤에 그 일정의 장소(짧은 꼴 → 이름 → 주소)와 온라인(시안 ③-g `12월 1일 (화) 10:00 · 서울 캠퍼스`, iOS · 웹과 같은 순서)
 private fun scheduleText(schedule: ActivitySchedule, today: LocalDate): String? {
-    val place = ActivityLabels.nonEmpty(schedule.place?.name)
-        ?: ActivityLabels.nonEmpty(schedule.place?.short)
-    return listOfNotNull(ActivityLabels.scheduleWhen(schedule, today), place)
+    val place = schedule.place?.let {
+        ActivityLabels.nonEmpty(it.short) ?: ActivityLabels.nonEmpty(it.name)
+            ?: ActivityLabels.nonEmpty(it.address)
+    }
+    val online = if (webUrlOrNull(schedule.onlineUrl) != null) "온라인" else null
+    return listOfNotNull(ActivityLabels.scheduleWhen(schedule, today), place, online)
         .joinToString(" · ").ifEmpty { null }
 }
 
@@ -384,37 +406,66 @@ private fun HostSection(activity: Activity, onOpenLink: (String) -> Unit) {
     }
 }
 
-// 구분: 고른 묶음은 고른 값 한 줄(시안 ③-g, 다시 고르지 않음), 고르지 않은 묶음은 항목 이름을 나열한다
+// 구분(시안 ③ · ③-c · ③-g): 묶음이 하나면 그 이름이 카드 제목, 둘 이상이면 "구분" 아래 묶음마다 소제목.
+// 고르지 않은 묶음은 항목 칩 한 줄, 고른 묶음은 고른 값 한 줄(다시 고르기는 머리의 메뉴)
 
 @Composable
 private fun TrackGroupsSection(activity: Activity, choices: ActivityChoicesView) {
-    if (activity.trackGroups.isEmpty()) return
+    val groups = activity.trackGroups
+    val single = groups.singleOrNull()
+    if (single != null) {
+        SectionCard(single.name, trackGroupIcon(single.icon)) {
+            TrackValue(single, choices.chosen.firstOrNull())
+        }
+        return
+    }
+    if (groups.isEmpty()) return
     SectionCard(stringResource(R.string.activity_section_tracks)) {
-        activity.trackGroups.forEachIndexed { index, group ->
+        groups.forEachIndexed { index, group ->
             val chosen = choices.chosen.getOrNull(index)
-            Row(
+            Column(
                 Modifier.semantics(mergeDescendants = true) {},
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(
-                    painterResource(trackGroupIcon(group.icon)),
-                    contentDescription = null,
-                    modifier = Modifier.padding(top = 2.dp).size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(group.name, style = MaterialTheme.typography.labelLarge)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    GroupTitle(
+                        group.name,
+                        trackGroupIcon(group.icon),
+                        MaterialTheme.typography.titleSmall,
+                    )
                     if (chosen != null) {
                         Text(chosen.name, style = MaterialTheme.typography.bodyLarge)
-                    } else {
-                        Text(
-                            group.tracks.joinToString(" · ") { it.name },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
+                if (chosen == null) TrackValue(group, null)
             }
+        }
+    }
+}
+
+// 고른 값, 고르지 않았으면 항목 칩(민트)
+@Composable
+private fun TrackValue(group: ActivityTrackGroup<ActivityTrack>, chosen: ActivityTrack?) {
+    if (chosen != null) {
+        Text(chosen.name, style = MaterialTheme.typography.bodyLarge)
+        return
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        group.tracks.forEach { track ->
+            Text(
+                track.name,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
         }
     }
 }

@@ -112,9 +112,8 @@ object ActivityChoices {
 
     /**
      * [before]에서 [after]로 고른 구분을 바꿨을 때 화면 값이 달라진 칸의 이름(장소 · 자격 · 참여비 · 혜택 · 활동 기간 · 일정 순서).
-     * 보이는 값이 다른 값이 되거나, 안내 · 빈 칸이 값이 되거나, 값이 안내 · 빈 칸이 되면 바뀐 것이다.
-     * 안내와 빈 칸은 보이는 값이 없는 것이라 서로 바뀌어도(묶음 이름이 달라져도) 바뀐 것이 아니다.
-     * 자격은 필수와 우대 어느 쪽이 바뀌어도 하나로 센다
+     * 바꾼 뒤에 값이 보이고 그 값이 전과 다르면(새로 보이거나 달라지면) 바뀐 것이다. 안내나 빈 칸이 된 칸은 세지 않는다.
+     * 자격은 필수와 우대 어느 쪽이 바뀌어도 하나로 센다(iOS와 같은 판정)
      */
     fun changedFields(
         activity: Activity,
@@ -123,7 +122,9 @@ object ActivityChoices {
     ): List<String> {
         val old = visible(activity, before)
         val new = visible(activity, after)
-        return old.keys.filter { old[it] != new[it] }
+        return old.keys.filter { name ->
+            old.getValue(name).zip(new.getValue(name)).any { (a, b) -> b != Hidden && a != b }
+        }
     }
 
     // 칸 이름별로 보이는 값들. 안내나 빈 값처럼 보이는 값이 없으면 Hidden이다. 일정은 줄 목록 하나로 견준다(안내 줄은 묶음 이름을 지운다)
@@ -149,7 +150,7 @@ object ActivityChoices {
             "참여비" to listOf(shown(Field.Fee, resolved.fee)),
             "혜택" to listOf(shown(Field.Benefits, resolved.benefits)),
             "활동 기간" to listOf(shown(Field.Period, resolved.period)),
-            "일정" to listOf(rows),
+            "일정" to listOf(rows.ifEmpty { Hidden }),
         )
     }
 

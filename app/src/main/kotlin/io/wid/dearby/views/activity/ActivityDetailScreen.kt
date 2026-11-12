@@ -179,8 +179,16 @@ private fun ActivityDetailContent(
             }
             SnackbarHost(
                 snackbar,
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                    .padding(bottom = reserve),
+                // 막대가 있으면 그 위(막대 높이에 제스처 막대 자리가 들어 있다), 없으면 제스처 막대 위
+                Modifier.align(Alignment.BottomCenter).then(
+                    if (cta !=
+                        null
+                    ) {
+                        Modifier.padding(bottom = barHeight)
+                    } else {
+                        Modifier.navigationBarsPadding()
+                    },
+                ),
             )
         }
     }
