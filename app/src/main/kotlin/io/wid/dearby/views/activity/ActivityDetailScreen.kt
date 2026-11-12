@@ -60,7 +60,9 @@ import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.SaveType
+import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.session.SessionState
+import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.webUrlOrNull
@@ -166,7 +168,8 @@ private fun ActivityDetailContent(
             actions.noticeShown()
         }
     }
-    val saveMessage = state.saveMessage?.let { saveMessageText(it) }
+    val failureText = rememberSaveFailureText()
+    val saveMessage = state.saveMessage?.let { saveMessageText(it, failureText) }
     LaunchedEffect(state.saveMessage) {
         saveMessage?.let {
             showMessage(it)
@@ -358,7 +361,10 @@ private fun Content(
 }
 
 @Composable
-private fun saveMessageText(message: SaveMessage): String = when (message) {
+private fun saveMessageText(
+    message: SaveMessage,
+    failureText: (ProfileSaveFailure) -> String,
+): String = when (message) {
     is SaveMessage.Saved -> stringResource(
         if (message.type == SaveType.Applied) {
             R.string.activity_saved_applied
@@ -369,9 +375,7 @@ private fun saveMessageText(message: SaveMessage): String = when (message) {
 
     SaveMessage.Removed -> stringResource(R.string.activity_removed)
 
-    is SaveMessage.Failed -> message.detail ?: stringResource(
-        if (message.network) R.string.activity_save_offline else R.string.activity_save_failed,
-    )
+    is SaveMessage.Failed -> failureText(message.failure)
 }
 
 private class CallToAction(val title: Int, val url: String)

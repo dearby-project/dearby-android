@@ -365,8 +365,6 @@
     <string name="activity_saved_applied">지원함에 담았어요</string>
     <string name="activity_saved_bookmarked">찜했어요</string>
     <string name="activity_removed">내 활동에서 뺐어요</string>
-    <string name="activity_save_failed">저장하지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
-    <string name="activity_save_offline">인터넷 연결을 확인하고 다시 시도해 주세요</string>
     <string name="activity_remove_title">내 활동에서 뺄까요?</string>
     <string name="activity_remove_records">남긴 선발 결과도 함께 지워져요</string>
     <string name="activity_remove_confirm">빼기</string>

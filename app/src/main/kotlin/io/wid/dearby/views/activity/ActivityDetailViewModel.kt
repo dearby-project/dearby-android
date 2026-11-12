@@ -16,8 +16,9 @@ import io.wid.dearby.entities.activity.ScheduleRow
 import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.SaveType
+import io.wid.dearby.entities.profile.ProfileSaveFailure
+import io.wid.dearby.entities.profile.toSaveFailure
 import io.wid.dearby.entities.session.SessionState
-import io.wid.dearby.shared.api.ApiException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 /** 받은 활동과 고른 구분으로 정한 화면 값. 구분이 없는 활동은 모두 기본값이다 */
 data class ActivityChoicesView(
@@ -51,8 +51,8 @@ sealed interface SaveMessage {
 
     data object Removed : SaveMessage
 
-    /** [detail]은 서버가 준 사용자에게 보여도 되는 문장(없으면 일반 문구), [network]는 연결 문제 */
-    data class Failed(val detail: String?, val network: Boolean) : SaveMessage
+    /** 화면이 프로필 저장과 같은 문구로 바꾼다(400 · 409는 서버 문장, iOS와 같다) */
+    data class Failed(val failure: ProfileSaveFailure) : SaveMessage
 }
 
 data class ActivityDetailUiState(
@@ -96,7 +96,7 @@ class ActivityDetailViewModel(
     private val summary: ActivitySummary?,
     private val handle: SavedStateHandle,
     private val myActivities: MyActivityApi,
-    session: StateFlow<SessionState>,
+    private val session: StateFlow<SessionState>,
     private val requireSignIn: suspend () -> Boolean,
 ) : ViewModel() {
     private val trackIds = handle.getStateFlow<List<String>>(TRACK_IDS, arrayListOf())
@@ -183,9 +183,13 @@ class ActivityDetailViewModel(
     /** 내 활동에 지원함([SaveType.Applied]) · 찜([SaveType.Bookmarked])으로 담거나 담은 방식을 바꾼다 */
     fun save(type: SaveType) {
         viewModelScope.launch {
+            val picked = trackIds.value
+            val signedInBefore = session.value is SessionState.SignedIn
             if (!requireSignIn()) return@launch
-            // 방금 로그인했으면 내 기록부터 받는다(그 기록의 구분이 화면 선택보다 먼저다)
+            // 방금 로그인했으면 내 기록부터 받는다(다른 기기에서 담았을 수 있다). 로그인 전에 여기서 고른 구분이 있으면
+            // 그것을 지키고, 없으면 기록의 구분을 쓴다(iOS와 같다)
             io.withLock { }
+            if (!signedInBefore && picked.isNotEmpty()) handle[TRACK_IDS] = ArrayList(picked)
             val activity = loadedActivity() ?: return@launch
             // 로그인해 보니 이미 같은 방식으로 담겨 있으면 그대로 둔다
             if (local.value.record?.saveType == type) return@launch
@@ -267,14 +271,7 @@ class ActivityDetailViewModel(
             throw e
         } catch (e: Exception) {
             local.value.record?.let { handle[TRACK_IDS] = ArrayList(it.trackIds) }
-            local.update {
-                it.copy(
-                    saveMessage = SaveMessage.Failed(
-                        detail = (e as? ApiException)?.detail,
-                        network = e is IOException,
-                    ),
-                )
-            }
+            local.update { it.copy(saveMessage = SaveMessage.Failed(e.toSaveFailure())) }
         } finally {
             local.update { it.copy(writes = it.writes - 1) }
         }
