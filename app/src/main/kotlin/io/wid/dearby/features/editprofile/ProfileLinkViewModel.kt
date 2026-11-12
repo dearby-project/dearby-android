@@ -66,7 +66,12 @@ class ProfileLinkViewModel(
 
     /** 시트를 열 때 연 때의 링크(null이면 추가)로 채운다. 이미 열려 있으면(회전 · 프로세스 재생성) 그대로 둔다 */
     fun open(original: ProfileLink?) {
-        if (saved.get<Boolean>(OPENED) == true) return
+        // 시트가 닫기를 거치지 않고 빠졌으면 OPENED가 남는다: 다른 링크를 열 때는 새로 채운다
+        if (saved.get<Boolean>(OPENED) == true &&
+            saved.get<String>(SAVED_URL) == original?.url.orEmpty()
+        ) {
+            return
+        }
         val next = Opened(
             original?.url.orEmpty(),
             original?.title.orEmpty(),
