@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -109,7 +110,7 @@ fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modi
 
 // 더미 속 카드 한 장: 위에서 n번째(0이 맨 위). 아래 카드부터 올라오도록 지연을 준다
 @Composable
-private fun IntroCard(program: QueueProgram, n: Int, count: Int, reduce: Boolean) {
+private fun BoxScope.IntroCard(program: QueueProgram, n: Int, count: Int, reduce: Boolean) {
     val rise = remember(program.id) { Animatable(if (reduce) 1f else 0f) }
     LaunchedEffect(program.id) {
         if (reduce) return@LaunchedEffect

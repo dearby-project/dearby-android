@@ -6,8 +6,8 @@ import java.time.LocalDateTime
 /** 카드 위 태그 칩 하나(시안 ㉒). [icon]은 칩 앞 그림의 이름이고 없으면 글만 그린다 */
 data class QueueTag(val icon: String?, val text: String)
 
-/** 이 프로그램이 대기열에 오른 까닭 한 줄(서버가 줄 값) */
-data class QueueReason(val text: String)
+/** 이 프로그램이 대기열에 오른 까닭 한 줄(서버가 줄 값). [follow]는 팔로우 근거(반짝이), 아니면 비슷한 프로그램(하트) */
+data class QueueReason(val text: String, val follow: Boolean = false)
 
 /**
  * 맞춤 대기열의 프로그램 한 장. 서버에 대기열 API가 없어 [QueueSample]의 예시로만 움직인다.

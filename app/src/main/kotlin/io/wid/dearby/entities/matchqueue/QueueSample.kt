@@ -15,7 +15,7 @@ object QueueSample {
     const val SEEN = 3
 
     private val similar = QueueReason("관심 표시한 프로그램과 비슷해요")
-    private val followSamsung = QueueReason("삼성을 팔로우해요")
+    private val followSamsung = QueueReason("삼성을 팔로우해요", follow = true)
 
     val programs: List<QueueProgram> = listOf(
         QueueProgram(

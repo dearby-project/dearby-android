@@ -43,6 +43,10 @@ data object ProfileEditRoute
 @Serializable
 data class ProjectDetailRoute(val projectId: String)
 
+/** 맞춤 대기열(홈 맨 위 카드). 전체 화면이라 탭 막대가 숨는다 */
+@Serializable
+data object MatchQueueRoute
+
 /** 활동 상세(홈 목록의 행). 탭 막대가 숨는다. [activityId]는 믿을 수 없는 입력이라 UUID 모양이 아니면 요청 없이 "찾을 수 없는 활동"이다 */
 @Serializable
 data class ActivityDetailRoute(val activityId: String)
