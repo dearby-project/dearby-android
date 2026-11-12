@@ -74,7 +74,6 @@ fun ProgramScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val shareFailed = stringResource(R.string.share_failed)
     val openFailed = stringResource(R.string.link_open_failed)
     val notify: (String) -> Unit = { message ->
         scope.launch {
@@ -98,11 +97,7 @@ fun ProgramScreen(
                 actions = {
                     if (state.head is DetailState.Loaded) {
                         IconButton(
-                            onClick = {
-                                if (!context.shareLink(dearbyWebUrl("/programs/$programId"))) {
-                                    notify(shareFailed)
-                                }
-                            },
+                            onClick = { context.shareLink(dearbyWebUrl("/programs/$programId")) },
                         ) {
                             Icon(
                                 Icons.Outlined.Share,

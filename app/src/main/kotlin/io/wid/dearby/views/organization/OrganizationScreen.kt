@@ -16,15 +16,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -49,7 +45,6 @@ import io.wid.dearby.widgets.loadstate.LoadFailureRow
 import io.wid.dearby.widgets.loadstate.MoreFooter
 import io.wid.dearby.widgets.organizationlist.OrganizationRow
 import io.wid.dearby.widgets.programlist.ProgramRow
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private const val PLACEHOLDER_ROWS = 3
@@ -76,9 +71,6 @@ fun OrganizationScreen(
     }
     val state by model.uiState.collectAsState()
     val context = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val shareFailed = stringResource(R.string.share_failed)
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -96,13 +88,7 @@ fun OrganizationScreen(
                     if (state.head is DetailState.Loaded) {
                         IconButton(
                             onClick = {
-                                val url = dearbyWebUrl("/organizations/$organizationId")
-                                if (!context.shareLink(url)) {
-                                    scope.launch {
-                                        snackbar.currentSnackbarData?.dismiss()
-                                        snackbar.showSnackbar(shareFailed)
-                                    }
-                                }
+                                context.shareLink(dearbyWebUrl("/organizations/$organizationId"))
                             },
                         ) {
                             Icon(
@@ -114,7 +100,6 @@ fun OrganizationScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
         // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->

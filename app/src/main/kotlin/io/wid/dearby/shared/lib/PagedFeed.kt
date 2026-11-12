@@ -14,7 +14,8 @@ data class FeedPage<T>(val items: List<T>, val totalCount: Int)
 
 /**
  * 서버가 순서를 정한 목록 하나를 쪽(`page` 0부터)으로 이어 받는다. 순서는 서버 그대로 두고, 쪽 사이에 항목이 옮겨 겹칠 수 있어
- * [key]로 중복을 거른다. 더 있는지는 받은 수와 [FeedPage.totalCount]로 정한다(받은 쪽이 비면 더 없는 것으로 본다).
+ * [key]로 중복을 거른다. 다음 쪽 번호는 직접 세고, 더 있는지는 받은 쪽이 꽉 찼는지로 정한다(중복을 거르면 받은 수와
+ * [FeedPage.totalCount]가 어긋나 같은 쪽을 되풀이해 받게 된다. 전체 수는 보여 주는 용도다).
  *
  * * 처음 받기가 실패하면 [Phase.Failed], 이미 받은 목록이 있으면 새로 고침이 실패해도 그대로 둔다
  * * 이어 받기가 실패하면 [More.Failed]로 두고 자동으로 다시 하지 않는다(사용자가 눌러 [loadMore]를 다시 부른다)
@@ -36,12 +37,14 @@ class PagedFeed<T>(
         val phase: Phase = Phase.Loading,
         val items: List<T> = emptyList(),
         val totalCount: Int = 0,
+        /** 다음에 받을 쪽 번호 */
+        val nextPage: Int = 0,
+        /** 다음 쪽이 있을 수 있다(받은 쪽이 꽉 찼다) */
+        val hasMore: Boolean = false,
         val more: More = More.Idle,
         /** 처음 받기가 실패한 까닭([phase]가 [Phase.Failed]일 때만) */
         val error: Throwable? = null,
-    ) {
-        val hasMore: Boolean get() = items.size < totalCount
-    }
+    )
 
     private val _state = MutableStateFlow(State<T>())
     val state: StateFlow<State<T>> = _state.asStateFlow()
@@ -66,6 +69,8 @@ class PagedFeed<T>(
                         phase = Phase.Loaded,
                         items = page.items.distinctBy(key),
                         totalCount = page.totalCount,
+                        nextPage = 1,
+                        hasMore = page.items.size >= pageSize,
                     )
                 },
                 onFailure = { error ->
@@ -88,7 +93,7 @@ class PagedFeed<T>(
         _state.update { it.copy(more = More.Loading) }
         val started = generation
         scope.launch {
-            val result = attempt(current.items.size / pageSize)
+            val result = attempt(current.nextPage)
             if (started != generation) return@launch
             result.fold(
                 onSuccess = { page ->
@@ -97,9 +102,9 @@ class PagedFeed<T>(
                         val added = page.items.filter { item -> seen.add(key(item)) }
                         it.copy(
                             items = it.items + added,
-                            // 받은 쪽이 비었으면 그 사이 줄어든 것이라 더 없는 것으로 본다
-                            totalCount =
-                            if (page.items.isEmpty()) it.items.size else page.totalCount,
+                            totalCount = page.totalCount,
+                            nextPage = current.nextPage + 1,
+                            hasMore = page.items.size >= pageSize,
                             more = More.Idle,
                         )
                     }
