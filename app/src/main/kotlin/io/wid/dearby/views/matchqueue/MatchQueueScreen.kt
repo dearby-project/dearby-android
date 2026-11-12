@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -173,14 +174,7 @@ private fun CardStage(
             program.reasons.forEach {
                 ReasonChip(
                     it.text,
-                    if (it.text.contains(
-                            "팔로우",
-                        )
-                    ) {
-                        Icons.Outlined.AutoAwesome
-                    } else {
-                        Icons.Outlined.FavoriteBorder
-                    },
+                    if (it.follow) Icons.Outlined.AutoAwesome else Icons.Outlined.FavoriteBorder,
                 )
             }
         }
@@ -189,8 +183,11 @@ private fun CardStage(
                 Box(
                     Modifier.matchParentSize().padding(start = 12.dp, end = 12.dp, top = 14.dp)
                         .background(MaterialTheme.colorScheme.background, RoundedCornerShape(24.dp))
-                        .clip(RoundedCornerShape(24.dp))
-                        .semantics { contentDescription = "" },
+                        .border(
+                            0.5.dp,
+                            MaterialTheme.colorScheme.outlineVariant,
+                            RoundedCornerShape(24.dp),
+                        ),
                 )
             }
             QueueProgramCard(

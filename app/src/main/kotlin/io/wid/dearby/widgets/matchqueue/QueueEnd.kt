@@ -41,7 +41,7 @@ fun QueueEnd(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-            val card = Modifier.size(112.dp, 148.dp).clip22()
+            val card = Modifier.size(112.dp, 148.dp).clip(RoundedCornerShape(22.dp))
             Box(
                 card.offset(
                     x = (-22).dp,
@@ -83,5 +83,3 @@ fun QueueEnd(modifier: Modifier = Modifier) {
         )
     }
 }
-
-private fun Modifier.clip22(): Modifier = this.then(Modifier.clip(RoundedCornerShape(22.dp)))
