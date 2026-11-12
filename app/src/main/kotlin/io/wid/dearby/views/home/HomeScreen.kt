@@ -56,6 +56,7 @@ import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.weekdayText
+import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberNow
@@ -143,12 +144,7 @@ fun HomeScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.tab_home),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
+                title = { DearbyScreenTitle(stringResource(R.string.tab_home)) },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
