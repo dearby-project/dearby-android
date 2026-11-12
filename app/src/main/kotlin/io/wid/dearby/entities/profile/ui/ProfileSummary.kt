@@ -173,7 +173,7 @@ private fun LinkRow(group: LinkGroup, items: List<LinkItem>, showMessage: (Strin
 }
 
 // 이메일 · 전화 줄: 줄을 누르면 값을 복사하고(Android 13 이상은 시스템이 복사 확인을 띄운다. 12L 이하만 앱이 알린다),
-// 오른쪽 ↗를 따로 누르면 메일 쓰기 · 전화 걸기. 이메일 · 전화는 본인 확인을 하지 않으니 확인 표시를 붙이지 않는다
+// 오른쪽 ↗를 따로 누르면 메일 쓰기 · 전화 걸기. 이 머리에는 인증 표시를 붙이지 않는다(시안 ㉗-a · ㉗-i에 없다)
 @Composable
 private fun ContactRow(line: ContactLine, showMessage: (String) -> Unit) {
     val context = LocalContext.current
