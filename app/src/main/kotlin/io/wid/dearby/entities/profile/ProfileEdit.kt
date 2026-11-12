@@ -350,9 +350,6 @@ sealed interface ProfileSaveFailure {
 
     data object TooManyRequests : ProfileSaveFailure
 
-    /** 이 서버에 파일 저장소 설정이 없다(503 `STORAGE_DISABLED`): 사진을 올릴 수 없다 */
-    data object StorageDisabled : ProfileSaveFailure
-
     /** 고치려던 대상이 없다(404): 프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김. 다시 불러와 맞춘다 */
     data object Gone : ProfileSaveFailure
 
@@ -365,24 +362,10 @@ sealed interface ProfileSaveFailure {
 fun Throwable.toSaveFailure(): ProfileSaveFailure = when (this) {
     is ApiException -> when (status) {
         400 -> ProfileSaveFailure.Rejected(detail)
-
         409 -> detail?.let(ProfileSaveFailure::Rejected) ?: ProfileSaveFailure.Generic
-
         401 -> ProfileSaveFailure.Unauthorized
-
         404 -> ProfileSaveFailure.Gone
-
         429 -> ProfileSaveFailure.TooManyRequests
-
-        503 ->
-            if (code ==
-                "STORAGE_DISABLED"
-            ) {
-                ProfileSaveFailure.StorageDisabled
-            } else {
-                ProfileSaveFailure.Generic
-            }
-
         else -> ProfileSaveFailure.Generic
     }
 

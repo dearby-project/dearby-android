@@ -34,6 +34,8 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,8 +68,10 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.MyProfileStore
+import io.wid.dearby.entities.profile.PhotoFailure
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.ProfileLimits
+import io.wid.dearby.entities.profile.canRetry
 import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.MyProjectsStore
@@ -132,6 +136,9 @@ fun ProfileEditScreen(
             onJobPublicChange = model::onJobPublicChange,
             onBioPublicChange = model::onBioPublicChange,
             onPhotoPicked = model::changePhoto,
+            onPhotoRetry = model::retryPhoto,
+            onPhotoFailureShown = model::photoFailureShown,
+            onPhotoChangedShown = model::photoChangedShown,
             onReloadProjects = model::reloadProjects,
             onSave = model::save,
             onFailureShown = model::failureShown,
@@ -168,10 +175,12 @@ private fun EditFrame(
     modifier: Modifier = Modifier,
     busy: Boolean = false,
     action: (@Composable () -> Unit)? = null,
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
+        snackbarHost = snackbarHost,
         topBar = {
             Column {
                 TopAppBar(
@@ -217,6 +226,9 @@ private fun ProfileEditForm(
     onJobPublicChange: (Boolean) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
     onPhotoPicked: (Uri) -> Unit,
+    onPhotoRetry: () -> Unit,
+    onPhotoFailureShown: () -> Unit,
+    onPhotoChangedShown: () -> Unit,
     onReloadProjects: () -> Unit,
     onSave: () -> Unit,
     onFailureShown: () -> Unit,
@@ -243,10 +255,21 @@ private fun ProfileEditForm(
         if (state.closed) onClosed()
     }
 
+    // 사진을 바꿨다는 알림(웹의 토스트)
+    val snackbar = remember { SnackbarHostState() }
+    val photoChanged = stringResource(R.string.profile_edit_photo_changed)
+    LaunchedEffect(state.photoChanged) {
+        if (state.photoChanged) {
+            onPhotoChangedShown()
+            snackbar.showSnackbar(photoChanged)
+        }
+    }
+
     EditFrame(
         onClose = ::requestClose,
         modifier = modifier,
         busy = busy,
+        snackbarHost = { SnackbarHost(snackbar) },
         action = {
             TextButton(onClick = onSave, enabled = state.canSave) {
                 Text(stringResource(R.string.profile_edit_done))
@@ -323,6 +346,32 @@ private fun ProfileEditForm(
         )
     }
 
+    state.photoFailure?.let { failure ->
+        val retry = failure.canRetry
+        AlertDialog(
+            onDismissRequest = onPhotoFailureShown,
+            title = { Text(stringResource(R.string.profile_edit_photo_change)) },
+            text = { Text(photoFailureText(failure)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onPhotoFailureShown()
+                        if (retry) onPhotoRetry()
+                    },
+                ) { Text(stringResource(if (retry) R.string.retry else R.string.confirm)) }
+            },
+            dismissButton = if (retry) {
+                {
+                    TextButton(onClick = onPhotoFailureShown) {
+                        Text(stringResource(R.string.profile_edit_close))
+                    }
+                }
+            } else {
+                null
+            },
+        )
+    }
+
     state.failure?.let { failure ->
         AlertDialog(
             onDismissRequest = onFailureShown,
@@ -335,6 +384,25 @@ private fun ProfileEditForm(
             },
         )
     }
+}
+
+// 사진 바꾸기 실패 안내(웹 photo.ts의 문장). 서버 문장(detail)이 있는 갈래는 그것을 먼저 보인다
+@Composable
+private fun photoFailureText(failure: PhotoFailure): String = when (failure) {
+    PhotoFailure.Unusable -> stringResource(R.string.photo_failed_unusable)
+
+    PhotoFailure.UploadRejected -> stringResource(R.string.photo_failed_upload)
+
+    PhotoFailure.Missing -> stringResource(R.string.photo_failed_missing)
+
+    PhotoFailure.StorageDisabled -> stringResource(R.string.photo_failed_storage_disabled)
+
+    is PhotoFailure.RateLimited ->
+        failure.detail?.takeIf(String::isNotBlank)
+            ?: stringResource(R.string.photo_failed_rate_limited)
+
+    is PhotoFailure.Other ->
+        failure.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.photo_failed_generic)
 }
 
 // 올려 줄이는 사진의 한 변(px). 서버는 이미지를 줄이지 않고 화면은 원 96dp까지 그려 512로 충분하다

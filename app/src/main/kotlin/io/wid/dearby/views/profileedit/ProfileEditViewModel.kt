@@ -7,15 +7,19 @@ import androidx.lifecycle.viewModelScope
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.MyProfileStore
+import io.wid.dearby.entities.profile.PhotoFailure
 import io.wid.dearby.entities.profile.ProfileInput
 import io.wid.dearby.entities.profile.ProfileLimits
 import io.wid.dearby.entities.profile.ProfilePatch
 import io.wid.dearby.entities.profile.ProfileSaveFailure
+import io.wid.dearby.entities.profile.toPhotoFailure
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.features.editprofile.runSave
+import io.wid.dearby.shared.api.ApiException
 import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.api.UploadPurpose
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.IOException
 
 private const val DRAFT = "draft"
 private const val BASELINE = "baseline"
@@ -77,9 +82,16 @@ data class ProfileEditUiState(
     val photoUploading: Boolean = false,
     /** false이면 사진 바꾸기를 숨긴다: 이 서버에 파일 저장소 설정이 없다(503 `STORAGE_DISABLED`) */
     val photoAvailable: Boolean = true,
+    /** 사진 바꾸기가 실패한 까닭: 화면이 알림을 띄우고 [ProfileEditViewModel.photoFailureShown]으로 비운다 */
+    val photoFailure: PhotoFailure? = null,
+    /** 사진을 바꿨다: 화면이 알리고 [ProfileEditViewModel.photoChangedShown]으로 비운다 */
+    val photoChanged: Boolean = false,
     val dirty: Boolean = false,
     val canSave: Boolean = false,
 )
+
+/** 올릴 사진: 줄인 JPEG와, 올렸으면 그 업로드 id(다시 시도할 때 쓴다). 메모리에만 두고 프로세스가 죽으면 다시 고른다 */
+private class PendingPhoto(val jpeg: ByteArray, var uploadId: String? = null)
 
 /**
  * 프로필 수정의 초안과 저장. 초안과 연 때의 기준은 [SavedStateHandle]에 두어 회전 · 프로세스 재생성에도 남긴다(기준이 바뀌면
@@ -87,6 +99,7 @@ data class ProfileEditUiState(
  * 사진은 초안에 들지 않는다: 고르면 [changePhoto]가 완료와 따로 바로 올려 붙인다. [prepare]는 고른 그림을 올릴 JPEG 바이트로
  * 줄이고(읽을 수 없으면 null), 이 모델이 안드로이드 문맥을 쥐지 않게 화면이 만들어 넘긴다
  */
+
 class ProfileEditViewModel(
     private val saved: SavedStateHandle,
     private val store: MyProfileStore,
@@ -95,6 +108,7 @@ class ProfileEditViewModel(
     private val prepare: suspend (Uri) -> ByteArray?,
 ) : ViewModel() {
     private val rest = MutableStateFlow(ProfileEditUiState())
+    private var pendingPhoto: PendingPhoto? = null
 
     // 입력 칸 값은 연산자를 거치지 않고 바로 내보낸다(한글 조합 중에 한 프레임 늦으면 커서가 튄다)
     // 값은 StateFlow가 들고 바뀔 때마다 SavedStateHandle에 문자열(JSON)로 함께 적는다. 그 꼴은 받는 쪽이 확실하다
@@ -197,31 +211,60 @@ class ProfileEditViewModel(
     }
 
     /**
-     * 고른 사진을 줄여 올리고 프로필에 붙인다(서버 profile.md "사진"). 이미 올리는 중이거나 다른 저장이 가는 중이면 무시한다.
-     * 올린 id는 한 번만 붙어서 실패하면 다음에 처음부터 다시 올린다. 저장소 설정이 없으면(503) 사진 바꾸기를 숨긴다
+     * 고른 사진을 줄여 올리고 프로필에 붙인다(서버 profile.md "사진", 웹 photo.ts와 같은 흐름). 이미 올리는 중이거나 다른 저장이
+     * 가는 중이면 무시한다. 실패하면 [retryPhoto]가 실패한 단계부터 다시 한다. 저장소 설정이 없으면(503) 사진 바꾸기를 숨긴다
      */
-    fun changePhoto(uri: Uri) {
-        if (rest.value.photoUploading || uiState.value.busy) return
-        rest.update { it.copy(photoUploading = true, failure = null) }
+    fun changePhoto(uri: Uri) = startPhoto {
+        pendingPhoto = null
+        val jpeg = prepare(uri)
+        if (jpeg == null) photoFailed(PhotoFailure.Unusable) else send(PendingPhoto(jpeg))
+    }
+
+    /** 실패한 사진을 다시 올린다: 저장(PATCH)만 실패했으면 같은 업로드 id로 저장만, 그 밖에는 올릴 주소부터 새로 한다 */
+    fun retryPhoto() {
+        pendingPhoto?.let { photo -> startPhoto { send(photo) } }
+    }
+
+    private fun startPhoto(work: suspend () -> Unit) {
+        if (rest.value.photoUploading || rest.value.saving || store.updating.value) return
+        rest.update { it.copy(photoUploading = true, photoFailure = null) }
         viewModelScope.launch {
             try {
-                store.runSave(onFailure = ::photoFailed) {
-                    val jpeg = checkNotNull(prepare(uri)) { "unreadable image" }
-                    val uploadId = uploads.upload(UploadPurpose.PROFILE_IMAGE, "image/jpeg", jpeg)
-                    update { ProfilePatch(imageUploadId = uploadId) }
-                }
+                work()
             } finally {
                 rest.update { it.copy(photoUploading = false) }
             }
         }
     }
 
-    private fun photoFailed(failure: ProfileSaveFailure) = rest.update {
+    private suspend fun send(photo: PendingPhoto) {
+        pendingPhoto = photo
+        try {
+            val uploadId = photo.uploadId ?: uploads
+                .upload(UploadPurpose.PROFILE_IMAGE, "image/jpeg", photo.jpeg)
+                .also { photo.uploadId = it }
+            store.update { ProfilePatch(imageUploadId = uploadId) }
+            pendingPhoto = null
+            rest.update { it.copy(photoChanged = true) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // 올린 id는 한 번만 붙는다: 저장이 연결 실패 · 5xx로 끝났을 때만 다시 쓰고 그 밖에는 새로 올린다
+            if (!(e is IOException || (e is ApiException && e.status >= 500))) photo.uploadId = null
+            photoFailed(e.toPhotoFailure())
+        }
+    }
+
+    private fun photoFailed(failure: PhotoFailure) = rest.update {
         it.copy(
-            failure = failure,
-            photoAvailable = it.photoAvailable && failure != ProfileSaveFailure.StorageDisabled,
+            photoFailure = failure,
+            photoAvailable = it.photoAvailable && failure != PhotoFailure.StorageDisabled,
         )
     }
+
+    fun photoFailureShown() = rest.update { it.copy(photoFailure = null) }
+
+    fun photoChangedShown() = rest.update { it.copy(photoChanged = false) }
 
     fun failureShown() = rest.update { it.copy(failure = null) }
 
