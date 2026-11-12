@@ -174,6 +174,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             HomeScreen(
                                 open = graph.openActivities,
                                 upcoming = graph.upcomingActivities,
+                                mine = graph.myActivities,
+                                signedIn = signedIn,
+                                onSignIn = graph.signIn::open,
                                 onOpenActivity = { id ->
                                     navController.open(ActivityDetailRoute(id), entry)
                                 },
