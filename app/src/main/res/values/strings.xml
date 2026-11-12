@@ -43,6 +43,10 @@
     <string name="copied">복사했어요</string>
     <string name="link_open_failed">열 수 있는 앱이 없어요</string>
     <string name="projects_title">프로젝트</string>
+    <string name="profile_tab_activities">활동</string>
+    <string name="profile_section_participating">참여 중</string>
+    <string name="profile_section_past">지난 활동</string>
+    <string name="profile_activities_empty">아직 참여한 활동이 없어요</string>
     <string name="projects_empty">아직 프로젝트가 없어요</string>
     <string name="projects_load_failed">프로젝트를 불러오지 못했어요</string>
     <string name="project_repositories_count">GitHub 저장소 %1$d개</string>
@@ -140,6 +144,7 @@
     <string name="profile_edit_row_edit">고치기</string>
     <string name="profile_edit_state_public">공개</string>
     <string name="profile_edit_state_private">비공개</string>
+    <string name="profile_edit_verified">인증됨</string>
     <string name="profile_edit_busy">저장하는 중</string>
     <string name="profile_edit_discard_title">수정한 내용을 저장하지 않고 닫을까요?</string>
     <string name="profile_edit_discard">저장하지 않고 닫기</string>
@@ -154,6 +159,7 @@
     <string name="entry_sheet_delete_of">%1$s 지우기</string>
     <string name="entry_sheet_delete">지우기</string>
     <string name="entry_sheet_delete_message">프로필에서 빠져요. 다시 넣을 수 있어요</string>
+    <string name="entry_sheet_delete_verified_message">지우면 새로 인증해야 다시 넣을 수 있어요</string>
     <string name="entry_sheet_public">공개</string>
     <string name="entry_sheet_discard_title">저장하지 않고 닫을까요?</string>
     <string name="entry_sheet_whatsapp_public_note">공개로 켜면 번호가 그대로 보여요</string>
@@ -331,6 +337,11 @@
     <string name="activity_section_place">장소</string>
     <string name="activity_section_host">주최</string>
     <string name="activity_section_tracks">구분</string>
+    <string name="activity_tracks_choose">구분 고르기</string>
+    <string name="activity_tracks_none">선택 안 함</string>
+    <string name="activity_tracks_pick">선택하기</string>
+    <string name="activity_eligibility_required">필수</string>
+    <string name="activity_eligibility_preferred">우대</string>
     <string name="activity_section_cost">참여비 · 혜택</string>
     <string name="activity_official_open">공식 안내 보기</string>
     <string name="activity_apply">신청하러 가기</string>
@@ -369,6 +380,9 @@
     <string name="queue_refill">더 받기</string>
     <string name="queue_home">홈으로</string>
     <string name="home_mine_title">내 활동</string>
+    <string name="my_activity_history_title">내 활동</string>
+    <string name="my_activity_history_empty">아직 담은 활동이 없어요</string>
+    <string name="my_activity_pick_date">날짜 고르기</string>
     <string name="home_mine_empty">아직 참여 중인 활동이 없어요</string>
     <string name="home_open_empty">아직 모집 중인 활동이 없어요</string>
     <string name="home_upcoming_empty">아직 모집 예정인 활동이 없어요</string>

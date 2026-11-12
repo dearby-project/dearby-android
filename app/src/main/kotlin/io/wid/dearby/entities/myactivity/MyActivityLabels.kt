@@ -7,7 +7,9 @@ import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.shared.lib.EndOfDay
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.StartOfDay
+import io.wid.dearby.shared.lib.parenthesizedText
 import io.wid.dearby.shared.lib.seoulToday
+import io.wid.dearby.shared.lib.weekdayText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -16,8 +18,16 @@ import java.time.temporal.ChronoUnit
 /** 썸네일 아래 상태 줄: 글리프를 고르는 [status]와 이름 */
 data class StatusLine(val status: MyActivityStatus, val text: String)
 
-/** 달력 줄: 굵은 [label]과 청록 [value]. [spoken]은 화면 읽기용(`D-6` 대신 `6일 후`) */
-data class NextLine(val label: String, val value: String, val spoken: String)
+/**
+ * 달력 줄: 굵은 [label]과 [value]. [value]는 앞으로 올 일정이면 청록 굵은 글자([emphasized]), 끝난 활동이면 보조 글자다.
+ * [spoken]은 화면 읽기용(`D-6` 대신 `6일 후`)
+ */
+data class NextLine(
+    val label: String,
+    val value: String,
+    val spoken: String,
+    val emphasized: Boolean = true,
+)
 
 /**
  * 내 활동 행의 글(시안 ① "행은 하나"). 모두 서울 달력 기준이고 now를 받는 순수 함수다.
@@ -61,6 +71,7 @@ object MyActivityLabels {
      * 마감 · 끝은 그 분까지 다음 일정이라 0분이 정상이다(`0분 후`)
      */
     fun nextLine(item: MyActivity, now: Instant): NextLine? {
+        if (item.status == MyActivityStatus.Ended) return endedLine(item, seoulToday(now))
         val next = item.next ?: return null
         val ending = next.type == NextType.RecruitmentEnd || next.type == NextType.PeriodEnd
         val label = when (next.type) {
@@ -89,6 +100,30 @@ object MyActivityLabels {
         }
         val (value, spoken) = remaining(minutes.coerceAtLeast(0), next.at.date, seoulToday(now))
         return NextLine(label, value, "$label $spoken")
+    }
+
+    // 끝난 활동의 달력 줄(시안 ⑧-0): 기간이 끝났으면 `활동 종료 2025년 8월 30일 (토)`, 탈락으로 남겼으면 `서류 발표 탈락`
+    private fun endedLine(item: MyActivity, today: LocalDate): NextLine? {
+        if (item.endReason == EndReason.Failed) {
+            val failed = item.resolved.schedules.find { it.record?.kind == "FAILED" } ?: return null
+            return NextLine(failed.title, "탈락", "${failed.title} 탈락", emphasized = false)
+        }
+        val end = item.resolved.period.to?.date?.parenthesizedText(today) ?: return null
+        return NextLine("활동 종료", end, "활동 종료 $end", emphasized = false)
+    }
+
+    /** 참여 이력 맨 위 고정 헤더의 날짜: `2026년 11월 8일 (일)`. 올해여도 연도를 쓴다 */
+    fun historyDate(date: LocalDate): String =
+        "${date.year}년 ${date.monthValue}월 ${date.dayOfMonth}일 (${date.weekdayText().take(1)})"
+
+    /** 날짜 소제목 오른쪽 글(시안 ⑧-0): 오늘 이후면 `D-5`(오늘은 `D-DAY`), 지난 날짜는 없다. 두 번째는 읽는 글(`5일 후`, 오늘은 `오늘`) */
+    fun dayCountdown(date: LocalDate, today: LocalDate): Pair<String, String>? {
+        val days = ChronoUnit.DAYS.between(today, date)
+        return when {
+            days < 0 -> null
+            days == 0L -> "D-DAY" to "오늘"
+            else -> "D-$days" to "${days}일 후"
+        }
     }
 
     // 값과 읽는 글: 24시간을 넘으면 일수 `D-6`(읽을 때는 `6일 후`), 이하면 같은 글 `4시간 19분 후`

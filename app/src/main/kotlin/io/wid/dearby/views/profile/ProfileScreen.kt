@@ -4,13 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -27,13 +28,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -41,6 +50,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.entities.activity.ActivityFeedState
+import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.myactivity.MyActivity
+import io.wid.dearby.entities.myactivity.ProfileActivitiesState
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.ui.ProfileSummary
 import io.wid.dearby.entities.project.MyProjectsState
@@ -49,10 +62,14 @@ import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.rememberNow
+import io.wid.dearby.widgets.activitylist.MyActivityRow
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 /**
- * 내 프로필 탭(시안 ㉗-a): 앱 막대 아래 프로필 머리, 그 아래 프로젝트 목록. 활동 · 팔로우 전환은 서버에 아직 없어 프로젝트만 제목을 달아 둔다.
+ * 내 프로필 탭(시안 ㉗-a): 앱 막대 아래 프로필 머리, 그 아래 분할 전환(활동 | 프로젝트). 활동은 참여 중 → 지난 활동 두 섹션이고
+ * 행은 홈의 내 활동 행을 쓴다. 팔로우 전환은 서버(fixabley/dearby-server#107)가 없어 두지 않는다.
  * 로그아웃 상태면 로그인(쓸 수 있는 제공자가 있을 때), 프로필이 없으면 프로필 만들기, 불러오지 못했으면 다시 시도를 보인다.
  * 로그인했으면 앱 막대 오른쪽 톱니로 설정을 연다(프로필이 없어도 열린다). 프로필이 있으면 그 왼쪽 연필이 프로필 수정을 연다.
  * 로그아웃은 설정 안에 있다
@@ -64,10 +81,13 @@ fun ProfileScreen(
     canSignIn: Boolean,
     profile: MyProfileState,
     projects: MyProjectsState,
+    activities: ProfileActivitiesState,
     onSignIn: () -> Unit,
     onCreateProfile: () -> Unit,
     onRetry: () -> Unit,
     onRetryProjects: () -> Unit,
+    onRetryActivities: () -> Unit,
+    onOpenActivity: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onEditProfile: () -> Unit,
     onOpenProject: (String) -> Unit,
@@ -75,6 +95,8 @@ fun ProfileScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val now = rememberNow()
+    var tab by rememberSaveable { mutableStateOf(ProfileTab.Activities) }
     val showMessage: (String) -> Unit = { message ->
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -133,14 +155,7 @@ fun ProfileScreen(
         }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            // 아래 막대가 숨은 만큼은 안전 영역을 직접 챙긴다(막대가 있으면 바깥이 이미 비워 두어 0이다)
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                top = 8.dp,
-                end = 16.dp,
-                bottom =
-                24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-            ),
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
         ) {
             if (!signedIn) {
                 // 쓸 수 있는 제공자가 없으면(설정 값 없음 · 서버가 모두 꺼 둠) 버튼만 빈 시트를 열지 않게 숨긴다
@@ -157,30 +172,132 @@ fun ProfileScreen(
                                 joinedAt = profile.profile.joinedAt,
                             )
                         }
-                        projectsSection(projects, onRetryProjects, onOpenProject)
+                        item(key = "tabs") { ProfileTabs(tab, onSelect = { tab = it }) }
+                        when (tab) {
+                            ProfileTab.Activities ->
+                                activitiesSection(
+                                    activities,
+                                    now,
+                                    onRetryActivities,
+                                    onOpenActivity,
+                                )
+
+                            ProfileTab.Projects ->
+                                projectsSection(projects, onRetryProjects, onOpenProject)
+                        }
                     }
 
                     // 전체 화면 상태는 목록 밖에서 그린다(목록 여백에 밀려 스크롤되지 않게)
                     MyProfileState.Missing, MyProfileState.Failed -> Unit
                 }
             }
+            // 아래 막대가 숨은 만큼은 안전 영역을 챙긴다. 바깥 NavHost가 소비한 만큼은 빠져(막대가 보이면 0,
+            // 완전히 숨으면 내비게이션 막대 높이 전체) 두 번 더해지지 않는다(홈과 같다)
+            item(key = "bottom-inset") {
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
         }
     }
 }
 
-// 프로젝트 목록(만든 순서, 줄을 누르면 상세). 프로필 머리가 먼저 보이고 목록은 따로 불러오기 · 비어 있음 · 실패를 보인다
+private enum class ProfileTab(val label: Int) {
+    Activities(R.string.profile_tab_activities),
+    Projects(R.string.projects_title),
+}
+
+// 분할 전환(시안 ㉗-a): Material 3 SegmentedButton. 선택은 화면을 떠났다 와도 남는다
+@Composable
+private fun ProfileTabs(selected: ProfileTab, onSelect: (ProfileTab) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        ProfileTab.entries.forEachIndexed { index, tab ->
+            SegmentedButton(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                shape = SegmentedButtonDefaults.itemShape(index, ProfileTab.entries.size),
+            ) {
+                Text(stringResource(tab.label))
+            }
+        }
+    }
+}
+
+// 활동 탭: 참여 중(다음 일정이 가까운 순) → 지난 활동(끝난 날이 최근인 순), 서버 순서 그대로. 비어 있는 섹션은 제목도 숨기고
+// 둘 다 비면 한 줄만 둔다. 행은 홈의 내 활동 행이고 이 목록이 이미 좌우 여백을 가지므로 행의 여백은 0이다
+private fun LazyListScope.activitiesSection(
+    state: ProfileActivitiesState,
+    now: State<Instant>,
+    onRetry: () -> Unit,
+    onOpenActivity: (String) -> Unit,
+) {
+    when (state.phase) {
+        ActivityFeedState.Phase.Loaded -> {
+            val (participating, past) = state.activities
+            if (participating.isEmpty() && past.isEmpty()) {
+                item(key = "activities-empty") {
+                    Text(
+                        stringResource(R.string.profile_activities_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
+            }
+            sectionRows(
+                "p",
+                R.string.profile_section_participating,
+                participating,
+                now,
+                onOpenActivity,
+            )
+            sectionRows("x", R.string.profile_section_past, past, now, onOpenActivity)
+        }
+
+        ActivityFeedState.Phase.Failed -> item(key = "activities-failed") {
+            Message(state.failure?.message().orEmpty(), stringResource(R.string.retry), onRetry)
+        }
+
+        ActivityFeedState.Phase.Idle, ActivityFeedState.Phase.Loading ->
+            item(key = "activities-loading") { Loading() }
+    }
+}
+
+private fun LazyListScope.sectionRows(
+    keyPrefix: String,
+    title: Int,
+    items: List<MyActivity>,
+    now: State<Instant>,
+    onOpenActivity: (String) -> Unit,
+) {
+    if (items.isEmpty()) return
+    item(key = "$keyPrefix-title") {
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 24.dp, bottom = 2.dp).semantics { heading() },
+        )
+    }
+    itemsIndexed(items, key = { _, item -> "$keyPrefix:${item.activityId}" }) { index, item ->
+        if (index > 0) {
+            HorizontalDivider(
+                Modifier.padding(start = 76.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+        }
+        MyActivityRow(
+            item,
+            now,
+            onClick = { onOpenActivity(item.activityId) },
+            horizontalPadding = 0.dp,
+        )
+    }
+}
+
+// 프로젝트 탭: 목록(만든 순서, 줄을 누르면 상세). 프로필 머리가 먼저 보이고 목록은 따로 불러오기 · 비어 있음 · 실패를 보인다
 private fun LazyListScope.projectsSection(
     projects: MyProjectsState,
     onRetry: () -> Unit,
     onOpenProject: (String) -> Unit,
 ) {
-    item {
-        Text(
-            stringResource(R.string.projects_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(top = 32.dp, bottom = 8.dp).semantics { heading() },
-        )
-    }
     when (projects) {
         MyProjectsState.Loading -> item { Loading() }
 
@@ -191,7 +308,7 @@ private fun LazyListScope.projectsSection(
                         stringResource(R.string.projects_empty),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = 16.dp),
                     )
                 }
             } else {

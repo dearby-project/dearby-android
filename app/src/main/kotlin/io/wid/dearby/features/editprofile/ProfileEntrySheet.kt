@@ -22,11 +22,13 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.profile.EntryKind
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileEntryItem
+import io.wid.dearby.entities.profile.domesticPhone
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**
  * 연락처 · SNS 한 종류를 더하거나 고치는 시트(서버 profile.md "고치기"): 값 + 공개 → 추가 · 저장, 고치기는 지우기 단추가 더 있다.
+ * 인증을 거쳐야 바뀌는 이메일 · 전화는 값을 읽기만 하고(인증 여부 글자와 함께) 공개 여부 바꾸기와 지우기만 한다.
  * [existing]이 null이면 추가다(연 때의 값이고 이후의 프로필 변화는 따르지 않는다). 저장은 그 배열만 바로 보내고
  * (화면의 완료와 따로) 성공하면 닫는다. 새 항목은 비공개로 시작한다. 주소 앞부분이 있는 종류(`linkedin.com/in/` 등)는
  * 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남긴다. 사용자 이름 규칙은 서버가 보고 거절하면 그 문장을 보인다.
@@ -49,6 +51,7 @@ fun ProfileEntrySheet(
     ProfileEntryContent(
         kind = kind,
         value = value,
+        verified = existing?.verified,
         isPublic = isPublic,
         state = state,
         busy = updating,
@@ -68,6 +71,7 @@ fun ProfileEntrySheet(
 private fun ProfileEntryContent(
     kind: EntryKind,
     value: String,
+    verified: Boolean?,
     isPublic: Boolean,
     state: ProfileEntryUiState,
     busy: Boolean,
@@ -106,25 +110,37 @@ private fun ProfileEntryContent(
             null
         },
         onDelete = onDelete,
+        // 이메일 · 전화는 앱에서 다시 넣을 길이 없어 기본 문구("다시 넣을 수 있어요")가 맞지 않는다
+        deleteMessage = if (kind.requiresVerification) {
+            stringResource(R.string.entry_sheet_delete_verified_message)
+        } else {
+            null
+        },
     ) {
-        // LINE은 앞부분을 보이지 않는다(붙여 넣기 정리 기준으로만 쓴다)
-        val shownPrefix = kind.urlPrefix.takeIf { kind != EntryKind.Line }
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            label = { Text(kind.label) },
-            placeholder = { Text(kind.placeholder()) },
-            prefix = shownPrefix?.let { prefix -> { Text(prefix) } },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                keyboardType = kind.keyboardType(),
-                imeAction = ImeAction.Done,
-            ),
-            colors = dearbyTextFieldColors(),
-        )
+        if (kind.requiresVerification) {
+            // 이메일 · 전화는 값을 고치지 않는다(인증을 거쳐서만 바뀐다). 공개 여부 바꾸기와 지우기만 한다
+            val shown = if (kind == EntryKind.Phone) domesticPhone(value) else value
+            EntryValueRow(kind, shown, status = verificationLabel(verified))
+        } else {
+            // LINE은 앞부분을 보이지 않는다(붙여 넣기 정리 기준으로만 쓴다)
+            val shownPrefix = kind.urlPrefix.takeIf { kind != EntryKind.Line }
+            TextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                label = { Text(kind.label) },
+                placeholder = { Text(kind.placeholder()) },
+                prefix = shownPrefix?.let { prefix -> { Text(prefix) } },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = kind.keyboardType(),
+                    imeAction = ImeAction.Done,
+                ),
+                colors = dearbyTextFieldColors(),
+            )
+        }
         PublicSwitchRow(
             checked = isPublic,
             onCheckedChange = onPublicChange,

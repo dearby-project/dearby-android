@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -25,12 +27,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,15 +40,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.Activity
 import io.wid.dearby.entities.activity.ActivityDetailState
-import io.wid.dearby.entities.activity.ActivityHead
+import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
@@ -54,6 +60,7 @@ import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.webUrlOrNull
 import io.wid.dearby.shared.ui.DearbyEmptyState
+import io.wid.dearby.shared.ui.DearbyFloatingBar
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
@@ -61,38 +68,70 @@ import io.wid.dearby.shared.ui.rememberNow
 import kotlinx.coroutines.launch
 
 /**
- * 활동 상세(시안 ③ ④): `GET /v1/activities/{id}` 응답으로 서버가 주는 것만 그린다(머리 → 일정 → 자격 → 장소 → 주최 → 구분 → 참여비 · 혜택).
+ * 활동 상세(시안 ③ ③-c~③-i ④): `GET /v1/activities/{id}` 응답으로 서버가 주는 것만 그린다(머리 → 일정 → 자격 → 장소 → 주최 → 구분 → 참여비 · 혜택).
  * 목록에서 열었으면 이미 가진 요약([summary])으로 머리를 먼저 그리고 응답이 오면 나머지를 채운다. 없는 활동(404)은 글 하나만 둔다.
- * 모집 중이면 아래 고정 버튼이 신청 링크(없으면 공식 안내)를, 아니면 공식 안내를 연다.
- * 탭 막대는 숨는 안쪽 화면이다. 구분 고르기 · 캘린더 · 겹침 확인 · 지도는 활동 상세의 구분 이슈가 더한다
+ * 구분이 있으면 활동명 아래에서 고르고 화면 값은 고른 구분으로 해석한다. 상태는 [ActivityDetailViewModel]이 맡고 이 진입 Composable만 닿는다.
+ * 모집 중이면 아래에 떠 있는 버튼이 신청 링크(없으면 공식 안내)를, 아니면 공식 안내를 연다.
+ * 탭 막대는 숨는 안쪽 화면이다. 담기 · 캘린더 · 겹침 확인 · 지도는 뒤 이슈가 더한다
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivityDetailScreen(
     activityId: String,
-    state: ActivityDetailState,
+    details: ActivityDetailStore,
     summary: ActivitySummary?,
-    onLoad: suspend (String) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val model = viewModel {
+        ActivityDetailViewModel(activityId, details, summary, createSavedStateHandle())
+    }
+    val state by model.uiState.collectAsState()
+    ActivityDetailContent(
+        state = state,
+        onRefresh = model::refresh,
+        onChoose = model::choose,
+        onClearChoices = model::clearChoices,
+        onNoticeShown = model::noticeShown,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ActivityDetailContent(
+    state: ActivityDetailUiState,
+    onRefresh: () -> Unit,
+    onChoose: (groupId: String, trackId: String) -> Unit,
+    onClearChoices: () -> Unit,
+    onNoticeShown: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var refreshing by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val openFailed = stringResource(R.string.link_open_failed)
-    val openLink: (String) -> Unit = { href ->
-        // 열 수 있는 앱이 없으면 알린다
-        if (!context.openExternal(href)) {
-            scope.launch {
-                snackbar.currentSnackbarData?.dismiss()
-                snackbar.showSnackbar(openFailed)
-            }
+    val showMessage: (String) -> Unit = { text ->
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(text)
         }
     }
-    LaunchedEffect(activityId) { onLoad(activityId) }
-    val loaded = (state as? ActivityDetailState.Loaded)?.activity
-    val cta = loaded?.let(::callToAction)
+    val openLink: (String) -> Unit = { href ->
+        // 열 수 있는 앱이 없으면 알린다
+        if (!context.openExternal(href)) showMessage(openFailed)
+    }
+    // 알림은 화면 범위에서 띄우고 바로 비운다(비워도 Snackbar는 제 시간만큼 남는다)
+    LaunchedEffect(state.notice) {
+        state.notice?.let {
+            showMessage(it)
+            onNoticeShown()
+        }
+    }
+    val cta = state.activity?.let(::callToAction)
+    var barHeight by remember { mutableStateOf(0.dp) }
+    val reserve = if (cta != null) barHeight else 0.dp
 
     Scaffold(
         modifier = modifier,
@@ -109,67 +148,112 @@ fun ActivityDetailScreen(
                 },
             )
         },
-        bottomBar = { if (cta != null) CtaBar(cta.title) { openLink(cta.url) } },
-        snackbarHost = { SnackbarHost(snackbar) },
         // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
+        // 고정 버튼과 알림은 Scaffold 막대가 아니라 콘텐츠 위에 겹친다(시안 "하단 CTA는 플로팅")
         Box(Modifier.fillMaxSize().padding(padding)) {
-            if (state is ActivityDetailState.NotFound) {
+            if (state.detail is ActivityDetailState.NotFound) {
                 DearbyEmptyState(
                     icon = Icons.Outlined.Search,
                     title = stringResource(R.string.activity_not_found),
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                PullToRefreshBox(
-                    isRefreshing = refreshing,
-                    onRefresh = {
-                        scope.launch {
-                            refreshing = true
-                            try {
-                                onLoad(activityId)
-                            } finally {
-                                refreshing = false
-                            }
-                        }
-                    },
-                ) {
+                PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh) {
                     Content(
                         state = state,
-                        loaded = loaded,
-                        summary = summary,
+                        bottom = reserve,
                         showNote = cta != null,
-                        onRetry = { scope.launch { onLoad(activityId) } },
+                        onRetry = onRefresh,
                         onOpenLink = openLink,
+                        onChoose = onChoose,
+                        onClearChoices = onClearChoices,
                     )
                 }
             }
+            if (cta != null) {
+                DearbyFloatingBar(onHeightChanged = { barHeight = it }) {
+                    CtaButton(cta.title) { openLink(cta.url) }
+                }
+            }
+            SnackbarHost(
+                snackbar,
+                // 막대가 있으면 그 위(막대 높이에 제스처 막대 자리가 들어 있다), 없으면 제스처 막대 위
+                Modifier.align(Alignment.BottomCenter).then(
+                    if (cta !=
+                        null
+                    ) {
+                        Modifier.padding(bottom = barHeight)
+                    } else {
+                        Modifier.navigationBarsPadding()
+                    },
+                ),
+            )
         }
     }
 }
 
 @Composable
 private fun Content(
-    state: ActivityDetailState,
-    loaded: Activity?,
-    summary: ActivitySummary?,
+    state: ActivityDetailUiState,
+    bottom: Dp,
     showNote: Boolean,
     onRetry: () -> Unit,
     onOpenLink: (String) -> Unit,
+    onChoose: (groupId: String, trackId: String) -> Unit,
+    onClearChoices: () -> Unit,
 ) {
     val now by rememberNow()
     val today = seoulToday(now)
-    val head = loaded?.let(ActivityHead::of) ?: summary?.let(ActivityHead::of)
+    val scope = rememberCoroutineScope()
+    var pickerOpen by remember { mutableStateOf(false) }
+    val picker = remember { BringIntoViewRequester() }
+    // 카드의 "선택하기"는 머리의 구분 표시를 화면에 보이게 한 뒤 그 아래로 메뉴를 연다(시안 ③-h)
+    val openPicker: () -> Unit = {
+        scope.launch {
+            // 사용자가 스크롤해 끌어오기가 취소돼도 메뉴는 연다
+            try {
+                picker.bringIntoView()
+            } finally {
+                pickerOpen = true
+            }
+        }
+    }
+    val activity = state.activity
+    val choices = state.choices
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + bottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        head?.let { ActivityHeadView(it) }
-        when (state) {
+        state.head?.let { head ->
+            ActivityHeadView(head) {
+                if (activity != null && choices != null && activity.trackGroups.isNotEmpty()) {
+                    TrackPicker(
+                        groups = activity.trackGroups,
+                        chosen = choices.chosen,
+                        text = choices.pickerText,
+                        expanded = pickerOpen,
+                        onExpandedChange = { pickerOpen = it },
+                        onChoose = onChoose,
+                        onClear = onClearChoices,
+                        requester = picker,
+                    )
+                }
+            }
+        }
+        when (val detail = state.detail) {
             is ActivityDetailState.Loaded -> {
-                ActivityDetailSections(state.activity, today, onOpenLink)
+                if (choices != null) {
+                    ActivityDetailSections(
+                        activity = detail.activity,
+                        choices = choices,
+                        today = today,
+                        onOpenLink = onOpenLink,
+                        onChoose = openPicker,
+                    )
+                }
                 if (showNote) {
                     Text(
                         stringResource(R.string.activity_note),
@@ -194,7 +278,7 @@ private fun Content(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    state.failure.message(),
+                    detail.failure.message(),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -220,22 +304,19 @@ private fun callToAction(activity: Activity): CallToAction? {
     }
 }
 
-// 아래 고정 버튼(시안 `cta`): 바탕 위에 가득 찬 청록 버튼. 제스처 막대 자리는 챙기되 바깥이 소비한 만큼은 더하지 않는다
+// 떠 있는 버튼(시안 `cta`): 가득 찬 청록 알약과 청록빛 그림자(Android 9 미만은 기본 그림자색)
 @Composable
-private fun CtaBar(title: Int, onClick: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Button(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .height(48.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = TealFill,
-                contentColor = OnTealFill,
-            ),
-        ) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
-        }
+private fun CtaButton(title: Int, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().height(52.dp)
+            .shadow(8.dp, CircleShape, ambientColor = TealFill, spotColor = TealFill),
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = TealFill,
+            contentColor = OnTealFill,
+        ),
+    ) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
     }
 }

@@ -17,8 +17,8 @@ import io.wid.dearby.entities.activity.PastActivityLabels
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.program.ActivityCounts
 import io.wid.dearby.shared.lib.PagedFeed
-import io.wid.dearby.shared.ui.DearbyDayHeader
 import io.wid.dearby.shared.ui.DearbyListCard
+import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
 import io.wid.dearby.widgets.activitylist.ActivityRowStyle
@@ -108,7 +108,7 @@ private fun Group(
     if (days.isEmpty()) return
     DearbyListCard(stringResource(title)) {
         days.forEach { group ->
-            group.day?.let { DearbyDayHeader(it, today) }
+            group.day?.let { ActivityDayHeader(it, today) }
             group.items.forEachIndexed { index, activity ->
                 if (index > 0) {
                     HorizontalDivider(

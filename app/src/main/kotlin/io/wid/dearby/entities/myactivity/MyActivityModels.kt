@@ -143,6 +143,16 @@ data class MyActivity(
 @Serializable
 data class MyActivityPage(val items: List<MyActivity>, val totalCount: Int)
 
+/**
+ * `GET /v1/profiles/me/activities`: 프로필 활동 탭의 두 섹션(시안 ㉗-a). 둘 다 참가자인 활동만이다.
+ * [participating]은 참여 중 · 대기 중(다음 일정이 가까운 순), [past]는 활동 기간이 끝난 것(끝난 날이 최근인 순)
+ */
+@Serializable
+data class ProfileActivities(
+    val participating: List<MyActivity> = emptyList(),
+    val past: List<MyActivity> = emptyList(),
+)
+
 // 열거 직렬화: 서버의 대문자 이름을 읽고, 모르는 값은 Unknown으로 받는다
 
 internal abstract class CodedEnumSerializer<T : Enum<T>>(

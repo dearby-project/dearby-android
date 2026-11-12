@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityLabels
@@ -42,7 +43,8 @@ private val StatusMaxWidth = ThumbnailSize + 12.dp
  * 내 활동 행(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고 → 상태 줄(원 글리프 + 이름, 가운데),
  * 글 열은 조직 · 프로그램 줄 → 활동 이름 → 달력 줄(다음 일정 종류 + 청록 D-day) → 장소 줄 → 구분 줄(아직 고르지 않은 묶음만).
  * 모집 줄은 없다(담은 활동의 다음 일정이 말한다). 줄 전체가 하나의 버튼이고 화면 읽기에는 한 덩어리로 읽는다
- * (제목 → 상태 → 다음 일정 → 장소 → 구분 → 조직 → 종류). [now]가 바뀌면(30초) 남은 시간을 다시 센다
+ * (제목 → 상태 → 다음 일정 → 장소 → 구분 → 조직 → 종류). [now]가 바뀌면(30초) 남은 시간을 다시 센다.
+ * 이미 좌우 여백이 있는 목록(내 프로필 탭)은 [horizontalPadding]을 0으로 준다
  */
 @Composable
 fun MyActivityRow(
@@ -50,6 +52,7 @@ fun MyActivityRow(
     now: State<Instant>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 16.dp,
 ) {
     val activity = item.activity
     val status = MyActivityLabels.status(item)
@@ -63,7 +66,7 @@ fun MyActivityRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = horizontalPadding, vertical = 10.dp),
     ) {
         Row(
             Modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -119,7 +122,7 @@ fun MyActivityRow(
                         R.drawable.ic_meta_calendar,
                         it.label,
                         it.value,
-                        emphasized = true,
+                        emphasized = it.emphasized,
                     )
                 }
                 MyActivityLabels.placeLine(item)?.let {

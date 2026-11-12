@@ -26,7 +26,8 @@ data class ProfileLink(
 
 /**
  * 연락처. value는 이메일 주소 · 전화번호(받은 그대로) · 사용자 이름 · LINE ID · WhatsApp 번호(숫자만)이고,
- * externalId는 디스코드 사용자 id(프로필 주소에 쓴다)이며 다른 종류는 null이다
+ * externalId는 디스코드 사용자 id(프로필 주소에 쓴다)이며 다른 종류는 null이다. verified는 이메일 · 전화만 true · false다
+ * (인증을 거친 값만 true. 서버는 요청 본문의 verified를 보지 않는다)
  */
 @Serializable
 data class Contact(
@@ -34,6 +35,7 @@ data class Contact(
     val value: String? = null,
     val externalId: String? = null,
     @SerialName("public") val isPublic: Boolean = false,
+    val verified: Boolean? = null,
 )
 
 /** 내 프로필과 다른 사람 프로필이 함께 가진 칸. 머리 화면이 둘을 같은 모양으로 그린다 */

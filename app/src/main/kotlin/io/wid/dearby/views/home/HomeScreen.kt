@@ -1,5 +1,6 @@
 package io.wid.dearby.views.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Schedule
@@ -46,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,9 +65,9 @@ import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.shared.lib.seoulToday
-import io.wid.dearby.shared.ui.DearbyDayHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.rememberNow
+import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
 import io.wid.dearby.widgets.activitylist.MyActivityRow
@@ -98,6 +101,7 @@ fun HomeScreen(
     signedIn: Boolean,
     onSignIn: () -> Unit,
     onOpenQueue: () -> Unit,
+    onOpenMyActivities: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -191,6 +195,7 @@ fun HomeScreen(
                         signedIn = signedIn,
                         state = mineState,
                         now = now,
+                        onOpenAll = onOpenMyActivities,
                         onOpenActivity = onOpenActivity,
                         onRetry = { scope.launch { mine.refresh() } },
                     )
@@ -236,10 +241,14 @@ private fun LazyListScope.mineSection(
     signedIn: Boolean,
     state: MyActivitiesState,
     now: State<Instant>,
+    onOpenAll: () -> Unit,
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
-    item(key = "m-title") { SectionTitle(R.string.home_mine_title, null) }
+    // 로그인했을 때만 `내 활동 ›`이 참여 이력으로 간다(로그아웃 상태는 갈 곳이 없다)
+    item(key = "m-title") {
+        SectionTitle(R.string.home_mine_title, null, onClick = onOpenAll.takeIf { signedIn })
+    }
     if (!signedIn) {
         item(key = "m-empty") {
             EmptyLine(
@@ -308,7 +317,7 @@ private fun LazyListScope.feedSection(
             val lastId = items.last().id
             ActivityLabels.groupByDay(items, store.status).forEach { group ->
                 group.day?.let { day ->
-                    item(key = "$keyPrefix-day-$day") { DearbyDayHeader(day, today()) }
+                    item(key = "$keyPrefix-day-$day") { ActivityDayHeader(day, today()) }
                 }
                 itemsIndexedKeyed(group.items, keyPrefix) { index, activity ->
                     if (index > 0) {
@@ -359,17 +368,27 @@ private fun LazyListScope.itemsIndexedKeyed(
     }
 }
 
-// 큰 섹션 제목(시안 `h2`, 22/700)과 보조 줄
+// 큰 섹션 제목(시안 `h2`, 22/700)과 보조 줄. [onClick]이 있으면 제목 뒤에 꺾쇠가 붙은 이동 버튼이다(`내 활동 ›`)
 @Composable
-private fun SectionTitle(title: Int, sub: Int?) {
+private fun SectionTitle(title: Int, sub: Int?, onClick: (() -> Unit)? = null) {
+    val tap = onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
     Column(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
     ) {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row(tap, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (onClick != null) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (sub != null) {
             Text(
                 stringResource(sub),

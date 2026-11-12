@@ -32,16 +32,18 @@ data class ActivityHead(
             periodPending = emptyList(),
         )
 
-        fun of(activity: Activity) = ActivityHead(
-            id = activity.id,
-            program = activity.program,
-            name = activity.name,
-            status = activity.recruitmentStatus,
-            recruitment = activity.recruitment,
-            period = activity.period,
-            place = activity.place,
-            placePending = ActivityChoices.groupsChanging(activity, ActivityChoices.Field.Place),
-            periodPending = ActivityChoices.groupsChanging(activity, ActivityChoices.Field.Period),
-        )
+        /** 상세 응답과 고른 구분의 해석([ActivityChoices])으로: 장소 · 활동 기간은 해석된 값이고 남은 묶음이 있으면 안내다 */
+        fun of(activity: Activity, resolved: ResolvedActivity, pending: PendingChoices) =
+            ActivityHead(
+                id = activity.id,
+                program = activity.program,
+                name = activity.name,
+                status = activity.recruitmentStatus,
+                recruitment = activity.recruitment,
+                period = resolved.period,
+                place = resolved.place,
+                placePending = pending.of(ActivityChoices.Field.Place),
+                periodPending = pending.of(ActivityChoices.Field.Period),
+            )
     }
 }
