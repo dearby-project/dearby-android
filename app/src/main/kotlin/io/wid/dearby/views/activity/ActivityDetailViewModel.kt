@@ -19,8 +19,10 @@ import io.wid.dearby.entities.myactivity.SaveType
 import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.profile.toSaveFailure
 import io.wid.dearby.entities.session.SessionState
+import io.wid.dearby.shared.api.ApiException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -85,10 +87,10 @@ data class ActivityDetailUiState(
  * 고른 구분은 항목 id 목록이라 회전 · 프로세스 복원에도 남는다(SavedStateHandle). 고를 때마다 해석 전후를 견줘 화면 값이 달라진 칸을 알린다
  * (모두 풀기는 알리지 않는다).
  *
- * 내 활동 담기(participation.md "담은 방식과 전이" · "고른 구분"): 로그인 상태면 내 기록을 받아 담은 방식과 고른 구분을 채운다(기록이 화면 선택보다 먼저다).
- * 담기는 [requireSignIn]으로 로그인을 거쳐 이어 가고, 지원함인데 고르지 않은 묶음이 있으면 구분 메뉴를 열어 그 메뉴가 닫힐 때 그때의 구분으로 담는다
- * (선택 안 함 · 바깥 누름도 닫힘이다. 서버는 고르지 않은 담기를 막지 않는다). 담은 활동은 구분을 바꿀 때마다 같은 방식으로 다시 저장한다(전체 바꾸기).
- * 기록 받기와 쓰기는 [io] 하나로 차례대로 하고 보낼 구분은 차례가 왔을 때 읽는다. 쓰기는 화면을 떠나도 끝까지 간다
+ * 내 활동 담기(participation.md "담은 방식과 전이" · "고른 구분", iOS `ActivitySaveModel`과 같은 흐름): 로그인 상태면 내 기록을 받아 담은 방식과 고른 구분을
+ * 채운다(기록이 화면 선택보다 먼저다). 담기는 [requireSignIn]으로 로그인을 거쳐 이어 간다. 지원함은 바로 담고, 고르지 않은 묶음이 남았으면 구분 메뉴를
+ * 열어 준다(시안 ③ 설명 "지원함을 누를 때 아직 고르지 않았으면 이 드롭다운을 열어 주고", 서버는 고르지 않은 담기를 막지 않는다). 담은 활동은 구분을 바꿀
+ * 때마다 같은 방식으로 다시 저장한다(전체 바꾸기). 기록 받기와 쓰기는 [io] 하나로 차례대로 하고, 쓰기는 화면을 떠나도 끝까지 간다
  */
 class ActivityDetailViewModel(
     private val activityId: String,
@@ -135,17 +137,27 @@ class ActivityDetailViewModel(
         viewModelScope.launch { details.load(activityId) }
         // 로그인하면 내 기록을 받고, 로그아웃하면 잊는다(차례대로라 늦게 온 기록이 로그아웃 뒤에 되살아나지 않는다)
         viewModelScope.launch {
-            session.map { it is SessionState.SignedIn }.distinctUntilChanged().collect { signedIn ->
-                if (signedIn) loadRecord() else local.update { it.copy(record = null) }
+            session.collect {
+                if (it is SessionState.SignedIn) {
+                    loadRecord()
+                } else {
+                    local.update { s ->
+                        s.copy(record = null)
+                    }
+                }
             }
         }
     }
 
+    /** 상세와 (로그인 상태면) 내 기록을 다시 받는다 */
     fun refresh() {
         viewModelScope.launch {
             local.update { it.copy(refreshing = true) }
             try {
-                details.load(activityId)
+                coroutineScope {
+                    launch { details.load(activityId) }
+                    if (session.value is SessionState.SignedIn) launch { loadRecord() }
+                }
             } finally {
                 local.update { it.copy(refreshing = false) }
             }
@@ -186,38 +198,46 @@ class ActivityDetailViewModel(
             val picked = trackIds.value
             val signedInBefore = session.value is SessionState.SignedIn
             if (!requireSignIn()) return@launch
-            // 방금 로그인했으면 내 기록부터 받는다(다른 기기에서 담았을 수 있다). 로그인 전에 여기서 고른 구분이 있으면
-            // 그것을 지키고, 없으면 기록의 구분을 쓴다(iOS와 같다)
-            io.withLock { }
-            if (!signedInBefore && picked.isNotEmpty()) handle[TRACK_IDS] = ArrayList(picked)
+            var wrote = false
+            val sent = send {
+                // 로그인을 거쳐 왔으면 다른 기기에서 담았을 수 있어 기록부터 묻고, 같은 방식으로 담겨 있으면 그대로 둔다.
+                // 그때는 로그인 전에 여기서 고른 구분을, 없으면 기록의 구분을 보낸다(iOS saveAfterLogin)
+                val current = if (signedInBefore) {
+                    local.value.record
+                } else {
+                    myActivities.get(
+                        activityId,
+                    )
+                }
+                if (current?.saveType == type) return@send current to null
+                val ids = if (signedInBefore) {
+                    trackIds.value
+                } else {
+                    picked.ifEmpty {
+                        current?.trackIds.orEmpty()
+                    }
+                }
+                handle[TRACK_IDS] = ArrayList(ids)
+                wrote = true
+                myActivities.put(activityId, type, ids) to SaveMessage.Saved(type)
+            }
+            // 지원함인데 고르지 않은 묶음이 남았으면 구분 메뉴를 열어 준다. 고르면 같은 방식으로 다시 저장한다
             val activity = loadedActivity() ?: return@launch
-            // 로그인해 보니 이미 같은 방식으로 담겨 있으면 그대로 둔다
-            if (local.value.record?.saveType == type) return@launch
             val unchosen = ActivityChoices.chosen(activity, trackIds.value).any { it == null }
-            if (type == SaveType.Applied && unchosen) {
-                handle[APPLY_AFTER_TRACKS] = true
+            if (sent && wrote && type == SaveType.Applied && unchosen) {
                 local.update { it.copy(askTracks = true) }
-            } else {
-                write(type)
             }
         }
     }
 
     fun tracksAsked() = local.update { it.copy(askTracks = false) }
 
-    /** 구분 메뉴가 닫혔다. 지원함이 구분을 기다리고 있었으면 지금 구분으로 담는다 */
-    fun pickerClosed() {
-        if (handle.get<Boolean>(APPLY_AFTER_TRACKS) != true) return
-        handle[APPLY_AFTER_TRACKS] = false
-        viewModelScope.launch { write(SaveType.Applied) }
-    }
-
     /** 내 활동에서 뺀다(고른 구분과 단계 기록도 서버에서 지워진다). 화면의 구분은 그대로 둔다 */
     fun remove() {
         viewModelScope.launch {
-            send(SaveMessage.Removed) {
+            send {
                 myActivities.delete(activityId)
-                null
+                null to SaveMessage.Removed
             }
         }
     }
@@ -237,41 +257,48 @@ class ActivityDetailViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            // 받지 못하면 담지 않은 것으로 둔다
+            // 받지 못하면 담지 않은 것으로 둔다(당겨서 새로 고침으로 다시 받는다)
         } finally {
             local.update { it.copy(recordLoading = false) }
         }
     }
 
-    private suspend fun write(type: SaveType) = send(SaveMessage.Saved(type)) {
-        myActivities.put(activityId, type, trackIds.value)
-    }
-
-    // 담은 활동이면 바뀐 구분을 같은 방식으로 저장한다. 알림은 구분 알림만 보이고, 실패하면 서버의 구분으로 되돌린다
+    // 담은 활동이면 바뀐 구분을 같은 방식으로 저장한다(알림은 구분 알림만). 담은 방식을 모르거나(서버가 값을 늘림) 서버의 구분과 같으면 보내지 않는다
     private fun saveTracks() {
         if (local.value.record == null) return
         viewModelScope.launch {
-            send(success = null) {
-                val record = local.value.record ?: return@send null
-                myActivities.put(activityId, record.saveType, trackIds.value)
+            send {
+                val record = local.value.record
+                if (record == null || record.saveType == SaveType.Unknown ||
+                    record.trackIds == trackIds.value
+                ) {
+                    return@send record to null
+                }
+                myActivities.put(activityId, record.saveType, trackIds.value) to null
             }
         }
     }
 
     /**
-     * 차례가 오면 [request]를 보내고(화면을 떠나도 끝까지) 돌려준 기록으로 바꾼다. 실패하면 서버의 문장(없으면 일반 문구)을 알리고
-     * 화면의 구분을 마지막으로 받은 기록의 것으로 되돌린다
+     * 차례가 오면 [request]를 보내고(화면을 떠나도 끝까지) 돌려준 기록과 알림으로 바꾼다. 실패하면 저장 실패 문구를 알리고
+     * 화면의 구분을 마지막으로 받은 기록의 것으로 되돌린다. 참여 방식이 바뀌어 거절됐으면(409 `USE_APPLICATION` · `ACTIVITY_CHANGED`)
+     * 상세를 다시 받아 메뉴를 맞춘다. 보냈으면 true
      */
-    private suspend fun send(success: SaveMessage?, request: suspend () -> MyActivity?) {
+    private suspend fun send(request: suspend () -> Pair<MyActivity?, SaveMessage?>): Boolean {
         local.update { it.copy(writes = it.writes + 1) }
-        try {
-            val record = withContext(NonCancellable) { io.withLock { request() } }
-            local.update { it.copy(record = record, saveMessage = success ?: it.saveMessage) }
+        return try {
+            val (record, message) = withContext(NonCancellable) { io.withLock { request() } }
+            local.update { it.copy(record = record, saveMessage = message ?: it.saveMessage) }
+            true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             local.value.record?.let { handle[TRACK_IDS] = ArrayList(it.trackIds) }
             local.update { it.copy(saveMessage = SaveMessage.Failed(e.toSaveFailure())) }
+            if (e is ApiException && e.code in JOIN_MODE_CHANGED) {
+                viewModelScope.launch { details.load(activityId) }
+            }
+            false
         } finally {
             local.update { it.copy(writes = it.writes - 1) }
         }
@@ -317,6 +344,6 @@ class ActivityDetailViewModel(
 
     private companion object {
         const val TRACK_IDS = "trackIds"
-        const val APPLY_AFTER_TRACKS = "applyAfterTracks"
+        val JOIN_MODE_CHANGED = setOf("USE_APPLICATION", "ACTIVITY_CHANGED")
     }
 }

@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,7 +115,6 @@ fun ActivityDetailScreen(
             save = model::save,
             remove = model::remove,
             tracksAsked = model::tracksAsked,
-            pickerClosed = model::pickerClosed,
             saveMessageShown = model::saveMessageShown,
         ),
         onOpenProgram = onOpenProgram,
@@ -134,7 +132,6 @@ private class DetailActions(
     val save: (SaveType) -> Unit,
     val remove: () -> Unit,
     val tracksAsked: () -> Unit,
-    val pickerClosed: () -> Unit,
     val saveMessageShown: () -> Unit,
 )
 
@@ -252,8 +249,7 @@ private fun Content(
     val now by rememberNow()
     val today = seoulToday(now)
     val scope = rememberCoroutineScope()
-    // 회전해도 열린 채로 남는다(지원함이 구분을 기다리는 중이면 그 흐름이 이어진다)
-    var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var pickerOpen by remember { mutableStateOf(false) }
     val picker = remember { BringIntoViewRequester() }
     // 카드의 "선택하기"는 머리의 구분 표시를 화면에 보이게 한 뒤 그 아래로 메뉴를 연다(시안 ③-h)
     val openPicker: () -> Unit = {
@@ -266,7 +262,7 @@ private fun Content(
             }
         }
     }
-    // 지원함을 누를 때 고르지 않은 묶음이 있으면 구분 메뉴를 열어 준다(시안 ③-d · 설명 글)
+    // 지원함에 담았는데 고르지 않은 묶음이 남았으면 구분 메뉴를 열어 준다(시안 ③-d · 설명 글)
     LaunchedEffect(state.askTracks) {
         if (state.askTracks) {
             actions.tracksAsked()
@@ -288,10 +284,7 @@ private fun Content(
                         chosen = choices.chosen,
                         text = choices.pickerText,
                         expanded = pickerOpen,
-                        onExpandedChange = { open ->
-                            pickerOpen = open
-                            if (!open) actions.pickerClosed()
-                        },
+                        onExpandedChange = { pickerOpen = it },
                         onChoose = actions.choose,
                         onClear = actions.clearChoices,
                         requester = picker,
