@@ -34,6 +34,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -58,6 +59,7 @@ import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
+import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.seoulToday
@@ -66,11 +68,13 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
+import io.wid.dearby.widgets.activitylist.MyActivityRow
 import io.wid.dearby.widgets.matchqueue.QueueEntryCard
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 
 private const val PLACEHOLDER_ROWS = 3
@@ -187,6 +191,7 @@ fun HomeScreen(
                     mineSection(
                         signedIn = signedIn,
                         state = mineState,
+                        now = now,
                         onOpenActivity = onOpenActivity,
                         onRetry = { scope.launch { mine.refresh() } },
                     )
@@ -230,7 +235,8 @@ fun HomeScreen(
 // 내 활동 묶음: 제목만 두고(보조 줄 없음) 행은 서버가 정한 상태 순 그대로 둔다. 로그아웃 상태도 빈 표시만 둔다(로그인 안내는 맞춤 대기열 카드가 맡는다)
 private fun LazyListScope.mineSection(
     signedIn: Boolean,
-    state: ActivityFeedState,
+    state: MyActivitiesState,
+    now: State<Instant>,
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -254,14 +260,16 @@ private fun LazyListScope.mineSection(
                     )
                 }
             } else {
-                itemsIndexedKeyed(state.items, "m") { index, activity ->
-                    if (index > 0) {
-                        HorizontalDivider(
-                            Modifier.padding(start = 92.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
+                state.items.forEachIndexed { index, item ->
+                    item(key = "m:${item.activityId}") {
+                        if (index > 0) {
+                            HorizontalDivider(
+                                Modifier.padding(start = 92.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
+                        MyActivityRow(item, now, onClick = { onOpenActivity(item.activityId) })
                     }
-                    ActivityRow(activity, onClick = { onOpenActivity(activity.id) })
                 }
             }
 

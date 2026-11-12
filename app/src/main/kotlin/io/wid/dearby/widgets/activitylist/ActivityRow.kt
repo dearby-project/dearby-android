@@ -35,13 +35,13 @@ import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.entities.program.ui.programKindIcon
 import io.wid.dearby.shared.ui.dearbySharedBounds
 
-private val ThumbnailSize = 64.dp
+internal val ThumbnailSize = 64.dp
 
 /**
  * 활동 목록의 행 하나(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고, 글 열은 조직 · 프로그램 줄 → 활동 이름 →
  * 모집 줄 → 장소 줄 → 구분 줄(묶음마다 한 줄). 날짜는 소제목에 있어 모집 줄은 시각만 쓴다.
  * 줄 전체가 하나의 버튼이고 화면 읽기에는 한 덩어리로 읽는다(제목 → 모집 → 장소 → 구분 → 조직 → 종류).
- * 내 활동 상태 라벨(서버 #104)이 생기면 왼쪽 열 로고 아래에 더한다
+ * 내 활동 행은 상태 줄과 다음 일정이 더해져 [MyActivityRow]가 그린다
  */
 @Composable
 fun ActivityRow(activity: ActivitySummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -102,7 +102,7 @@ fun ActivityRow(activity: ActivitySummary, onClick: () -> Unit, modifier: Modifi
 
 // 종류 라벨: 아이콘과 이름을 작게(시안 `kd`, 11 보조색). 모르는 종류는 상세 머리처럼 라벨을 그리지 않는다
 @Composable
-private fun KindLabel(kind: String) {
+internal fun KindLabel(kind: String) {
     val label = ProgramKind.label(kind) ?: return
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Icon(
@@ -121,9 +121,16 @@ private fun KindLabel(kind: String) {
     }
 }
 
-// 아이콘 + 굵은 이름 + 값 한 줄(시안 `meta`). 값은 [wrap]이면 여러 줄로 이어지고 아니면 한 줄 말줄임이다
+// 아이콘 + 굵은 이름 + 값 한 줄(시안 `meta`). 값은 [wrap]이면 여러 줄로 이어지고 아니면 한 줄 말줄임이다.
+// [emphasized]는 값을 청록 굵은 글자로 쓴다(내 활동 행의 D-day, 시안 `dday`)
 @Composable
-private fun MetaLine(icon: Int, label: String, value: String, wrap: Boolean = false) {
+internal fun MetaLine(
+    icon: Int,
+    label: String,
+    value: String,
+    wrap: Boolean = false,
+    emphasized: Boolean = false,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(
             painterResource(icon),
@@ -142,7 +149,12 @@ private fun MetaLine(icon: Int, label: String, value: String, wrap: Boolean = fa
             value,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (emphasized) FontWeight.Bold else null,
+            color = if (emphasized) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
             maxLines = if (wrap) Int.MAX_VALUE else 1,
             overflow = TextOverflow.Ellipsis,
         )
