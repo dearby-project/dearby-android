@@ -344,7 +344,7 @@
     <string name="queue_home">홈으로</string>
     <string name="home_mine_title">내 활동</string>
     <string name="my_activity_history_title">내 활동</string>
-    <string name="my_activity_history_empty">담은 활동이 없어요</string>
+    <string name="my_activity_history_empty">아직 담은 활동이 없어요</string>
     <string name="my_activity_pick_date">날짜 고르기</string>
     <string name="home_mine_empty">아직 참여 중인 활동이 없어요</string>
     <string name="home_open_empty">아직 모집 중인 활동이 없어요</string>

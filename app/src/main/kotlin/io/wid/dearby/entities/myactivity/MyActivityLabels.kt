@@ -116,12 +116,12 @@ object MyActivityLabels {
     fun historyDate(date: LocalDate): String =
         "${date.year}년 ${date.monthValue}월 ${date.dayOfMonth}일 (${date.weekdayText().take(1)})"
 
-    /** 날짜 소제목 오른쪽 글(시안 ⑧-0): 오늘 이후면 `D-5`(오늘은 `오늘`), 지난 날짜는 없다. 두 번째는 읽는 글(`5일 후`) */
+    /** 날짜 소제목 오른쪽 글(시안 ⑧-0): 오늘 이후면 `D-5`(오늘은 `D-DAY`), 지난 날짜는 없다. 두 번째는 읽는 글(`5일 후`, 오늘은 `오늘`) */
     fun dayCountdown(date: LocalDate, today: LocalDate): Pair<String, String>? {
         val days = ChronoUnit.DAYS.between(today, date)
         return when {
             days < 0 -> null
-            days == 0L -> "오늘" to "오늘"
+            days == 0L -> "D-DAY" to "오늘"
             else -> "D-$days" to "${days}일 후"
         }
     }
