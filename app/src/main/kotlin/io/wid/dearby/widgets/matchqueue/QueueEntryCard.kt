@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -39,6 +41,7 @@ import io.wid.dearby.entities.matchqueue.QueueProgram
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 
+private val LightGradient = Brush.linearGradient(listOf(Color(0xFFE3F3F2), Color(0xFFF4F8F8)))
 private val CardShape = RoundedCornerShape(20.dp)
 private val ThumbShape = RoundedCornerShape(6.dp)
 private val ThumbWidth = 34.dp
@@ -65,33 +68,25 @@ fun QueueEntryCard(
     } else {
         stringResource(R.string.queue_card_sub_signed_out)
     }
-    val label = if (signedIn) {
-        stringResource(
-            R.string.queue_card_open,
-        )
-    } else {
-        stringResource(R.string.sign_in)
-    }
+    val dark = isSystemInDarkTheme()
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         shape = CardShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
+        // 라이트는 청록 그라데이션, 다크는 평평한 카드색(웹과 같게)
+        color = if (dark) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.primaryContainer
+        },
         shadowElevation = 2.dp,
         onClick = if (signedIn) onOpen else onSignIn,
     ) {
         Row(
             Modifier
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.colorScheme.surfaceContainerLow,
-                        ),
-                    ),
-                )
+                .then(if (dark) Modifier else Modifier.background(LightGradient))
                 .padding(horizontal = 16.dp, vertical = 18.dp)
                 // 화면 읽기에는 카드 전체가 한 덩어리 버튼이다
-                .clearAndSetSemantics { contentDescription = "$title, $sub, $label" },
+                .clearAndSetSemantics { contentDescription = "$title, $sub" },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -99,7 +94,7 @@ fun QueueEntryCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -149,7 +144,7 @@ private fun CoverStack(covers: List<QueueProgram>) {
                     .offset(x = (ThumbWidth - ThumbOverlap) * index)
                     .size(ThumbWidth, ThumbHeight)
                     .clip(ThumbShape)
-                    .border(2.dp, MaterialTheme.colorScheme.surface, ThumbShape),
+                    .border(2.dp, Color.White, ThumbShape),
             )
         }
     }
@@ -163,7 +158,11 @@ private fun SignInTile() {
             .size(ThumbWidth, ThumbHeight)
             .clip(ThumbShape)
             .background(TealFill)
-            .border(2.dp, MaterialTheme.colorScheme.surface, ThumbShape),
+            .border(
+                2.dp,
+                if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.08f) else Color.White,
+                ThumbShape,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
