@@ -18,7 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
-import io.wid.dearby.entities.organization.OrganizationSummary
+import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.ui.OrganizationThumbnail
 
 /**
@@ -27,7 +27,7 @@ import io.wid.dearby.entities.organization.ui.OrganizationThumbnail
  */
 @Composable
 fun OrganizationRow(
-    organization: OrganizationSummary,
+    organization: Organization,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

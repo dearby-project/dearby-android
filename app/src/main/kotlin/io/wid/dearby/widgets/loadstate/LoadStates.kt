@@ -4,8 +4,12 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,7 +26,9 @@ import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFailure
 import io.wid.dearby.entities.activity.toActivityFailure
+import io.wid.dearby.shared.lib.DetailState
 import io.wid.dearby.shared.lib.PagedFeed
+import io.wid.dearby.shared.ui.DearbyEmptyState
 
 /** 불러오지 못한 까닭의 문구: 연결 · 요청 과다는 공통 문구, 그 밖에는 화면이 정한 [generic] */
 @StringRes
@@ -62,7 +68,6 @@ fun MoreFooter(
     state: PagedFeed.State<*>,
     @StringRes label: Int,
     onMore: () -> Unit,
-    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.phase != PagedFeed.Phase.Loaded || !state.hasMore) return
@@ -82,8 +87,52 @@ fun MoreFooter(
             }
         }
 
-        PagedFeed.More.Failed -> TextButton(onClick = onRetry, modifier.fillMaxWidth()) {
+        PagedFeed.More.Failed -> TextButton(onClick = onMore, modifier.fillMaxWidth()) {
             Text(stringResource(R.string.more_failed_retry))
+        }
+    }
+}
+
+/**
+ * 상세 한 건(프로그램 · 조직)의 상태 자리: 받는 동안 진행 표시, 없는 것(404)은 글 하나, 받지 못하면 다시 시도.
+ * 받았으면 [content]를 그린다
+ */
+@Composable
+fun <T> DetailStatus(
+    state: DetailState<T>,
+    @StringRes notFound: Int,
+    @StringRes failed: Int,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (T) -> Unit,
+) {
+    Box(modifier) {
+        when (state) {
+            DetailState.Loading -> {
+                val loading = stringResource(R.string.loading)
+                Box(
+                    Modifier.fillMaxSize().semantics { contentDescription = loading },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            DetailState.NotFound -> DearbyEmptyState(
+                icon = Icons.Outlined.Search,
+                title = stringResource(notFound),
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            is DetailState.Failed -> DearbyEmptyState(
+                icon = Icons.Outlined.CloudOff,
+                title = stringResource(state.error.toActivityFailure().messageRes(failed)),
+                modifier = Modifier.fillMaxSize(),
+                actionLabel = stringResource(R.string.retry),
+                onAction = onRetry,
+            )
+
+            is DetailState.Loaded -> content(state.value)
         }
     }
 }

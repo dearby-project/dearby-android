@@ -1,5 +1,6 @@
 package io.wid.dearby.views.program
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Apartment
@@ -25,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,10 +48,8 @@ import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.entities.program.ui.brandTint
 import io.wid.dearby.entities.program.ui.programKindIcon
-import io.wid.dearby.shared.ui.BannerAvatarSize
 import io.wid.dearby.shared.ui.DearbyBannerHead
 import io.wid.dearby.shared.ui.DearbyCountLine
-import io.wid.dearby.shared.ui.DearbyTagChip
 
 /**
  * 프로그램 화면의 머리(시안 ⑤ ⑥): 배너(커버, 없으면 브랜드 색)와 배너에 걸친 로고 → 이름 → 조직 줄 → 종류 줄 → 태그 칩 → 개수 줄.
@@ -63,7 +64,7 @@ fun ProgramHeadView(
 ) {
     Column(modifier) {
         DearbyBannerHead(coverUrl = program.cover?.url, tint = program.brandTint()) {
-            ProgramThumbnail(program, BannerAvatarSize)
+            ProgramThumbnail(program, it)
         }
         Text(
             program.name,
@@ -96,7 +97,7 @@ fun ProgramHeadView(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                program.tags.forEach { DearbyTagChip(it.name) }
+                program.tags.forEach { TagChip(it.name) }
             }
         }
         val counts = ProgramLabels.programCounts(program.activityCounts)
@@ -143,7 +144,10 @@ private fun ParentMenuLine(organization: Organization, onOpenOrganization: (Stri
             onDismissRequest = { expanded = false },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            organization.menuChain.forEachIndexed { index, item ->
+            (listOf(organization) + organization.ancestors.asReversed()).forEachIndexed {
+                    index,
+                    item,
+                ->
                 DropdownMenuItem(
                     text = { Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingIcon = { OrganizationThumbnail(item, 24.dp) },
@@ -198,4 +202,18 @@ private fun LineLabel(name: String, chevron: ImageVector?, modifier: Modifier) {
             )
         }
     }
+}
+
+// 태그 칩(시안 `chip`): 민트 바탕 청록 글자 13/600 캡슐. 누르는 동작은 없다
+@Composable
+private fun TagChip(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
 }

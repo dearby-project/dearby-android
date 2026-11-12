@@ -15,7 +15,7 @@ import io.wid.dearby.shared.ui.LogoTile
  */
 @Composable
 fun ProgramThumbnail(program: Program, size: Dp, modifier: Modifier = Modifier) {
-    val host = program.organization?.summary?.logoCandidates()
+    val host = program.organization?.logoCandidates()
         ?: listOfNotNull(program.host?.logoUrl)
     val initial = (program.organization?.initial ?: program.host?.initial)
         ?.takeIf { it.isNotBlank() }

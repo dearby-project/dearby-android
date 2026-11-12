@@ -17,7 +17,7 @@ data class FeedPage<T>(val items: List<T>, val totalCount: Int)
  * [key]로 중복을 거른다. 더 있는지는 받은 수와 [FeedPage.totalCount]로 정한다(받은 쪽이 비면 더 없는 것으로 본다).
  *
  * * 처음 받기가 실패하면 [Phase.Failed], 이미 받은 목록이 있으면 새로 고침이 실패해도 그대로 둔다
- * * 이어 받기가 실패하면 [More.Failed]로 두고 자동으로 다시 하지 않는다(사용자가 눌러 [loadMore]를 부른다)
+ * * 이어 받기가 실패하면 [More.Failed]로 두고 자동으로 다시 하지 않는다(사용자가 눌러 [loadMore]를 다시 부른다)
  * * 새로 고침이 시작되면 늦게 오는 이전 답은 버린다(세대 번호)
  *
  * 요청은 [scope]에서 하고 기다리는 쪽이 취소돼도 끝까지 간다. 상태는 [scope]의 한 스레드(메인)에서만 건드린다
@@ -77,10 +77,14 @@ class PagedFeed<T>(
         }
     }
 
-    /** 목록 끝에서 다음 쪽을 이어 받는다. 받는 중이거나 실패 표시가 남아 있거나 더 없으면 하지 않는다 */
+    /** 목록 끝에서 다음 쪽을 이어 받는다. 받는 중이거나 더 없으면 하지 않는다(이어 받기가 실패한 뒤에는 다시 한다) */
     fun loadMore() {
         val current = _state.value
-        if (current.phase != Phase.Loaded || !current.hasMore || current.more != More.Idle) return
+        if (current.phase != Phase.Loaded || !current.hasMore ||
+            current.more == More.Loading
+        ) {
+            return
+        }
         _state.update { it.copy(more = More.Loading) }
         val started = generation
         scope.launch {
@@ -103,13 +107,6 @@ class PagedFeed<T>(
                 onFailure = { _state.update { it.copy(more = More.Failed) } },
             )
         }
-    }
-
-    /** 이어 받기 실패 줄을 눌렀을 때 */
-    fun retryLoadMore() {
-        if (_state.value.more != More.Failed) return
-        _state.update { it.copy(more = More.Idle) }
-        loadMore()
     }
 
     private suspend fun attempt(page: Int): Result<FeedPage<T>> = try {

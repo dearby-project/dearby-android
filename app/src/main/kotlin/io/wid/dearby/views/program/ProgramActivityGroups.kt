@@ -39,7 +39,6 @@ fun ProgramActivityGroups(
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
     onMore: () -> Unit,
-    onRetryMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -82,7 +81,7 @@ fun ProgramActivityGroups(
                     today,
                     onOpenActivity,
                 )
-                MoreFooter(state, R.string.more_activities, onMore, onRetryMore)
+                MoreFooter(state, R.string.more_activities, onMore)
             }
         }
     }

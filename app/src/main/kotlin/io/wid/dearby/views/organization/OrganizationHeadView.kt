@@ -30,7 +30,6 @@ import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.ui.OrganizationThumbnail
 import io.wid.dearby.entities.program.ActivityCounts
 import io.wid.dearby.entities.program.ProgramLabels
-import io.wid.dearby.shared.ui.BannerAvatarSize
 import io.wid.dearby.shared.ui.DearbyBannerHead
 import io.wid.dearby.shared.ui.DearbyCountLine
 import io.wid.dearby.shared.ui.parseBrandColor
@@ -50,7 +49,7 @@ fun OrganizationHeadView(
 ) {
     Column(modifier) {
         DearbyBannerHead(coverUrl = null, tint = parseBrandColor(organization.brandColor)) {
-            OrganizationThumbnail(organization.summary, BannerAvatarSize)
+            OrganizationThumbnail(organization, it)
         }
         Text(
             organization.name,

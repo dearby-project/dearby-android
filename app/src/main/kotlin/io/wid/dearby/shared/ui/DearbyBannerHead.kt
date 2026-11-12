@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 
@@ -27,7 +28,7 @@ private val AvatarOverlap = 38.dp
 
 /**
  * 프로그램 · 조직 화면 머리의 배너와 배너에 걸친 로고(시안 ⑤ ⑥ ⑦): 배너는 [coverUrl]이 있으면 그 이미지, 없거나 받지 못하면
- * [tint](없으면 청록)에서 옅어지는 색 면이다. 꾸밈이라 화면 읽기에서는 숨긴다. [avatar]는 안쪽 70dp 자리에 그리고
+ * [tint](없으면 청록)에서 옅어지는 색 면이다. 꾸밈이라 화면 읽기에서는 숨긴다. [avatar]는 안쪽 한 변(70dp)을 받아 그리고
  * 면 색 테두리와 그림자로 배너 위에 떠 보이게 한다. 이 아래에 이름 줄이 이어진다
  */
 @Composable
@@ -35,7 +36,7 @@ fun DearbyBannerHead(
     coverUrl: String?,
     tint: Color?,
     modifier: Modifier = Modifier,
-    avatar: @Composable () -> Unit,
+    avatar: @Composable (Dp) -> Unit,
 ) {
     val base = tint ?: TealFill
     val avatarShape = RoundedCornerShape(20.dp)
@@ -62,9 +63,6 @@ fun DearbyBannerHead(
                 .shadow(4.dp, avatarShape)
                 .background(MaterialTheme.colorScheme.background, avatarShape)
                 .padding(AvatarBorder),
-        ) { avatar() }
+        ) { avatar(AvatarSize - AvatarBorder * 2) }
     }
 }
-
-/** [DearbyBannerHead] 안쪽 로고 칸의 한 변(전체 76dp에서 테두리 3dp씩을 뺀다) */
-val BannerAvatarSize = AvatarSize - AvatarBorder * 2
