@@ -1,0 +1,224 @@
+package io.wid.dearby.entities.myactivity
+
+import io.wid.dearby.entities.activity.ActivityMoment
+import io.wid.dearby.entities.activity.ActivityPlace
+import io.wid.dearby.entities.activity.ActivityRange
+import io.wid.dearby.entities.activity.ActivitySummary
+import io.wid.dearby.entities.activity.SchedulePhase
+import io.wid.dearby.entities.activity.ScheduleStatusOption
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import java.time.DateTimeException
+import java.time.LocalDate
+
+// 내 활동 API의 모양(서버 participation.md "내 활동(응답 하나)"). 상태 · 다음 일정 · 날짜는 저장한 값이 아니라
+// 응답을 만든 시각의 계산 결과다. 열거 값은 서버가 늘려도 목록 전체가 깨지지 않게 모르는 값을 따로 받는다
+
+/** 담은 방식. 내 활동 목록에는 지원함 · 찜만 오고, 캘린더에만 넣은 활동은 한 건 조회에만 나온다 */
+@Serializable(with = SaveTypeSerializer::class)
+enum class SaveType(val code: String) {
+    Applied("APPLIED"),
+    Bookmarked("BOOKMARKED"),
+    CalendarOnly("CALENDAR_ONLY"),
+    Unknown("UNKNOWN"),
+}
+
+/** 화면 상태. 캘린더에만 넣은 활동은 null이고, 모르는 값이면 [Unknown]이라 행은 상태 글리프 없이 그린다 */
+@Serializable(with = MyActivityStatusSerializer::class)
+enum class MyActivityStatus(val code: String) {
+    Participating("PARTICIPATING"),
+    Waiting("WAITING"),
+    Selecting("SELECTING"),
+    Bookmarked("BOOKMARKED"),
+    Ended("ENDED"),
+    Unknown("UNKNOWN"),
+}
+
+/** 선발 진행. 지원함으로 담은 활동에만 있다 */
+@Serializable(with = SelectionStatusSerializer::class)
+enum class SelectionStatus(val code: String) {
+    Failed("FAILED"),
+    Remaining("REMAINING"),
+    Done("DONE"),
+    Unknown("UNKNOWN"),
+}
+
+/** 끝난 까닭([MyActivityStatus.Ended]일 때만). 둘 다면 [Failed]다 */
+@Serializable(with = EndReasonSerializer::class)
+enum class EndReason(val code: String) {
+    Failed("FAILED"),
+    PeriodOver("PERIOD_OVER"),
+    Unknown("UNKNOWN"),
+}
+
+/** 앱 안에서 참여를 받는 활동의 신청 상태. 없으면(null) 본인 기록이다 */
+@Serializable(with = ApprovalStatusSerializer::class)
+enum class ApprovalStatus(val code: String) {
+    Pending("PENDING"),
+    Approved("APPROVED"),
+    Rejected("REJECTED"),
+    Unknown("UNKNOWN"),
+}
+
+/** 다음 일정의 종류 */
+@Serializable(with = NextTypeSerializer::class)
+enum class NextType(val code: String) {
+    RecruitmentStart("RECRUITMENT_START"),
+    RecruitmentEnd("RECRUITMENT_END"),
+    Schedule("SCHEDULE"),
+    PeriodStart("PERIOD_START"),
+    PeriodEnd("PERIOD_END"),
+    Unknown("UNKNOWN"),
+}
+
+/**
+ * 지나지 않은 것 가운데 가장 이른 일정. [at]은 그 일정의 시작(마감 · 끝은 그 날짜와 시각)이고 시각을 모르면 null이다.
+ * [scheduleId]는 [NextType.Schedule]일 때만 있고 [MyActivityResolved.schedules]의 한 줄을 가리킨다
+ */
+@Serializable
+data class NextSchedule(val type: NextType, val scheduleId: String? = null, val at: ActivityMoment)
+
+/** 그 일정에 내가 남긴 결과. [kind]는 `PASSED` · `FAILED` · `OTHER`, [label]은 그 선택지의 지금 이름이다 */
+@Serializable
+data class ScheduleRecord(
+    val statusOptionId: String,
+    val kind: String,
+    val label: String,
+    val recordedAt: String? = null,
+)
+
+/** 고른 구분으로 해석한 일정 한 줄. 공개 상세의 일정에 내가 남긴 [record]가 붙는다(지원함일 때만) */
+@Serializable
+data class MyActivitySchedule(
+    val id: String,
+    val phase: SchedulePhase,
+    val title: String,
+    val from: ActivityMoment? = null,
+    val to: ActivityMoment? = null,
+    val dateLabel: String? = null,
+    val statusOptions: List<ScheduleStatusOption> = emptyList(),
+    val record: ScheduleRecord? = null,
+)
+
+/** 고른 구분으로 해석한 값(서버 activity.md "해석 규칙"). 고르지 않았으면 활동의 기본값 그대로다 */
+@Serializable
+data class MyActivityResolved(
+    val place: ActivityPlace? = null,
+    val eligibility: List<String> = emptyList(),
+    val preferredEligibility: List<String> = emptyList(),
+    val fee: String? = null,
+    val benefits: List<String> = emptyList(),
+    val period: ActivityRange = ActivityRange(),
+    val schedules: List<MyActivitySchedule> = emptyList(),
+)
+
+/**
+ * 내 활동 한 건. 행은 이것 하나로 그린다(종류 · 썸네일 · 조직은 [activity], 상태는 [status], 달력 줄은 [next],
+ * 장소 줄은 [resolved]). [savedAt]은 offset이 붙은 ISO 8601 시각 그대로이고, [date]는 참여 이력의 날짜다
+ */
+@Serializable
+data class MyActivity(
+    val activityId: String,
+    val saveType: SaveType,
+    val trackIds: List<String> = emptyList(),
+    val savedAt: String? = null,
+    val status: MyActivityStatus? = null,
+    val selectionStatus: SelectionStatus? = null,
+    val endReason: EndReason? = null,
+    val currentStageId: String? = null,
+    val next: NextSchedule? = null,
+    @Serializable(with = IsoDateSerializer::class) val date: LocalDate,
+    val resolved: MyActivityResolved = MyActivityResolved(),
+    val approvalStatus: ApprovalStatus? = null,
+    val activity: ActivitySummary,
+)
+
+/** `GET /v1/my-activities`의 한 쪽. [totalCount]는 쪽과 관계없는 조건에 맞는 수다 */
+@Serializable
+data class MyActivityPage(val items: List<MyActivity>, val totalCount: Int)
+
+// 열거 직렬화: 서버의 대문자 이름을 읽고, 모르는 값은 Unknown으로 받는다
+
+internal abstract class CodedEnumSerializer<T : Enum<T>>(
+    name: String,
+    private val entries: List<T>,
+    private val unknown: T,
+    private val code: (T) -> String,
+) : KSerializer<T> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor(name, PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): T {
+        val text = decoder.decodeString()
+        return entries.firstOrNull { code(it) == text } ?: unknown
+    }
+
+    override fun serialize(encoder: Encoder, value: T) = encoder.encodeString(code(value))
+}
+
+internal object SaveTypeSerializer : CodedEnumSerializer<SaveType>(
+    "SaveType",
+    SaveType.entries,
+    SaveType.Unknown,
+    SaveType::code,
+)
+
+internal object MyActivityStatusSerializer : CodedEnumSerializer<MyActivityStatus>(
+    "MyActivityStatus",
+    MyActivityStatus.entries,
+    MyActivityStatus.Unknown,
+    MyActivityStatus::code,
+)
+
+internal object SelectionStatusSerializer : CodedEnumSerializer<SelectionStatus>(
+    "SelectionStatus",
+    SelectionStatus.entries,
+    SelectionStatus.Unknown,
+    SelectionStatus::code,
+)
+
+internal object EndReasonSerializer : CodedEnumSerializer<EndReason>(
+    "EndReason",
+    EndReason.entries,
+    EndReason.Unknown,
+    EndReason::code,
+)
+
+internal object ApprovalStatusSerializer : CodedEnumSerializer<ApprovalStatus>(
+    "ApprovalStatus",
+    ApprovalStatus.entries,
+    ApprovalStatus.Unknown,
+    ApprovalStatus::code,
+)
+
+internal object NextTypeSerializer : CodedEnumSerializer<NextType>(
+    "NextType",
+    NextType.entries,
+    NextType.Unknown,
+    NextType::code,
+)
+
+/** 서울 달력의 `yyyy-MM-dd`. 모양이 틀린 날짜는 읽지 않고 실패로 본다(본문을 메시지에 싣지 않는다) */
+internal object IsoDateSerializer : KSerializer<LocalDate> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("IsoDate", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): LocalDate {
+        val text = decoder.decodeString()
+        // 연도는 네 자리만 받는다(활동 일정의 날짜와 같은 규칙)
+        return try {
+            LocalDate.parse(text).takeIf { it.year in 1000..9999 }
+        } catch (_: DateTimeException) {
+            null
+        } ?: throw SerializationException("date")
+    }
+
+    override fun serialize(encoder: Encoder, value: LocalDate) =
+        encoder.encodeString(value.toString())
+}
