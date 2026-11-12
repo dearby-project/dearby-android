@@ -360,7 +360,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             store = graph.myProfile,
                             profiles = graph.profiles,
                             organizations = graph.organizationApi,
-                            categories = graph.jobCategories,
+                            categories = graph.categories,
                             uploads = graph.uploads,
                             projects = myProjects,
                             projectsStore = graph.myProjects,

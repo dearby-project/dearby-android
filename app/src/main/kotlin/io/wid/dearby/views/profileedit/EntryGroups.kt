@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
-import io.wid.dearby.entities.category.JobCategoryStore
+import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.profile.EntryKind
 import io.wid.dearby.entities.profile.LinkGroup
@@ -272,7 +272,7 @@ internal fun EditSheets(
     store: MyProfileStore,
     profiles: ProfileApi,
     organizations: OrganizationApi,
-    categories: JobCategoryStore,
+    categories: CategoryApi,
     onDismiss: () -> Unit,
 ) {
     when {

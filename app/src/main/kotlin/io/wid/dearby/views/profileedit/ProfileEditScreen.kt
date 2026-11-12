@@ -67,7 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
-import io.wid.dearby.entities.category.JobCategoryStore
+import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.profile.EmploymentStatus
 import io.wid.dearby.entities.profile.MyProfile
@@ -104,7 +104,7 @@ fun ProfileEditScreen(
     store: MyProfileStore,
     profiles: ProfileApi,
     organizations: OrganizationApi,
-    categories: JobCategoryStore,
+    categories: CategoryApi,
     uploads: UploadApi,
     projects: MyProjectsState,
     projectsStore: MyProjectsStore,
@@ -228,7 +228,7 @@ private fun ProfileEditForm(
     store: MyProfileStore,
     profiles: ProfileApi,
     organizations: OrganizationApi,
-    categories: JobCategoryStore,
+    categories: CategoryApi,
     projects: MyProjectsState,
     projectsStore: MyProjectsStore,
     projectApi: ProjectApi,

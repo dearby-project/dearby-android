@@ -3,9 +3,10 @@ package io.wid.dearby.features.editprofile
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.category.CategoryNode
 import io.wid.dearby.entities.category.CategoryRow
-import io.wid.dearby.entities.category.JobCategoryStore
+import io.wid.dearby.entities.category.OrganizationRanks
 import io.wid.dearby.entities.category.rows
 import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.OrganizationApi
@@ -42,16 +43,15 @@ private const val KEY = "key"
 private const val FORM = "form"
 private const val PAGE = "page"
 private const val ORG_QUERY = "orgQuery"
-private const val JOB_QUERY = "jobQuery"
+private const val CATEGORY_QUERY = "categoryQuery"
 private const val SEARCH_DEBOUNCE_MS = 300L
 
-/** 현직업 시트의 쪽: 폼과 두 고르기. 시트 안에서 본문을 갈아끼운다 */
-enum class JobPage { Form, Organization, Job }
+/** 현직업 시트의 쪽: 폼과 세 고르기(조직 · 직무 · 직급). 시트 안에서 본문을 갈아끼운다 */
+enum class JobPage { Form, Organization, Job, Rank }
 
 /**
  * 폼에 고른 값. 조직은 목록에서 고르면 [organizationId]가 있고, 목록에 없어 이름으로 더하면 id 없이 [organizationName]만 있다.
- * [organizationNote]는 같은 이름을 가르는 부제다. [rankId]는 이 폼에서 고치지 않고 열 때의 값을 그대로 싣는다
- * (현직업을 통째로 보내므로 빼면 직급이 지워진다)
+ * [organizationNote]는 같은 이름을 가르는 부제다. 직무 · 직급은 선택이다(현직업을 통째로 보내므로 [rankId]를 빼면 직급이 지워진다)
  */
 @Serializable
 data class JobForm(
@@ -61,6 +61,7 @@ data class JobForm(
     val jobId: String? = null,
     val jobName: String? = null,
     val rankId: String? = null,
+    val rankName: String? = null,
 ) {
     val hasOrganization: Boolean get() = organizationId != null || organizationName.isNotBlank()
 
@@ -82,6 +83,7 @@ data class JobForm(
             jobId = job.job?.id,
             jobName = job.job?.name,
             rankId = job.rank?.id,
+            rankName = job.rank?.name,
         )
     }
 }
@@ -98,13 +100,25 @@ sealed interface OrganizationSearch {
     data class Loaded(val items: List<Organization>) : OrganizationSearch
 }
 
-/** 직무 나무 고르기 상태. [Rows]는 지금 검색어에 맞는 줄이다 */
-sealed interface JobPicker {
-    data object Loading : JobPicker
+/** 직급 좁힌 보기의 출처 한 줄: 조직에 붙인 직급이면 [name]은 그 조직 이름, 종류 기본값이면 갈래 이름(회사 · 대학교 …)이다 */
+data class RankSource(val name: String, val ofOrganization: Boolean)
 
-    data object Failed : JobPicker
+/**
+ * 직무 · 직급 나무 고르기 상태. [Rows]는 지금 검색어에 맞는 줄이다. 직급은 조직에서 쓸 직급 조각으로 좁힌 보기이면
+ * [Rows.source]가 있고 [Rows.broadenable]이다(`다른 직급 찾기`로 전체 나무). [Rows.headers]이면 맨 위 단계(갈래)는
+ * 소제목이라 고르지 않는다
+ */
+sealed interface TreePicker {
+    data object Loading : TreePicker
 
-    data class Rows(val rows: List<CategoryRow>) : JobPicker
+    data object Failed : TreePicker
+
+    data class Rows(
+        val rows: List<CategoryRow>,
+        val source: RankSource? = null,
+        val broadenable: Boolean = false,
+        val headers: Boolean = false,
+    ) : TreePicker
 }
 
 data class CurrentJobUiState(
@@ -116,7 +130,7 @@ data class CurrentJobUiState(
 )
 
 /**
- * 현직업 한 건을 더하거나 고치는 시트의 폼 · 조직 검색 · 직무 고르기와 저장. 시트는 프로필 수정 화면 안에서 조건부로 그려져
+ * 현직업 한 건을 더하거나 고치는 시트의 폼 · 조직 검색 · 직무 · 직급 고르기와 저장. 시트는 프로필 수정 화면 안에서 조건부로 그려져
  * 이 모델이 시트보다 오래 사므로, 시트를 열 때 [open]이 연 때의 줄로 채우고(이미 열려 있으면 그대로) 닫힐 때 [reset]이 비운다.
  * 폼 · 쪽 · 검색어는 [SavedStateHandle]에 두어 회전 · 프로세스 재생성에도 남긴다. 저장은 보내는 순간의 프로필에 얹어
  * 배열 전체를 만든다([ProfileEditing.settingCurrentJob])
@@ -126,18 +140,24 @@ class CurrentJobViewModel(
     private val saved: SavedStateHandle,
     private val store: MyProfileStore,
     private val organizations: OrganizationApi,
-    private val categories: JobCategoryStore,
+    private val categories: CategoryApi,
 ) : ViewModel() {
     private val formState = MutableStateFlow(readForm(FORM))
     private val original = MutableStateFlow(readForm(ORIGINAL))
     private val failure = MutableStateFlow<ProfileSaveFailure?>(null)
-    private val tree = MutableStateFlow<List<CategoryNode>?>(null)
-    private val treeFailed = MutableStateFlow(false)
+    private val jobTree = MutableStateFlow<List<CategoryNode>?>(null)
+    private val jobTreeFailed = MutableStateFlow(false)
+
+    // 직급: 고른 조직에서 쓸 직급 조각(없으면 null) · 전체 나무 · 전체 나무로 넓혔는가 · 받기 실패
+    private val organizationRanks = MutableStateFlow<OrganizationRanks?>(null)
+    private val rankTree = MutableStateFlow<List<CategoryNode>?>(null)
+    private val rankBroadened = MutableStateFlow(false)
+    private val rankFailed = MutableStateFlow(false)
     private val searchState = MutableStateFlow<OrganizationSearch>(OrganizationSearch.Idle)
 
     // 입력 칸 값은 연산자를 거치지 않고 StateFlow 그대로 내보낸다(한글 조합 중 한 프레임 늦으면 커서가 튄다)
     val orgQuery: StateFlow<String> = saved.getStateFlow(ORG_QUERY, "")
-    val jobQuery: StateFlow<String> = saved.getStateFlow(JOB_QUERY, "")
+    val categoryQuery: StateFlow<String> = saved.getStateFlow(CATEGORY_QUERY, "")
     val form: StateFlow<JobForm> = formState.asStateFlow()
     val page: StateFlow<JobPage> = saved.getStateFlow(PAGE, JobPage.Form.name)
         .map { JobPage.valueOf(it) }
@@ -147,17 +167,22 @@ class CurrentJobViewModel(
             JobPage.valueOf(saved.get<String>(PAGE) ?: JobPage.Form.name),
         )
     val organizationSearch: StateFlow<OrganizationSearch> = searchState.asStateFlow()
-    val jobPicker: StateFlow<JobPicker> = combine(tree, treeFailed, jobQuery) {
-            nodes,
-            failed,
-            query,
-        ->
-        when {
-            nodes != null -> JobPicker.Rows(nodes.rows(query))
-            failed -> JobPicker.Failed
-            else -> JobPicker.Loading
-        }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, JobPicker.Loading)
+    val jobPicker: StateFlow<TreePicker> =
+        combine(jobTree, jobTreeFailed, categoryQuery) { nodes, failed, query ->
+            when {
+                nodes != null -> TreePicker.Rows(nodes.rows(query))
+                failed -> TreePicker.Failed
+                else -> TreePicker.Loading
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TreePicker.Loading)
+    val rankPicker: StateFlow<TreePicker> = combine(
+        organizationRanks,
+        rankTree,
+        rankBroadened,
+        rankFailed,
+        categoryQuery,
+        ::rankPickerOf,
+    ).stateIn(viewModelScope, SharingStarted.Eagerly, TreePicker.Loading)
     val uiState: StateFlow<CurrentJobUiState> =
         combine(formState, original, failure) { form, base, failure ->
             val editing = saved.get<Boolean>(EDITING) ?: false
@@ -196,7 +221,7 @@ class CurrentJobViewModel(
         saved[OPENED] = false
         saved[PAGE] = JobPage.Form.name
         saved[ORG_QUERY] = ""
-        saved[JOB_QUERY] = ""
+        saved[CATEGORY_QUERY] = ""
         failure.value = null
     }
 
@@ -206,22 +231,36 @@ class CurrentJobViewModel(
 
     fun showJobs() {
         saved[PAGE] = JobPage.Job.name
-        if (tree.value == null) loadTree()
+        if (jobTree.value == null) loadJobTree()
+    }
+
+    /** 직급 고르기를 연다: 목록에서 고른 조직이면 그 조직에서 쓸 직급을 먼저, 아니면(이름으로 더하는 중) 전체 나무 */
+    fun showRanks() {
+        saved[PAGE] = JobPage.Rank.name
+        organizationRanks.value = null
+        rankBroadened.value = false
+        loadRanks()
+    }
+
+    /** `다른 직급 찾기`: 조직에서 쓸 직급 조각에서 전체 나무로 넓힌다 */
+    fun broadenRanks() {
+        rankBroadened.value = true
+        loadRanks()
     }
 
     /** 고르기에서 폼으로 돌아간다 */
     fun backToForm() {
         saved[PAGE] = JobPage.Form.name
         saved[ORG_QUERY] = ""
-        saved[JOB_QUERY] = ""
+        saved[CATEGORY_QUERY] = ""
     }
 
     fun onOrgQueryChange(text: String) {
         saved[ORG_QUERY] = text.takeCodePoints(ORG_QUERY_MAX)
     }
 
-    fun onJobQueryChange(text: String) {
-        saved[JOB_QUERY] = text.takeCodePoints(JOB_QUERY_MAX)
+    fun onCategoryQueryChange(text: String) {
+        saved[CATEGORY_QUERY] = text.takeCodePoints(CATEGORY_QUERY_MAX)
     }
 
     fun pickOrganization(organization: Organization) {
@@ -252,12 +291,21 @@ class CurrentJobViewModel(
 
     fun clearJob() = editForm { it.copy(jobId = null, jobName = null) }
 
+    fun pickRank(node: CategoryNode) {
+        editForm { it.copy(rankId = node.id, rankName = node.name) }
+        backToForm()
+    }
+
+    fun clearRank() = editForm { it.copy(rankId = null, rankName = null) }
+
     fun retryOrganizations() {
         val query = orgQuery.value.trim()
         viewModelScope.launch { search(query) }
     }
 
-    fun retryJobs() = loadTree()
+    fun retryJobs() = loadJobTree()
+
+    fun retryRanks() = loadRanks()
 
     suspend fun submit(): Boolean = save(form.value.toInput())
 
@@ -288,16 +336,68 @@ class CurrentJobViewModel(
         }
     }
 
-    private fun loadTree() {
-        treeFailed.value = false
+    private fun loadJobTree() {
+        jobTreeFailed.value = false
         viewModelScope.launch {
             try {
-                tree.value = categories.tree()
+                jobTree.value = categories.jobTree()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                treeFailed.value = true
+                jobTreeFailed.value = true
             }
+        }
+    }
+
+    // 좁힌 보기를 아직 안 받았으면 조직에서 쓸 직급부터(조직 id가 없거나 쓸 직급이 없으면 전체 나무로 넓힌다), 넓혔으면 전체 나무를 받는다
+    private fun loadRanks() {
+        rankFailed.value = false
+        viewModelScope.launch {
+            try {
+                if (!rankBroadened.value && organizationRanks.value == null) {
+                    val narrow = formState.value.organizationId?.let { categories.ranksFor(it) }
+                    organizationRanks.value = narrow
+                    if (narrow?.rankCategory == null) rankBroadened.value = true
+                }
+                if (rankBroadened.value && rankTree.value == null) {
+                    rankTree.value = categories.rankTree()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                rankFailed.value = true
+            }
+        }
+    }
+
+    private fun rankPickerOf(
+        narrow: OrganizationRanks?,
+        tree: List<CategoryNode>?,
+        broadened: Boolean,
+        failed: Boolean,
+        query: String,
+    ): TreePicker {
+        val root = narrow?.rankCategory
+        return when {
+            failed -> TreePicker.Failed
+
+            !broadened && root != null -> {
+                // 뿌리 자신은 소제목 자리라 고르지 않는다(자손이 없으면 뿌리가 곧 직급이다)
+                val rows = root.children.ifEmpty { listOf(root) }.rows(query)
+                val ofOrganization = narrow.source != OrganizationRanks.SOURCE_DEFAULT
+                val source = narrow.sourceOrganization?.takeIf { ofOrganization }
+                    ?.let { RankSource(it.name, ofOrganization = true) }
+                    ?: RankSource(root.name, ofOrganization = false)
+                TreePicker.Rows(rows, source, broadenable = true)
+            }
+
+            broadened && tree != null -> {
+                // 맨 위 단계(갈래)는 소제목이다: 둘러볼 때만 보이고 검색 결과에서는 뺀다
+                val rows = tree.rows(query).filter { query.isBlank() || it.path.isNotEmpty() }
+                TreePicker.Rows(rows, headers = true)
+            }
+
+            else -> TreePicker.Loading
         }
     }
 
@@ -335,6 +435,6 @@ class CurrentJobViewModel(
         const val EDITING = "editing"
         const val ORG_QUERY_MAX = 100
         const val ORG_NAME_MAX = 100
-        const val JOB_QUERY_MAX = 30
+        const val CATEGORY_QUERY_MAX = 30
     }
 }
