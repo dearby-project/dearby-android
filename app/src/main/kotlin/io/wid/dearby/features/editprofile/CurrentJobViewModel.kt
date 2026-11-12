@@ -22,6 +22,7 @@ import io.wid.dearby.shared.lib.takeCodePoints
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -74,6 +75,7 @@ data class JobForm(
             organizationName = name,
             organizationNote = note,
             rankId = rankId.takeUnless { changed },
+            rankName = rankName.takeUnless { changed },
         )
     }
 
@@ -121,7 +123,7 @@ data class RankSource(val name: String, val ofOrganization: Boolean)
 
 /**
  * 직무 · 직급 나무 고르기 상태. [Rows]는 지금 검색어에 맞는 줄이다. 직급은 조직에서 쓸 직급 조각으로 좁힌 보기이면
- * [Rows.source]가 있고 [Rows.broadenable]이다(`다른 직급 찾기`로 전체 나무). [Rows.headers]이면 맨 위 단계(갈래)는
+ * [Rows.source]가 있고 그때만 `다른 직급 찾기`로 전체 나무로 넓힌다. [Rows.headers]이면 맨 위 단계(갈래)는
  * 소제목이라 고르지 않는다
  */
 sealed interface TreePicker {
@@ -132,7 +134,6 @@ sealed interface TreePicker {
     data class Rows(
         val rows: List<CategoryRow>,
         val source: RankSource? = null,
-        val broadenable: Boolean = false,
         val headers: Boolean = false,
     ) : TreePicker
 }
@@ -169,6 +170,7 @@ class CurrentJobViewModel(
     private val rankTree = MutableStateFlow<List<CategoryNode>?>(null)
     private val rankBroadened = MutableStateFlow(false)
     private val rankFailed = MutableStateFlow(false)
+    private var ranksJob: Job? = null
     private val searchState = MutableStateFlow<OrganizationSearch>(OrganizationSearch.Idle)
 
     // 입력 칸 값은 연산자를 거치지 않고 StateFlow 그대로 내보낸다(한글 조합 중 한 프레임 늦으면 커서가 튄다)
@@ -217,8 +219,12 @@ class CurrentJobViewModel(
             }.distinctUntilChanged().debounce { if (it.isEmpty()) 0 else SEARCH_DEBOUNCE_MS }
                 .collectLatest { search(it) }
         }
-        // 프로세스가 다시 만들어져 직무 고르기 쪽이 복원됐으면 나무를 다시 받는다(회전은 모델이 살아 이어진다)
-        if (page.value == JobPage.Job) loadTree()
+        // 프로세스가 다시 만들어져 고르기 쪽이 복원됐으면 목록을 다시 받는다(회전은 모델이 살아 이어진다)
+        when (page.value) {
+            JobPage.Job -> loadJobTree()
+            JobPage.Rank -> loadRanks()
+            else -> Unit
+        }
     }
 
     /** 시트를 열 때 연 때의 줄(null이면 추가)로 채운다. 이미 열려 있으면(회전 · 프로세스 재생성) 그대로 둔다 */
@@ -363,11 +369,13 @@ class CurrentJobViewModel(
 
     // 좁힌 보기를 아직 안 받았으면 조직에서 쓸 직급부터(조직 id가 없거나 쓸 직급이 없으면 전체 나무로 넓힌다), 넓혔으면 전체 나무를 받는다
     private fun loadRanks() {
+        // 앞의 받기가 끝나기 전에 다시 열면 낡은 응답이 새 상태를 덮지 않게 앞의 것을 취소한다
+        ranksJob?.cancel()
         rankFailed.value = false
-        viewModelScope.launch {
+        ranksJob = viewModelScope.launch {
             try {
                 if (!rankBroadened.value && organizationRanks.value == null) {
-                    val narrow = formState.value.organizationId?.let { categories.ranksFor(it) }
+                    val narrow = formState.value.organizationId?.let { ranksOf(it) }
                     organizationRanks.value = narrow
                     if (narrow?.rankCategory == null) rankBroadened.value = true
                 }
@@ -380,6 +388,15 @@ class CurrentJobViewModel(
                 rankFailed.value = true
             }
         }
+    }
+
+    // 조직에서 쓸 직급을 못 받아도 막지 않는다: null이면 전체 나무로 간다
+    private suspend fun ranksOf(organizationId: String): OrganizationRanks? = try {
+        categories.ranksFor(organizationId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     private fun rankPickerOf(
@@ -399,12 +416,15 @@ class CurrentJobViewModel(
                 val source =
                     narrow.sourceOrganization?.let { RankSource(it.name, ofOrganization = true) }
                         ?: RankSource(root.name, ofOrganization = false)
-                TreePicker.Rows(rows, source, broadenable = true)
+                TreePicker.Rows(rows, source)
             }
 
             broadened && tree != null -> {
-                // 맨 위 단계(갈래)는 소제목이다: 둘러볼 때만 보이고 검색 결과에서는 뺀다
-                val rows = tree.rows(query).filter { query.isBlank() || it.path.isNotEmpty() }
+                // 자식이 있는 맨 위 단계(갈래)는 소제목이다: 둘러볼 때만 보이고 검색 결과에서는 뺀다.
+                // 자식이 없는 맨 위 노드(잎)는 그것이 곧 직급이라 고를 수 있다
+                val rows = tree.rows(query).filter {
+                    query.isBlank() || it.path.isNotEmpty() || it.node.children.isEmpty()
+                }
                 TreePicker.Rows(rows, headers = true)
             }
 

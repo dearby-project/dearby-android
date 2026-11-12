@@ -16,7 +16,7 @@ data class OrganizationRanks(
 )
 
 @Serializable
-data class RankSourceOrganization(val id: String, val name: String)
+data class RankSourceOrganization(val name: String)
 
 /**
  * 서버 job-category.md · rank-category.md의 분류 나무와 조직에서 쓸 직급. 모두 로그인 없이 읽는다(잘못된 Bearer를 붙이면

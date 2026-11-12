@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -354,7 +355,7 @@ private fun JobPicker(model: CurrentJobViewModel) {
         onQueryChange = model::onCategoryQueryChange,
         onBack = model::backToForm,
     )
-    TreeBody(picker, R.string.job_job_none, model::retryJobs, model::pickJob)
+    TreeBody(picker, R.string.job_job_none, model::retryJobs, model::pickJob, boldTop = true)
 }
 
 @Composable
@@ -384,6 +385,7 @@ private fun TreeBody(
     onRetry: () -> Unit,
     onPick: (CategoryNode) -> Unit,
     onBroaden: () -> Unit = {},
+    boldTop: Boolean = false,
 ) {
     LazyColumn(Modifier.heightIn(min = PickerMinHeight)) {
         when (picker) {
@@ -405,7 +407,9 @@ private fun TreeBody(
                             ),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .semantics { heading() },
                         )
                     }
                 }
@@ -419,15 +423,19 @@ private fun TreeBody(
                     }
                 }
                 items(picker.rows, key = { it.node.id }) { row ->
-                    val title = picker.headers && row.path.isEmpty()
-                    CategoryRowItem(
-                        node = row.node,
-                        depth = row.depth,
-                        path = row.path.joinToString(" › "),
-                        selectable = !title,
-                    ) { onPick(row.node) }
+                    // 자식이 있는 맨 위 단계(직급 전체 나무의 갈래)는 소제목이다
+                    if (picker.headers && row.path.isEmpty() && row.node.children.isNotEmpty()) {
+                        TreeHeader(row.node.name)
+                    } else {
+                        CategoryRowItem(
+                            node = row.node,
+                            depth = row.depth,
+                            path = row.path.joinToString(" › "),
+                            bold = boldTop,
+                        ) { onPick(row.node) }
+                    }
                 }
-                if (picker.broadenable) {
+                if (picker.source != null) {
                     item(key = "broaden") {
                         TextButton(onClick = onBroaden, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.job_rank_broaden))
@@ -439,35 +447,45 @@ private fun TreeBody(
     }
 }
 
-// 나무 줄: 맨 위 단계는 굵게, 아래는 들여쓰기. 검색 결과는 평평하게 두고 부제에 조상 사슬을 보인다.
-// [selectable]이 false이면 고르지 않는 소제목이다(직급 전체 나무의 갈래)
+// 소제목 줄(직급 전체 나무의 갈래): 고르지 않고 화면 읽기가 제목으로 읽는다
+@Composable
+private fun TreeHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .semantics { heading() },
+    )
+}
+
+// 나무 줄: 들여쓰기로 아래 단계를 보이고, 검색 결과는 평평하게 두고 부제에 조상 사슬을 보인다. [bold]이면 맨 위 단계를 굵게
+// 쓴다(직무의 직군). 직급은 맨 위가 소제목이거나 좁힌 보기의 직계 자손이라 굵게 하지 않는다
 @Composable
 private fun CategoryRowItem(
     node: CategoryNode,
     depth: Int,
     path: String,
-    selectable: Boolean,
+    bold: Boolean,
     onClick: () -> Unit,
 ) {
     ListItem(
         headlineContent = {
             Text(
                 node.name,
-                fontWeight = if (depth == 0 && path.isEmpty()) FontWeight.SemiBold else null,
+                fontWeight = if (bold && depth == 0 &&
+                    path.isEmpty()
+                ) {
+                    FontWeight.SemiBold
+                } else {
+                    null
+                },
             )
         },
         supportingContent = path.takeIf(String::isNotEmpty)?.let { { Text(it) } },
         modifier = Modifier
-            .then(
-                if (selectable) {
-                    Modifier.clickable(
-                        role = Role.Button,
-                        onClick = onClick,
-                    )
-                } else {
-                    Modifier
-                },
-            )
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(start = (depth * 16).dp),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
