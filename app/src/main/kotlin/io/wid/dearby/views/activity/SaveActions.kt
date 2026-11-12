@@ -1,11 +1,12 @@
 package io.wid.dearby.views.activity
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -71,22 +74,8 @@ fun SaveActions(
             SaveType.Bookmarked -> Icons.Filled.Favorite to R.string.activity_save_bookmarked
             else -> Icons.Outlined.AddCircle to R.string.activity_save_add
         }
-        Tile(
-            icon,
-            label,
-            on = saved != null,
-            enabled,
-            onClick = if (locked) {
-                null
-            } else {
-                (
-                    {
-                        open =
-                            true
-                    }
-                    )
-            },
-        )
+        // 신청으로 담긴 기록은 누를 수 없다(iOS와 같이 흐리게)
+        Tile(icon, label, on = saved != null, enabled = enabled && !locked) { open = true }
         DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
@@ -154,40 +143,40 @@ fun SaveActions(
 }
 
 // 타일: 아이콘 위 · 글 아래(시안 `ab`, 66 높이 · 모서리 16 · 그림자). 담은 상태([on])는 민트 면에 청록 글.
-// [onClick]이 없으면 누를 수 없는 상태 표시이고, [enabled]가 false면(받거나 저장하는 중) 흐리게 막는다
+// 화면 읽기에는 "내 활동에 담는 방식 고르기" 버튼으로 읽힌다. [enabled]가 false면(받거나 저장하는 중, 신청 기록) 흐리게 막는다
 @Composable
 private fun Tile(
     icon: ImageVector,
     label: Int,
     on: Boolean,
     enabled: Boolean,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
 ) {
     val dark = isDearbyDark()
     val shape = MaterialTheme.shapes.medium
     val colors = MaterialTheme.colorScheme
-    val container = if (on) colors.primaryContainer else colors.surfaceContainerHigh
-    val content = if (on) colors.primary else colors.onSurface
-    val alpha = if (enabled || onClick == null) 1f else 0.38f
-    val modifier = Modifier.fillMaxWidth().height(66.dp)
-        .then(if (dark) Modifier.border(0.5.dp, DarkTileBorder, shape) else Modifier)
-    val cardColors = CardDefaults.elevatedCardColors(
-        containerColor = container,
-        contentColor = content,
-        disabledContainerColor = container,
-        disabledContentColor = content.copy(alpha = 0.38f),
-    )
-    val elevation = CardDefaults.elevatedCardElevation(
-        defaultElevation = if (dark) 0.dp else 1.dp,
-        disabledElevation = if (dark) 0.dp else 1.dp,
-    )
-    val body: @Composable ColumnScope.() -> Unit = {
+    val alpha = if (enabled) 1f else 0.38f
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth().height(66.dp)
+            .then(if (dark) Modifier.border(0.5.dp, DarkTileBorder, shape) else Modifier),
+        shape = shape,
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = if (on) colors.primaryContainer else colors.surfaceContainerHigh,
+            contentColor = (if (on) colors.primary else colors.onSurface).copy(alpha = alpha),
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (dark) 0.dp else 1.dp),
+    ) {
         Column(
-            Modifier.fillMaxWidth().height(66.dp),
+            Modifier.fillMaxSize().clickable(
+                enabled = enabled,
+                onClickLabel = stringResource(R.string.activity_save_choose),
+                role = Role.Button,
+                onClick = onClick,
+            ),
             verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // 아이콘은 늘 청록(시안 `ab svg`), 막혔으면 글과 함께 흐리게
+            // 아이콘은 늘 청록(시안 `ab svg`)
             Icon(
                 icon,
                 contentDescription = null,
@@ -196,11 +185,6 @@ private fun Tile(
             )
             Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
         }
-    }
-    if (onClick == null) {
-        ElevatedCard(modifier, shape, cardColors, elevation, body)
-    } else {
-        ElevatedCard(onClick, modifier, enabled, shape, cardColors, elevation, content = body)
     }
 }
 
@@ -241,6 +225,10 @@ private fun Choice(
                 }
             }
         },
-        modifier = Modifier.semantics { this.selected = selected },
+        // 담는 방식은 하나만이라 라디오처럼 읽힌다(구분 메뉴와 같다)
+        modifier = Modifier.semantics {
+            role = Role.RadioButton
+            this.selected = selected
+        },
     )
 }

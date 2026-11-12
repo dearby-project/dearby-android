@@ -79,7 +79,7 @@ import kotlinx.coroutines.launch
  * 목록에서 열었으면 이미 가진 요약([summary])으로 머리를 먼저 그리고 응답이 오면 나머지를 채운다. 없는 활동(404)은 글 하나만 둔다.
  * 구분이 있으면 활동명 아래에서 고르고 화면 값은 고른 구분으로 해석한다. 상태는 [ActivityDetailViewModel]이 맡고 이 진입 Composable만 닿는다.
  * 모집 중이면 아래에 떠 있는 버튼이 신청 링크(없으면 공식 안내)를, 아니면 공식 안내를 연다.
- * 탭 막대는 숨는 안쪽 화면이다. 담기 · 캘린더 · 겹침 확인 · 지도는 뒤 이슈가 더한다
+ * 머리 아래 행동 줄에서 지원함 · 찜으로 담고 뺀다([SaveActions]). 탭 막대는 숨는 안쪽 화면이다. 캘린더 · 겹침 확인 · 지도는 뒤 이슈가 더한다
  */
 @Composable
 fun ActivityDetailScreen(
@@ -107,16 +107,18 @@ fun ActivityDetailScreen(
     val state by model.uiState.collectAsState()
     ActivityDetailContent(
         state = state,
-        actions = DetailActions(
-            refresh = model::refresh,
-            choose = model::choose,
-            clearChoices = model::clearChoices,
-            noticeShown = model::noticeShown,
-            save = model::save,
-            remove = model::remove,
-            tracksAsked = model::tracksAsked,
-            saveMessageShown = model::saveMessageShown,
-        ),
+        actions = remember(model) {
+            DetailActions(
+                refresh = model::refresh,
+                choose = model::choose,
+                clearChoices = model::clearChoices,
+                noticeShown = model::noticeShown,
+                save = model::save,
+                remove = model::remove,
+                tracksAsked = model::tracksAsked,
+                saveMessageShown = model::saveMessageShown,
+            )
+        },
         onOpenProgram = onOpenProgram,
         onBack = onBack,
         modifier = modifier,
@@ -362,7 +364,7 @@ private fun saveMessageText(
         if (message.type == SaveType.Applied) {
             R.string.activity_saved_applied
         } else {
-            R.string.activity_saved_bookmarked
+            R.string.activity_save_bookmarked
         },
     )
 

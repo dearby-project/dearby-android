@@ -110,7 +110,8 @@ class ActivityDetailViewModel(
         val notice: String? = null,
         /** 내 기록(캘린더에만 넣은 것 포함). 로그아웃이거나 담지 않았으면 null */
         val record: MyActivity? = null,
-        val recordLoading: Boolean = false,
+        /** 받는 중인 내 기록 조회 수(첫 받기와 새로 고침이 겹칠 수 있다) */
+        val recordLoads: Int = 0,
         /** 차례를 기다리거나 보내는 중인 쓰기 수 */
         val writes: Int = 0,
         val askTracks: Boolean = false,
@@ -137,13 +138,11 @@ class ActivityDetailViewModel(
         viewModelScope.launch { details.load(activityId) }
         // 로그인하면 내 기록을 받고, 로그아웃하면 잊는다(차례대로라 늦게 온 기록이 로그아웃 뒤에 되살아나지 않는다)
         viewModelScope.launch {
-            session.collect {
-                if (it is SessionState.SignedIn) {
+            session.collect { state ->
+                if (state is SessionState.SignedIn) {
                     loadRecord()
                 } else {
-                    local.update { s ->
-                        s.copy(record = null)
-                    }
+                    local.update { it.copy(record = null) }
                 }
             }
         }
@@ -198,33 +197,27 @@ class ActivityDetailViewModel(
             val picked = trackIds.value
             val signedInBefore = session.value is SessionState.SignedIn
             if (!requireSignIn()) return@launch
-            var wrote = false
-            val sent = send {
-                // 로그인을 거쳐 왔으면 다른 기기에서 담았을 수 있어 기록부터 묻고, 같은 방식으로 담겨 있으면 그대로 둔다.
-                // 그때는 로그인 전에 여기서 고른 구분을, 없으면 기록의 구분을 보낸다(iOS saveAfterLogin)
-                val current = if (signedInBefore) {
-                    local.value.record
-                } else {
-                    myActivities.get(
-                        activityId,
-                    )
+            val result = send {
+                if (signedInBefore) {
+                    return@send myActivities.put(activityId, type, trackIds.value) to
+                        SaveMessage.Saved(type)
                 }
-                if (current?.saveType == type) return@send current to null
-                val ids = if (signedInBefore) {
-                    trackIds.value
+                // 로그인을 거쳐 왔다: 다른 기기에서 담았을 수 있어 기록부터 묻고 같은 방식이면 그 기록 그대로 둔다.
+                // 아니면 로그인 전에 여기서 고른 구분을, 없으면 기록의 구분을 보낸다(iOS saveAfterLogin)
+                val current = myActivities.get(activityId)
+                val ids = if (current?.saveType == type) {
+                    current.trackIds
                 } else {
-                    picked.ifEmpty {
-                        current?.trackIds.orEmpty()
-                    }
+                    picked.ifEmpty { current?.trackIds.orEmpty() }
                 }
                 handle[TRACK_IDS] = ArrayList(ids)
-                wrote = true
+                if (current?.saveType == type) return@send current to null
                 myActivities.put(activityId, type, ids) to SaveMessage.Saved(type)
             }
-            // 지원함인데 고르지 않은 묶음이 남았으면 구분 메뉴를 열어 준다. 고르면 같은 방식으로 다시 저장한다
+            // 지원함에 담았는데 고르지 않은 묶음이 남았으면 구분 메뉴를 열어 준다. 고르면 같은 방식으로 다시 저장한다
             val activity = loadedActivity() ?: return@launch
             val unchosen = ActivityChoices.chosen(activity, trackIds.value).any { it == null }
-            if (sent && wrote && type == SaveType.Applied && unchosen) {
+            if (result is SaveMessage.Saved && type == SaveType.Applied && unchosen) {
                 local.update { it.copy(askTracks = true) }
             }
         }
@@ -247,27 +240,38 @@ class ActivityDetailViewModel(
     private fun loadedActivity() =
         (details.states.value[activityId] as? ActivityDetailState.Loaded)?.activity
 
+    private fun signedInUser() = (session.value as? SessionState.SignedIn)?.userId
+
+    /**
+     * 내 기록을 받는다. 담은 활동은 기록의 구분이 화면 선택이다(알림 없이). 받는 사이 사용자가 구분을 골랐으면 그것을 같은 방식으로 저장하고,
+     * 그사이 로그아웃했거나 다른 계정이면 반영하지 않는다. 받지 못하면 담지 않은 것으로 둔다(당겨서 새로 고침으로 다시 받는다)
+     */
     private suspend fun loadRecord() {
-        local.update { it.copy(recordLoading = true) }
+        val user = signedInUser() ?: return
+        local.update { it.copy(recordLoads = it.recordLoads + 1) }
         try {
+            val before = trackIds.value
             val record = io.withLock { myActivities.get(activityId) }
+            if (signedInUser() != user) return
             local.update { it.copy(record = record) }
-            // 담은 활동은 기록의 구분이 화면 선택이다(알림 없이)
-            record?.let { handle[TRACK_IDS] = ArrayList(it.trackIds) }
+            // 받는 사이 사용자가 구분을 고르지 않았으면 기록의 구분을 보이고, 골랐으면 그것을 저장한다
+            val untouched = trackIds.value == before
+            if (record != null && untouched) handle[TRACK_IDS] = ArrayList(record.trackIds)
+            if (record != null && !untouched) saveTracks()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            // 받지 못하면 담지 않은 것으로 둔다(당겨서 새로 고침으로 다시 받는다)
         } finally {
-            local.update { it.copy(recordLoading = false) }
+            local.update { it.copy(recordLoads = it.recordLoads - 1) }
         }
     }
 
-    // 담은 활동이면 바뀐 구분을 같은 방식으로 저장한다(알림은 구분 알림만). 담은 방식을 모르거나(서버가 값을 늘림) 서버의 구분과 같으면 보내지 않는다
+    // 담은 활동이면 바뀐 구분을 같은 방식으로 저장한다(알림은 구분 알림만, 실패하면 서버의 구분으로 되돌린다).
+    // 담은 방식을 모르거나(서버가 값을 늘림) 서버의 구분과 같으면 보내지 않는다
     private fun saveTracks() {
         if (local.value.record == null) return
         viewModelScope.launch {
-            send {
+            send(revertTracks = true) {
                 val record = local.value.record
                 if (record == null || record.saveType == SaveType.Unknown ||
                     record.trackIds == trackIds.value
@@ -280,25 +284,33 @@ class ActivityDetailViewModel(
     }
 
     /**
-     * 차례가 오면 [request]를 보내고(화면을 떠나도 끝까지) 돌려준 기록과 알림으로 바꾼다. 실패하면 저장 실패 문구를 알리고
-     * 화면의 구분을 마지막으로 받은 기록의 것으로 되돌린다. 참여 방식이 바뀌어 거절됐으면(409 `USE_APPLICATION` · `ACTIVITY_CHANGED`)
-     * 상세를 다시 받아 메뉴를 맞춘다. 보냈으면 true
+     * 차례가 오면 [request]를 보내고(화면을 떠나도 끝까지) 돌려준 기록과 알림으로 바꾼다. 실패하면 저장 실패 문구를 알리고, 구분 저장이면
+     * ([revertTracks]) 화면의 구분을 마지막으로 받은 기록의 것으로 되돌린다. 참여 방식이 바뀌어 거절됐으면(409 `USE_APPLICATION` ·
+     * `ACTIVITY_CHANGED`) 상세를 다시 받아 메뉴를 맞춘다. 그사이 로그아웃했거나 다른 계정이면 아무것도 반영하지 않는다.
+     * 반영한 알림(건너뛰었거나 반영하지 않았으면 null)을 돌려준다
      */
-    private suspend fun send(request: suspend () -> Pair<MyActivity?, SaveMessage?>): Boolean {
+    private suspend fun send(
+        revertTracks: Boolean = false,
+        request: suspend () -> Pair<MyActivity?, SaveMessage?>,
+    ): SaveMessage? {
+        val user = signedInUser() ?: return null
         local.update { it.copy(writes = it.writes + 1) }
         return try {
             val (record, message) = withContext(NonCancellable) { io.withLock { request() } }
+            if (signedInUser() != user) return null
             local.update { it.copy(record = record, saveMessage = message ?: it.saveMessage) }
-            true
+            message
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            local.value.record?.let { handle[TRACK_IDS] = ArrayList(it.trackIds) }
-            local.update { it.copy(saveMessage = SaveMessage.Failed(e.toSaveFailure())) }
+            if (signedInUser() != user) return null
+            if (revertTracks) local.value.record?.let { handle[TRACK_IDS] = ArrayList(it.trackIds) }
+            val failed = SaveMessage.Failed(e.toSaveFailure())
+            local.update { it.copy(saveMessage = failed) }
             if (e is ApiException && e.code in JOIN_MODE_CHANGED) {
                 viewModelScope.launch { details.load(activityId) }
             }
-            false
+            failed
         } finally {
             local.update { it.copy(writes = it.writes - 1) }
         }
@@ -333,7 +345,7 @@ class ActivityDetailViewModel(
             notice = local.notice,
             saved = local.record?.saveType
                 ?.takeIf { it == SaveType.Applied || it == SaveType.Bookmarked },
-            saveBusy = local.recordLoading || local.writes > 0,
+            saveBusy = local.recordLoads > 0 || local.writes > 0,
             saveLocked = local.record?.approvalStatus != null,
             removeNeedsConfirm = local.record?.saveType == SaveType.Applied &&
                 local.record.resolved.schedules.any { it.record != null },
