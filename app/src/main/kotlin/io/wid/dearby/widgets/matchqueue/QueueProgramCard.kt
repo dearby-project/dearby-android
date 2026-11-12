@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -91,7 +92,7 @@ fun QueueProgramCard(
             left.value()
         }
     }
-    val swipe = with(androidx.compose.ui.platform.LocalDensity.current) { SwipeDistance.toPx() }
+    val swipe = with(LocalDensity.current) { SwipeDistance.toPx() }
     val coverLabel = stringResource(R.string.queue_cover_of, program.title)
     val skipLabel = stringResource(R.string.queue_action_skip)
     val followLabel = stringResource(R.string.queue_action_follow)

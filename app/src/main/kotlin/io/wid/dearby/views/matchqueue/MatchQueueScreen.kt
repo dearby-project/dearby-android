@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +38,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -181,9 +181,10 @@ private fun CardStage(
     onLeft: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(top = 4.dp, bottom = 14.dp)) {
-        Row(
+        FlowRow(
             Modifier.padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             program.reasons.forEach {
                 ReasonChip(
@@ -265,14 +266,16 @@ private fun TopRow(
             shape = RoundedCornerShape(percent = 50),
             color = MaterialTheme.colorScheme.background,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         ) {
             Text(
                 "$position / $total",
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
                     .padding(horizontal = 14.dp, vertical = 8.dp)
-                    .clearAndSetSemantics { contentDescription = spoken },
+                    .clearAndSetSemantics {
+                        contentDescription = spoken
+                        liveRegion = LiveRegionMode.Polite
+                    },
             )
         }
         Box {

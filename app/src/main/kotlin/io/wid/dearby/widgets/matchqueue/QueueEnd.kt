@@ -41,21 +41,17 @@ fun QueueEnd(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-            val card = Modifier.size(112.dp, 148.dp).clip(RoundedCornerShape(22.dp))
+            val shape = RoundedCornerShape(22.dp)
+            val card = Modifier.size(112.dp, 148.dp)
+            // 자리를 옮기고 기울인 뒤에 모양을 자른다(자르기를 먼저 하면 가운데에서 기울지 않은 채 잘린다)
             Box(
-                card.offset(
-                    x = (-22).dp,
-                    y = 8.dp,
-                ).rotate(-8f).background(MaterialTheme.colorScheme.primaryContainer),
+                card.offset(x = (-22).dp, y = 8.dp).rotate(-8f).clip(shape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
             )
             Box(
-                card.offset(x = 22.dp, y = 8.dp).rotate(8f)
+                card.offset(x = 22.dp, y = 8.dp).rotate(8f).clip(shape)
                     .background(MaterialTheme.colorScheme.background)
-                    .border(
-                        0.5.dp,
-                        MaterialTheme.colorScheme.outlineVariant,
-                        RoundedCornerShape(22.dp),
-                    ),
+                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape),
             )
             Box(
                 Modifier.size(72.dp).background(TealFill, CircleShape),
