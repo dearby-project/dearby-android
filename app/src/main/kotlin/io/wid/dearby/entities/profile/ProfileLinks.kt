@@ -85,8 +85,12 @@ fun ProfileContent.contactLines(): List<ContactLine> = contacts.mapNotNull { con
     when (contact.type) {
         "email" -> ContactLine(LineKind.Email, value, "mailto:" + encode(value).replace("%40", "@"))
 
-        // 걸기 주소는 숫자와 +만 남긴다
-        "phone" -> ContactLine(LineKind.Phone, value, "tel:" + value.filter(::isDialable))
+        // 보이는 글자(복사 값도)는 국내 표기, 걸기 주소는 원문에서 숫자와 +만 남긴다
+        "phone" -> ContactLine(
+            LineKind.Phone,
+            domesticPhone(value),
+            "tel:" + value.filter(::isDialable),
+        )
 
         else -> null
     }

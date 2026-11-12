@@ -140,6 +140,7 @@
     <string name="profile_edit_row_edit">고치기</string>
     <string name="profile_edit_state_public">공개</string>
     <string name="profile_edit_state_private">비공개</string>
+    <string name="profile_edit_verified">인증됨</string>
     <string name="profile_edit_busy">저장하는 중</string>
     <string name="profile_edit_discard_title">수정한 내용을 저장하지 않고 닫을까요?</string>
     <string name="profile_edit_discard">저장하지 않고 닫기</string>
@@ -154,6 +155,7 @@
     <string name="entry_sheet_delete_of">%1$s 지우기</string>
     <string name="entry_sheet_delete">지우기</string>
     <string name="entry_sheet_delete_message">프로필에서 빠져요. 다시 넣을 수 있어요</string>
+    <string name="entry_sheet_delete_verified_message">지우면 새로 인증해야 다시 넣을 수 있어요</string>
     <string name="entry_sheet_public">공개</string>
     <string name="entry_sheet_discard_title">저장하지 않고 닫을까요?</string>
     <string name="entry_sheet_whatsapp_public_note">공개로 켜면 번호가 그대로 보여요</string>
