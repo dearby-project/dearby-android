@@ -168,7 +168,6 @@ fun HomeScreen(
                     mineSection(
                         signedIn = signedIn,
                         state = mineState,
-                        today = { today },
                         onSignIn = onSignIn,
                         onOpenActivity = onOpenActivity,
                         onRetry = { scope.launch { mine.refresh() } },

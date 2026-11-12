@@ -24,14 +24,21 @@ class MyActivitiesStore(private val api: MyActivityApi, private val scope: Corou
 
     private var generation = 0
 
-    /** 화면이 나타날 때: 처음이거나 실패했을 때만 받는다 */
+    private var loadedAt: Instant? = null
+
+    /** 화면이 나타날 때: 처음이거나 실패했거나 오래됐을 때만 받는다(받는 중이면 다시 부르지 않는다) */
     suspend fun loadIfNeeded() {
-        val phase = _state.value.phase
-        if (phase == ActivityFeedState.Phase.Idle ||
-            phase == ActivityFeedState.Phase.Failed
-        ) {
-            refresh()
+        when (_state.value.phase) {
+            ActivityFeedState.Phase.Loading -> return
+
+            ActivityFeedState.Phase.Idle, ActivityFeedState.Phase.Failed -> Unit
+
+            ActivityFeedState.Phase.Loaded -> {
+                val at = loadedAt ?: return
+                if (Duration.between(at, Instant.now()) <= ActivityFeedStore.STALE_AFTER) return
+            }
         }
+        refresh()
     }
 
     /** 다시 받는다. 실패했으면 false. 부른 쪽이 취소돼도 요청과 반영은 끝까지 간다 */
