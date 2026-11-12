@@ -11,7 +11,7 @@ private val DomainShape = Regex("""[a-z0-9]([a-z0-9.-]*[a-z0-9])?""")
  *
  * Brandfetch는 회사(`kind`가 `COMPANY`)이고 도메인이 있고 빌드 설정 `DEARBY_BRANDFETCH_CLIENT_ID`가 있을 때만 부른다. 학교 · 정부기관은
  * 교육청 · 기관 공용 주소를 써서 상위 도메인의 로고가 돌아오고(#219), 종류를 모르면 부르지 않는다.
- * Brandfetch 약관상 내려받아 저장하지 않고 이미지로 바로 띄우기만 한다(Coil의 기본 메모리 · 디스크 캐시는 그대로 둔다)
+ * Brandfetch 약관상 내려받아 저장하지 않고 이미지로 바로 띄우기만 한다(`LogoTile`이 이 주소만 디스크 캐시를 끈다. 메모리 캐시는 실행 중에만 남는다)
  */
 fun Organization.logoCandidates(): List<String> =
     listOfNotNull(logoUrl, autoIconUrl, brandfetchUrl())

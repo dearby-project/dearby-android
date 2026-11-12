@@ -20,10 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+
+// Brandfetch 로고는 약관상 내려받아 저장할 수 없다(서버 organization.md "썸네일"). 디스크에 남기지 않고 이미지로 바로 띄우기만 한다
+private const val NO_DISK_CACHE_PREFIX = "https://cdn.brandfetch.io/"
 
 /**
  * 정사각 로고 타일. [logoUrls]를 앞에서부터 차례로 받아 보고(앞의 것이 실패하면 다음 후보), 받는 동안과 모두 실패했을 때는
@@ -43,6 +49,7 @@ fun LogoTile(
     var index by remember(candidates) { mutableIntStateOf(0) }
     var loaded by remember(candidates) { mutableStateOf(false) }
     val url = candidates.getOrNull(index)
+    val context = LocalContext.current
     val shape = RoundedCornerShape(size * 0.19f)
     // 받는 동안과 받지 못했을 때는 뒤의 첫 글자 타일이 보인다(목록 행마다 하위 구성을 만들지 않으려고 겹쳐 그린다)
     Box(
@@ -55,7 +62,17 @@ fun LogoTile(
         if (!loaded) InitialTile(initial, tint, size)
         if (url != null) {
             AsyncImage(
-                model = url,
+                model = remember(url) {
+                    ImageRequest.Builder(context).data(url)
+                        .diskCachePolicy(
+                            if (url.startsWith(NO_DISK_CACHE_PREFIX)) {
+                                CachePolicy.DISABLED
+                            } else {
+                                CachePolicy.ENABLED
+                            },
+                        )
+                        .build()
+                },
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize()
                     .then(
