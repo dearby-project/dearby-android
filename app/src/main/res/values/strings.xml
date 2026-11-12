@@ -310,6 +310,10 @@
     <string name="home_open_sub">마감이 가까운 순</string>
     <string name="home_upcoming_title">모집 예정인 활동</string>
     <string name="home_upcoming_sub">시작이 가까운 순</string>
+    <string name="queue_card_title">오늘의 맞춤 대기열</string>
+    <string name="queue_card_sub">프로그램 %1$d개 중 %2$d개 봤어요</string>
+    <string name="queue_card_sub_signed_out">나에게 맞는 활동을 골라 드려요</string>
+    <string name="queue_card_open">열기</string>
     <string name="home_mine_title">내 활동</string>
     <string name="home_mine_empty">아직 참여 중인 활동이 없어요</string>
     <string name="home_open_empty">아직 모집 중인 활동이 없어요</string>

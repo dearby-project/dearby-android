@@ -57,6 +57,7 @@ import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.seoulToday
@@ -65,6 +66,7 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
+import io.wid.dearby.widgets.matchqueue.QueueEntryCard
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -81,7 +83,7 @@ private const val PLACEHOLDER_ROWS = 3
  *
  * 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(홈 전체 빈 상태는 없다).
  * 실패는 그 묶음 자리에 다시 시도 줄을 둔다.
- * 맞춤 대기열(맞춤 대기열 이슈)은 이 목록 위에 붙는다
+ * 맞춤 대기열 카드는 이 목록 맨 위에 붙는다
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,13 +91,17 @@ fun HomeScreen(
     open: ActivityFeedStore,
     upcoming: ActivityFeedStore,
     mine: MyActivitiesStore,
+    queue: MatchQueueStore,
     signedIn: Boolean,
+    onSignIn: () -> Unit,
+    onOpenQueue: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val openState by open.state.collectAsState()
     val upcomingState by upcoming.state.collectAsState()
     val mineState by mine.state.collectAsState()
+    val queueState by queue.state.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var refreshing by remember { mutableStateOf(false) }
@@ -168,6 +174,16 @@ fun HomeScreen(
                     state = listState,
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
+                    item(key = "queue") {
+                        QueueEntryCard(
+                            signedIn = signedIn,
+                            covers = queueState.covers,
+                            seen = queueState.seen,
+                            total = queueState.total,
+                            onOpen = onOpenQueue,
+                            onSignIn = onSignIn,
+                        )
+                    }
                     mineSection(
                         signedIn = signedIn,
                         state = mineState,
