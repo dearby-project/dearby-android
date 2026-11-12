@@ -29,13 +29,22 @@ import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySummary
+import io.wid.dearby.entities.activity.PastActivityLabels
 import io.wid.dearby.entities.activity.ui.trackGroupIcon
-import io.wid.dearby.entities.program.ProgramKind
+import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
-import io.wid.dearby.entities.program.ui.programKindIcon
+import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.dearbySharedBounds
+import java.time.LocalDate
 
 private val ThumbnailSize = 64.dp
+
+/** 행의 종류: 기본은 모집 줄 · 장소 줄 · 구분 줄이고, 프로그램 화면의 지난 활동은 상태 줄(`활동 종료`)만 둔다(시안 ⑥) */
+sealed interface ActivityRowStyle {
+    data object Recruiting : ActivityRowStyle
+
+    data class Past(val today: LocalDate) : ActivityRowStyle
+}
 
 /**
  * 활동 목록의 행 하나(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고, 글 열은 조직 · 프로그램 줄 → 활동 이름 →
@@ -44,8 +53,16 @@ private val ThumbnailSize = 64.dp
  * 내 활동 상태 라벨(서버 #104)이 생기면 왼쪽 열 로고 아래에 더한다
  */
 @Composable
-fun ActivityRow(activity: ActivitySummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val spoken = ActivityLabels.rowSpoken(activity)
+fun ActivityRow(
+    activity: ActivitySummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: ActivityRowStyle = ActivityRowStyle.Recruiting,
+) {
+    val spoken = when (style) {
+        ActivityRowStyle.Recruiting -> ActivityLabels.rowSpoken(activity)
+        is ActivityRowStyle.Past -> PastActivityLabels.rowSpoken(activity, style.today)
+    }
     Box(
         modifier
             .fillMaxWidth()
@@ -64,7 +81,7 @@ fun ActivityRow(activity: ActivitySummary, onClick: () -> Unit, modifier: Modifi
                 Modifier.width(ThumbnailSize),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                KindLabel(activity.program.kind)
+                ProgramKindLabel(activity.program.kind)
                 ProgramThumbnail(
                     activity.program,
                     ThumbnailSize,
@@ -86,66 +103,30 @@ fun ActivityRow(activity: ActivitySummary, onClick: () -> Unit, modifier: Modifi
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                ActivityLabels.rowRecruitment(activity)?.let {
-                    MetaLine(R.drawable.ic_meta_calendar, ActivityLabels.RECRUITMENT, it)
-                }
-                ActivityLabels.rowPlace(activity)?.let {
-                    MetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
-                }
-                ActivityLabels.rowTrackLines(activity).forEach {
-                    MetaLine(trackGroupIcon(it.icon), it.name, it.values, wrap = true)
+                when (style) {
+                    ActivityRowStyle.Recruiting -> {
+                        ActivityLabels.rowRecruitment(activity)?.let {
+                            DearbyMetaLine(
+                                R.drawable.ic_meta_calendar,
+                                ActivityLabels.RECRUITMENT,
+                                it,
+                            )
+                        }
+                        ActivityLabels.rowPlace(activity)?.let {
+                            DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
+                        }
+                        ActivityLabels.rowTrackLines(activity).forEach {
+                            DearbyMetaLine(trackGroupIcon(it.icon), it.name, it.values, wrap = true)
+                        }
+                    }
+
+                    is ActivityRowStyle.Past ->
+                        PastActivityLabels.statusLine(activity, style.today)?.let {
+                            DearbyMetaLine(R.drawable.ic_meta_calendar, null, it)
+                        }
                 }
             }
         }
-    }
-}
-
-// 종류 라벨: 아이콘과 이름을 작게(시안 `kd`, 11 보조색). 모르는 종류는 상세 머리처럼 라벨을 그리지 않는다
-@Composable
-private fun KindLabel(kind: String) {
-    val label = ProgramKind.label(kind) ?: return
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Icon(
-            painterResource(programKindIcon(kind)),
-            contentDescription = null,
-            modifier = Modifier.size(13.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-// 아이콘 + 굵은 이름 + 값 한 줄(시안 `meta`). 값은 [wrap]이면 여러 줄로 이어지고 아니면 한 줄 말줄임이다
-@Composable
-private fun MetaLine(icon: Int, label: String, value: String, wrap: Boolean = false) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(
-            painterResource(icon),
-            contentDescription = null,
-            modifier = Modifier.padding(top = 3.dp).size(13.dp),
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
-        Text(
-            value,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = if (wrap) Int.MAX_VALUE else 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

@@ -62,6 +62,7 @@ import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.weekdayText
+import io.wid.dearby.shared.ui.DearbyDayHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRow
@@ -301,7 +302,7 @@ private fun LazyListScope.feedSection(
             val lastId = items.last().id
             ActivityLabels.groupByDay(items, store.status).forEach { group ->
                 group.day?.let { day ->
-                    item(key = "$keyPrefix-day-$day") { DayHeader(day, today()) }
+                    item(key = "$keyPrefix-day-$day") { DearbyDayHeader(day, today()) }
                 }
                 itemsIndexedKeyed(group.items, keyPrefix) { index, activity ->
                     if (index > 0) {
@@ -370,28 +371,6 @@ private fun SectionTitle(title: Int, sub: Int?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-// 날짜 소제목(시안 `dh`): `11월 9일` 17/600 뒤에 `월요일` 13 보조색. 화면 읽기에는 한 덩어리 제목이다
-@Composable
-private fun DayHeader(day: LocalDate, today: LocalDate) {
-    val spoken = "${day.dayText(today)} ${day.weekdayText()}"
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 2.dp)
-            .semantics(mergeDescendants = true) {
-                heading()
-                contentDescription = spoken
-            },
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(day.dayText(today), style = MaterialTheme.typography.titleLarge)
-        Text(
-            day.weekdayText(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
