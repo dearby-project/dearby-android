@@ -138,8 +138,8 @@ class ApiClient(
 private val JsonMediaType = "application/json; charset=utf-8".toMediaType()
 private val EmptyBody = "".toRequestBody(JsonMediaType)
 
-// 코루틴이 취소되면 진행 중인 호출도 취소한다
-private suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
+// 코루틴이 취소되면 진행 중인 호출도 취소한다. UploadApi의 저장소 PUT도 쓴다
+internal suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
     enqueue(
         object : Callback {

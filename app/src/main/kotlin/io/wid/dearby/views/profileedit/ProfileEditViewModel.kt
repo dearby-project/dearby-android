@@ -1,5 +1,6 @@
 package io.wid.dearby.views.profileedit
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +14,8 @@ import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.features.editprofile.runSave
+import io.wid.dearby.shared.api.UploadApi
+import io.wid.dearby.shared.api.UploadPurpose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -67,21 +70,29 @@ data class ProfileEditUiState(
     val failure: ProfileSaveFailure? = null,
     /** 저장이 끝났거나 저장할 것이 없다: 화면을 닫고 [ProfileEditViewModel.closedHandled]로 비운다 */
     val closed: Boolean = false,
-    /** 저장 중이거나 프로필 · 프로젝트를 고치는 요청이 가는 중(입력을 막는다) */
+    /** 저장 중이거나 사진을 올리는 중이거나 프로필 · 프로젝트를 고치는 요청이 가는 중(입력을 막는다) */
     val busy: Boolean = false,
     val projectUpdating: Boolean = false,
+    /** 고른 사진을 줄여 올리고 프로필에 붙이는 중(완료 저장과 따로 간다) */
+    val photoUploading: Boolean = false,
+    /** false이면 사진 바꾸기를 숨긴다: 이 서버에 파일 저장소 설정이 없다(503 `STORAGE_DISABLED`) */
+    val photoAvailable: Boolean = true,
     val dirty: Boolean = false,
     val canSave: Boolean = false,
 )
 
 /**
  * 프로필 수정의 초안과 저장. 초안과 연 때의 기준은 [SavedStateHandle]에 두어 회전 · 프로세스 재생성에도 남긴다(기준이 바뀌면
- * 바뀐 칸 판정이 흔들린다): 이미 있으면 덮지 않고, 없을 때만 프로필이 처음 불러와진 순간에 함께 찍는다
+ * 바뀐 칸 판정이 흔들린다): 이미 있으면 덮지 않고, 없을 때만 프로필이 처음 불러와진 순간에 함께 찍는다.
+ * 사진은 초안에 들지 않는다: 고르면 [changePhoto]가 완료와 따로 바로 올려 붙인다. [prepare]는 고른 그림을 올릴 JPEG 바이트로
+ * 줄이고(읽을 수 없으면 null), 이 모델이 안드로이드 문맥을 쥐지 않게 화면이 만들어 넘긴다
  */
 class ProfileEditViewModel(
     private val saved: SavedStateHandle,
     private val store: MyProfileStore,
     private val projectsStore: MyProjectsStore,
+    private val uploads: UploadApi,
+    private val prepare: suspend (Uri) -> ByteArray?,
 ) : ViewModel() {
     private val rest = MutableStateFlow(ProfileEditUiState())
 
@@ -185,6 +196,33 @@ class ProfileEditViewModel(
         }
     }
 
+    /**
+     * 고른 사진을 줄여 올리고 프로필에 붙인다(서버 profile.md "사진"). 이미 올리는 중이거나 다른 저장이 가는 중이면 무시한다.
+     * 올린 id는 한 번만 붙어서 실패하면 다음에 처음부터 다시 올린다. 저장소 설정이 없으면(503) 사진 바꾸기를 숨긴다
+     */
+    fun changePhoto(uri: Uri) {
+        if (uiState.value.busy) return
+        rest.update { it.copy(photoUploading = true, failure = null) }
+        viewModelScope.launch {
+            try {
+                store.runSave(onFailure = ::photoFailed) {
+                    val jpeg = checkNotNull(prepare(uri)) { "unreadable image" }
+                    val uploadId = uploads.upload(UploadPurpose.PROFILE_IMAGE, "image/jpeg", jpeg)
+                    update { ProfilePatch(imageUploadId = uploadId) }
+                }
+            } finally {
+                rest.update { it.copy(photoUploading = false) }
+            }
+        }
+    }
+
+    private fun photoFailed(failure: ProfileSaveFailure) = rest.update {
+        it.copy(
+            failure = failure,
+            photoAvailable = it.photoAvailable && failure != ProfileSaveFailure.StorageDisabled,
+        )
+    }
+
     fun failureShown() = rest.update { it.copy(failure = null) }
 
     fun closedHandled() = rest.update { it.copy(closed = false) }
@@ -209,7 +247,7 @@ class ProfileEditViewModel(
         profileUpdating: Boolean,
         projectUpdating: Boolean,
     ): ProfileEditUiState {
-        val busy = rest.saving || profileUpdating
+        val busy = rest.saving || rest.photoUploading || profileUpdating
         val next = draft?.normalized()
         return rest.copy(
             busy = busy,

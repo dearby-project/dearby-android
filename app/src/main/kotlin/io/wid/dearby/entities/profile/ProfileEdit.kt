@@ -26,7 +26,9 @@ object ProfileLimits {
  * **모든 칸의 기본값이 null이어야 한다**: ApiClient의 Json은 기본값과 같은 칸을 쓰지 않는데(encodeDefaults = false),
  * 이 동작이 "빼면 그대로"를 만든다. 서버에서 `name: null`은 400이고 `job: null`은 직업을 지운다.
  * 직업 · 소개를 비울 때는 빈 문자열을 보내고, `jobPublic` · `bioPublic`을 빼면 그대로다.
- * 배열 항목은 응답 모델을 그대로 쓴다: `public`이 false면 키가 빠지는데 서버는 빠진 것을 비공개로 읽는다
+ * 배열 항목은 응답 모델을 그대로 쓴다: `public`이 false면 키가 빠지는데 서버는 빠진 것을 비공개로 읽는다.
+ * `imageUploadId`는 올린 사진의 업로드 id(한 번만 붙는다). 서버에서 `null`은 사진을 지우지만 null은 본문에서 빠지므로
+ * 이 본문으로는 사진을 지우지 못한다(지우기는 아직 없다)
  */
 @Serializable
 data class ProfilePatch(
@@ -38,6 +40,7 @@ data class ProfilePatch(
     val socialLinks: List<SocialLink>? = null,
     val links: List<ProfileLink>? = null,
     val contacts: List<Contact>? = null,
+    val imageUploadId: String? = null,
 )
 
 /** 프로필 수정에서 한 칸을 차지하는 종류: 이메일 · 전화와 로고로 보이는 서비스 열세 가지 */
@@ -347,6 +350,9 @@ sealed interface ProfileSaveFailure {
 
     data object TooManyRequests : ProfileSaveFailure
 
+    /** 이 서버에 파일 저장소 설정이 없다(503 `STORAGE_DISABLED`): 사진을 올릴 수 없다 */
+    data object StorageDisabled : ProfileSaveFailure
+
     /** 고치려던 대상이 없다(404): 프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김. 다시 불러와 맞춘다 */
     data object Gone : ProfileSaveFailure
 
@@ -359,10 +365,24 @@ sealed interface ProfileSaveFailure {
 fun Throwable.toSaveFailure(): ProfileSaveFailure = when (this) {
     is ApiException -> when (status) {
         400 -> ProfileSaveFailure.Rejected(detail)
+
         409 -> detail?.let(ProfileSaveFailure::Rejected) ?: ProfileSaveFailure.Generic
+
         401 -> ProfileSaveFailure.Unauthorized
+
         404 -> ProfileSaveFailure.Gone
+
         429 -> ProfileSaveFailure.TooManyRequests
+
+        503 ->
+            if (code ==
+                "STORAGE_DISABLED"
+            ) {
+                ProfileSaveFailure.StorageDisabled
+            } else {
+                ProfileSaveFailure.Generic
+            }
+
         else -> ProfileSaveFailure.Generic
     }
 

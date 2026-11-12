@@ -15,6 +15,7 @@ fun rememberSaveFailureText(): (ProfileSaveFailure) -> String {
     val network = stringResource(R.string.save_failed_network)
     val unauthorized = stringResource(R.string.save_failed_unauthorized)
     val tooMany = stringResource(R.string.save_failed_too_many)
+    val storageDisabled = stringResource(R.string.save_failed_storage_disabled)
     val rejected = stringResource(R.string.save_failed_rejected)
     val generic = stringResource(R.string.save_failed_generic)
     return { failure ->
@@ -22,6 +23,7 @@ fun rememberSaveFailureText(): (ProfileSaveFailure) -> String {
             ProfileSaveFailure.Network -> network
             ProfileSaveFailure.Unauthorized -> unauthorized
             ProfileSaveFailure.TooManyRequests -> tooMany
+            ProfileSaveFailure.StorageDisabled -> storageDisabled
             is ProfileSaveFailure.Rejected -> failure.detail?.takeIf(String::isNotBlank) ?: rejected
             ProfileSaveFailure.Gone, ProfileSaveFailure.Generic -> generic
         }

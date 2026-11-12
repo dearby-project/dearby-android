@@ -80,7 +80,7 @@ app/src/main/kotlin/io/wid/dearby/
     session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃) · AccountApi(탈퇴)
     identity/ Identity · IdentityApi(연결된 로그인 목록 · 해제) · IdentityStore
     profile/  ProfileApi(내 프로필 · 다른 사람 프로필 · 만들기 · 고치기 · 핸들 확인) · Profile(응답 모양) · ProfileLinks(연락처 · 소셜 링크를 아이콘 줄 · 이메일 전화 줄로) · ProfileEdit(고치기 본문 · 입력 정리 · 항목 종류 · 저장 실패 분류) · ui/HandleField(핸들 입력 칸)
-              · MyProfileStore(내 프로필을 나눠 쓴다 · 저장은 한 번에 하나) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리) · ui/Avatar(첫 글자 원) · 서비스 로고
+              · MyProfileStore(내 프로필을 나눠 쓴다 · 저장은 한 번에 하나) · Handle(핸들 형식) · ui/ProfileSummary(프로필 머리) · ui/Avatar(사진 · 첫 글자 원) · 서비스 로고
     project/  Project(응답 모양 · 연 · 월 · 작업 기간) · ProjectEdit(폼 값 · 요청 본문 · 입력 규칙) · ProjectApi · ProjectLookups(미리 보기 · 저장소 목록 · 기여 수 응답) · MyProjectsStore(목록 · 저장은 한 번에 하나)
               · ContributionCounter(기여 수 세기) · GitHubRepositoryCatalog(공개 저장소 목록) · ProjectFailure(실패 분류) · ProjectLabels(글) · ui/ProjectRow · ui/RelatedAppIcon(Coil) · ui/ProjectLabelViews(앱 줄 · 저장소 줄) · ui/ProjectTag
     activity/ ActivityModels(응답 모양 · 서울 날짜 · 시각 읽기) · ActivityApi(공개 목록 · 한 건) · ActivityFeedStore(홈 목록 하나) · ActivityDetailStore(상세) · ActivityLabels(행 · 머리 글 · 날짜 묶기 · 남은 시간)
@@ -89,8 +89,8 @@ app/src/main/kotlin/io/wid/dearby/
   shared/
     ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode · DearbyTextField
               · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
-    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · Uuid · WebUrl
-    api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail
+    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · SquareImage(고른 그림을 정사각 JPEG로 줄이기) · Uuid · WebUrl
+    api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail · UploadApi(파일 올리기: 올릴 주소 받기 + 저장소 PUT)
     storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소) · ThemeModeStore(화면 모드)
 ```
 
@@ -101,7 +101,7 @@ app/src/main/kotlin/io/wid/dearby/
 
 내 프로필 탭(`views/profile`)과 다른 사람 프로필(`views/userprofile`)은 같은 프로필 머리(`entities/profile/ui/ProfileSummary`)를 씁니다(시안 ㉗-a · ㉗-aK · ㉗-i, 보기만. 프로필 수정과 설정은 다른 이슈). 서버 계약은 [profile.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) · [project.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md)입니다.
 
-- 머리: 이름 첫 글자 원(사진은 서버에 아직 없다) 옆 이름 · `@핸들` · 직업, 아래 소개(3줄까지), 가입 시기(`2026년 10월에 가입`, 프로필을 만든 시각을 서울 시각으로. 내 프로필에만), 아이콘 줄, 이메일 · 전화 줄. 값이 없는 칸은 그리지 않습니다.
+- 머리: 프로필 사진 원(사진이 없거나 받는 동안 · 받지 못했을 때는 이름 첫 글자) 옆 이름 · `@핸들` · 직업, 아래 소개(3줄까지), 가입 시기(`2026년 10월에 가입`, 프로필을 만든 시각을 서울 시각으로. 내 프로필에만), 아이콘 줄, 이메일 · 전화 줄. 값이 없는 칸은 그리지 않습니다.
 - 아이콘 줄은 웹과 같은 두 묶음입니다(2026-11-10 사용자 결정): `연락처`(디스코드 · LINE · WhatsApp, 메신저 · 통화)와 `SNS`(GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion, 끝에 사용자가 넣은 링크). 종류 → 묶음 표와 순서는 `ProfileLinks.kt`의 `ServiceKind` 한 곳이고 항목이 없는 묶음은 라벨도 그리지 않습니다. 버튼은 `OutlinedIconButton`(40dp, 누르는 영역 48dp)이고 서비스 로고는 벡터 드로어블(아래 "서비스 로고")이며 화면 읽기 이름은 서비스 이름입니다(Pinterest만 지침의 행동 유도 문구 "Pinterest에서 보기"). 사용자가 넣은 링크는 링크 아이콘(↗)이고 이름은 넣은 제목이나 주소의 호스트입니다.
 - 주소 만들기(서버는 사용자 이름만 저장하고 주소는 앱이 붙인다, profile.md "소셜 링크" · "연락처"): GitHub `github.com/{이름}`, LinkedIn `www.linkedin.com/in/{이름}`, Behance `www.behance.net/{이름}`, Pinterest `www.pinterest.com/{이름}`, Threads `www.threads.com/@{이름}`, TikTok `www.tiktok.com/@{이름}`, Facebook `www.facebook.com/{이름 또는 숫자 ID}`, X `x.com/{이름}`, Instagram `www.instagram.com/{이름}`, LINE `https://line.me/R/ti/p/~{ID}`, WhatsApp `https://wa.me/{숫자}`, 디스코드 `https://discord.com/users/{externalId}`(숫자 id가 없으면 항목을 뺀다), Notion은 받은 페이지 주소 그대로. 이름은 경로 조각으로 퍼센트 인코딩합니다(한글 LinkedIn 이름 등). 서버가 주는 주소(Notion · 사용자 링크)는 `http(s)`에 호스트가 있을 때만 쓰고, 열 때도 `https · http · mailto · tel`만 엽니다(`intent:` · `javascript:` 등은 열지 않는다). 모르는 종류는 그리지 않습니다(서버가 종류를 늘려도 깨지지 않는다).
 - 이메일 · 전화는 줄(`ListItem`)입니다. 줄을 누르면 값을 복사하고 오른쪽 ↗를 따로 누르면 메일 쓰기 · 전화 걸기(`mailto:` · `tel:`, 숫자와 `+`만)를 엽니다. 복사 확인은 Android 13(API 33) 이상이 시스템 표시를 띄우므로 앱은 알리지 않고, 12L(API 32) 이하에서만 Snackbar로 "복사했어요"를 알립니다. 이메일 · 전화는 본인 확인을 하지 않으니 확인 표시를 붙이지 않습니다. 바깥 링크는 `Intent.ACTION_VIEW`로 열고 열 앱이 없으면 Snackbar로 알립니다.
@@ -137,7 +137,7 @@ app/src/main/kotlin/io/wid/dearby/
 
 | 영역 | 동작 | API |
 | --- | --- | --- |
-| 첫 글자 원 | 누를 수 없다(사진 바꾸기는 업로드가 붙은 뒤) | 없음 |
+| 사진 | 원 아래 `사진 바꾸기`로 Photo Picker에서 고르면 완료와 따로 바로 올려 붙인다(아래). 지우기는 시안에 없어 만들지 않았다 | `POST /v1/uploads`, 저장소 `PUT`, `PATCH /v1/profiles/me`의 `imageUploadId` |
 | 핸들 | 줄을 누르면 `ChangeHandleSheet` | `PATCH /v1/profiles/me`의 `handle` |
 | 기본 | 이름(필수) · 직업 · 소개 칸. 직업 · 소개 칸 끝에 공개 스위치(값이 비면 꺼지고 눌리지 않는다). `완료`가 바뀐 칸만 한 번에 저장하고 닫는다 | `PATCH /v1/profiles/me`의 `name` `job` `jobPublic` `bio` `bioPublic` |
 | 연락처 | 이메일 · 전화 · 디스코드 · LINE · WhatsApp | `contacts` 배열 |
@@ -153,8 +153,9 @@ app/src/main/kotlin/io/wid/dearby/
 - WhatsApp 시트에만 "공개로 켜면 번호가 그대로 보여요" 한 줄이 있습니다(서버 문서의 요구). 다른 화면에는 설명 줄을 두지 않습니다.
 - 저장 실패(`ProfileSaveFailure`): 네트워크 "인터넷 연결을 확인하고 다시 시도해 주세요", 400 서버 `detail`(없으면 "입력한 내용을 확인해 주세요"), 401 "로그인이 만료됐어요. 다시 로그인해 주세요"(세션이 refresh로 먼저 흡수해 거의 닿지 않고 끝난 세션은 화면이 닫힙니다), 429 "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요", 409는 `detail`이 있을 때만 그 문장, 나머지 "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요". 404(프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김)는 프로필을 다시 불러와 맞추고 시트를 닫습니다(프로필이 없어지면 화면도 닫힙니다). 시트 안은 빨간 글(화면 읽기 낭독)이고 화면(완료)은 알림창입니다.
 - 접근성: 스위치는 "직업 공개" 같은 이름을 직접 주고(머리글 옆 "공개" 글자는 읽지 않습니다), 항목 줄은 하나의 버튼으로 "종류, 값, 공개/비공개, 버튼, 고치기" 순으로 읽습니다. 지우기 단추 이름은 "<종류> 지우기"입니다.
+- 사진(서버 profile.md "사진" · uploads.md): 고르면 `ProfileEditViewModel.changePhoto`가 그림을 정사각형 가운데 자르기 · 한 변 512px · JPEG 품질 85로 줄이고(`shared/lib/SquareImage`, 어떤 형식이든 JPEG로 다시 인코딩해 HEIC · 투명 PNG(흰 바탕)도 같은 길, 읽을 수 없으면 일반 실패), `UploadApi.upload`로 업로드 id를 받아 저장소에 PUT한 뒤 `PATCH /v1/profiles/me`에 `imageUploadId`만 보냅니다(이름 · 직업 · 소개 초안과 따로 가서 `완료`와 닫기 확인에 얽히지 않습니다). 올리는 동안 원 위에 진행 표시가 뜨고 `busy`가 켜져 닫기 · 완료 · 다른 저장이 막힙니다. 저장소 PUT에는 Bearer와 쿠키를 붙이지 않으려고 인터셉터가 없는 별도 `OkHttpClient`를 씁니다. 한 업로드 id는 한 번만 붙으므로 실패하면 자동 재시도 없이 다음에 처음부터 다시 올립니다. 서버가 저장소 설정이 없으면(503 `STORAGE_DISABLED`) "지금은 올릴 수 없습니다"를 보이고 그 화면에서 `사진 바꾸기`를 숨깁니다. 응답의 `imageUrl`은 `Avatar`(`SubcomposeAsyncImage`, `https`만)가 그립니다. `ProfilePatch`는 null을 본문에서 빼므로(`encodeDefaults = false`) 사진 지우기(`null`)는 보낼 수 없습니다. 프로필 만들기(`POST /v1/profiles`)에는 사진 칸 시안이 없어 `imageUploadId`를 연결하지 않았습니다.
 - 맨 아래 `프로젝트` 묶음은 아래 "프로젝트"에 있습니다.
-- 아직 없는 것: 사진 바꾸기(업로드), 활동 이력 · 내 정보(시안 ㉗-b의 나머지), 디스코드 연결 · 끊기와 GitHub 끊기.
+- 아직 없는 것: 사진 지우기, 활동 이력 · 내 정보(시안 ㉗-b의 나머지), 디스코드 연결 · 끊기와 GitHub 끊기.
 
 ## 이동과 탭 막대
 

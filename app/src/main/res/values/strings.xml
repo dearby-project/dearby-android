@@ -141,6 +141,7 @@
     <string name="profile_edit_state_public">공개</string>
     <string name="profile_edit_state_private">비공개</string>
     <string name="profile_edit_busy">저장하는 중</string>
+    <string name="profile_edit_photo_change">사진 바꾸기</string>
     <string name="profile_edit_discard_title">수정한 내용을 저장하지 않고 닫을까요?</string>
     <string name="profile_edit_discard">저장하지 않고 닫기</string>
     <string name="profile_edit_keep_editing">계속 수정</string>
@@ -173,6 +174,7 @@
     <string name="save_failed_network">인터넷 연결을 확인하고 다시 시도해 주세요</string>
     <string name="save_failed_unauthorized">로그인이 만료됐어요. 다시 로그인해 주세요</string>
     <string name="save_failed_too_many">요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="save_failed_storage_disabled">지금은 올릴 수 없습니다</string>
     <string name="save_failed_rejected">입력한 내용을 확인해 주세요</string>
     <string name="save_failed_generic">저장하지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
 

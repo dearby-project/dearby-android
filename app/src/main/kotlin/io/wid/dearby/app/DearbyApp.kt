@@ -299,6 +299,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             profile = myProfile,
                             store = graph.myProfile,
                             profiles = graph.profiles,
+                            uploads = graph.uploads,
                             projects = myProjects,
                             projectsStore = graph.myProjects,
                             projectApi = graph.projectApi,

@@ -36,12 +36,13 @@ data class Contact(
     @SerialName("public") val isPublic: Boolean = false,
 )
 
-/** 내 프로필과 다른 사람 프로필이 함께 가진 칸. 머리 화면이 둘을 같은 모양으로 그린다 */
+/** 내 프로필과 다른 사람 프로필이 함께 가진 칸. 머리 화면이 둘을 같은 모양으로 그린다. [imageUrl]은 사진의 공개 주소(없으면 null) */
 interface ProfileContent {
     val handle: String
     val name: String
     val job: String?
     val bio: String?
+    val imageUrl: String?
     val socialLinks: List<SocialLink>
     val links: List<ProfileLink>
     val contacts: List<Contact>
@@ -57,6 +58,7 @@ data class MyProfile(
     override val socialLinks: List<SocialLink> = emptyList(),
     override val links: List<ProfileLink> = emptyList(),
     override val contacts: List<Contact> = emptyList(),
+    override val imageUrl: String? = null,
     val jobPublic: Boolean = false,
     val bioPublic: Boolean = false,
     val joinedAt: String? = null,
@@ -72,4 +74,5 @@ data class PublicProfile(
     override val socialLinks: List<SocialLink> = emptyList(),
     override val links: List<ProfileLink> = emptyList(),
     override val contacts: List<Contact> = emptyList(),
+    override val imageUrl: String? = null,
 ) : ProfileContent

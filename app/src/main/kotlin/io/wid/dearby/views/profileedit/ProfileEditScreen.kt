@@ -1,6 +1,11 @@
 package io.wid.dearby.views.profileedit
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +16,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,7 +52,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,6 +78,8 @@ import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.features.editproject.GitHubController
+import io.wid.dearby.shared.api.UploadApi
+import io.wid.dearby.shared.lib.squareJpeg
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupHeader
@@ -77,7 +88,7 @@ import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**
  * 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 수정 액션으로 연다): 첫 글자 원 → 핸들 → 기본(이름 · 직업 · 소개와
- * 직업 · 소개 공개) → 연락처 → SNS → 링크. 사진 바꾸기는 업로드가 붙은 뒤에 더한다(지금 원은 누를 수 없다).
+ * 직업 · 소개 공개) → 연락처 → SNS → 링크. 사진은 원 아래 `사진 바꾸기`로 고르면(Photo Picker) 완료와 따로 바로 올려 붙인다.
  * 이름 · 직업 · 소개와 공개 스위치 둘은 이 화면의 초안이고 `완료`가 바뀐 칸만 한 번에 저장한다.
  * 연락처 · SNS · 링크 항목은 줄을 누르면 열리는 시트에서 바로 저장한다(완료와 따로). 편집 화면이라 뒤로 가기 대신 닫기(X)를 두고,
  * 초안이 바뀌었으면 닫기 · 시스템 뒤로가 한 번 묻는다. 프로필이 사라지면(Missing) 닫는다
@@ -87,6 +98,7 @@ fun ProfileEditScreen(
     profile: MyProfileState,
     store: MyProfileStore,
     profiles: ProfileApi,
+    uploads: UploadApi,
     projects: MyProjectsState,
     projectsStore: MyProjectsStore,
     projectApi: ProjectApi,
@@ -95,7 +107,12 @@ fun ProfileEditScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val model = viewModel { ProfileEditViewModel(createSavedStateHandle(), store, projectsStore) }
+    val resolver = LocalContext.current.applicationContext.contentResolver
+    val model = viewModel {
+        ProfileEditViewModel(createSavedStateHandle(), store, projectsStore, uploads) {
+            resolver.squareJpeg(it, PHOTO_SIDE)
+        }
+    }
     val draft by model.draft.collectAsState()
     val state by model.uiState.collectAsState()
     LaunchedEffect(profile) {
@@ -118,6 +135,7 @@ fun ProfileEditScreen(
             onBioChange = model::onBioChange,
             onJobPublicChange = model::onJobPublicChange,
             onBioPublicChange = model::onBioPublicChange,
+            onPhotoPicked = model::changePhoto,
             onReloadProjects = model::reloadProjects,
             onSave = model::save,
             onFailureShown = model::failureShown,
@@ -202,6 +220,7 @@ private fun ProfileEditForm(
     onBioChange: (String) -> Unit,
     onJobPublicChange: (Boolean) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
+    onPhotoPicked: (Uri) -> Unit,
     onReloadProjects: () -> Unit,
     onSave: () -> Unit,
     onFailureShown: () -> Unit,
@@ -242,10 +261,13 @@ private fun ProfileEditForm(
             Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Avatar(
+            PhotoHeader(
                 name = draft.name,
-                size = 96.dp,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp),
+                imageUrl = profile.imageUrl,
+                uploading = state.photoUploading,
+                changeVisible = state.photoAvailable,
+                changeEnabled = !busy,
+                onPicked = onPhotoPicked,
             )
             HandleRow(profile.handle, enabled = !busy) { sheet = SHEET_HANDLE }
             BasicSection(
@@ -317,6 +339,50 @@ private fun ProfileEditForm(
                 }
             },
         )
+    }
+}
+
+// 올려 줄이는 사진의 한 변(px). 서버는 이미지를 줄이지 않고 화면은 원 96dp까지 그려 512로 충분하다
+private const val PHOTO_SIDE = 512
+
+// 사진 원(올리는 동안 흐린 막 위에 진행 표시)과 그 아래 `사진 바꾸기`. 저장소가 꺼져 있으면(changeVisible false) 글자를 숨긴다.
+// 고르기는 시스템 Photo Picker(권한이 필요 없다)다
+@Composable
+private fun PhotoHeader(
+    name: String,
+    imageUrl: String?,
+    uploading: Boolean,
+    changeVisible: Boolean,
+    changeEnabled: Boolean,
+    onPicked: (Uri) -> Unit,
+) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
+        if (it != null) onPicked(it)
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = if (changeVisible) 0.dp else 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Avatar(name = name, size = 96.dp, imageUrl = imageUrl)
+            if (uploading) {
+                Box(
+                    Modifier.size(96.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
+                    contentAlignment = Alignment.Center,
+                ) { CircularProgressIndicator(Modifier.size(32.dp)) }
+            }
+        }
+        if (changeVisible) {
+            TextButton(
+                onClick = {
+                    picker.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
+                },
+                enabled = changeEnabled,
+            ) { Text(stringResource(R.string.profile_edit_photo_change)) }
+        }
     }
 }
 
