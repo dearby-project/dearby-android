@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -30,10 +31,11 @@ import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityTrack
 import io.wid.dearby.entities.activity.ActivityTrackGroup
+import io.wid.dearby.entities.activity.ui.trackGroupIcon
 
 /**
  * 활동명 아래의 구분 표시와 드롭다운(시안 ③-c~③-e): 청록 15/600 글과 ⌄. 누르면 그 아래로 메뉴가 열리고
- * 묶음마다 소제목과 라디오, 맨 아래 "선택 안 함"(모든 묶음을 풀고 닫는다)이 있다. 고를 때마다 반영하고
+ * 묶음마다 아이콘 · 소제목과 라디오, 맨 아래 "선택 안 함"(모든 묶음을 풀고 닫는다)이 있다. 고를 때마다 반영하고
  * 모든 묶음이 골라지면 닫히며 바깥을 눌러도 닫힌다. 메뉴는 바탕보다 한 단계 밝은 면이다(회색 채움을 쓰지 않는다)
  */
 @Composable
@@ -79,13 +81,24 @@ fun TrackPicker(
         ) {
             groups.forEachIndexed { index, group ->
                 if (index > 0) HorizontalDivider()
-                Text(
-                    group.name,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                        .semantics { heading() },
-                )
+                // 소제목: 묶음 아이콘(꾸밈) + 이름(시안 `tg gh`)
+                Row(
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                        .semantics(mergeDescendants = true) { heading() },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        painterResource(trackGroupIcon(group.icon)),
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Text(
+                        group.name,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 group.tracks.forEach { track ->
                     Choice(track.name, selected = chosen[index]?.id == track.id) {
                         onChoose(group.id, track.id)
