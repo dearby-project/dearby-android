@@ -85,6 +85,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         val signInState by graph.signIn.state.collectAsState()
         val myProfile by graph.myProfile.state.collectAsState()
         val myProjects by graph.myProjects.state.collectAsState()
+        val profileActivities by graph.profileActivities.state.collectAsState()
         val identities by graph.identities.state.collectAsState()
         val linkState by graph.signIn.link.collectAsState()
         val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
@@ -233,12 +234,14 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         LaunchedEffect(signedIn) {
                             if (signedIn) graph.onboarding.refresh()
                         }
-                        // 프로젝트는 프로필이 있을 때만 묻는다(프로필이 없으면 보이지도 않는다)
+                        // 프로젝트와 활동은 프로필이 있을 때만 묻는다(프로필이 없으면 보이지도 않는다).
+                        // 탭에 올 때마다 활동을 다시 받아 상세에서 바꾼 참여가 맞는다
                         LaunchedEffect(signedIn, myProfile is MyProfileState.Loaded) {
                             if (signedIn &&
                                 myProfile is MyProfileState.Loaded
                             ) {
-                                graph.myProjects.load()
+                                launch { graph.myProjects.load() }
+                                graph.profileActivities.refresh()
                             }
                         }
                         ProfileScreen(
@@ -246,10 +249,17 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             canSignIn = signInState.providers.isNotEmpty(),
                             profile = myProfile,
                             projects = myProjects,
+                            activities = profileActivities,
                             onSignIn = graph.signIn::open,
                             onCreateProfile = graph.onboarding::open,
                             onRetry = graph.onboarding::refresh,
                             onRetryProjects = { scope.launch { graph.myProjects.load() } },
+                            onRetryActivities = {
+                                scope.launch { graph.profileActivities.refresh() }
+                            },
+                            onOpenActivity = { id ->
+                                navController.open(ActivityDetailRoute(id), entry)
+                            },
                             onOpenSettings = {
                                 navController.navigate(SettingsRoute) {
                                     launchSingleTop =
