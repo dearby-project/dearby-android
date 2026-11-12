@@ -26,7 +26,13 @@ class MyActivitiesStore(private val api: MyActivityApi, private val scope: Corou
         generation++
         val started = generation
         _state.update {
-            if (it.items.isEmpty()) it.copy(phase = ActivityFeedState.Phase.Loading) else it
+            if (it.phase !=
+                ActivityFeedState.Phase.Loaded
+            ) {
+                it.copy(phase = ActivityFeedState.Phase.Loading)
+            } else {
+                it
+            }
         }
         return scope.async {
             val result = try {

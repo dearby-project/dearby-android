@@ -103,7 +103,7 @@ fun HomeScreen(
             launch { upcoming.loadIfNeeded() }
         }
     }
-    // 홈이 보일 때마다(상세에서 돌아올 때 포함) 내 활동을 다시 받는다. 보이던 목록은 받는 동안 그대로 둔다
+    // 홈에 들어올 때마다(상세에서 돌아올 때 포함) 내 활동을 다시 받는다. 받아 둔 목록(빈 목록 포함)은 받는 동안 그대로 둔다
     LaunchedEffect(signedIn) { if (signedIn) mine.refresh() }
 
     // 모집 예정에서 이미 지원할 수 있는 활동은 뺀다(두 목록을 따로 받는 사이 시작 분이 지나면 양쪽에 들 수 있다)
