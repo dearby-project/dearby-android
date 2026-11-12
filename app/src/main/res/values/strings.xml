@@ -150,7 +150,7 @@
     <string name="photo_failed_unusable">이 사진은 쓸 수 없어요. 다른 사진을 골라 주세요</string>
     <string name="photo_failed_upload">사진을 올리지 못했어요. 연결을 확인하고 다시 시도해 주세요</string>
     <string name="photo_failed_missing">올린 사진을 찾지 못했어요. 다시 시도하면 새로 올려요</string>
-    <string name="photo_failed_storage_disabled">지금은 올릴 수 없습니다</string>
+    <string name="photo_failed_storage_disabled">지금은 사진을 바꿀 수 없어요</string>
     <string name="photo_failed_rate_limited">사진을 너무 자주 올렸어요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="photo_failed_generic">사진을 바꾸지 못했어요. 다시 시도해 주세요</string>
     <string name="profile_edit_discard_title">수정한 내용을 저장하지 않고 닫을까요?</string>
