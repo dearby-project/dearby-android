@@ -20,6 +20,8 @@ import coil3.compose.SubcomposeAsyncImage
 import io.wid.dearby.entities.program.Program
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.httpsOrNull
+import io.wid.dearby.shared.ui.onBrandColor
 
 /**
  * 프로그램 커버(활동 상세 맨 위). 커버가 없거나 받지 못하면 브랜드 색 바탕에 프로그램 이름(시안 ④ "커버가 없을 때").

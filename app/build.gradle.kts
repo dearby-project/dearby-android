@@ -46,6 +46,14 @@ if (discordClientId.isNotEmpty() && !discordClientId.all(Char::isDigit)) {
     throw GradleException("DEARBY_DISCORD_CLIENT_ID는 디스코드 앱의 숫자 Client ID여야 합니다.")
 }
 
+// 회사 로고(Brandfetch Logo API)의 공개 client id(README "프로그램 · 조직"). 비어 있으면 그 단계를 건너뛰고 첫 글자를 보인다
+val brandfetchClientId = setting("DEARBY_BRANDFETCH_CLIENT_ID").orEmpty()
+if (brandfetchClientId.isNotEmpty() && !Regex("""[A-Za-z0-9_-]+""").matches(brandfetchClientId)) {
+    throw GradleException(
+        "DEARBY_BRANDFETCH_CLIENT_ID는 영문 · 숫자 · 밑줄 · 하이픈으로 된 Brandfetch client id여야 합니다.",
+    )
+}
+
 // GitHub 연결 · 저장소 가져오기의 공개 값(README "프로젝트 › GitHub"). 비어 있으면 그 진입을 숨긴다.
 // 연결은 OAuth 앱의 Client ID, 비공개 · 조직 저장소 가져오기는 GitHub App의 Client ID와 이름(설치 주소 github.com/apps/<이름>)
 val githubClientId = setting("DEARBY_GITHUB_CLIENT_ID").orEmpty()
@@ -82,6 +90,7 @@ android {
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"$githubClientId\"")
         buildConfigField("String", "GITHUB_APP_CLIENT_ID", "\"$githubAppClientId\"")
         buildConfigField("String", "GITHUB_APP_NAME", "\"$githubAppName\"")
+        buildConfigField("String", "BRANDFETCH_CLIENT_ID", "\"$brandfetchClientId\"")
         // 디스코드 로그인이 돌아오는 주소의 scheme(서버 auth.md: discord-<Client ID>:/authorize/callback).
         // id가 없으면 버튼이 숨고, 매니페스트에는 아무도 보내지 않을 자리 값이 들어간다
         manifestPlaceholders["discordRedirectScheme"] =

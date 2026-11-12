@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면까지 있습니다.
 
 ## 실행
 
@@ -66,9 +66,9 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
-    navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
-  views/      탭 루트 네 화면: home(홈) · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
-  widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행) · ActivityRowPlaceholder
+    navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 · 프로그램 · 조직 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
+  views/      탭 루트 네 화면: home(홈) · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
+  widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행. 지난 활동 스타일 포함) · ActivityRowPlaceholder · programlist: ProgramRow(조직 화면의 프로그램 행) · organizationlist: OrganizationRow(하위 조직 행) · loadstate: LoadFailureRow · MoreFooter · DetailStatus(다시 시도 줄 · 더 보기 줄 · 상세 상태 자리)
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
     changehandle/  핸들 바꾸기 시트
@@ -84,12 +84,14 @@ app/src/main/kotlin/io/wid/dearby/
     project/  Project(응답 모양 · 연 · 월 · 작업 기간) · ProjectEdit(폼 값 · 요청 본문 · 입력 규칙) · ProjectApi · ProjectLookups(미리 보기 · 저장소 목록 · 기여 수 응답) · MyProjectsStore(목록 · 저장은 한 번에 하나)
               · ContributionCounter(기여 수 세기) · GitHubRepositoryCatalog(공개 저장소 목록) · ProjectFailure(실패 분류) · ProjectLabels(글) · ui/ProjectRow · ui/RelatedAppIcon(Coil) · ui/ProjectLabelViews(앱 줄 · 저장소 줄) · ui/ProjectTag
     activity/ ActivityModels(응답 모양 · 서울 날짜 · 시각 읽기) · ActivityApi(공개 목록 · 한 건) · ActivityFeedStore(홈 목록 하나) · ActivityDetailStore(상세) · ActivityLabels(행 · 머리 글 · 날짜 묶기 · 남은 시간)
-              · ActivityChoices(구분 안내 판정과 문구) · ActivityHead · ActivityFailure · ui/(TrackGroupIcon · ActivityFailureText)
-    program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramColors)
+              · ActivityChoices(구분 안내 판정과 문구) · PastActivityLabels(지난 활동 기준일 · 상태 줄) · ActivityHead · ActivityFailure · ui/(TrackGroupIcon · ActivityFailureText)
+    program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건 · 조직별 목록) · ProgramLabels(개수 줄 · 최근 활동 글) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramKindLabel · ProgramColors)
+    organization/ Organization(응답 모양. 목록 항목은 상위 사슬이 빈 같은 모양) · OrganizationApi(한 건 · 하위 조직) · OrganizationLogo(썸네일 후보 순서) · ui/OrganizationThumbnail
   shared/
     ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode · DearbyTextField
               · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
-    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · Uuid · WebUrl
+              · LogoTile(로고 후보 타일) · BrandColor · DearbyBannerHead(배너 + 걸친 로고) · DearbyCountLine · DearbyListCard · DearbyMetaLine
+    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · DetailState(상세 한 건 상태) · Share(웹 주소 · 공유 시트)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail
     storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소) · ThemeModeStore(화면 모드)
 ```
@@ -315,6 +317,19 @@ App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기
 - 목록 → 상세 전환은 공유 요소 전환입니다(`SharedTransitionLayout`을 이동 그래프에 두고 행의 썸네일이 커버로, 제목이 제목으로 이어집니다. 길이 300ms). 실기기가 없어 화면 확인은 하지 못했습니다.
 - 뒤 이슈가 쓸 것: `entities/activity`(응답 모델 · `ActivityApi.page(status, page, size, programId)` · 한 건)와 `entities/program`(`Program` · `ProgramApi.get`, 조직 요약 · 상위 조직 사슬 · 활동 개수 포함)에 응답 모델과 공개 조회가 있습니다.
 - 만들지 않은 것: 맞춤 대기열, 내 활동 묶음과 행의 내 상태(서버 #104), 넓은 화면 두 칸, "발견에서 모두 보기", 소개 글(서버에 칸이 없음), 날짜 소제목 고정(sticky).
+
+## 프로그램과 조직 화면
+
+활동 상세의 주최 줄과 서로를 잇는 안쪽 화면 둘입니다(시안 ⑤ ⑥ ⑦, 웹 [docs/flows/program.md](https://github.com/fixabley/dearby-web/blob/main/docs/flows/program.md)와 같은 흐름). 라우트는 `ProgramRoute(programId)` · `OrganizationRoute(organizationId)`로 탭 막대가 숨고, id가 UUID 모양이 아니면 요청 없이 "찾을 수 없는 …"입니다. 모두 로그인 없이 부르고 Bearer를 붙이지 않습니다. 화면 하나마다 ViewModel(`ProgramViewModel` · `OrganizationViewModel`)이 `StateFlow<UiState>`를 주고, 이어 받는 목록은 `shared/lib/PagedFeed`가 맡습니다.
+
+- 들어오는 길: 프로그램 화면은 활동 상세의 주최 줄(활동 상세 담당이 `ProgramRoute`로 잇는다)과 조직 화면의 프로그램 행에서, 조직 화면은 프로그램 화면의 조직 줄 · 드롭다운과 조직 화면의 경로 줄 · 하위 조직 행에서 옵니다. 프로그램 화면의 활동 행은 활동 상세로 갑니다. 오른쪽 위 공유는 `DEARBY_WEB_ORIGIN`의 `/programs/{id}` · `/organizations/{id}`를 시스템 공유 시트로 보냅니다.
+- 프로그램 화면(`GET /v1/programs/{id}`, `GET /v1/activities?programId=&size=100`): 배너(커버, 없으면 프로그램 · 조직 브랜드 색 면)와 걸친 로고 → 이름 → 조직 줄 → 종류 → 태그 → 개수 줄(`activityCounts`) → 모집 중 · 모집 예정 · 지난 활동 카드 → 공식 사이트. 조직 줄은 상위 조직이 없으면 오른쪽 꺾쇠로 바로 조직 화면, 있으면 아래 꺾쇠이고 `DropdownMenu`에 이 조직("조직")부터 위로 상위 조직("상위 조직")이 나옵니다(서버가 단계를 막지 않아 자르지 않는다. 시안의 "최대 5단계"는 쓰지 않는다). 사용자가 직접 연 프로그램은 열 조직 화면이 없어 이름만 보입니다.
+- 활동은 서버가 모집 중 → 모집 예정 → 지난 활동 순으로 이어 주므로 순서를 그대로 두고 `recruitmentStatus`로 나눕니다(모르는 상태는 지난 활동). 날짜 소제목은 모집 중은 마감일, 모집 예정은 시작일, 지난 활동은 서버의 기준일(`PastActivityLabels.basis`: 활동 기간 끝, 시작, 모집 마감, 모집 시작 순)입니다. 지난 활동 행은 상태 줄만 두고, 활동 기간의 끝이 오늘 전이면 `활동 종료`, 아니면(진행 중이거나 앞둔 기수) 모집 마감을 알 때 `모집 마감`입니다. 100개를 넘으면 `활동 더 보기`로 잇습니다. 빈 묶음은 그리지 않습니다.
+- 조직 화면(`GET /v1/organizations/{id}`, `/programs`, `/children`): 배너(브랜드 색)와 걸친 로고 → 이름 → 경로 줄(`삼성 › 삼성전자`, 상위 조직은 청록 글자로 눌러 이동, 현재는 굵게) → 지역(`region`, 같은 이름의 조직을 가르는 한 줄) → 개수 줄(`프로그램 목록의 totalCount · activityCounts.open · closed`) → 프로그램 카드(최근 활동 순, 모집 중 활동이 있으면 `모집 중 n` 캡슐, `최근 활동 2026년 10월`. 날짜가 오늘 뒤면 `활동 예정`) → 하위 조직 카드(이름 아래 지역). 두 목록은 20개씩 `… 더 보기`로 잇습니다. 하위 조직의 프로그램은 세지 않습니다(서버 규칙). 빈 카드는 그리지 않고 시안의 "하위 조직이 없어요" 줄도 CTA가 없는 설명이라 그리지 않습니다.
+- 썸네일(`entities/organization/OrganizationLogo`, 서버 organization.md "썸네일"): 프로그램 로고(프로그램에만) → 보여 줄 로고(`logoUrl`) → 자동 아이콘(`autoIconUrl`) → `kind`가 `COMPANY`이고 도메인이 있을 때만 Brandfetch 로고(`https://cdn.brandfetch.io/{domain}/fallback/404/icon?c={id}`) → 첫 글자. 이미지 하나가 실패하면 다음 후보로 넘어갑니다(`shared/ui/LogoTile`). 종류 아이콘 단계는 디자인 시스템에 아직 없어(fixabley/dearby-design-system#98) 건너뜁니다. Brandfetch는 `DEARBY_BRANDFETCH_CLIENT_ID`(`-P` · 환경 변수 · `local.properties`, 영문 · 숫자 · 밑줄 · 하이픈)가 있을 때만 부르고, 없으면 그 단계를 건너뜁니다. 약관상 내려받아 저장하지 않고 이미지로 바로 띄우기만 합니다(이 주소만 Coil 디스크 캐시를 끄고 메모리 캐시는 실행 중에만 남습니다. 상업 이용 조건은 상업 전환 때 다시 봅니다). 실기기에서 이미지가 오는지는 확인하지 못했습니다(Referer를 보내지 않는 클라이언트가 안내 문서로 넘어가는지 포함).
+- 상태: 머리를 받는 동안 진행 표시, 없는 id(404 · 400)는 `찾을 수 없는 …이에요`, 연결 실패 · 5xx는 `다시 시도`입니다. 목록은 묶음 자리에서 자리 표시 행 → 실패하면 `다시 시도` → 이어 받기가 실패하면 줄을 눌러 `다시 불러오기`입니다. 받은 것이 있으면 아래로 당겨 새로 받다 실패해도 그대로 둡니다.
+- 만들지 않은 것: 팔로우(서버 #107), 지역 · 분야 화면(서버 #106), 후기(서버 #141), 프로그램 소개 글(서버 `description`은 있으나 시안 ⑤ ⑥에 칸이 없다. 웹 · iOS도 그리지 않는다). 맞춤 대기열 카드와 ⓘ는 서버 대기열이 없어 예시 시트 그대로입니다(예시 프로그램 id가 UUID가 아니라 이 화면으로 열 수 없다).
+- 확인: ktlint · 디버그 빌드만 돌렸습니다. 실기기 화면 확인(공유 요소 전환, 드롭다운, 공유 시트 포함)은 하지 못했습니다(미실행).
 
 ## 서비스 로고
 

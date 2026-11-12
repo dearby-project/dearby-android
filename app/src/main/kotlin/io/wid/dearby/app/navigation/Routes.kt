@@ -51,6 +51,20 @@ data object MatchQueueRoute
 @Serializable
 data class ActivityDetailRoute(val activityId: String)
 
+/**
+ * 프로그램 화면(활동 상세의 주최 줄 · 조직 화면의 프로그램 행). 탭 막대가 숨는다.
+ * [programId]는 믿을 수 없는 입력이라 UUID 모양이 아니면 요청 없이 "찾을 수 없는 프로그램"이다
+ */
+@Serializable
+data class ProgramRoute(val programId: String)
+
+/**
+ * 조직 화면(프로그램 화면의 조직 줄 · 조직 화면의 경로 줄과 하위 조직 행). 탭 막대가 숨는다.
+ * [organizationId]는 믿을 수 없는 입력이라 UUID 모양이 아니면 요청 없이 "찾을 수 없는 조직"이다
+ */
+@Serializable
+data class OrganizationRoute(val organizationId: String)
+
 /** 내 활동 참여 이력(홈의 `내 활동 ›`). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
 @Serializable
 data object MyActivityHistoryRoute

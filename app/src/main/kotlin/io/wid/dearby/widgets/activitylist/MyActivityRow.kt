@@ -30,7 +30,9 @@ import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityLabels
 import io.wid.dearby.entities.myactivity.ui.StatusGlyph
 import io.wid.dearby.entities.myactivity.ui.myActivityStatusColor
+import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
+import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.dearbySharedBounds
 import java.time.Instant
 
@@ -74,7 +76,7 @@ fun MyActivityRow(
                 Modifier.width(ThumbnailSize),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                KindLabel(activity.program.kind)
+                ProgramKindLabel(activity.program.kind)
                 ProgramThumbnail(
                     activity.program,
                     ThumbnailSize,
@@ -116,7 +118,7 @@ fun MyActivityRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 next?.let {
-                    MetaLine(
+                    DearbyMetaLine(
                         R.drawable.ic_meta_calendar,
                         it.label,
                         it.value,
@@ -124,10 +126,10 @@ fun MyActivityRow(
                     )
                 }
                 MyActivityLabels.placeLine(item)?.let {
-                    MetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
+                    DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
                 }
                 MyActivityLabels.trackLines(item).forEach {
-                    MetaLine(trackGroupIcon(it.icon), it.name, it.values, wrap = true)
+                    DearbyMetaLine(trackGroupIcon(it.icon), it.name, it.values, wrap = true)
                 }
             }
         }
