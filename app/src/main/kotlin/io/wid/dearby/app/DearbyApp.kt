@@ -117,11 +117,11 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
             if (link != null) onLinkHandled()
         }
 
-        // 로그아웃 · 탈퇴로 세션이 끝나면 열려 있던 설정 · 프로필 수정 화면들을 닫고 내 프로필 탭으로 돌아간다.
+        // 로그아웃 · 탈퇴로 세션이 끝나면 열려 있던 설정 · 프로필 수정 화면들을 닫고 홈으로 돌아간다.
         // 그 밖의 화면(다른 사람 프로필 등)에서 세션이 끝난 경우는 건드리지 않는다
         LaunchedEffect(signedIn) {
             if (!signedIn && navController.currentDestination.isSignedInOnly()) {
-                navController.popBackStack<ProfileRoute>(inclusive = false)
+                navController.popBackStack<HomeRoute>(inclusive = false)
             }
         }
 
