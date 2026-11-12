@@ -29,6 +29,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -118,6 +121,25 @@ class SignInController(
     private var completing = false
 
     fun open() = _state.update { it.copy(open = true, error = null, signedIn = false) }
+
+    /**
+     * 로그인이 필요한 동작(담기 · 참여하기 · 팔로우 · 교환) 앞에서 부른다. 로그인했으면 바로 true, 아니면 시트를 열고
+     * 로그인하면 true, 로그인 없이 시트가 닫히면 false를 돌려준다. 쓸 수 있는 제공자가 없으면 시트를 열지 않고 false다.
+     * 부른 쪽(화면의 ViewModel)이 자기 범위에서 기다렸다가 true면 원래 동작을 이어 간다. 이 객체는 그 동작을 쥐지 않는다
+     * (화면이 사라지면 기다림도 함께 취소되고, 앱 프로세스가 끝나면 이어 가지 않는다)
+     */
+    suspend fun requireSignIn(): Boolean {
+        if (session.state.value is SessionState.SignedIn) return true
+        if (_state.value.providers.isEmpty()) return false
+        open()
+        return combine(session.state, _state) { signedIn, sheet ->
+            when {
+                signedIn is SessionState.SignedIn -> true
+                !sheet.open -> false
+                else -> null
+            }
+        }.filterNotNull().first()
+    }
 
     /** 시트가 닫힌 뒤(닫힘 애니메이션까지 끝난 뒤) 부른다. 진행 중인 로그인은 그대로 이어진다 */
     fun dismissed() = _state.update { it.copy(open = false, error = null, signedIn = false) }
