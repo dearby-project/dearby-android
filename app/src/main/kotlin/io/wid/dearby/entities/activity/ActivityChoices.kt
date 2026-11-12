@@ -96,9 +96,12 @@ object ActivityChoices {
      * 일정 카드에 그릴 줄(해석된 일정 순서). 남은 묶음이 바꾸는 기본 일정은 그 자리에 안내 줄 하나로 둔다.
      * 더하는 일정의 남은 묶음은 [PendingChoices.adding]이 따로 알린다
      */
-    fun scheduleRows(activity: Activity, trackIds: Collection<String>): List<ScheduleRow> {
+    fun scheduleRows(
+        activity: Activity,
+        trackIds: Collection<String>,
+        pending: PendingChoices = pending(activity, trackIds),
+    ): List<ScheduleRow> {
         val picked = chosen(activity, trackIds).filterNotNull()
-        val pending = pending(activity, trackIds)
         val slots = slots(activity, picked)
         return activity.schedules.flatMapIndexed { index, base ->
             val groups = pending.schedule(base.id)
@@ -138,7 +141,7 @@ object ActivityChoices {
                 value == ActivityRange()
             return if (pending.of(field).isNotEmpty() || empty) Hidden else value
         }
-        val rows = scheduleRows(activity, trackIds).map {
+        val rows = scheduleRows(activity, trackIds, pending).map {
             if (it is ScheduleRow.Pending) it.copy(groups = emptyList()) else it
         }
         return linkedMapOf(

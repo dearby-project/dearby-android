@@ -212,8 +212,12 @@ private fun Content(
     // 카드의 "선택하기"는 머리의 구분 표시를 화면에 보이게 한 뒤 그 아래로 메뉴를 연다(시안 ③-h)
     val openPicker: () -> Unit = {
         scope.launch {
-            picker.bringIntoView()
-            pickerOpen = true
+            // 사용자가 스크롤해 끌어오기가 취소돼도 메뉴는 연다
+            try {
+                picker.bringIntoView()
+            } finally {
+                pickerOpen = true
+            }
         }
     }
     val activity = state.activity

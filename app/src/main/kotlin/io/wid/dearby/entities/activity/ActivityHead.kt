@@ -32,11 +32,9 @@ data class ActivityHead(
             periodPending = emptyList(),
         )
 
-        /** 상세 응답과 고른 구분([trackIds])으로: 장소 · 활동 기간은 해석된 값이고 남은 묶음이 있으면 안내다 */
-        fun of(activity: Activity, trackIds: Collection<String>): ActivityHead {
-            val resolved = ActivityChoices.resolve(activity, trackIds)
-            val pending = ActivityChoices.pending(activity, trackIds)
-            return ActivityHead(
+        /** 상세 응답과 고른 구분의 해석([ActivityChoices])으로: 장소 · 활동 기간은 해석된 값이고 남은 묶음이 있으면 안내다 */
+        fun of(activity: Activity, resolved: ResolvedActivity, pending: PendingChoices) =
+            ActivityHead(
                 id = activity.id,
                 program = activity.program,
                 name = activity.name,
@@ -47,6 +45,5 @@ data class ActivityHead(
                 placePending = pending.of(ActivityChoices.Field.Place),
                 periodPending = pending.of(ActivityChoices.Field.Period),
             )
-        }
     }
 }

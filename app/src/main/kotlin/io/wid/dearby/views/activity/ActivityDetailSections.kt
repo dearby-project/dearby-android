@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,17 +117,24 @@ private fun GroupTitle(title: String, icon: Int?, style: TextStyle) {
     }
 }
 
-// 고르기 전의 안내(보조색 글)와 그 아래 선택하기 ›(청록, 머리의 구분 메뉴를 연다)
+// 고르기 전의 안내(보조색 글) 뒤에 선택하기 ›(청록, 머리의 구분 메뉴를 연다). 한 줄에 놓고 넘치면 줄을 바꾼다(시안 ③-f · ③-h)
 @Composable
 private fun PendingText(names: List<String>, what: String, onChoose: () -> Unit) {
-    Column {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             ActivityChoices.chooseText(names, what),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(
-            Modifier.clickable(role = Role.Button, onClick = onChoose).padding(vertical = 6.dp),
+            Modifier.minimumInteractiveComponentSize().clickable(
+                onClickLabel = stringResource(R.string.activity_tracks_choose),
+                role = Role.Button,
+                onClick = onChoose,
+            ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -229,7 +237,11 @@ private fun PointGroup(title: String, points: List<Point>, onChoose: () -> Unit)
             modifier = Modifier.semantics { heading() },
         )
         points.forEach { point ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 제목 · 날짜(또는 안내)를 한 덩어리로 읽는다. 선택하기는 따로 누를 수 있는 버튼으로 남는다
+            Row(
+                Modifier.semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Column(Modifier.padding(top = 8.dp)) {
                     // 점은 꾸밈이라 화면 읽기에는 없다
                     Box(
@@ -237,15 +249,13 @@ private fun PointGroup(title: String, points: List<Point>, onChoose: () -> Unit)
                     )
                 }
                 Column(Modifier.weight(1f)) {
-                    Column(Modifier.semantics(mergeDescendants = true) {}) {
-                        Text(point.title, style = MaterialTheme.typography.bodyLarge)
-                        point.whenText?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    Text(point.title, style = MaterialTheme.typography.bodyLarge)
+                    point.whenText?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     if (point.pending.isNotEmpty()) PendingText(point.pending, point.what, onChoose)
                 }
@@ -490,7 +500,10 @@ private fun CostSection(choices: ActivityChoicesView, onChoose: () -> Unit) {
 // 이름 + 값. 남은 묶음이 바꾸는 칸이면 값 대신 고르기 안내
 @Composable
 private fun Labeled(label: String, value: String, pending: List<String>, onChoose: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+        Modifier.semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         Column(Modifier.weight(1f)) {
             if (pending.isEmpty()) {

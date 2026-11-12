@@ -119,24 +119,35 @@ class ActivityDetailViewModel(
 
     fun noticeShown() = local.update { it.copy(notice = null) }
 
-    private fun state(detail: ActivityDetailState, ids: List<String>, local: Local) =
-        ActivityDetailUiState(
+    // 해석 · 남은 묶음은 한 번만 계산해 머리와 카드가 나눠 쓴다
+    private fun state(
+        detail: ActivityDetailState,
+        ids: List<String>,
+        local: Local,
+    ): ActivityDetailUiState {
+        val activity = (detail as? ActivityDetailState.Loaded)?.activity
+        val choices = activity?.let {
+            val pending = ActivityChoices.pending(it, ids)
+            ActivityChoicesView(
+                resolved = ActivityChoices.resolve(it, ids),
+                pending = pending,
+                scheduleRows = ActivityChoices.scheduleRows(it, ids, pending),
+                chosen = ActivityChoices.chosen(it, ids),
+                pickerText = ActivityChoices.pickerText(it, ids),
+            )
+        }
+        return ActivityDetailUiState(
             detail = detail,
-            head = (detail as? ActivityDetailState.Loaded)?.activity?.let {
-                ActivityHead.of(it, ids)
-            } ?: summary?.let(ActivityHead::of),
-            choices = (detail as? ActivityDetailState.Loaded)?.activity?.let { activity ->
-                ActivityChoicesView(
-                    resolved = ActivityChoices.resolve(activity, ids),
-                    pending = ActivityChoices.pending(activity, ids),
-                    scheduleRows = ActivityChoices.scheduleRows(activity, ids),
-                    chosen = ActivityChoices.chosen(activity, ids),
-                    pickerText = ActivityChoices.pickerText(activity, ids),
-                )
+            head = if (activity != null && choices != null) {
+                ActivityHead.of(activity, choices.resolved, choices.pending)
+            } else {
+                summary?.let(ActivityHead::of)
             },
+            choices = choices,
             refreshing = local.refreshing,
             notice = local.notice,
         )
+    }
 
     private companion object {
         const val TRACK_IDS = "trackIds"
