@@ -51,6 +51,20 @@ data object MatchQueueRoute
 @Serializable
 data class ActivityDetailRoute(val activityId: String)
 
+/**
+ * 프로그램 화면(활동 상세의 주최 줄 · 조직 화면의 프로그램 행). 탭 막대가 숨는다.
+ * [programId]는 믿을 수 없는 입력이라 UUID 모양이 아니면 요청 없이 "찾을 수 없는 프로그램"이다
+ */
+@Serializable
+data class ProgramRoute(val programId: String)
+
+/**
+ * 조직 화면(프로그램 화면의 조직 줄 · 조직 화면의 경로 줄과 하위 조직 행). 탭 막대가 숨는다.
+ * [organizationId]는 믿을 수 없는 입력이라 UUID 모양이 아니면 요청 없이 "찾을 수 없는 조직"이다
+ */
+@Serializable
+data class OrganizationRoute(val organizationId: String)
+
 /** 로그인한 사용자의 설정 계열 화면인가(프로필 수정 · 프로젝트 상세 포함). 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
 fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
     (

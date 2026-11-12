@@ -36,9 +36,11 @@ import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
+import io.wid.dearby.app.navigation.OrganizationRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
+import io.wid.dearby.app.navigation.ProgramRoute
 import io.wid.dearby.app.navigation.ProjectDetailRoute
 import io.wid.dearby.app.navigation.SettingsRoute
 import io.wid.dearby.app.navigation.ThemeModeRoute
@@ -59,8 +61,10 @@ import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.matchqueue.MatchQueueScreen
+import io.wid.dearby.views.organization.OrganizationScreen
 import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.views.profileedit.ProfileEditScreen
+import io.wid.dearby.views.program.ProgramScreen
 import io.wid.dearby.views.projectdetail.ProjectDetailScreen
 import io.wid.dearby.views.settings.AccountSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
@@ -211,6 +215,35 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 onBack = { navController.back(entry) },
                             )
                         }
+                    }
+                    composable<ProgramRoute> { entry ->
+                        // 활동 행에서 상세로 이어지는 공유 요소 전환의 범위를 알린다
+                        CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
+                            ProgramScreen(
+                                programId = entry.toRoute<ProgramRoute>().programId,
+                                programs = graph.programApi,
+                                activities = graph.activityApi,
+                                onBack = { navController.back(entry) },
+                                onOpenOrganization = { id ->
+                                    navController.open(OrganizationRoute(id), entry)
+                                },
+                                onOpenActivity = { id ->
+                                    navController.open(ActivityDetailRoute(id), entry)
+                                },
+                            )
+                        }
+                    }
+                    composable<OrganizationRoute> { entry ->
+                        OrganizationScreen(
+                            organizationId = entry.toRoute<OrganizationRoute>().organizationId,
+                            organizations = graph.organizationApi,
+                            programs = graph.programApi,
+                            onBack = { navController.back(entry) },
+                            onOpenOrganization = { id ->
+                                navController.open(OrganizationRoute(id), entry)
+                            },
+                            onOpenProgram = { id -> navController.open(ProgramRoute(id), entry) },
+                        )
                     }
                     composable<DiscoverRoute> { DiscoverScreen() }
                     composable<CardsRoute> { CardsScreen() }

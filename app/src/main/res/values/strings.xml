@@ -287,6 +287,37 @@
     <string name="github_no_browser">GitHub 인증 화면을 열 브라우저가 없어요</string>
     <string name="github_not_completed">GitHub 확인을 받지 못했어요. 다시 시도해 주세요</string>
 
+    <!-- 프로그램 · 조직 -->
+    <string name="program_title">프로그램</string>
+    <string name="organization_title">조직</string>
+    <string name="program_not_found">찾을 수 없는 프로그램이에요</string>
+    <string name="organization_not_found">찾을 수 없는 조직이에요</string>
+    <string name="program_load_failed">프로그램을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="organization_load_failed">조직을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="program_activities_load_failed">활동을 불러오지 못했어요</string>
+    <string name="organization_programs_load_failed">프로그램을 불러오지 못했어요</string>
+    <string name="organization_children_load_failed">하위 조직을 불러오지 못했어요</string>
+    <string name="program_open">프로그램 화면 열기</string>
+    <string name="organization_open">조직 화면 열기</string>
+    <string name="program_open_badge">모집 중 %1$d</string>
+    <string name="program_group_open">모집 중</string>
+    <string name="program_group_upcoming">모집 예정</string>
+    <string name="program_group_past">지난 활동</string>
+    <string name="program_organization_role">조직</string>
+    <string name="program_organization_parent_role">상위 조직</string>
+    <string name="program_organization_parents">%1$s, 상위 조직 보기</string>
+    <string name="program_official_site">공식 사이트</string>
+    <string name="organization_section_programs">프로그램</string>
+    <string name="organization_section_children">하위 조직</string>
+    <string name="organization_path">조직 경로</string>
+    <string name="organization_open_ancestor">상위 조직 화면 열기</string>
+    <string name="share">공유</string>
+    <string name="share_failed">공유할 수 있는 앱이 없어요</string>
+    <string name="more_activities">활동 더 보기</string>
+    <string name="more_programs">프로그램 더 보기</string>
+    <string name="more_children">하위 조직 더 보기</string>
+    <string name="more_failed_retry">더 불러오지 못했어요. 다시 불러오기</string>
+
     <!-- 홈 · 활동 상세 -->
     <string name="loading">불러오는 중</string>
     <string name="activity_open_detail">활동 상세 보기</string>
