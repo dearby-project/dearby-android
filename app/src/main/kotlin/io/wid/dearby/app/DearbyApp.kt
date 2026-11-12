@@ -35,6 +35,7 @@ import io.wid.dearby.app.navigation.CardsRoute
 import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.HomeRoute
+import io.wid.dearby.app.navigation.MatchQueueRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
@@ -57,6 +58,7 @@ import io.wid.dearby.views.activity.ActivityDetailScreen
 import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
+import io.wid.dearby.views.matchqueue.MatchQueueScreen
 import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.views.profileedit.ProfileEditScreen
 import io.wid.dearby.views.projectdetail.ProjectDetailScreen
@@ -181,12 +183,18 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 queue = graph.matchQueue,
                                 signedIn = signedIn,
                                 onSignIn = graph.signIn::open,
-                                onOpenQueue = {},
+                                onOpenQueue = { navController.open(MatchQueueRoute, entry) },
                                 onOpenActivity = { id ->
                                     navController.open(ActivityDetailRoute(id), entry)
                                 },
                             )
                         }
+                    }
+                    composable<MatchQueueRoute> { entry ->
+                        MatchQueueScreen(
+                            store = graph.matchQueue,
+                            onClose = { navController.back(entry) },
+                        )
                     }
                     composable<ActivityDetailRoute> { entry ->
                         val id = entry.toRoute<ActivityDetailRoute>().activityId
