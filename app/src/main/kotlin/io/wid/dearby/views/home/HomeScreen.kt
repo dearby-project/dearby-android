@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.EventNote
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -39,7 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -181,7 +185,7 @@ fun HomeScreen(
                         title = R.string.home_open_title,
                         sub = R.string.home_open_sub,
                         empty = R.string.home_open_empty,
-                        icon = R.drawable.ic_empty_open,
+                        icon = Icons.Outlined.Inbox,
                         store = open,
                         state = openState,
                         items = openState.items,
@@ -194,7 +198,7 @@ fun HomeScreen(
                         title = R.string.home_upcoming_title,
                         sub = R.string.home_upcoming_sub,
                         empty = R.string.home_upcoming_empty,
-                        icon = R.drawable.ic_empty_upcoming,
+                        icon = Icons.Outlined.Schedule,
                         store = upcoming,
                         state = upcomingState,
                         items = upcomingItems,
@@ -230,7 +234,10 @@ private fun LazyListScope.mineSection(
         ActivityFeedState.Phase.Loaded ->
             if (state.items.isEmpty()) {
                 item(key = "m-empty") {
-                    EmptyLine(R.drawable.ic_empty_mine, stringResource(R.string.home_mine_empty))
+                    EmptyLine(
+                        Icons.AutoMirrored.Outlined.EventNote,
+                        stringResource(R.string.home_mine_empty),
+                    )
                 }
             } else {
                 itemsIndexedKeyed(state.items, "m") { index, activity ->
@@ -263,7 +270,7 @@ private fun LazyListScope.feedSection(
     title: Int,
     sub: Int,
     empty: Int,
-    icon: Int,
+    icon: ImageVector,
     store: ActivityFeedStore,
     state: ActivityFeedState,
     items: List<ActivitySummary>,
@@ -406,7 +413,7 @@ private fun Failure(message: String, onRetry: () -> Unit) {
 
 // 묶음이 비었다: 안내할 동작이 없어 아이콘(위)과 글 한 줄만 가운데에 둔다(묶음 안에 들어가는 작은 크기)
 @Composable
-private fun EmptyLine(icon: Int, message: String) {
+private fun EmptyLine(icon: ImageVector, message: String) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -423,9 +430,9 @@ private fun EmptyLine(icon: Int, message: String) {
 }
 
 @Composable
-private fun EmptyIcon(icon: Int) {
+private fun EmptyIcon(icon: ImageVector) {
     Icon(
-        painterResource(icon),
+        icon,
         contentDescription = null,
         modifier = Modifier.size(36.dp),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -440,7 +447,7 @@ private fun SignInLine(onSignIn: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        EmptyIcon(R.drawable.ic_empty_mine)
+        EmptyIcon(Icons.AutoMirrored.Outlined.EventNote)
         OutlinedButton(onClick = onSignIn) { Text(stringResource(R.string.home_mine_sign_in)) }
     }
 }
