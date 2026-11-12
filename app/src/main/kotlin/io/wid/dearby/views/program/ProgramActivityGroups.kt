@@ -15,6 +15,7 @@ import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.DayGroup
 import io.wid.dearby.entities.activity.PastActivityLabels
 import io.wid.dearby.entities.activity.RecruitmentStatus
+import io.wid.dearby.entities.program.ActivityCounts
 import io.wid.dearby.shared.lib.PagedFeed
 import io.wid.dearby.shared.ui.DearbyDayHeader
 import io.wid.dearby.shared.ui.DearbyListCard
@@ -35,6 +36,7 @@ private const val PLACEHOLDER_ROWS = 3
 @Composable
 fun ProgramActivityGroups(
     state: PagedFeed.State<ActivitySummary>,
+    counts: ActivityCounts?,
     today: LocalDate,
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
@@ -43,11 +45,11 @@ fun ProgramActivityGroups(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         when (state.phase) {
-            PagedFeed.Phase.Loading -> DearbyListCard(stringResource(R.string.program_group_open)) {
+            PagedFeed.Phase.Loading -> DearbyListCard(stringResource(firstGroupTitle(counts))) {
                 repeat(PLACEHOLDER_ROWS) { ActivityRowPlaceholder(announcesLoading = it == 0) }
             }
 
-            PagedFeed.Phase.Failed -> DearbyListCard(stringResource(R.string.program_group_open)) {
+            PagedFeed.Phase.Failed -> DearbyListCard(stringResource(firstGroupTitle(counts))) {
                 LoadFailureRow(state.error, R.string.program_activities_load_failed, onRetry)
             }
 
@@ -85,6 +87,13 @@ fun ProgramActivityGroups(
             }
         }
     }
+}
+
+// 받는 동안 · 실패했을 때 자리를 잡는 카드의 제목: 개수가 있는 첫 묶음(개수 줄을 모르면 모집 중)
+private fun firstGroupTitle(counts: ActivityCounts?): Int = when {
+    counts == null || counts.open > 0 -> R.string.program_group_open
+    counts.upcoming > 0 -> R.string.program_group_upcoming
+    else -> R.string.program_group_past
 }
 
 // 묶음 하나: 카드 제목 + 날짜 소제목마다 행. 비었으면 그리지 않는다

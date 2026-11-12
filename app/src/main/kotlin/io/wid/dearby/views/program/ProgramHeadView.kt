@@ -135,8 +135,9 @@ private fun ParentMenuLine(organization: Organization, onOpenOrganization: (Stri
         LineLabel(
             organization.name,
             chevron = Icons.Outlined.KeyboardArrowDown,
+            // 안쪽 글이 따로 읽히지 않게 이름을 한 번에 준다(역할과 동작은 clickable이 가진다)
             Modifier.clickable(role = Role.Button) { expanded = true }
-                .semantics { contentDescription = description },
+                .clearAndSetSemantics { contentDescription = description },
         )
         // M3 기본 면(surfaceContainer)은 라이트에서 회색이라 흰 면으로 바꾼다
         DropdownMenu(

@@ -59,9 +59,7 @@ import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
-import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.seoulToday
-import io.wid.dearby.shared.lib.weekdayText
 import io.wid.dearby.shared.ui.DearbyDayHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.rememberNow

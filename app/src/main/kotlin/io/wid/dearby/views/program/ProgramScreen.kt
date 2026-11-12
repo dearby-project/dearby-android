@@ -129,6 +129,7 @@ fun ProgramScreen(
                     ProgramHeadView(program, onOpenOrganization)
                     ProgramActivityGroups(
                         state = state.activities,
+                        counts = program.activityCounts,
                         today = seoulToday(now),
                         onOpenActivity = onOpenActivity,
                         onRetry = { model.activityFeed.refresh() },
