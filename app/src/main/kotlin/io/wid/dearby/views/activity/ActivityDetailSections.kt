@@ -50,6 +50,8 @@ private data class Point(
     val whenText: String?,
     /** 남은 묶음이 바꾸는 일정이면 날짜 대신 안내 */
     val pending: List<String> = emptyList(),
+    /** 안내의 뒷말 */
+    val what: String = "볼 수 있는 일정이에요",
 )
 
 /**
@@ -172,7 +174,7 @@ private val ScheduleRow.phase: SchedulePhase
 
 private fun periodPoint(choices: ActivityChoicesView, today: LocalDate): List<Point> {
     val pending = choices.pending.of(Field.Period)
-    if (pending.isNotEmpty()) return listOf(Point("period", "활동 기간", null, pending))
+    if (pending.isNotEmpty()) return listOf(Point("period", "활동 기간", null, pending, "볼 수 있어요"))
     val text = ActivityLabels.headPeriod(choices.resolved.period, today) ?: return emptyList()
     return listOf(Point("period", "활동 기간", text))
 }
@@ -223,10 +225,7 @@ private fun PointGroup(title: String, points: List<Point>, onChoose: () -> Unit)
                             )
                         }
                     }
-                    if (point.pending.isNotEmpty()) {
-                        val what = if (point.id == "period") "볼 수 있어요" else "볼 수 있는 일정이에요"
-                        PendingText(point.pending, what, onChoose)
-                    }
+                    if (point.pending.isNotEmpty()) PendingText(point.pending, point.what, onChoose)
                 }
             }
         }
