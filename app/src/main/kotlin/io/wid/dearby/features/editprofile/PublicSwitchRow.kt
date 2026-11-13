@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import io.wid.dearby.R
+import io.wid.dearby.shared.ui.dearbySwitchColors
 
 /**
  * 공개 여부 한 줄(스위치). 줄 전체가 하나의 스위치로 읽힌다. [enabled]가 false이면 켜고 끌 수 없다(다른 저장이 가는 중).
@@ -34,7 +35,14 @@ internal fun PublicSwitchRow(
             onValueChange = onCheckedChange,
         ),
         supportingContent = note?.let { { Text(it) } },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = dearbySwitchColors(),
+            )
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }

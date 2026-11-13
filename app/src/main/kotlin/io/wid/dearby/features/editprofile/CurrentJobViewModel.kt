@@ -10,7 +10,6 @@ import io.wid.dearby.entities.category.OrganizationRanks
 import io.wid.dearby.entities.category.rows
 import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.OrganizationApi
-import io.wid.dearby.entities.organization.subtitle
 import io.wid.dearby.entities.profile.CurrentJob
 import io.wid.dearby.entities.profile.CurrentJobInput
 import io.wid.dearby.entities.profile.CurrentJobKey
@@ -50,12 +49,6 @@ private const val PENDING = "pending"
 
 /** 조직 고르기에서 `이름으로 넣기` 줄을 가리키는 값(조직 id는 UUID라 겹치지 않는다) */
 const val NEW_ORGANIZATION = "new"
-
-/** 직무 고르기에서 `선택 안 함` 줄을 가리키는 값(학생처럼 직무가 없는 현직업) */
-const val NO_JOB = "none"
-
-/** 직급 고르기에서 `선택 안 함` 줄을 가리키는 값 */
-const val NO_RANK = "none"
 private const val SEARCH_DEBOUNCE_MS = 300L
 
 /** 현직업 시트의 쪽: 폼과 세 고르기(조직 · 직무 · 직급). 시트 안에서 본문을 갈아끼운다 */
@@ -63,13 +56,12 @@ enum class JobPage { Form, Organization, Job, Rank }
 
 /**
  * 폼에 고른 값. 조직은 목록에서 고르면 [organizationId]가 있고, 목록에 없어 이름으로 더하면 id 없이 [organizationName]만 있다.
- * [organizationNote]는 같은 이름을 가르는 부제다. 직무 · 직급은 선택이다(현직업을 통째로 보내므로 [rankId]를 빼면 직급이 지워진다)
+ * 직무 · 직급은 선택이다(현직업을 통째로 보내므로 [rankId]를 빼면 직급이 지워진다)
  */
 @Serializable
 data class JobForm(
     val organizationId: String? = null,
     val organizationName: String = "",
-    val organizationNote: String? = null,
     val jobId: String? = null,
     val jobName: String? = null,
     val rankId: String? = null,
@@ -78,12 +70,11 @@ data class JobForm(
     val hasOrganization: Boolean get() = organizationId != null || organizationName.isNotBlank()
 
     /** 조직을 바꾼다. 다른 조직(다른 id 또는 다른 이름)이면 직급은 비우고(직급은 조직 맥락에 붙는다) 직무는 둔다 */
-    fun withOrganization(id: String?, name: String, note: String?): JobForm {
+    fun withOrganization(id: String?, name: String): JobForm {
         val changed = id != organizationId || name != organizationName
         return copy(
             organizationId = id,
             organizationName = name,
-            organizationNote = note,
             rankId = rankId.takeUnless { changed },
             rankName = rankName.takeUnless { changed },
         )
@@ -103,7 +94,6 @@ data class JobForm(
         fun of(job: CurrentJob) = JobForm(
             organizationId = job.organization.id,
             organizationName = job.organization.name,
-            organizationNote = job.organization.subtitle(),
             jobId = job.job?.id,
             jobName = job.job?.name,
             rankId = job.rank?.id,
@@ -230,10 +220,10 @@ class CurrentJobViewModel(
     ).stateIn(viewModelScope, SharingStarted.Eagerly, RankPicker.Loading)
 
     /** `고르기` 단추를 누를 수 있는가: 고른 것이 지금 목록에 보일 때만 */
-    val canApply: StateFlow<Boolean> = combine(pending, searchState, tree, rankPicker, page) {
+    val canApply: StateFlow<Boolean> = combine(pending, searchState, jobPicker, rankPicker, page) {
             id,
             search,
-            nodes,
+            jobs,
             ranks,
             page,
         ->
@@ -244,9 +234,9 @@ class CurrentJobViewModel(
                 if (id == NEW_ORGANIZATION) loaded.canAdd else loaded.items.any { it.id == id }
             } == true
 
-            page == JobPage.Job -> id == NO_JOB || nodes?.flatten()?.any { it.id == id } == true
+            page == JobPage.Job -> (jobs as? JobPicker.Rows)?.rows?.any { it.node.id == id } == true
 
-            page == JobPage.Rank -> id == NO_RANK || ranks.visibleNode(id) != null
+            page == JobPage.Rank -> ranks.visibleNode(id) != null
 
             else -> false
         }
@@ -279,11 +269,17 @@ class CurrentJobViewModel(
 
     /** 시트를 열 때 연 때의 줄(null이면 추가)로 채운다. 이미 열려 있으면(회전 · 프로세스 재생성) 그대로 둔다 */
     fun open(existing: CurrentJob?) {
-        if (saved.get<Boolean>(OPENED) == true) return
+        val key = existing?.key?.let { Json.encodeToString(it) }
+        // 같은 줄을 이미 열어 둔 채 복원된 것이면 그대로 둔다(다른 줄이면 앞의 입력이 남은 것이라 새로 채운다)
+        if (saved.get<Boolean>(OPENED) == true && saved.get<String>(KEY) == key &&
+            saved.get<Boolean>(EDITING) == (existing != null)
+        ) {
+            return
+        }
         val base = existing?.let(JobForm::of) ?: JobForm()
         saved[OPENED] = true
         saved[EDITING] = existing != null
-        saved[KEY] = existing?.key?.let { Json.encodeToString(it) }
+        saved[KEY] = key
         saved[PAGE] = JobPage.Form.name
         writeForm(ORIGINAL, original, base)
         writeForm(FORM, formState, base)
@@ -347,23 +343,13 @@ class CurrentJobViewModel(
         when (page.value) {
             JobPage.Organization -> applyOrganization(id)
 
-            JobPage.Job ->
-                if (id == NO_JOB) {
-                    clearJob()
-                } else {
-                    tree.value?.flatten()?.firstOrNull { it.id == id }?.let { node ->
-                        editForm { it.copy(jobId = node.id, jobName = node.name) }
-                    }
-                }
+            JobPage.Job -> tree.value?.flatten()?.firstOrNull { it.id == id }?.let { node ->
+                editForm { it.copy(jobId = node.id, jobName = node.name) }
+            }
 
-            JobPage.Rank ->
-                if (id == NO_RANK) {
-                    clearRank()
-                } else {
-                    rankPicker.value.visibleNode(id)?.let { node ->
-                        editForm { it.copy(rankId = node.id, rankName = node.name) }
-                    }
-                }
+            JobPage.Rank -> rankPicker.value.visibleNode(id)?.let { node ->
+                editForm { it.copy(rankId = node.id, rankName = node.name) }
+            }
 
             JobPage.Form -> Unit
         }
@@ -374,11 +360,11 @@ class CurrentJobViewModel(
         val loaded = searchState.value as? OrganizationSearch.Loaded ?: return
         if (id == NEW_ORGANIZATION) {
             // 줄에 보인 검색어(결과가 온 검색어)로 더한다: 그 뒤에 더 친 글자가 섞이지 않게
-            if (loaded.canAdd) editForm { it.withOrganization(null, loaded.query, null) }
+            if (loaded.canAdd) editForm { it.withOrganization(null, loaded.query) }
         } else {
             loaded.items.firstOrNull { it.id == id }?.let { organization ->
                 editForm {
-                    it.withOrganization(organization.id, organization.name, organization.subtitle())
+                    it.withOrganization(organization.id, organization.name)
                 }
             }
         }
@@ -486,18 +472,23 @@ class CurrentJobViewModel(
                     ?: RankTitle.Own(root.name, ofOrganization = false)
             if (rows.isNotEmpty()) sections += RankSection(title, rows)
         }
-        // 위 구역과 같은 갈래는 빼고 나머지 갈래마다 한 구역
-        val ownGroup = root?.let { r -> tree.firstOrNull { it.contains(r.id) } }
+        // 위 구역에 나온 노드만 빼고 나머지를 갈래마다 한 구역으로 보인다(갈래 전체가 위에 나왔으면 그 갈래는 통째로 빠지고,
+        // 조직에 잎 하나만 붙었으면 같은 갈래의 나머지 직급이 남아 그 조직에서도 다른 직급을 고를 수 있다)
+        val ownIds = root?.let { r ->
+            r.children.ifEmpty { listOf(r) }.flatMap { it.ids() }.toSet()
+        }.orEmpty()
         for (group in tree) {
-            if (group.id == ownGroup?.id) continue
-            if (group.children.isEmpty()) {
-                // 자식이 없는 맨 위 노드는 그것이 곧 직급이다
-                val rows = listOf(group).rows(query)
-                if (rows.isNotEmpty()) sections += RankSection(null, rows)
-            } else {
-                val rows = group.children.rows(query)
-                if (rows.isNotEmpty()) sections += RankSection(RankTitle.Group(group.name), rows)
-            }
+            // 자식이 없는 맨 위 노드는 그것이 곧 직급이라 제목 없이 줄 하나다
+            val rows = group.children.ifEmpty { listOf(group) }.rows(query)
+                .filter { it.node.id !in ownIds }
+            if (rows.isEmpty()) continue
+            sections +=
+                RankSection(
+                    group.children.takeIf {
+                        it.isNotEmpty()
+                    }?.let { RankTitle.Group(group.name) },
+                    rows,
+                )
         }
         return RankPicker.Sections(sections)
     }
@@ -508,8 +499,7 @@ class CurrentJobViewModel(
                 id
         }?.node
 
-    private fun CategoryNode.contains(id: String): Boolean =
-        this.id == id || children.any { it.contains(id) }
+    private fun CategoryNode.ids(): List<String> = listOf(id) + children.flatMap { it.ids() }
 
     private fun editForm(change: (JobForm) -> JobForm) {
         writeForm(FORM, formState, change(formState.value))
@@ -552,7 +542,6 @@ class CurrentJobViewModel(
     private companion object {
         const val EDITING = "editing"
         const val ORG_QUERY_MAX = 100
-        const val ORG_NAME_MAX = 100
         const val CATEGORY_QUERY_MAX = 30
     }
 }

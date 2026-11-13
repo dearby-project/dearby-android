@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -48,14 +49,17 @@ import io.wid.dearby.R
 // 직업 시안의 고르기 쪽(조직 · 직무 · 직급 · 희망 직무)이 함께 쓰는 부품: 뒤로 + 제목, 알약 검색 칸, 흰 바탕 + 선 카드 안의 라디오 줄.
 // 시트 안에서 본문만 갈아끼우므로 시트 높이가 쪽마다 널뛰지 않게 본문 높이를 화면에서 정한다
 
-/** 고르기 본문(제목 · 검색 칸 · 목록)의 높이. 위에 손잡이와 아래 `고르기` 단추가 붙어 시안의 "위에서 120dp"에 가깝게 닿는다 */
+/**
+ * 고르기 본문(제목 · 검색 칸 · 목록)의 가장 큰 높이. 위에 손잡이와 아래 `고르기` 단추가 붙어 시안의 "위에서 120dp"에 가깝게 닿는다.
+ * 키보드가 올라와 창이 줄면 본문이 함께 줄도록 최대값으로만 쓴다
+ */
 @Composable
 internal fun pickerBodyHeight(): Dp = (
     LocalConfiguration.current.screenHeightDp *
         PICKER_BODY_FRACTION
     ).dp
 
-private const val PICKER_BODY_FRACTION = 0.62f
+private const val PICKER_BODY_FRACTION = 0.66f
 
 /** 고르기 쪽의 머리: 뒤로(폼으로) 화살표와 제목 */
 @Composable
@@ -65,13 +69,17 @@ internal fun PickerTitleRow(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(start = 0.dp)) {
+        IconButton(onClick = onBack) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.job_picker_back),
             )
         }
-        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.semantics { heading() },
+        )
     }
 }
 

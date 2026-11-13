@@ -90,6 +90,7 @@ import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbyValueRow
 import io.wid.dearby.shared.ui.dearbyInlineTextFieldColors
+import io.wid.dearby.shared.ui.dearbySwitchColors
 
 /**
  * 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 수정 액션으로 연다): 첫 글자 원 → 핸들 → 기본(이름 · 소개와
@@ -580,6 +581,7 @@ private fun PublicSwitch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         enabled = enabled,
+        colors = dearbySwitchColors(),
         modifier = Modifier.semantics { contentDescription = description },
     )
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -122,6 +123,8 @@ fun CurrentJobSheet(
                 model::showOrganizations,
                 model::showJobs,
                 model::showRanks,
+                model::clearJob,
+                model::clearRank,
             )
 
             JobPage.Organization -> OrganizationPickPage(model)
@@ -140,6 +143,8 @@ private fun JobFormCard(
     onPickOrganization: () -> Unit,
     onPickJob: () -> Unit,
     onPickRank: () -> Unit,
+    onClearJob: () -> Unit,
+    onClearRank: () -> Unit,
 ) {
     DearbyGroup {
         DearbyValueRow(
@@ -148,9 +153,21 @@ private fun JobFormCard(
             onPickOrganization,
         )
         DearbyGroupDivider()
-        DearbyValueRow(stringResource(R.string.job_job), form.jobName.orEmpty(), onPickJob)
+        DearbyValueRow(
+            label = stringResource(R.string.job_job),
+            value = form.jobName.orEmpty(),
+            onClick = onPickJob,
+            onClear = onClearJob,
+            clearLabel = stringResource(R.string.job_job_clear),
+        )
         DearbyGroupDivider()
-        DearbyValueRow(stringResource(R.string.job_rank), form.rankName.orEmpty(), onPickRank)
+        DearbyValueRow(
+            label = stringResource(R.string.job_rank),
+            value = form.rankName.orEmpty(),
+            onClick = onPickRank,
+            onClear = onClearRank,
+            clearLabel = stringResource(R.string.job_rank_clear),
+        )
     }
 }
 
@@ -159,7 +176,7 @@ private fun OrganizationPickPage(model: CurrentJobViewModel) {
     val query by model.orgQuery.collectAsState()
     val search by model.organizationSearch.collectAsState()
     val pending by model.pending.collectAsState()
-    Column(Modifier.fillMaxWidth().height(pickerBodyHeight())) {
+    Column(Modifier.fillMaxWidth().heightIn(max = pickerBodyHeight())) {
         PickerTitleRow(stringResource(R.string.job_organization), model::backToForm)
         PickerSearchField(
             query,
@@ -167,7 +184,8 @@ private fun OrganizationPickPage(model: CurrentJobViewModel) {
             model::onOrgQueryChange,
         )
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp),
+            Modifier.weight(1f).selectableGroup().verticalScroll(rememberScrollState())
+                .padding(top = 16.dp),
         ) {
             when (val state = search) {
                 OrganizationSearch.Idle -> Unit
@@ -276,7 +294,7 @@ private fun JobPickPage(model: CurrentJobViewModel) {
     val query by model.categoryQuery.collectAsState()
     val picker by model.jobPicker.collectAsState()
     val pending by model.pending.collectAsState()
-    Column(Modifier.fillMaxWidth().height(pickerBodyHeight())) {
+    Column(Modifier.fillMaxWidth().heightIn(max = pickerBodyHeight())) {
         PickerTitleRow(stringResource(R.string.job_job), model::backToForm)
         PickerSearchField(
             query,
@@ -284,7 +302,8 @@ private fun JobPickPage(model: CurrentJobViewModel) {
             model::onCategoryQueryChange,
         )
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp),
+            Modifier.weight(1f).selectableGroup().verticalScroll(rememberScrollState())
+                .padding(top = 16.dp),
         ) {
             when (val state = picker) {
                 JobPicker.Loading -> PickerLoading()
@@ -292,15 +311,6 @@ private fun JobPickPage(model: CurrentJobViewModel) {
                 JobPicker.Failed -> PickerLoadFailed(model::retryJobs)
 
                 is JobPicker.Rows -> {
-                    // 학생처럼 직무가 없는 현직업을 위해 고르지 않는 선택지를 맨 위에 둔다
-                    if (query.isBlank()) {
-                        DearbyGroup {
-                            RadioRow(pending == NO_JOB, { model.select(NO_JOB) }) {
-                                Text(stringResource(R.string.job_job_none_pick))
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                    }
                     if (state.rows.isEmpty()) {
                         Text(
                             stringResource(R.string.job_job_none),
@@ -356,15 +366,6 @@ private fun RankPickPage(model: CurrentJobViewModel) {
                 RankPicker.Failed -> PickerLoadFailed(model::retryRanks)
 
                 is RankPicker.Sections -> {
-                    // 학생처럼 직급이 없는 현직업을 위해 고르지 않는 선택지를 맨 위에 둔다
-                    if (query.isBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        DearbyGroup {
-                            RadioRow(pending == NO_RANK, { model.select(NO_RANK) }) {
-                                Text(stringResource(R.string.job_rank_none_pick))
-                            }
-                        }
-                    }
                     if (state.sections.isEmpty()) {
                         Text(
                             stringResource(R.string.job_rank_none),
@@ -372,13 +373,17 @@ private fun RankPickPage(model: CurrentJobViewModel) {
                             modifier = Modifier.padding(16.dp),
                         )
                     }
-                    // 고른 조직에서 쓰는 직급이 있으면 그 구역이 맨 위고, 나머지 갈래들 앞에 `다른 직급` 소제목을 한 번 둔다
+                    // 고른 조직에서 쓰는 직급이 있으면 그 구역이 맨 위고, 나머지 구역들 앞에 `다른 직급` 소제목을 한 번 둔다
                     val hasOwn = state.sections.firstOrNull()?.title is RankTitle.Own
                     var othersShown = false
                     state.sections.forEach { section ->
                         if (hasOwn && section.title !is RankTitle.Own && !othersShown) {
                             othersShown = true
-                            SectionTitle(stringResource(R.string.job_rank_others))
+                            SectionTitle(
+                                stringResource(R.string.job_rank_others),
+                                strong = true,
+                                top = 32,
+                            )
                         }
                         when (val title = section.title) {
                             is RankTitle.Own -> SectionTitle(
@@ -390,6 +395,8 @@ private fun RankPickPage(model: CurrentJobViewModel) {
                                     },
                                     title.name,
                                 ),
+                                strong = true,
+                                top = 8,
                             )
 
                             is RankTitle.Group -> SectionTitle(title.name)
@@ -416,15 +423,17 @@ private fun RankPickPage(model: CurrentJobViewModel) {
     }
 }
 
-// 구역 소제목: 보조 글자 13sp 굵게, 화면 읽기는 제목으로 읽는다
+// 구역 소제목: `○○에서 쓰는 직급` · `다른 직급`([strong])은 15sp 굵게 본문색, 갈래 이름은 13sp 굵게 보조색. 화면 읽기는 제목으로 읽는다
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(text: String, strong: Boolean = false, top: Int = 16) {
+    val typography = MaterialTheme.typography
+    val colors = MaterialTheme.colorScheme
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp).semantics {
-            heading()
-        },
+        style = if (strong) typography.titleMedium else typography.titleSmall,
+        color = if (strong) colors.onSurface else colors.onSurfaceVariant,
+        modifier = Modifier
+            .padding(start = 16.dp, top = top.dp, bottom = 8.dp)
+            .semantics { heading() },
     )
 }

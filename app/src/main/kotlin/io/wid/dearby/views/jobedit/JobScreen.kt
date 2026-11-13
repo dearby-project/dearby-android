@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -29,6 +30,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,7 +59,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.organization.OrganizationApi
-import io.wid.dearby.entities.organization.ui.OrganizationThumbnail
 import io.wid.dearby.entities.profile.CurrentJob
 import io.wid.dearby.entities.profile.CurrentJobKey
 import io.wid.dearby.entities.profile.EmploymentStatus
@@ -77,6 +78,7 @@ import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.dearbySwitchColors
 
 private const val SHEET_NEW_JOB = "job-new"
 private const val SHEET_JOB = "job:"
@@ -138,6 +140,7 @@ fun JobScreen(
                     profile = profile.profile,
                     enabled = !updating,
                     onStatusChange = model::changeEmployment,
+                    onSeekingChange = model::changeSeeking,
                     onPublicChange = model::changePublic,
                     onOpen = { sheet = it },
                 )
@@ -171,6 +174,7 @@ private fun JobContent(
     profile: MyProfile,
     enabled: Boolean,
     onStatusChange: (EmploymentStatus?) -> Unit,
+    onSeekingChange: (Boolean) -> Unit,
     onPublicChange: (Boolean) -> Unit,
     onOpen: (String) -> Unit,
 ) {
@@ -180,7 +184,11 @@ private fun JobContent(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 32.dp),
     ) {
-        DearbyGroup { StatusRow(status, jobs.size, enabled, onStatusChange) }
+        DearbyGroup {
+            StatusRow(status, jobs.size, enabled, onStatusChange)
+            DearbyGroupDivider()
+            SeekingRow(profile.jobSeeking, enabled, onSeekingChange)
+        }
         if (status != EmploymentStatus.Unemployed) {
             DearbyGroupHeader(stringResource(R.string.job_current))
             DearbyGroup {
@@ -218,9 +226,12 @@ private fun JobContent(
             PublicSwitchRow(
                 checked = profile.jobPublic,
                 onCheckedChange = onPublicChange,
-                // 지금 상태 · 현직업 · 희망 직무가 모두 비면 서버가 늘 비공개로 둔다
+                // 지금 상태 · 현직업 · 희망 직무 · 구직 중이 모두 비면 서버가 늘 비공개로 둔다
                 enabled = enabled &&
-                    (status != null || jobs.isNotEmpty() || profile.desiredJobs.isNotEmpty()),
+                    (
+                        status != null || jobs.isNotEmpty() || profile.desiredJobs.isNotEmpty() ||
+                            profile.jobSeeking
+                        ),
             )
         }
     }
@@ -356,6 +367,29 @@ private fun StatusRow(
     }
 }
 
+// 구직 중 줄: 지금 상태와 따로 켜는 스위치. 바꾸는 즉시 저장한다
+@Composable
+private fun SeekingRow(seeking: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.job_seeking)) },
+        modifier = Modifier.toggleable(
+            value = seeking,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onChange,
+        ),
+        trailingContent = {
+            Switch(
+                checked = seeking,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = dearbySwitchColors(),
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}
+
 // 현직업 줄: 첫 줄에 `상위 조직 › `(보조 글자)와 조직 이름, 둘째 줄에 `직무 · 직급`, 오른쪽에 화살표. 줄 전체가 하나의 누르는 대상이다
 @Composable
 private fun JobRow(job: CurrentJob, enabled: Boolean, onClick: () -> Unit) {
@@ -377,7 +411,6 @@ private fun JobRow(job: CurrentJob, enabled: Boolean, onClick: () -> Unit) {
         supportingContent = job.detail()?.let {
             { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         },
-        leadingContent = { OrganizationThumbnail(job.organization, 40.dp) },
         trailingContent = {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,

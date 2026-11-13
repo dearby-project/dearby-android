@@ -2,7 +2,7 @@ package io.wid.dearby.features.editprofile
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -61,7 +61,7 @@ fun DesiredJobsSheet(
         },
         cancel = false,
     ) {
-        Column(Modifier.fillMaxWidth().height(pickerBodyHeight())) {
+        Column(Modifier.fillMaxWidth().heightIn(max = pickerBodyHeight())) {
             PickerSearchField(query, stringResource(R.string.job_job_search), model::onQueryChange)
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp),
