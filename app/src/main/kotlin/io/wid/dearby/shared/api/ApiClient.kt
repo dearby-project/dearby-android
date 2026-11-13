@@ -1,6 +1,5 @@
 package io.wid.dearby.shared.api
 
-import android.os.LocaleList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -52,7 +51,9 @@ class ApiClient(
             Request.Builder()
                 .url(url)
                 .header("Accept", "application/json")
-                .header("Accept-Language", acceptLanguage())
+                // 서버는 분류 이름을 이 헤더로 고르고 없으면 영어를 먼저 준다. 앱 문구가 한국어뿐인 동안은 ko로 고정한다
+                // (번역을 넣을 때 기기 언어로 바꾼다)
+                .header("Accept-Language", "ko")
                 .tag(Authenticated::class.java, Authenticated(authenticated))
                 .method(
                     method,
@@ -139,19 +140,6 @@ class ApiClient(
 
 private val JsonMediaType = "application/json; charset=utf-8".toMediaType()
 private val EmptyBody = "".toRequestBody(JsonMediaType)
-
-/**
- * 기기 언어 목록을 `Accept-Language` 값으로 만든다. 서버는 분류 이름을 ko · en 가운데 q값이 큰 쪽 글로 고르고
- * 헤더가 없으면 영어를 고르므로, 앞의 언어가 서버가 모르는 언어여도 뒤의 언어가 닿게 목록 전체를 q값을 줄여 보낸다
- * (예: `ja-JP,ko-KR;q=0.9`). 확장(`-u-nu-…`)은 서버가 쓰지 않아 뺀다
- */
-private fun acceptLanguage(): String {
-    val locales = LocaleList.getDefault()
-    return (0 until locales.size()).joinToString(",") { i ->
-        val tag = locales[i].stripExtensions().toLanguageTag()
-        if (i == 0) tag else "$tag;q=0.${(10 - i).coerceAtLeast(1)}"
-    }
-}
 
 // 코루틴이 취소되면 진행 중인 호출도 취소한다. UploadApi의 저장소 PUT도 쓴다
 internal suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
