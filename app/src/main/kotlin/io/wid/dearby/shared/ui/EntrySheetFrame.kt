@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
@@ -53,12 +54,14 @@ import kotlinx.coroutines.launch
  * [busy]는 다른 곳에서 이 프로필을 저장하는 중이라는 뜻이다.
  * [scrollContent]가 true면 본문만 세로로 스크롤하고(남는 높이까지만 차지) 제목 · 오류 · 단추는 고정이다.
  * 본문 자체가 LazyColumn이면 false로 두고 본문이 `Modifier.weight(1f, fill = false)`를 준다.
- * [deleteMessage]는 지우기 확인 문구이고 없으면 프로필 항목의 문구다
+ * [deleteMessage]는 지우기 확인 문구이고 없으면 프로필 항목의 문구다.
+
+ * [cancel]이 false이면 취소 단추만 뺀다(닫을 때 바뀐 것을 묻는 것은 그대로다). [title]이 null이면 제목을 그리지 않는다
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntrySheetFrame(
-    title: String,
+    title: String?,
     saveLabel: String,
     hasChanges: Boolean,
     canSave: Boolean,
@@ -70,6 +73,7 @@ fun EntrySheetFrame(
     deleteLabel: String? = null,
     deleteMessage: String? = null,
     scrollContent: Boolean = false,
+    cancel: Boolean = true,
     onDelete: suspend () -> Boolean = { true },
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -127,7 +131,7 @@ fun EntrySheetFrame(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
+            if (title != null) Text(title, style = MaterialTheme.typography.headlineMedium)
             if (scrollContent) {
                 Column(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -155,10 +159,12 @@ fun EntrySheetFrame(
                         OutlinedIconButton(
                             onClick = { confirmingDelete = true },
                             enabled = !blocked,
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier.size(52.dp),
+                            shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(
                                 1.dp,
-                                error.copy(alpha = if (blocked) 0.38f else 1f),
+                                MaterialTheme.colorScheme.outlineVariant
+                                    .copy(alpha = if (blocked) 0.38f else 1f),
                             ),
                             colors = IconButtonDefaults.outlinedIconButtonColors(
                                 contentColor = error,
@@ -170,7 +176,7 @@ fun EntrySheetFrame(
                     Button(
                         onClick = { run(onSave) },
                         enabled = canSave && !blocked,
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier.weight(1f).height(52.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = TealFill,
                             contentColor = OnTealFill,
@@ -188,12 +194,14 @@ fun EntrySheetFrame(
                         }
                     }
                 }
-                TextButton(
-                    onClick = ::cancel,
-                    enabled = !blocked,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.cancel))
+                if (cancel) {
+                    TextButton(
+                        onClick = ::cancel,
+                        enabled = !blocked,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.cancel))
+                    }
                 }
             }
         }

@@ -10,33 +10,37 @@ import java.io.IOException
 import java.net.URLDecoder
 
 // 프로필 수정(서버 profile.md "고치기: PATCH /v1/profiles/me")의 요청 본문, 입력 정리, 한 항목만 바꾼 배열 만들기.
-// 서버는 보낸 칸만 바꾸고(칸을 빼면 그대로, 직업 · 소개는 빈 문자열이면 비움) 소셜 링크 · 링크 · 연락처는 배열을 통째로 바꾼다.
+// 서버는 보낸 칸만 바꾸고(칸을 빼면 그대로, 소개는 빈 문자열이면 비움) 소셜 링크 · 링크 · 연락처 · 현직업은 배열을 통째로 바꾼다.
 // 그래서 항목 하나를 바꿀 때도 나머지 항목을 지금의 공개 여부와 함께 다시 보낸다(빼면 비공개가 된다). android.*를 쓰지 않는다
 
 /** 서버 규칙의 길이(profile.md "항목"). 글자 수는 유니코드 문자(code point) 기준이다 */
 object ProfileLimits {
     const val NAME = 30
-    const val JOB = 40
     const val BIO = 150
     const val BIO_LINES = 3
     const val LINK_TITLE = 30
     const val LINK_URL = 500
     const val LINKS = 5
+    const val CURRENT_JOBS = 5
 }
 
 /**
  * `PATCH /v1/profiles/me` 본문. 값이 null인 칸은 보내지 않는다(= 그대로).
  * **모든 칸의 기본값이 null이어야 한다**: ApiClient의 Json은 기본값과 같은 칸을 쓰지 않는데(encodeDefaults = false),
- * 이 동작이 "빼면 그대로"를 만든다. 서버에서 `name: null`은 400이고 `job: null`은 직업을 지운다.
- * 직업 · 소개를 비울 때는 빈 문자열을 보내고, `jobPublic` · `bioPublic`을 빼면 그대로다.
+ * 이 동작이 "빼면 그대로"를 만든다. 서버에서 `name: null`은 400이다.
+ * 소개를 비울 때는 빈 문자열을 보내고, `jobPublic` · `bioPublic`을 빼면 그대로다.
  * 배열 항목은 응답 모델을 그대로 쓴다: `public`이 false면 키가 빠지는데 서버는 빠진 것을 비공개로 읽는다.
- * `imageUploadId`는 올린 사진의 업로드 id(한 번만 붙는다)이고 서버에서 `null`은 사진을 지운다. 코틀린 null은 본문에서 빠지므로
- * (= 그대로) 지우기는 [JsonNull]을 실어야 한다: [photo] · [withoutPhoto]로 만든다
+ * `imageUploadId` · `employmentStatus`는 서버에서 `null`이 비운다(사진 지우기 · 지금 상태 비우기). 코틀린 null은 본문에서 빠지므로
+ * (= 그대로) 비우기는 [JsonNull]을 실어야 한다: [photo] · [withoutPhoto] · [employment]로 만든다.
+ * `currentJobs` · `desiredJobIds`는 통째로 바꾼다(빈 배열이면 모두 지운다)
  */
 @Serializable
 data class ProfilePatch(
     val name: String? = null,
-    val job: String? = null,
+    val employmentStatus: JsonElement? = null,
+    val currentJobs: List<CurrentJobInput>? = null,
+    val desiredJobIds: List<String>? = null,
+    val jobSeeking: Boolean? = null,
     val jobPublic: Boolean? = null,
     val bio: String? = null,
     val bioPublic: Boolean? = null,
@@ -51,8 +55,36 @@ data class ProfilePatch(
 
         /** 사진을 지운다(`"imageUploadId": null`) */
         fun withoutPhoto() = ProfilePatch(imageUploadId = JsonNull)
+
+        /**
+         * 지금 상태를 바꾼다. null이면 비운다(`"employmentStatus": null`). 무직인데 현직업이 남아 있으면 서버가 400이라
+         * 무직은 [ProfileEditing.settingEmployment]가 현직업을 함께 지워 만든다
+         */
+        fun employment(status: EmploymentStatus?) =
+            ProfilePatch(employmentStatus = status?.let { JsonPrimitive(it.value) } ?: JsonNull)
     }
 }
+
+/**
+ * 현직업 한 건을 보내는 모양(서버 profile.md "직업"). 조직은 [organizationId](목록에서 고름)와 [organizationName](목록에 없어
+ * 이름으로 새로 더함) 가운데 하나만 보낸다. 배열을 통째로 바꾸므로 [jobId] · [rankId]를 빼면 그 줄의 직무 · 직급이 지워진다
+ */
+@Serializable
+data class CurrentJobInput(
+    val organizationId: String? = null,
+    val organizationName: String? = null,
+    val jobId: String? = null,
+    val rankId: String? = null,
+)
+
+/**
+ * 현직업 줄을 찾는 열쇠: 같은 조직 · 직무는 두 번 없다(서버가 400). 앞 저장으로 순서가 밀려도 이것으로 다시 찾는다.
+ * 고치는 중인 줄을 시트가 SavedStateHandle에 문자열(JSON)로 두므로 직렬화할 수 있다
+ */
+@Serializable
+data class CurrentJobKey(val organizationId: String, val jobId: String?)
+
+val CurrentJob.key: CurrentJobKey get() = CurrentJobKey(organization.id, job?.id)
 
 /** 프로필 수정에서 한 칸을 차지하는 종류: 이메일 · 전화와 로고로 보이는 서비스 열세 가지 */
 enum class EntryKind(
@@ -354,6 +386,42 @@ object ProfileEditing {
         }
         return ProfilePatch(links = links)
     }
+
+    /**
+     * 현직업 배열 본문. 서버가 통째로 바꾸므로 지금 줄을 `organizationId` · `jobId` · `rankId` 그대로(미확인 조직도 응답의 id로)
+     * 다시 싣는다. [replacing]이 null이면 [entry]를 끝에 더하고, 아니면 그 줄을 [entry]로 바꾸거나([entry]가 null이면) 뺀다.
+     * 그 줄이 이미 없으면(다른 곳에서 바뀜) null이다 = 보낼 것이 없다
+     */
+    fun settingCurrentJob(
+        entry: CurrentJobInput?,
+        replacing: CurrentJobKey?,
+        profile: MyProfile,
+    ): ProfilePatch? {
+        val jobs = profile.currentJobs.map {
+            CurrentJobInput(it.organization.id, null, it.job?.id, it.rank?.id)
+        }.toMutableList()
+        if (replacing != null) {
+            val index = profile.currentJobs.indexOfFirst { it.key == replacing }
+            if (index < 0) return null
+            if (entry != null) jobs[index] = entry else jobs.removeAt(index)
+        } else if (entry != null) {
+            jobs += entry
+        }
+        return ProfilePatch(currentJobs = jobs)
+    }
+
+    /**
+     * 지금 상태만 바꾼 본문. 무직으로 바꿀 때 현직업이 있으면 함께 지운다(서버는 무직인데 현직업이 남으면 400이고
+     * 저절로 지우지 않는다)
+     */
+    fun settingEmployment(status: EmploymentStatus?, profile: MyProfile): ProfilePatch =
+        ProfilePatch.employment(status).let {
+            if (status == EmploymentStatus.Unemployed && profile.currentJobs.isNotEmpty()) {
+                it.copy(currentJobs = emptyList())
+            } else {
+                it
+            }
+        }
 
     /**
      * GitHub(소셜 링크) 또는 디스코드(연락처)의 공개 여부만 바꾼 프로필. 두 곳은 항목 하나만 돌려주는 따로 부르는 API라

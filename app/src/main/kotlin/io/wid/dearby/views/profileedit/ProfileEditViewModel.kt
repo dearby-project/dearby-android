@@ -37,23 +37,17 @@ import java.io.IOException
 private const val DRAFT = "draft"
 private const val BASELINE = "baseline"
 
-/** 이름 · 직업 · 소개와 공개 둘의 초안. 완료가 한 번에 저장한다(서버 PATCH가 이 다섯 칸을 바꾼다) */
+/**
+ * 이름 · 소개와 소개 공개의 초안. 완료가 한 번에 저장한다. 직업(지금 상태 · 현직업)은 초안이 아니라 줄을 누르면 열리는 시트가
+ * 바로 저장한다
+ */
 @Serializable
-data class Draft(
-    val name: String,
-    val job: String,
-    val jobPublic: Boolean,
-    val bio: String,
-    val bioPublic: Boolean,
-) {
-    /** 앞뒤 공백을 지우고 값이 없는 직업 · 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다 */
+data class Draft(val name: String, val bio: String, val bioPublic: Boolean) {
+    /** 앞뒤 공백을 지우고 값이 없는 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다 */
     fun normalized(): Draft {
-        val trimmedJob = job.trim()
         val trimmedBio = bio.trim()
         return Draft(
             name = name.trim(),
-            job = trimmedJob,
-            jobPublic = jobPublic && trimmedJob.isNotEmpty(),
             bio = trimmedBio,
             bioPublic = bioPublic && trimmedBio.isNotEmpty(),
         )
@@ -62,8 +56,6 @@ data class Draft(
     companion object {
         fun of(profile: MyProfile) = Draft(
             name = profile.name,
-            job = profile.job.orEmpty(),
-            jobPublic = profile.jobPublic,
             bio = profile.bio.orEmpty(),
             bioPublic = profile.bioPublic,
         ).normalized()
@@ -161,19 +153,9 @@ class ProfileEditViewModel(
         it.copy(name = ProfileInput.line(text, ProfileLimits.NAME))
     }
 
-    fun onJobChange(text: String) = edit {
-        val job = ProfileInput.line(text, ProfileLimits.JOB)
-        // 값을 비우면 공개는 꺼진다(서버 규칙). 다시 넣으면 꺼진 채 시작한다
-        it.copy(job = job, jobPublic = it.jobPublic && job.isNotBlank())
-    }
-
     fun onBioChange(text: String) = edit {
         val bio = ProfileInput.bio(text)
         it.copy(bio = bio, bioPublic = it.bioPublic && bio.isNotBlank())
-    }
-
-    fun onJobPublicChange(isPublic: Boolean) = edit {
-        it.copy(jobPublic = isPublic)
     }
 
     fun onBioPublicChange(isPublic: Boolean) = edit {
@@ -195,8 +177,6 @@ class ProfileEditViewModel(
                 // 바꾼 칸만 보낸다: 건드리지 않은 칸을 다른 기기에서 바뀐 값 위에 덮어쓰지 않는다
                 val patch = ProfilePatch(
                     name = next.name.takeIf { it != base.name },
-                    job = next.job.takeIf { it != base.job },
-                    jobPublic = next.jobPublic.takeIf { it != base.jobPublic },
                     bio = next.bio.takeIf { it != base.bio },
                     bioPublic = next.bioPublic.takeIf { it != base.bioPublic },
                 )

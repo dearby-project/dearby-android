@@ -1,5 +1,6 @@
 package io.wid.dearby.shared.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,13 +27,14 @@ fun DearbyGroupHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** 줄 묶음: 시안의 inset 그룹처럼 둥근 면(surfaceContainer) 하나에 줄을 모은다 */
+/** 줄 묶음: 흰 바탕에 1dp 선을 두른 둥근 면 하나에 줄을 모은다(회색 채움은 쓰지 않는다. 직업 시안) */
 @Composable
 fun DearbyGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.background,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(content = content)
     }

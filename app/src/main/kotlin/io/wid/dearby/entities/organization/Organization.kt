@@ -29,8 +29,22 @@ data class Organization(
     /** `경기 수원시` 같은 "시도 약칭 + 시군구". 주소를 모르면 null */
     val region: String? = null,
     val ancestors: List<Organization> = emptyList(),
+    /** 목록 · 검색 항목에만 온다: 최상위부터 바로 위 상위 조직까지의 이름(같은 이름의 학과 · 기관을 가르려고 이름 앞에 붙여 그린다) */
+    val ancestorNames: List<String> = emptyList(),
+    /** 목록 · 검색 항목에만 온다: 공정위 기업집단이면 true(고르기 줄이 "그룹" 배지를 붙인다) */
+    val isBusinessGroup: Boolean = false,
 )
 
 /** `GET /v1/organizations/{id}/children`의 한 쪽. [totalCount]는 쪽과 관계없는 바로 아래 하위 조직 수다 */
 @Serializable
 data class OrganizationPage(val items: List<Organization>, val totalCount: Int)
+
+/**
+ * 같은 이름의 조직을 가르는 한 줄: 상위 조직 사슬(`서울대학교 › 공과대학`)과 지역(`경기 수원시`). 목록 · 검색 항목은 이름 사슬
+ * [Organization.ancestorNames]가, 프로필 응답은 상위 조직 객체 [Organization.ancestors]가 채워져 온다. 둘 다 없으면 null이다
+ */
+fun Organization.subtitle(): String? {
+    val chain = ancestorNames.ifEmpty { ancestors.map { it.name } }.joinToString(" › ")
+    return listOf(chain, region.orEmpty()).filter(String::isNotBlank).joinToString(" · ")
+        .takeIf(String::isNotEmpty)
+}

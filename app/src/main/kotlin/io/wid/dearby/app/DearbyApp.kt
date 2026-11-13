@@ -35,6 +35,7 @@ import io.wid.dearby.app.navigation.CardsRoute
 import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.HomeRoute
+import io.wid.dearby.app.navigation.JobRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
 import io.wid.dearby.app.navigation.MyActivityHistoryRoute
 import io.wid.dearby.app.navigation.OrganizationRoute
@@ -60,6 +61,7 @@ import io.wid.dearby.views.activity.ActivityDetailScreen
 import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.home.HomeScreen
+import io.wid.dearby.views.jobedit.JobScreen
 import io.wid.dearby.views.matchqueue.MatchQueueScreen
 import io.wid.dearby.views.myactivity.MyActivityHistoryScreen
 import io.wid.dearby.views.organization.OrganizationScreen
@@ -365,7 +367,17 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             projectApi = graph.projectApi,
                             github = graph.github,
                             onBack = { navController.back(entry) },
+                            onOpenJob = { navController.open(JobRoute, entry) },
                             onRetry = graph.onboarding::refresh,
+                        )
+                    }
+                    composable<JobRoute> { entry ->
+                        JobScreen(
+                            profile = myProfile,
+                            store = graph.myProfile,
+                            organizations = graph.organizationApi,
+                            categories = graph.categories,
+                            onBack = { navController.back(entry) },
                         )
                     }
                     composable<ProjectDetailRoute> { entry ->

@@ -1,5 +1,7 @@
 package io.wid.dearby.entities.profile
 
+import io.wid.dearby.entities.category.CategoryRef
+import io.wid.dearby.entities.organization.Organization
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -38,11 +40,30 @@ data class Contact(
     val verified: Boolean? = null,
 )
 
+/**
+ * 현직업 한 건(서버 profile.md "직업"). [job]은 학생처럼 직무가 없으면, [rank]는 직급을 고르지 않았으면 null이다.
+ * 조직 이름은 언어를 나누지 않고, 직무 · 직급 이름은 요청의 Accept-Language로 서버가 고른 글이다
+ */
+@Serializable
+data class CurrentJob(
+    val organization: Organization,
+    val job: CategoryRef? = null,
+    val rank: CategoryRef? = null,
+)
+
 /** 내 프로필과 다른 사람 프로필이 함께 가진 칸. 머리 화면이 둘을 같은 모양으로 그린다. [imageUrl]은 사진의 공개 주소(없으면 null) */
 interface ProfileContent {
     val handle: String
     val name: String
-    val job: String?
+
+    /** `EMPLOYED` · `STUDENT` · `UNEMPLOYED` · `FREELANCE`. 서버가 늘려도 깨지지 않게 문자열로 받고, 비웠거나 비공개면 null */
+    val employmentStatus: String?
+
+    /** 고른 순서. 다른 사람 프로필은 주인이 직업을 공개로 켠 때만 채워진다 */
+    val currentJobs: List<CurrentJob>
+
+    /** 구직 중(지금 상태와 따로 켜는 칸). 늘 불리언이고, 배포 전 서버처럼 칸이 없거나 주인이 직업을 비공개로 두면 false다 */
+    val jobSeeking: Boolean
     val bio: String?
     val imageUrl: String?
     val socialLinks: List<SocialLink>
@@ -55,12 +76,19 @@ interface ProfileContent {
 data class MyProfile(
     override val handle: String,
     override val name: String,
-    override val job: String? = null,
+    override val employmentStatus: String? = null,
+    override val currentJobs: List<CurrentJob> = emptyList(),
+    override val jobSeeking: Boolean = false,
     override val bio: String? = null,
     override val socialLinks: List<SocialLink> = emptyList(),
     override val links: List<ProfileLink> = emptyList(),
     override val contacts: List<Contact> = emptyList(),
     override val imageUrl: String? = null,
+    /**
+     * 희망 직무(편집은 아직 없다). 직업 공개는 지금 상태 · 현직업 · 희망 직무가 모두 비면 서버가 늘 끄므로,
+     * 공개 스위치를 켜고 끌 수 있는지 가르는 데만 읽는다
+     */
+    val desiredJobs: List<CategoryRef> = emptyList(),
     val jobPublic: Boolean = false,
     val bioPublic: Boolean = false,
     val joinedAt: String? = null,
@@ -71,7 +99,9 @@ data class MyProfile(
 data class PublicProfile(
     override val handle: String,
     override val name: String,
-    override val job: String? = null,
+    override val employmentStatus: String? = null,
+    override val currentJobs: List<CurrentJob> = emptyList(),
+    override val jobSeeking: Boolean = false,
     override val bio: String? = null,
     override val socialLinks: List<SocialLink> = emptyList(),
     override val links: List<ProfileLink> = emptyList(),

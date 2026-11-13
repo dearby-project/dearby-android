@@ -74,6 +74,7 @@ import io.wid.dearby.entities.profile.PhotoFailure
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.ProfileLimits
 import io.wid.dearby.entities.profile.canRetry
+import io.wid.dearby.entities.profile.jobHeadline
 import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.MyProjectsStore
@@ -84,15 +85,18 @@ import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.lib.squareJpeg
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
+import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
+import io.wid.dearby.shared.ui.DearbyValueRow
+import io.wid.dearby.shared.ui.dearbyInlineTextFieldColors
+import io.wid.dearby.shared.ui.dearbySwitchColors
 
 /**
- * 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 수정 액션으로 연다): 첫 글자 원 → 핸들 → 기본(이름 · 직업 · 소개와
- * 직업 · 소개 공개) → 연락처 → SNS → 링크. 사진은 원 아래 `사진 바꾸기`로 고르면(Photo Picker) 완료와 따로 바로 올려 붙인다.
- * 이름 · 직업 · 소개와 공개 스위치 둘은 이 화면의 초안이고 `완료`가 바뀐 칸만 한 번에 저장한다.
- * 연락처 · SNS · 링크 항목은 줄을 누르면 열리는 시트에서 바로 저장한다(완료와 따로). 편집 화면이라 뒤로 가기 대신 닫기(X)를 두고,
+ * 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 수정 액션으로 연다): 첫 글자 원 → 핸들 → 기본(이름 · 소개와
+ * 소개 공개) → 직업(지금 상태 · 현직업, 세 플랫폼 구성안 v2) → 연락처 → SNS → 링크. 사진은 원 아래 `사진 바꾸기`로 고르면
+ * (Photo Picker) 완료와 따로 바로 올려 붙인다. 이름 · 소개와 소개 공개 스위치는 이 화면의 초안이고 `완료`가 바뀐 칸만
+ * 한 번에 저장한다. 직업 · 연락처 · SNS · 링크 항목은 줄을 누르면 열리는 시트(지금 상태는 메뉴)에서 바로 저장한다(완료와 따로). 편집 화면이라 뒤로 가기 대신 닫기(X)를 두고,
  * 초안이 바뀌었으면 닫기 · 시스템 뒤로가 한 번 묻는다. 프로필이 사라지면(Missing) 닫는다
  */
 @Composable
@@ -106,6 +110,7 @@ fun ProfileEditScreen(
     projectApi: ProjectApi,
     github: GitHubController,
     onBack: () -> Unit,
+    onOpenJob: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -133,9 +138,7 @@ fun ProfileEditScreen(
             projectApi = projectApi,
             github = github,
             onNameChange = model::onNameChange,
-            onJobChange = model::onJobChange,
             onBioChange = model::onBioChange,
-            onJobPublicChange = model::onJobPublicChange,
             onBioPublicChange = model::onBioPublicChange,
             onPhotoPicked = model::changePhoto,
             onPhotoRemove = model::removePhoto,
@@ -150,6 +153,7 @@ fun ProfileEditScreen(
                 onBack()
             },
             onBack = onBack,
+            onOpenJob = onOpenJob,
             modifier = modifier,
         )
     } else {
@@ -224,9 +228,7 @@ private fun ProfileEditForm(
     projectApi: ProjectApi,
     github: GitHubController,
     onNameChange: (String) -> Unit,
-    onJobChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
-    onJobPublicChange: (Boolean) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
     onPhotoPicked: (Uri) -> Unit,
     onPhotoRemove: () -> Unit,
@@ -238,6 +240,7 @@ private fun ProfileEditForm(
     onFailureShown: () -> Unit,
     onClosed: () -> Unit,
     onBack: () -> Unit,
+    onOpenJob: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val describe = rememberSaveFailureText()
@@ -282,7 +285,7 @@ private fun ProfileEditForm(
     ) {
         Column(
             Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 24.dp, vertical = 8.dp),
         ) {
             PhotoHeader(
                 name = draft.name,
@@ -295,11 +298,12 @@ private fun ProfileEditForm(
             HandleRow(profile.handle, enabled = !busy) { sheet = SHEET_HANDLE }
             BasicSection(
                 draft = draft,
+                jobSummary = profile.jobHeadline().orEmpty(),
+                enabled = !busy,
                 onNameChange = onNameChange,
-                onJobChange = onJobChange,
                 onBioChange = onBioChange,
-                onJobPublicChange = onJobPublicChange,
                 onBioPublicChange = onBioPublicChange,
+                onOpenJob = onOpenJob,
             )
             EntryGroups(profile, enabled = !busy, onOpen = { sheet = it })
             ProjectEditGroup(
@@ -517,27 +521,15 @@ private fun HandleRow(handle: String, enabled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun BasicSection(
     draft: Draft,
+    jobSummary: String,
+    enabled: Boolean,
     onNameChange: (String) -> Unit,
-    onJobChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
-    onJobPublicChange: (Boolean) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
+    onOpenJob: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        DearbyGroupHeader(
-            stringResource(R.string.profile_edit_basic),
-            Modifier.weight(1f),
-        )
-        // 스위치 열 위의 라벨이다. 스위치마다 "직업 공개" 같은 이름이 있어 화면 읽기는 건너뛴다
-        Text(
-            stringResource(R.string.profile_edit_public),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(52.dp).padding(bottom = 8.dp).clearAndSetSemantics {},
-        )
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    DearbyGroupHeader(stringResource(R.string.profile_edit_basic))
+    DearbyGroup {
         TextField(
             value = draft.name,
             onValueChange = onNameChange,
@@ -548,24 +540,17 @@ private fun BasicSection(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Next,
             ),
-            colors = dearbyTextFieldColors(),
+            colors = dearbyInlineTextFieldColors(),
         )
-        TextField(
-            value = draft.job,
-            onValueChange = onJobChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.profile_edit_job)) },
-            trailingIcon = {
-                PublicSwitch(
-                    checked = draft.jobPublic,
-                    enabled = draft.job.isNotBlank(),
-                    description = stringResource(R.string.profile_edit_job_public),
-                ) { onJobPublicChange(it) }
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            colors = dearbyTextFieldColors(),
+        DearbyGroupDivider()
+        // 직업은 이 화면에서 고치지 않고 직업 화면으로 들어간다. 첫 현직업 한 줄이 값으로 보인다
+        DearbyValueRow(
+            label = stringResource(R.string.job_group),
+            value = jobSummary,
+            onClick = onOpenJob,
+            enabled = enabled,
         )
+        DearbyGroupDivider()
         TextField(
             value = draft.bio,
             onValueChange = onBioChange,
@@ -579,7 +564,7 @@ private fun BasicSection(
                 ) { onBioPublicChange(it) }
             },
             maxLines = ProfileLimits.BIO_LINES,
-            colors = dearbyTextFieldColors(),
+            colors = dearbyInlineTextFieldColors(),
         )
     }
 }
@@ -596,6 +581,7 @@ private fun PublicSwitch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         enabled = enabled,
+        colors = dearbySwitchColors(),
         modifier = Modifier.semantics { contentDescription = description },
     )
 }

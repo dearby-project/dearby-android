@@ -21,6 +21,16 @@ class OrganizationApi(private val api: ApiClient) {
         )
     }
 
+    /**
+     * 이름 검색(서버 organization.md "GET /v1/organizations"의 `q`)으로 찾은 확인된 조직의 첫 쪽. 서버가 검색어의 공백 ·
+     * 한글 조합을 정리하고 지역 낱말("청주", "충북")도 보며, 100자를 넘으면 400이라 부르는 쪽이 자른다
+     */
+    suspend fun search(query: String): OrganizationPage = api.get(
+        "/v1/organizations",
+        query = mapOf("q" to query, "size" to PAGE_SIZE.toString()),
+        authenticated = false,
+    )
+
     companion object {
         const val PAGE_SIZE = 20
     }
