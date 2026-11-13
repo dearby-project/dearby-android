@@ -51,6 +51,9 @@ class ApiClient(
             Request.Builder()
                 .url(url)
                 .header("Accept", "application/json")
+                // 서버는 분류 이름을 이 헤더로 고르고 없으면 영어를 먼저 준다. 앱 문구가 한국어뿐인 동안은 ko로 고정한다
+                // (번역을 넣을 때 기기 언어로 바꾼다)
+                .header("Accept-Language", "ko")
                 .tag(Authenticated::class.java, Authenticated(authenticated))
                 .method(
                     method,
