@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -159,7 +160,7 @@ private fun OrganizationPickPage(model: CurrentJobViewModel) {
     val query by model.orgQuery.collectAsState()
     val search by model.organizationSearch.collectAsState()
     val pending by model.pending.collectAsState()
-    Column(Modifier.fillMaxWidth().height(pickerBodyHeight())) {
+    Column(Modifier.fillMaxWidth().heightIn(max = pickerBodyHeight())) {
         PickerTitleRow(stringResource(R.string.job_organization), model::backToForm)
         PickerSearchField(
             query,
@@ -167,7 +168,8 @@ private fun OrganizationPickPage(model: CurrentJobViewModel) {
             model::onOrgQueryChange,
         )
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp),
+            Modifier.weight(1f).selectableGroup().verticalScroll(rememberScrollState())
+                .padding(top = 16.dp),
         ) {
             when (val state = search) {
                 OrganizationSearch.Idle -> Unit
@@ -276,11 +278,12 @@ private fun JobPickPage(model: CurrentJobViewModel) {
     val query by model.jobQuery.collectAsState()
     val picker by model.jobPicker.collectAsState()
     val pending by model.pending.collectAsState()
-    Column(Modifier.fillMaxWidth().height(pickerBodyHeight())) {
+    Column(Modifier.fillMaxWidth().heightIn(max = pickerBodyHeight())) {
         PickerTitleRow(stringResource(R.string.job_job), model::backToForm)
         PickerSearchField(query, stringResource(R.string.job_job_search), model::onJobQueryChange)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp),
+            Modifier.weight(1f).selectableGroup().verticalScroll(rememberScrollState())
+                .padding(top = 16.dp),
         ) {
             when (val state = picker) {
                 JobPicker.Loading -> PickerLoading()

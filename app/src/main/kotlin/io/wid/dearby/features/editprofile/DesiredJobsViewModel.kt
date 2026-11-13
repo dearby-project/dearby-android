@@ -24,7 +24,6 @@ private const val ORIGINAL = "original"
 private const val SELECTED = "selected"
 private const val QUERY = "query"
 private const val QUERY_MAX = 30
-private const val SEPARATOR = "\n"
 
 /** 희망 직무는 5개까지다(서버가 정리한 뒤 넘으면 400) */
 const val DESIRED_JOBS_MAX = 5
@@ -47,11 +46,7 @@ class DesiredJobsViewModel(
 
     // 입력 칸 값은 연산자를 거치지 않고 StateFlow 그대로 내보낸다
     val query: StateFlow<String> = saved.getStateFlow(QUERY, "")
-    val selected: StateFlow<List<String>> = saved.getStateFlow(SELECTED, "")
-        .let { flow ->
-            combine(flow) { (text) -> text.split(SEPARATOR).filter(String::isNotEmpty) }
-        }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ids(saved.get<String>(SELECTED)))
+    val selected: StateFlow<List<String>> = saved.getStateFlow(SELECTED, ArrayList<String>())
     val picker: StateFlow<JobPicker> = combine(tree, treeFailed, query) { nodes, failed, text ->
         when {
             nodes != null -> JobPicker.Rows(nodes.rows(text))
@@ -61,7 +56,7 @@ class DesiredJobsViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, JobPicker.Loading)
     val uiState: StateFlow<DesiredJobsUiState> =
         combine(selected, failure) { ids, failure ->
-            DesiredJobsUiState(ids != ids(saved.get<String>(ORIGINAL)), failure)
+            DesiredJobsUiState(ids != saved.get<ArrayList<String>>(ORIGINAL), failure)
         }.stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
@@ -76,10 +71,10 @@ class DesiredJobsViewModel(
     /** 시트를 열 때 지금 값으로 채운다. 이미 열려 있으면(회전 · 프로세스 재생성) 그대로 둔다 */
     fun open(existing: List<CategoryRef>) {
         if (saved.get<Boolean>(OPENED) == true) return
-        val joined = existing.joinToString(SEPARATOR) { it.id }
+        val ids = ArrayList(existing.map { it.id })
         saved[OPENED] = true
-        saved[ORIGINAL] = joined
-        saved[SELECTED] = joined
+        saved[ORIGINAL] = ids
+        saved[SELECTED] = ids
         saved[QUERY] = ""
         failure.value = null
         loadTree()
@@ -104,7 +99,7 @@ class DesiredJobsViewModel(
             now.size < DESIRED_JOBS_MAX -> now + id
             else -> return
         }
-        saved[SELECTED] = next.joinToString(SEPARATOR)
+        saved[SELECTED] = ArrayList(next)
         failure.value = null
     }
 
@@ -127,7 +122,4 @@ class DesiredJobsViewModel(
             }
         }
     }
-
-    private fun ids(text: String?): List<String> =
-        text.orEmpty().split(SEPARATOR).filter(String::isNotEmpty)
 }

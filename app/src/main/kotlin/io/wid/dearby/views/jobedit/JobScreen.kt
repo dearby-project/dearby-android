@@ -59,7 +59,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.organization.OrganizationApi
-import io.wid.dearby.entities.organization.ui.OrganizationThumbnail
 import io.wid.dearby.entities.profile.CurrentJob
 import io.wid.dearby.entities.profile.CurrentJobKey
 import io.wid.dearby.entities.profile.EmploymentStatus
@@ -412,7 +411,6 @@ private fun JobRow(job: CurrentJob, enabled: Boolean, onClick: () -> Unit) {
         supportingContent = job.detail()?.let {
             { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         },
-        leadingContent = { OrganizationThumbnail(job.organization, 40.dp) },
         trailingContent = {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,

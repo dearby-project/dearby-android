@@ -189,7 +189,7 @@
     <string name="job_sheet_edit_title">현직업 수정</string>
     <string name="job_delete">현직업 지우기</string>
     <string name="job_organization">조직</string>
-    <string name="job_organization_search">조직 이름 검색</string>
+    <string name="job_organization_search">조직 검색</string>
     <string name="job_organization_new">\'%1$s\' 이름으로 넣기</string>
     <string name="job_organization_group">그룹</string>
     <string name="job_job">직무</string>
