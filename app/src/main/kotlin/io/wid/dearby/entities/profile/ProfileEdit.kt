@@ -32,13 +32,14 @@ object ProfileLimits {
  * 배열 항목은 응답 모델을 그대로 쓴다: `public`이 false면 키가 빠지는데 서버는 빠진 것을 비공개로 읽는다.
  * `imageUploadId` · `employmentStatus`는 서버에서 `null`이 비운다(사진 지우기 · 지금 상태 비우기). 코틀린 null은 본문에서 빠지므로
  * (= 그대로) 비우기는 [JsonNull]을 실어야 한다: [photo] · [withoutPhoto] · [employment]로 만든다.
- * `currentJobs`는 통째로 바꾼다(빈 배열이면 모두 지운다)
+ * `currentJobs` · `desiredJobIds`는 통째로 바꾼다(빈 배열이면 모두 지운다)
  */
 @Serializable
 data class ProfilePatch(
     val name: String? = null,
     val employmentStatus: JsonElement? = null,
     val currentJobs: List<CurrentJobInput>? = null,
+    val desiredJobIds: List<String>? = null,
     val jobPublic: Boolean? = null,
     val bio: String? = null,
     val bioPublic: Boolean? = null,

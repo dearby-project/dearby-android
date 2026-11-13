@@ -4,12 +4,10 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.wid.dearby.entities.profile.EmploymentStatus
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.PhotoFailure
-import io.wid.dearby.entities.profile.ProfileEditing
 import io.wid.dearby.entities.profile.ProfileInput
 import io.wid.dearby.entities.profile.ProfileLimits
 import io.wid.dearby.entities.profile.ProfilePatch
@@ -82,8 +80,6 @@ data class ProfileEditUiState(
     val photoFailure: PhotoFailure? = null,
     /** 사진을 바꾸거나 지웠다: 화면이 알리고 [ProfileEditViewModel.photoNoticeShown]으로 비운다 */
     val photoNotice: PhotoNotice? = null,
-    /** 지금 상태 · 공개 바꾸기가 실패한 까닭: 화면이 알림을 띄우고 [ProfileEditViewModel.jobFailureShown]으로 비운다 */
-    val jobFailure: ProfileSaveFailure? = null,
     val dirty: Boolean = false,
     val canSave: Boolean = false,
 )
@@ -195,29 +191,6 @@ class ProfileEditViewModel(
             }
         }
     }
-
-    /**
-     * 지금 상태를 바로 바꾼다(null이면 비운다). 무직으로 바꾸면 현직업도 함께 지운다. 다른 저장이 가는 중이면 무시하고,
-     * 실패하면 [ProfileEditUiState.jobFailure]로 알린다
-     */
-    fun changeEmployment(status: EmploymentStatus?) =
-        saveJob { update { ProfileEditing.settingEmployment(status, it) } }
-
-    /** 직업(지금 상태 · 현직업 · 희망 직무)의 공개를 바로 바꾼다 */
-    fun changeJobPublic(isPublic: Boolean) =
-        saveJob { update { ProfilePatch(jobPublic = isPublic) } }
-
-    private fun saveJob(block: suspend MyProfileStore.() -> Unit) {
-        if (rest.value.saving || store.updating.value) return
-        rest.update { it.copy(jobFailure = null) }
-        viewModelScope.launch {
-            store.runSave(onFailure = { failure ->
-                rest.update { it.copy(jobFailure = failure) }
-            }, block)
-        }
-    }
-
-    fun jobFailureShown() = rest.update { it.copy(jobFailure = null) }
 
     /**
      * 고른 사진을 줄여 올리고 프로필에 붙인다(서버 profile.md "사진", 웹 photo.ts와 같은 흐름). 이미 올리는 중이거나 다른 저장이

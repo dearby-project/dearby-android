@@ -38,7 +38,8 @@ internal val DearbyLightColors: ColorScheme =
         surface = Color.White,
         onSurface = Color(0xFF111113),
         surfaceVariant = Color(0xFFF1F1F4),
-        onSurfaceVariant = Color(0xFF86868B),
+        // 보조 글자: 직업 시안이 #6E6E73으로 정했다(#86868B는 흰 바탕 대비가 모자란다). 아이콘 색 outline은 그대로다
+        onSurfaceVariant = Color(0xFF6E6E73),
         surfaceTint = Color(0xFF007F80),
         inverseSurface = Color(0xFF202427),
         inverseOnSurface = Color(0xFFF2F4F5),

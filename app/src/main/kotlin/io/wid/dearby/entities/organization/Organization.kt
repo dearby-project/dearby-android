@@ -31,6 +31,8 @@ data class Organization(
     val ancestors: List<Organization> = emptyList(),
     /** 목록 · 검색 항목에만 온다: 최상위부터 바로 위 상위 조직까지의 이름(같은 이름의 학과 · 기관을 가르려고 이름 앞에 붙여 그린다) */
     val ancestorNames: List<String> = emptyList(),
+    /** 목록 · 검색 항목에만 온다: 공정위 기업집단이면 true(고르기 줄이 "그룹" 배지를 붙인다) */
+    val isBusinessGroup: Boolean = false,
 )
 
 /** `GET /v1/organizations/{id}/children`의 한 쪽. [totalCount]는 쪽과 관계없는 바로 아래 하위 조직 수다 */

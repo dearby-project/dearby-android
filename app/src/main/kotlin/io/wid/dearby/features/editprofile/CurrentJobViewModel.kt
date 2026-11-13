@@ -3,9 +3,9 @@ package io.wid.dearby.features.editprofile
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.category.CategoryNode
 import io.wid.dearby.entities.category.CategoryRow
-import io.wid.dearby.entities.category.JobCategoryStore
 import io.wid.dearby.entities.category.rows
 import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.OrganizationApi
@@ -44,6 +44,13 @@ private const val FORM = "form"
 private const val PAGE = "page"
 private const val ORG_QUERY = "orgQuery"
 private const val JOB_QUERY = "jobQuery"
+private const val PENDING = "pending"
+
+/** 조직 고르기에서 `이름으로 넣기` 줄을 가리키는 값(조직 id는 UUID라 겹치지 않는다) */
+const val NEW_ORGANIZATION = "new"
+
+/** 직무 고르기에서 `선택 안 함` 줄을 가리키는 값(학생처럼 직무가 없는 현직업) */
+const val NO_JOB = "none"
 private const val SEARCH_DEBOUNCE_MS = 300L
 
 /** 현직업 시트의 쪽: 폼과 두 고르기. 시트 안에서 본문을 갈아끼운다 */
@@ -142,7 +149,7 @@ class CurrentJobViewModel(
     private val saved: SavedStateHandle,
     private val store: MyProfileStore,
     private val organizations: OrganizationApi,
-    private val categories: JobCategoryStore,
+    private val categories: CategoryApi,
 ) : ViewModel() {
     private val formState = MutableStateFlow(readForm(FORM))
     private val original = MutableStateFlow(readForm(ORIGINAL))
@@ -154,6 +161,9 @@ class CurrentJobViewModel(
     // 입력 칸 값은 연산자를 거치지 않고 StateFlow 그대로 내보낸다(한글 조합 중 한 프레임 늦으면 커서가 튄다)
     val orgQuery: StateFlow<String> = saved.getStateFlow(ORG_QUERY, "")
     val jobQuery: StateFlow<String> = saved.getStateFlow(JOB_QUERY, "")
+
+    // 고르기 쪽에서 라디오로 골라 둔 것(조직 id · NEW_ORGANIZATION · 직무 id). `고르기` 단추가 폼에 반영한다
+    val pending: StateFlow<String?> = saved.getStateFlow<String?>(PENDING, null)
     val form: StateFlow<JobForm> = formState.asStateFlow()
     val page: StateFlow<JobPage> = saved.getStateFlow(PAGE, JobPage.Form.name)
         .map { JobPage.valueOf(it) }
@@ -174,6 +184,26 @@ class CurrentJobViewModel(
             else -> JobPicker.Loading
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, JobPicker.Loading)
+
+    /** `고르기` 단추를 누를 수 있는가: 고른 것이 지금 목록에 보일 때만 */
+    val canApply: StateFlow<Boolean> = combine(pending, searchState, tree, page) {
+            id,
+            search,
+            nodes,
+            page,
+        ->
+        when {
+            id == null -> false
+
+            page == JobPage.Organization -> (search as? OrganizationSearch.Loaded)?.let { loaded ->
+                if (id == NEW_ORGANIZATION) loaded.canAdd else loaded.items.any { it.id == id }
+            } == true
+
+            page == JobPage.Job -> id == NO_JOB || nodes?.flatten()?.any { it.id == id } == true
+
+            else -> false
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val uiState: StateFlow<CurrentJobUiState> =
         combine(formState, original, failure) { form, base, failure ->
             val editing = saved.get<Boolean>(EDITING) ?: false
@@ -215,14 +245,17 @@ class CurrentJobViewModel(
         saved[PAGE] = JobPage.Form.name
         saved[ORG_QUERY] = ""
         saved[JOB_QUERY] = ""
+        saved[PENDING] = null
         failure.value = null
     }
 
     fun showOrganizations() {
+        saved[PENDING] = form.value.organizationId
         saved[PAGE] = JobPage.Organization.name
     }
 
     fun showJobs() {
+        saved[PENDING] = form.value.jobId
         saved[PAGE] = JobPage.Job.name
         if (tree.value == null) loadTree()
     }
@@ -230,6 +263,7 @@ class CurrentJobViewModel(
     /** 고르기에서 폼으로 돌아간다 */
     fun backToForm() {
         saved[PAGE] = JobPage.Form.name
+        saved[PENDING] = null
         saved[ORG_QUERY] = ""
         saved[JOB_QUERY] = ""
     }
@@ -242,24 +276,43 @@ class CurrentJobViewModel(
         saved[JOB_QUERY] = text.takeCodePoints(JOB_QUERY_MAX)
     }
 
-    fun pickOrganization(organization: Organization) {
-        editForm {
-            it.withOrganization(organization.id, organization.name, organization.subtitle())
+    /** 라디오로 고른다(아직 폼에 반영하지 않는다) */
+    fun select(id: String) {
+        saved[PENDING] = id
+    }
+
+    /** `고르기`: 고른 것을 폼에 반영하고 폼으로 돌아간다. 고른 것이 목록에 보이지 않으면 아무것도 바꾸지 않는다 */
+    fun applyPick() {
+        val id = pending.value ?: return
+        when (page.value) {
+            JobPage.Organization -> applyOrganization(id)
+
+            JobPage.Job ->
+                if (id == NO_JOB) {
+                    clearJob()
+                } else {
+                    tree.value?.flatten()?.firstOrNull { it.id == id }?.let { node ->
+                        editForm { it.copy(jobId = node.id, jobName = node.name) }
+                    }
+                }
+
+            JobPage.Form -> Unit
         }
         backToForm()
     }
 
-    /** 목록에 없는 조직을 검색어 그대로 이름으로 더한다(id 없이 보낸다) */
-    fun addOrganizationByName() {
-        // 줄에 보인 검색어(결과가 온 검색어)로 더한다: 그 뒤에 더 친 글자가 섞이지 않게
-        val name = (searchState.value as? OrganizationSearch.Loaded)?.query ?: return
-        editForm { it.withOrganization(null, name, null) }
-        backToForm()
-    }
-
-    fun pickJob(node: CategoryNode) {
-        editForm { it.copy(jobId = node.id, jobName = node.name) }
-        backToForm()
+    private fun applyOrganization(id: String) {
+        val loaded = searchState.value as? OrganizationSearch.Loaded ?: return
+        if (id == NEW_ORGANIZATION) {
+            // 줄에 보인 검색어(결과가 온 검색어)로 더한다: 그 뒤에 더 친 글자가 섞이지 않게
+            if (loaded.canAdd) editForm { it.withOrganization(null, loaded.query, null) }
+        } else {
+            loaded.items.firstOrNull { it.id == id }?.let { organization ->
+                editForm {
+                    it.withOrganization(organization.id, organization.name, organization.subtitle())
+                }
+            }
+        }
     }
 
     fun clearJob() = editForm { it.copy(jobId = null, jobName = null) }
@@ -304,7 +357,7 @@ class CurrentJobViewModel(
         treeFailed.value = false
         viewModelScope.launch {
             try {
-                tree.value = categories.tree()
+                tree.value = categories.jobTree()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -342,6 +395,9 @@ class CurrentJobViewModel(
             failure = failure,
         )
     }
+
+    private fun List<CategoryNode>.flatten(): List<CategoryNode> =
+        flatMap { listOf(it) + it.children.flatten() }
 
     // 앞뒤 공백을 지우고 한글은 조합형으로 맞춰 대소문자 없이 견준다(서버가 이름을 정리하는 규칙과 같다)
     private fun sameName(a: String, b: String): Boolean =

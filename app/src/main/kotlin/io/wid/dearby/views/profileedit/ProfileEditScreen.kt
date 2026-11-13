@@ -67,9 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
-import io.wid.dearby.entities.category.JobCategoryStore
-import io.wid.dearby.entities.organization.OrganizationApi
-import io.wid.dearby.entities.profile.EmploymentStatus
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.MyProfileStore
@@ -77,6 +74,7 @@ import io.wid.dearby.entities.profile.PhotoFailure
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.ProfileLimits
 import io.wid.dearby.entities.profile.canRetry
+import io.wid.dearby.entities.profile.jobHeadline
 import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.MyProjectsStore
@@ -87,9 +85,11 @@ import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.lib.squareJpeg
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
+import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
+import io.wid.dearby.shared.ui.DearbyValueRow
+import io.wid.dearby.shared.ui.dearbyInlineTextFieldColors
 
 /**
  * 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 수정 액션으로 연다): 첫 글자 원 → 핸들 → 기본(이름 · 소개와
@@ -103,14 +103,13 @@ fun ProfileEditScreen(
     profile: MyProfileState,
     store: MyProfileStore,
     profiles: ProfileApi,
-    organizations: OrganizationApi,
-    categories: JobCategoryStore,
     uploads: UploadApi,
     projects: MyProjectsState,
     projectsStore: MyProjectsStore,
     projectApi: ProjectApi,
     github: GitHubController,
     onBack: () -> Unit,
+    onOpenJob: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -133,8 +132,6 @@ fun ProfileEditScreen(
             state = state,
             store = store,
             profiles = profiles,
-            organizations = organizations,
-            categories = categories,
             projects = projects,
             projectsStore = projectsStore,
             projectApi = projectApi,
@@ -142,9 +139,6 @@ fun ProfileEditScreen(
             onNameChange = model::onNameChange,
             onBioChange = model::onBioChange,
             onBioPublicChange = model::onBioPublicChange,
-            onEmploymentChange = model::changeEmployment,
-            onJobPublicChange = model::changeJobPublic,
-            onJobFailureShown = model::jobFailureShown,
             onPhotoPicked = model::changePhoto,
             onPhotoRemove = model::removePhoto,
             onPhotoRetry = model::retryPhoto,
@@ -158,6 +152,7 @@ fun ProfileEditScreen(
                 onBack()
             },
             onBack = onBack,
+            onOpenJob = onOpenJob,
             modifier = modifier,
         )
     } else {
@@ -227,8 +222,6 @@ private fun ProfileEditForm(
     state: ProfileEditUiState,
     store: MyProfileStore,
     profiles: ProfileApi,
-    organizations: OrganizationApi,
-    categories: JobCategoryStore,
     projects: MyProjectsState,
     projectsStore: MyProjectsStore,
     projectApi: ProjectApi,
@@ -236,9 +229,6 @@ private fun ProfileEditForm(
     onNameChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
-    onEmploymentChange: (EmploymentStatus?) -> Unit,
-    onJobPublicChange: (Boolean) -> Unit,
-    onJobFailureShown: () -> Unit,
     onPhotoPicked: (Uri) -> Unit,
     onPhotoRemove: () -> Unit,
     onPhotoRetry: () -> Unit,
@@ -249,6 +239,7 @@ private fun ProfileEditForm(
     onFailureShown: () -> Unit,
     onClosed: () -> Unit,
     onBack: () -> Unit,
+    onOpenJob: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val describe = rememberSaveFailureText()
@@ -293,7 +284,7 @@ private fun ProfileEditForm(
     ) {
         Column(
             Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 24.dp, vertical = 8.dp),
         ) {
             PhotoHeader(
                 name = draft.name,
@@ -306,16 +297,12 @@ private fun ProfileEditForm(
             HandleRow(profile.handle, enabled = !busy) { sheet = SHEET_HANDLE }
             BasicSection(
                 draft = draft,
+                jobSummary = profile.jobHeadline().orEmpty(),
+                enabled = !busy,
                 onNameChange = onNameChange,
                 onBioChange = onBioChange,
                 onBioPublicChange = onBioPublicChange,
-            )
-            JobGroup(
-                profile = profile,
-                enabled = !busy,
-                onStatusChange = onEmploymentChange,
-                onPublicChange = onJobPublicChange,
-                onOpen = { sheet = it },
+                onOpenJob = onOpenJob,
             )
             EntryGroups(profile, enabled = !busy, onOpen = { sheet = it })
             ProjectEditGroup(
@@ -344,8 +331,6 @@ private fun ProfileEditForm(
                 profile = profile,
                 store = store,
                 profiles = profiles,
-                organizations = organizations,
-                categories = categories,
                 onDismiss = { sheet = null },
             )
         }
@@ -391,19 +376,6 @@ private fun ProfileEditForm(
                 }
             } else {
                 null
-            },
-        )
-    }
-
-    state.jobFailure?.let { failure ->
-        AlertDialog(
-            onDismissRequest = onJobFailureShown,
-            title = { Text(stringResource(R.string.profile_edit_save_failed)) },
-            text = { Text(describe(failure)) },
-            confirmButton = {
-                TextButton(onClick = onJobFailureShown) {
-                    Text(stringResource(R.string.confirm))
-                }
             },
         )
     }
@@ -548,25 +520,15 @@ private fun HandleRow(handle: String, enabled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun BasicSection(
     draft: Draft,
+    jobSummary: String,
+    enabled: Boolean,
     onNameChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
+    onOpenJob: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        DearbyGroupHeader(
-            stringResource(R.string.profile_edit_basic),
-            Modifier.weight(1f),
-        )
-        // 스위치 열 위의 라벨이다. 스위치마다 "직업 공개" 같은 이름이 있어 화면 읽기는 건너뛴다
-        Text(
-            stringResource(R.string.profile_edit_public),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(52.dp).padding(bottom = 8.dp).clearAndSetSemantics {},
-        )
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    DearbyGroupHeader(stringResource(R.string.profile_edit_basic))
+    DearbyGroup {
         TextField(
             value = draft.name,
             onValueChange = onNameChange,
@@ -577,8 +539,17 @@ private fun BasicSection(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Next,
             ),
-            colors = dearbyTextFieldColors(),
+            colors = dearbyInlineTextFieldColors(),
         )
+        DearbyGroupDivider()
+        // 직업은 이 화면에서 고치지 않고 직업 화면으로 들어간다. 첫 현직업 한 줄이 값으로 보인다
+        DearbyValueRow(
+            label = stringResource(R.string.job_group),
+            value = jobSummary,
+            onClick = onOpenJob,
+            enabled = enabled,
+        )
+        DearbyGroupDivider()
         TextField(
             value = draft.bio,
             onValueChange = onBioChange,
@@ -592,7 +563,7 @@ private fun BasicSection(
                 ) { onBioPublicChange(it) }
             },
             maxLines = ProfileLimits.BIO_LINES,
-            colors = dearbyTextFieldColors(),
+            colors = dearbyInlineTextFieldColors(),
         )
     }
 }

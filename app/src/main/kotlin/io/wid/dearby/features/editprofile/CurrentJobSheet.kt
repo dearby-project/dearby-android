@@ -1,78 +1,65 @@
 package io.wid.dearby.features.editprofile
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.AddCircle
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
-import io.wid.dearby.entities.category.CategoryNode
-import io.wid.dearby.entities.category.JobCategoryStore
+import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.organization.subtitle
 import io.wid.dearby.entities.organization.ui.OrganizationThumbnail
 import io.wid.dearby.entities.profile.CurrentJob
 import io.wid.dearby.entities.profile.MyProfileStore
+import io.wid.dearby.shared.ui.DearbyGroup
+import io.wid.dearby.shared.ui.DearbyGroupDivider
+import io.wid.dearby.shared.ui.DearbyValueRow
 import io.wid.dearby.shared.ui.EntrySheetFrame
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**
- * 현직업 한 건을 더하거나 고치는 시트(세 플랫폼 구성안 v2): 폼(조직 필수 · 직무 선택) → 고르기 → 폼을 한 시트 안에서 본문만 갈아끼운다.
- * [existing]이 null이면 추가다(연 때의 줄이고 이후의 프로필 변화는 따르지 않는다). 저장은 현직업 배열만 바로 보내고
- * (화면의 완료와 따로) 성공하면 닫는다. 같은 조직 · 직무를 두 번 넣는 것은 서버가 400으로 거절하고 그 문장을 보인다.
- * 입력과 저장은 [CurrentJobViewModel]이 맡고 이 진입 Composable만 닿는다
+ * 현직업 한 건을 더하거나 고치는 시트(직업 시안 "현직업 시트"): 폼(조직 · 직무 줄) → 고르기 → 폼을 한 시트 안에서 본문만
+ * 갈아끼운다. 고르기 쪽은 라디오로 고른 뒤 아래 `고르기` 단추로 폼에 반영한다. [existing]이 null이면 추가다(연 때의 줄이고
+ * 이후의 프로필 변화는 따르지 않는다). 저장은 현직업 배열만 바로 보내고(화면의 완료와 따로) 성공하면 닫는다. 같은 조직 · 직무를
+ * 두 번 넣는 것은 서버가 400으로 거절하고 그 문장을 보인다. 입력과 저장은 [CurrentJobViewModel]이 맡고 이 진입 Composable만 닿는다
  */
 @Composable
 fun CurrentJobSheet(
     existing: CurrentJob?,
     store: MyProfileStore,
     organizations: OrganizationApi,
-    categories: JobCategoryStore,
+    categories: CategoryApi,
     onDismiss: () -> Unit,
 ) {
     val model = viewModel {
@@ -83,303 +70,245 @@ fun CurrentJobSheet(
     val page by model.page.collectAsState()
     val form by model.form.collectAsState()
     val state by model.uiState.collectAsState()
+    val canApply by model.canApply.collectAsState()
     val updating by store.updating.collectAsState()
     val describe = rememberSaveFailureText()
     val editing = state.editing
+    val onForm = page == JobPage.Form
 
     EntrySheetFrame(
-        title = when (page) {
-            JobPage.Form -> stringResource(
+        title = if (onForm) {
+            stringResource(
                 if (editing) R.string.job_sheet_edit_title else R.string.job_sheet_add_title,
             )
-
-            JobPage.Organization -> stringResource(R.string.job_organization_pick)
-
-            JobPage.Job -> stringResource(R.string.job_job_pick)
+        } else {
+            null
         },
         saveLabel = stringResource(
-            if (editing) R.string.entry_sheet_save else R.string.entry_sheet_add,
+            when {
+                !onForm -> R.string.job_pick_confirm
+                editing -> R.string.entry_sheet_save
+                else -> R.string.entry_sheet_add
+            },
         ),
         hasChanges = state.hasChanges,
-        canSave = state.canSave,
+        canSave = if (onForm) state.canSave else canApply,
         busy = updating,
         errorMessage = state.failure?.let(describe),
-        onSave = model::submit,
+        // 고르기 쪽의 `고르기`는 폼에 반영만 하고 시트를 닫지 않는다(false)
+        onSave = if (onForm) {
+            model::submit
+        } else {
+            {
+                model.applyPick()
+                false
+            }
+        },
         onDismiss = {
             model.reset()
             onDismiss()
         },
-        deleteLabel = if (editing) stringResource(R.string.job_delete) else null,
-        actions = page == JobPage.Form,
+        deleteLabel = if (editing && onForm) stringResource(R.string.job_delete) else null,
+        cancel = false,
         onDelete = model::remove,
     ) {
         // 고르기에서 뒤로 가면 시트가 닫히지 않고 폼으로 돌아간다. 시트는 별도 창이라 이 안에서 받아야 시트의 뒤로가 먼저 오지 않는다
-        BackHandler(enabled = page != JobPage.Form) { model.backToForm() }
+        BackHandler(enabled = !onForm) { model.backToForm() }
         when (page) {
-            JobPage.Form -> JobFormPage(
-                form = form,
-                onPickOrganization = model::showOrganizations,
-                onPickJob = model::showJobs,
-                onClearJob = model::clearJob,
-            )
-
-            JobPage.Organization -> OrganizationPicker(model)
-
-            JobPage.Job -> JobPicker(model)
+            JobPage.Form -> JobFormCard(form, model::showOrganizations, model::showJobs)
+            JobPage.Organization -> OrganizationPickPage(model)
+            JobPage.Job -> JobPickPage(model)
         }
     }
 }
 
+// 폼: 조직 · 직무 줄 한 카드. 줄은 이름표(왼쪽)와 고른 값(오른쪽, 보조 글자) + 화살표이고 누르면 고르기 쪽으로 간다
 @Composable
-private fun JobFormPage(
-    form: JobForm,
-    onPickOrganization: () -> Unit,
-    onPickJob: () -> Unit,
-    onClearJob: () -> Unit,
-) {
-    Column {
-        ListItem(
-            overlineContent = { Text(stringResource(R.string.job_organization)) },
-            headlineContent = {
-                Text(
-                    form.organizationName.ifBlank {
-                        stringResource(R.string.job_organization_pick)
-                    },
-                    color = if (form.hasOrganization) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            supportingContent = form.organizationNote?.let {
-                { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            },
-            trailingContent = { Chevron() },
-            modifier = Modifier.clickable(role = Role.Button, onClick = onPickOrganization),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+private fun JobFormCard(form: JobForm, onPickOrganization: () -> Unit, onPickJob: () -> Unit) {
+    DearbyGroup {
+        DearbyValueRow(
+            stringResource(R.string.job_organization),
+            form.organizationName,
+            onPickOrganization,
         )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        ListItem(
-            overlineContent = { Text(stringResource(R.string.job_job)) },
-            headlineContent = {
-                Text(
-                    form.jobName ?: stringResource(R.string.job_job_pick),
-                    color = if (form.jobName != null) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            trailingContent = {
-                if (form.jobName != null) {
-                    val clear = stringResource(R.string.job_job_clear)
-                    IconButton(onClick = onClearJob) {
-                        Icon(Icons.Filled.Close, contentDescription = clear)
-                    }
-                } else {
-                    Chevron()
-                }
-            },
-            modifier = Modifier.clickable(role = Role.Button, onClick = onPickJob),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        )
+        DearbyGroupDivider()
+        DearbyValueRow(stringResource(R.string.job_job), form.jobName.orEmpty(), onPickJob)
     }
 }
 
 @Composable
-private fun Chevron() {
-    Icon(
-        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-// 고르기 쪽의 머리: 뒤로(폼으로) + 검색 칸. 처음 열 때 바로 입력할 수 있게 초점을 준다
-@Composable
-private fun PickerHeader(
-    query: String,
-    placeholder: String,
-    onQueryChange: (String) -> Unit,
-    onBack: () -> Unit,
-) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.job_picker_back),
-            )
-        }
-        TextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.weight(1f).focusRequester(focus),
-            placeholder = { Text(placeholder) },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Search,
-            ),
-            colors = dearbyTextFieldColors(),
-        )
-    }
-}
-
-@Composable
-private fun OrganizationPicker(model: CurrentJobViewModel) {
+private fun OrganizationPickPage(model: CurrentJobViewModel) {
     val query by model.orgQuery.collectAsState()
     val search by model.organizationSearch.collectAsState()
-    PickerHeader(
-        query = query,
-        placeholder = stringResource(R.string.job_organization_search),
-        onQueryChange = model::onOrgQueryChange,
-        onBack = model::backToForm,
-    )
-    LazyColumn(Modifier.heightIn(min = PickerMinHeight)) {
-        when (val state = search) {
-            OrganizationSearch.Idle -> Unit
+    val pending by model.pending.collectAsState()
+    Column(Modifier.fillMaxWidth().height(pickerBodyHeight())) {
+        PickerTitleRow(stringResource(R.string.job_organization), model::backToForm)
+        PickerSearchField(
+            query,
+            stringResource(R.string.job_organization_search),
+            model::onOrgQueryChange,
+        )
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp),
+        ) {
+            when (val state = search) {
+                OrganizationSearch.Idle -> Unit
 
-            OrganizationSearch.Loading -> item { Loading() }
+                OrganizationSearch.Loading -> PickerLoading()
 
-            OrganizationSearch.Failed -> item { LoadFailed(model::retryOrganizations) }
+                OrganizationSearch.Failed -> PickerLoadFailed(model::retryOrganizations)
 
-            is OrganizationSearch.Loaded -> {
-                // 결과 맨 위의 새로 더하기 줄: 같은 이름의 결과가 없을 때만. 목록에 없는 조직을 이름으로 더한다
-                if (state.canAdd) {
-                    item(key = "new") {
-                        NewOrganizationRow(state.query, model::addOrganizationByName)
+                is OrganizationSearch.Loaded -> {
+                    if (state.items.isNotEmpty()) {
+                        DearbyGroup {
+                            state.items.forEachIndexed { index, organization ->
+                                if (index > 0) DearbyGroupDivider()
+                                OrganizationRadioRow(organization, pending == organization.id) {
+                                    model.select(organization.id)
+                                }
+                            }
+                        }
                     }
-                }
-                items(state.items, key = { it.id }) { organization ->
-                    OrganizationResult(organization) { model.pickOrganization(organization) }
+                    // 같은 이름의 조직이 없을 때만: 목록에 없는 조직을 이름으로 넣는다
+                    if (state.canAdd) {
+                        Spacer(Modifier.height(12.dp))
+                        DearbyGroup {
+                            NewOrganizationRow(state.query, pending == NEW_ORGANIZATION) {
+                                model.select(NEW_ORGANIZATION)
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+// 결과 줄: 로고 · 이름(기업집단이면 "그룹" 배지) · 부제(상위 조직 사슬과 지역). 같은 이름의 학과 · 기관을 가른다
 @Composable
-private fun NewOrganizationRow(query: String, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = {
+private fun OrganizationRadioRow(
+    organization: Organization,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val note = organization.subtitle()
+    RadioRow(
+        selected = selected,
+        onSelect = onSelect,
+        leading = { OrganizationThumbnail(organization, 34.dp) },
+        supporting = note?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Text(
-                stringResource(R.string.job_organization_new, query),
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 2,
+                organization.name,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
-        },
-        leadingContent = {
+            if (organization.isBusinessGroup) GroupBadge()
+        }
+    }
+}
+
+// 회색 채움 없이 선만 두른 알약 배지
+@Composable
+private fun GroupBadge() {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.background,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Text(
+            stringResource(R.string.job_organization_group),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+@Composable
+private fun NewOrganizationRow(query: String, selected: Boolean, onSelect: () -> Unit) {
+    RadioRow(
+        selected = selected,
+        onSelect = onSelect,
+        leading = {
             Icon(
-                Icons.Outlined.Add,
+                Icons.Outlined.AddCircle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
         },
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
-}
-
-// 결과 줄: 로고 · 이름 · 부제(상위 조직 사슬과 지역). 같은 이름의 학과 · 기관을 가른다
-@Composable
-private fun OrganizationResult(organization: Organization, onClick: () -> Unit) {
-    val note = organization.subtitle()
-    ListItem(
-        headlineContent = {
-            Text(organization.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        },
-        supportingContent = note?.let {
-            { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-        },
-        leadingContent = { OrganizationThumbnail(organization, 40.dp) },
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
+    ) {
+        Text(
+            stringResource(R.string.job_organization_new, query),
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
-private fun JobPicker(model: CurrentJobViewModel) {
+private fun JobPickPage(model: CurrentJobViewModel) {
     val query by model.jobQuery.collectAsState()
     val picker by model.jobPicker.collectAsState()
-    PickerHeader(
-        query = query,
-        placeholder = stringResource(R.string.job_job_search),
-        onQueryChange = model::onJobQueryChange,
-        onBack = model::backToForm,
-    )
-    LazyColumn(Modifier.heightIn(min = PickerMinHeight)) {
-        when (val state = picker) {
-            JobPicker.Loading -> item { Loading() }
+    val pending by model.pending.collectAsState()
+    Column(Modifier.fillMaxWidth().height(pickerBodyHeight())) {
+        PickerTitleRow(stringResource(R.string.job_job), model::backToForm)
+        PickerSearchField(query, stringResource(R.string.job_job_search), model::onJobQueryChange)
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp),
+        ) {
+            when (val state = picker) {
+                JobPicker.Loading -> PickerLoading()
 
-            JobPicker.Failed -> item { LoadFailed(model::retryJobs) }
+                JobPicker.Failed -> PickerLoadFailed(model::retryJobs)
 
-            is JobPicker.Rows -> {
-                if (state.rows.isEmpty()) {
-                    item {
+                is JobPicker.Rows -> {
+                    // 학생처럼 직무가 없는 현직업을 위해 고르지 않는 선택지를 맨 위에 둔다
+                    if (query.isBlank()) {
+                        DearbyGroup {
+                            RadioRow(pending == NO_JOB, { model.select(NO_JOB) }) {
+                                Text(stringResource(R.string.job_job_none_pick))
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    if (state.rows.isEmpty()) {
                         Text(
                             stringResource(R.string.job_job_none),
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.padding(16.dp),
                         )
-                    }
-                }
-                items(state.rows, key = { it.node.id }) { row ->
-                    CategoryRowItem(row.node, row.depth, row.path.joinToString(" › ")) {
-                        model.pickJob(row.node)
+                    } else {
+                        DearbyGroup {
+                            state.rows.forEachIndexed { index, row ->
+                                if (index > 0) DearbyGroupDivider()
+                                RadioRow(
+                                    selected = pending == row.node.id,
+                                    onSelect = { model.select(row.node.id) },
+                                    modifier = Modifier.padding(start = (row.depth * 16).dp),
+                                    supporting = row.path.takeIf { it.isNotEmpty() }?.let { path ->
+                                        { Text(path.joinToString(" › ")) }
+                                    },
+                                ) {
+                                    // 맨 위 단계(직군)는 굵게
+                                    val top = row.depth == 0 && row.path.isEmpty()
+                                    Text(
+                                        row.node.name,
+                                        fontWeight = if (top) FontWeight.SemiBold else null,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
-
-// 나무 줄: 맨 위 단계(직군)는 굵게, 아래는 들여쓰기. 검색 결과는 평평하게 두고 부제에 조상 사슬을 보인다
-@Composable
-private fun CategoryRowItem(node: CategoryNode, depth: Int, path: String, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = {
-            Text(
-                node.name,
-                fontWeight = if (depth == 0 && path.isEmpty()) FontWeight.SemiBold else null,
-            )
-        },
-        supportingContent = path.takeIf(String::isNotEmpty)?.let { { Text(it) } },
-        modifier = Modifier
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = (depth * 16).dp),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
-}
-
-@Composable
-private fun Loading() {
-    val label = stringResource(R.string.job_picker_loading)
-    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(Modifier.semantics { contentDescription = label })
-    }
-}
-
-@Composable
-private fun LoadFailed(onRetry: () -> Unit) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            stringResource(R.string.job_picker_failed),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-        TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-    }
-}
-
-private val PickerMinHeight = 320.dp

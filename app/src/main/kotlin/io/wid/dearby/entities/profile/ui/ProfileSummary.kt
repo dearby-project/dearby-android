@@ -44,7 +44,7 @@ import io.wid.dearby.entities.profile.LinkGroup
 import io.wid.dearby.entities.profile.LinkItem
 import io.wid.dearby.entities.profile.ProfileContent
 import io.wid.dearby.entities.profile.contactLines
-import io.wid.dearby.entities.profile.jobLines
+import io.wid.dearby.entities.profile.jobHeadline
 import io.wid.dearby.entities.profile.joinedLabel
 import io.wid.dearby.entities.profile.linkGroups
 import io.wid.dearby.shared.lib.openExternal
@@ -80,11 +80,11 @@ fun ProfileSummary(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp),
                 )
-                profile.jobLines().forEach {
+                profile.jobHeadline()?.let {
                     Text(
                         it,
                         style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
                     )

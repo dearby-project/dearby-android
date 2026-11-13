@@ -39,6 +39,10 @@ data object ThemeModeRoute
 @Serializable
 data object ProfileEditRoute
 
+/** 직업(프로필 수정의 `직업` 줄): 지금 상태 · 현직업 · 희망 직무 · 공개. 탭 막대가 숨고 세션이 끝나면 닫힌다 */
+@Serializable
+data object JobRoute
+
 /** 프로젝트 상세(내 프로필 탭의 프로젝트 줄). 탭 막대가 숨고 세션이 끝나면 닫힌다. [projectId]는 내 프로젝트 목록에서 찾는다 */
 @Serializable
 data class ProjectDetailRoute(val projectId: String)
@@ -74,7 +78,8 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
     (
         hasRoute<SettingsRoute>() || hasRoute<AccountSettingsRoute>() ||
             hasRoute<PermissionsRoute>() || hasRoute<ThemeModeRoute>() ||
-            hasRoute<ProfileEditRoute>() || hasRoute<ProjectDetailRoute>() ||
+            hasRoute<ProfileEditRoute>() || hasRoute<JobRoute>() ||
+            hasRoute<ProjectDetailRoute>() ||
             hasRoute<MyActivityHistoryRoute>()
         )
 

@@ -20,33 +20,39 @@ enum class EmploymentStatus(val value: String, val label: String) {
 }
 
 /**
- * 조직 이름 앞에 상위 조직 사슬을 붙인 글(`삼성 › 삼성전자`). 상위 조직이 셋 이상이면 가운데를 줄인다:
- * `맨 위 › … › 바로 위 › 조직`. 글자 폭은 재지 않고, 그래도 넘치면 줄 끝을 말줄임으로 둔다
+ * 조직 이름 앞에 붙는 상위 조직 사슬(`삼성 › `, 없으면 빈 글). 상위 조직이 셋 이상이면 가운데를 줄인다:
+ * `맨 위 › … › 바로 위 › `. 글자 폭은 재지 않고, 그래도 넘치면 줄 끝을 말줄임으로 둔다
  */
-fun Organization.chain(): String {
+fun Organization.chainPrefix(): String {
     val names = ancestors.map { it.name }
     val shown = if (names.size >= 3) listOf(names.first(), "…", names.last()) else names
-    return (shown + name).joinToString(" › ")
+    return shown.joinToString("") { "$it › " }
 }
 
-/** 현직업 한 줄의 글: `상위 조직 › 조직 · 직무 · 직급`. 직무 · 직급이 없으면 그 칸은 건너뛴다 */
-fun CurrentJob.line(): String =
-    listOfNotNull(organization.chain(), job?.name, rank?.name).joinToString(" · ")
+/** 현직업의 둘째 줄 글: `직무 · 직급`. 둘 다 없으면 null */
+fun CurrentJob.detail(): String? =
+    listOfNotNull(job?.name, rank?.name).joinToString(" · ").takeIf(String::isNotEmpty)
 
 /**
- * 프로필에 보일 직업 줄들. 현직업은 고른 순서로 한 줄씩이고, 직무도 직급도 없는 줄은 지금 상태가 학생일 때 `OO대학교 · 학생`이다.
- * 현직업이 하나도 없으면 지금 상태 이름 한 줄(없으면 줄 없음)이다. 다른 사람 프로필은 주인이 직업을 비공개로 두면
- * 서버가 둘 다 비워 보내므로 아무것도 그리지 않는다
+ * 프로필 머리와 프로필 수정의 `직업` 줄에 보일 한 줄: 첫 현직업 `조직 · 직무 · 직급`에 둘 이상이면 ` 외 N`을 붙인다.
+ * 첫 현직업이 학교 안의 단위(학과 · 단과대학)면 학교 이름을 조직 앞에 둔다(`서울대학교 컴퓨터공학부`).
+ * 직무도 직급도 없는 줄은 지금 상태가 학생일 때만 `OO대학교 · 학생`이다. 현직업이 하나도 없으면 지금 상태 이름 한 줄(없으면 null)이다.
+ * 다른 사람 프로필은 주인이 직업을 비공개로 두면 서버가 둘 다 비워 보내므로 null이다
  */
-fun ProfileContent.jobLines(): List<String> {
+fun ProfileContent.jobHeadline(): String? {
     val status = EmploymentStatus.of(employmentStatus)
-    if (currentJobs.isEmpty()) return listOfNotNull(status?.label)
-    return currentJobs.map {
-        val line = it.line()
-        if (status == EmploymentStatus.Student && it.job == null && it.rank == null) {
-            "$line · ${status.label}"
-        } else {
-            line
-        }
-    }
+    val first = currentJobs.firstOrNull() ?: return status?.label
+    val organization = first.organization
+    val school = organization.ancestors.firstOrNull()
+        ?.takeIf { organization.kind == "SCHOOL" }?.name
+    val parts = listOfNotNull(
+        listOfNotNull(school, organization.name).joinToString(" "),
+        first.job?.name,
+        first.rank?.name,
+        status?.label?.takeIf {
+            status == EmploymentStatus.Student && first.job == null && first.rank == null
+        },
+    )
+    val others = currentJobs.size - 1
+    return parts.joinToString(" · ") + if (others > 0) " 외 $others" else ""
 }
