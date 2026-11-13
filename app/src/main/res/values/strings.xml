@@ -177,6 +177,7 @@
     <string name="job_group">직업</string>
     <string name="job_status">지금 상태</string>
     <string name="job_status_none">선택 안 함</string>
+    <string name="job_seeking">구직 중</string>
     <string name="job_status_unemployed_title">무직으로 바꿀까요?</string>
     <string name="job_status_unemployed_message">현직업 %1$d개가 함께 지워져요</string>
     <string name="job_status_unemployed_confirm">바꾸기</string>
@@ -194,8 +195,8 @@
     <string name="job_job">직무</string>
     <string name="job_job_search">직무 검색</string>
     <string name="job_job_none">맞는 직무가 없어요</string>
-    <string name="job_job_none_pick">선택 안 함</string>
     <string name="job_pick_confirm">고르기</string>
+    <string name="job_job_clear">직무 지우기</string>
     <string name="job_picker_back">뒤로</string>
     <string name="job_picker_loading">불러오는 중</string>
     <string name="job_picker_failed">불러오지 못했어요</string>

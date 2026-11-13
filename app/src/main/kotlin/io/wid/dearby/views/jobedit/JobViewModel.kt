@@ -29,7 +29,10 @@ class JobViewModel(private val store: MyProfileStore) : ViewModel() {
     fun changeEmployment(status: EmploymentStatus?) =
         save { update { ProfileEditing.settingEmployment(status, it) } }
 
-    /** 직업(지금 상태 · 현직업 · 희망 직무)의 공개를 바로 바꾼다 */
+    /** 구직 중을 바로 켜고 끈다(지금 상태가 무엇이든 된다) */
+    fun changeSeeking(seeking: Boolean) = save { update { ProfilePatch(jobSeeking = seeking) } }
+
+    /** 직업(지금 상태 · 현직업 · 희망 직무 · 구직 중)의 공개를 바로 바꾼다 */
     fun changePublic(isPublic: Boolean) = save { update { ProfilePatch(jobPublic = isPublic) } }
 
     fun failureShown() = state.update { it.copy(failure = null) }

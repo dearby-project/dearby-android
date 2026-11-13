@@ -48,9 +48,6 @@ private const val PENDING = "pending"
 
 /** 조직 고르기에서 `이름으로 넣기` 줄을 가리키는 값(조직 id는 UUID라 겹치지 않는다) */
 const val NEW_ORGANIZATION = "new"
-
-/** 직무 고르기에서 `선택 안 함` 줄을 가리키는 값(학생처럼 직무가 없는 현직업) */
-const val NO_JOB = "none"
 private const val SEARCH_DEBOUNCE_MS = 300L
 
 /** 현직업 시트의 쪽: 폼과 두 고르기. 시트 안에서 본문을 갈아끼운다 */
@@ -199,7 +196,7 @@ class CurrentJobViewModel(
                 if (id == NEW_ORGANIZATION) loaded.canAdd else loaded.items.any { it.id == id }
             } == true
 
-            page == JobPage.Job -> id == NO_JOB || nodes?.flatten()?.any { it.id == id } == true
+            page == JobPage.Job -> nodes?.flatten()?.any { it.id == id } == true
 
             else -> false
         }
@@ -287,14 +284,9 @@ class CurrentJobViewModel(
         when (page.value) {
             JobPage.Organization -> applyOrganization(id)
 
-            JobPage.Job ->
-                if (id == NO_JOB) {
-                    clearJob()
-                } else {
-                    tree.value?.flatten()?.firstOrNull { it.id == id }?.let { node ->
-                        editForm { it.copy(jobId = node.id, jobName = node.name) }
-                    }
-                }
+            JobPage.Job -> tree.value?.flatten()?.firstOrNull { it.id == id }?.let { node ->
+                editForm { it.copy(jobId = node.id, jobName = node.name) }
+            }
 
             JobPage.Form -> Unit
         }

@@ -61,6 +61,9 @@ interface ProfileContent {
 
     /** 고른 순서. 다른 사람 프로필은 주인이 직업을 공개로 켠 때만 채워진다 */
     val currentJobs: List<CurrentJob>
+
+    /** 구직 중(지금 상태와 따로 켜는 칸). 늘 불리언이고, 배포 전 서버처럼 칸이 없거나 주인이 직업을 비공개로 두면 false다 */
+    val jobSeeking: Boolean
     val bio: String?
     val imageUrl: String?
     val socialLinks: List<SocialLink>
@@ -75,6 +78,7 @@ data class MyProfile(
     override val name: String,
     override val employmentStatus: String? = null,
     override val currentJobs: List<CurrentJob> = emptyList(),
+    override val jobSeeking: Boolean = false,
     override val bio: String? = null,
     override val socialLinks: List<SocialLink> = emptyList(),
     override val links: List<ProfileLink> = emptyList(),
@@ -97,6 +101,7 @@ data class PublicProfile(
     override val name: String,
     override val employmentStatus: String? = null,
     override val currentJobs: List<CurrentJob> = emptyList(),
+    override val jobSeeking: Boolean = false,
     override val bio: String? = null,
     override val socialLinks: List<SocialLink> = emptyList(),
     override val links: List<ProfileLink> = emptyList(),

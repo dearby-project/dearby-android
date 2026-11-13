@@ -115,8 +115,15 @@ fun CurrentJobSheet(
         // 고르기에서 뒤로 가면 시트가 닫히지 않고 폼으로 돌아간다. 시트는 별도 창이라 이 안에서 받아야 시트의 뒤로가 먼저 오지 않는다
         BackHandler(enabled = !onForm) { model.backToForm() }
         when (page) {
-            JobPage.Form -> JobFormCard(form, model::showOrganizations, model::showJobs)
+            JobPage.Form -> JobFormCard(
+                form,
+                model::showOrganizations,
+                model::showJobs,
+                model::clearJob,
+            )
+
             JobPage.Organization -> OrganizationPickPage(model)
+
             JobPage.Job -> JobPickPage(model)
         }
     }
@@ -124,7 +131,12 @@ fun CurrentJobSheet(
 
 // 폼: 조직 · 직무 줄 한 카드. 줄은 이름표(왼쪽)와 고른 값(오른쪽, 보조 글자) + 화살표이고 누르면 고르기 쪽으로 간다
 @Composable
-private fun JobFormCard(form: JobForm, onPickOrganization: () -> Unit, onPickJob: () -> Unit) {
+private fun JobFormCard(
+    form: JobForm,
+    onPickOrganization: () -> Unit,
+    onPickJob: () -> Unit,
+    onClearJob: () -> Unit,
+) {
     DearbyGroup {
         DearbyValueRow(
             stringResource(R.string.job_organization),
@@ -132,7 +144,13 @@ private fun JobFormCard(form: JobForm, onPickOrganization: () -> Unit, onPickJob
             onPickOrganization,
         )
         DearbyGroupDivider()
-        DearbyValueRow(stringResource(R.string.job_job), form.jobName.orEmpty(), onPickJob)
+        DearbyValueRow(
+            label = stringResource(R.string.job_job),
+            value = form.jobName.orEmpty(),
+            onClick = onPickJob,
+            onClear = onClearJob,
+            clearLabel = stringResource(R.string.job_job_clear),
+        )
     }
 }
 
@@ -270,15 +288,6 @@ private fun JobPickPage(model: CurrentJobViewModel) {
                 JobPicker.Failed -> PickerLoadFailed(model::retryJobs)
 
                 is JobPicker.Rows -> {
-                    // 학생처럼 직무가 없는 현직업을 위해 고르지 않는 선택지를 맨 위에 둔다
-                    if (query.isBlank()) {
-                        DearbyGroup {
-                            RadioRow(pending == NO_JOB, { model.select(NO_JOB) }) {
-                                Text(stringResource(R.string.job_job_none_pick))
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                    }
                     if (state.rows.isEmpty()) {
                         Text(
                             stringResource(R.string.job_job_none),

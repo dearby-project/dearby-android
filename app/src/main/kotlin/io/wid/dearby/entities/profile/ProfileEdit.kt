@@ -40,6 +40,7 @@ data class ProfilePatch(
     val employmentStatus: JsonElement? = null,
     val currentJobs: List<CurrentJobInput>? = null,
     val desiredJobIds: List<String>? = null,
+    val jobSeeking: Boolean? = null,
     val jobPublic: Boolean? = null,
     val bio: String? = null,
     val bioPublic: Boolean? = null,
