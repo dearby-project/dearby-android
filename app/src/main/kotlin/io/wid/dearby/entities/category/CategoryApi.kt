@@ -1,18 +1,46 @@
 package io.wid.dearby.entities.category
 
 import io.wid.dearby.shared.api.ApiClient
+import io.wid.dearby.shared.lib.isUuid
+import kotlinx.serialization.Serializable
 
 /**
- * 서버 job-category.md의 직무 분류 나무. 로그인 없이 읽는다(잘못된 Bearer를 붙이면 조회도 401이라 붙이지 않는다).
- * 운영자가 관리하는 짧은 목록이라 한 번 받으면 프로세스가 사는 동안 나눠 쓰고, 받지 못하면 예외를 그대로 던지고
- * 아무것도 남기지 않아 다음 부르기가 다시 받는다
+ * 조직에서 쓸 직급(`GET /v1/organizations/{id}/rank-categories`). [rankCategory]는 쓸 직급의 뿌리 노드와 그 아래 분류 모두이고
+ * 쓸 것이 없으면 null이다. [sourceOrganization]은 그 직급을 붙인 조직이다(이 조직이나 상위 조직, `SELF` · `ANCESTOR`). 종류
+ * 기본값(`DEFAULT`)이면 null이고 출처는 뿌리 노드의 이름(회사 · 대학교 …)이다
+ */
+@Serializable
+data class OrganizationRanks(
+    val sourceOrganization: RankSourceOrganization? = null,
+    val rankCategory: CategoryNode? = null,
+)
+
+@Serializable
+data class RankSourceOrganization(val name: String)
+
+/**
+ * 서버 job-category.md · rank-category.md의 분류 나무와 조직에서 쓸 직급. 모두 로그인 없이 읽는다(잘못된 Bearer를 붙이면
+ * 조회도 401이라 붙이지 않는다). 나무는 운영자가 관리하는 짧은 목록이라 한 번 받으면 프로세스가 사는 동안 나눠 쓰고,
+ * 받지 못하면 예외를 그대로 던지고 아무것도 남기지 않아 다음 부르기가 다시 받는다
  */
 class CategoryApi(private val api: ApiClient) {
     @Volatile
     private var jobs: List<CategoryNode>? = null
 
+    @Volatile
+    private var ranks: List<CategoryNode>? = null
+
     suspend fun jobTree(): List<CategoryNode> =
         jobs ?: tree("/v1/job-categories").also { jobs = it }
+
+    suspend fun rankTree(): List<CategoryNode> =
+        ranks ?: tree("/v1/rank-categories").also { ranks = it }
+
+    /** 고른 조직에서 쓸 직급(조직마다 달라 저장하지 않는다). 미확인 조직 · 종류를 모르는 조직은 [OrganizationRanks.rankCategory]가 null이고 없는 조직은 404 */
+    suspend fun ranksFor(organizationId: String): OrganizationRanks {
+        require(isUuid(organizationId))
+        return api.get("/v1/organizations/$organizationId/rank-categories", authenticated = false)
+    }
 
     private suspend fun tree(path: String): List<CategoryNode> =
         api.get<CategoryTree>(path, authenticated = false).items
