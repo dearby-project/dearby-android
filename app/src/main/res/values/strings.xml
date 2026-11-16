@@ -588,6 +588,8 @@
     <string name="discover_search_failed">검색하지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="alert_off">열리면 알림</string>
     <string name="alert_on">알림 받는 중</string>
+    <string name="alert_set">모집이 열리면 알림 받기</string>
+    <string name="alert_cancel">알림 취소</string>
     <string name="alert_not_upcoming">이미 모집이 시작됐거나 끝난 활동이에요</string>
     <string name="alert_failed">알림을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
 </resources>

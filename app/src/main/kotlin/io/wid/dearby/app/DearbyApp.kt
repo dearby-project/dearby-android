@@ -60,7 +60,7 @@ import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.LoginSheet
 import io.wid.dearby.features.createprofile.CreateProfileSheet
-import io.wid.dearby.features.recruitmentalert.RecruitmentAlertToggle
+import io.wid.dearby.features.recruitmentalert.RecruitmentAlertTile
 import io.wid.dearby.shared.ui.DearbyMotion
 import io.wid.dearby.shared.ui.DearbySharedTransitions
 import io.wid.dearby.shared.ui.DearbyTheme
@@ -257,15 +257,15 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                     navController.open(ProgramRoute(programId), entry)
                                 },
                                 onBack = { navController.back(entry) },
-                                upcomingExtra = { id, showMessage ->
-                                    RecruitmentAlertToggle(
+                                upcomingExtra = { id, showMessage, tile ->
+                                    RecruitmentAlertTile(
                                         activityId = id,
                                         signedIn = signedIn,
                                         controller = graph.recruitmentAlerts,
                                         // 발견 목록의 같은 줄도 맞춘다
                                         onChanged = { graph.upcomingActivities.setAlert(id, it) },
                                         showMessage = showMessage,
-                                        modifier = Modifier.padding(top = 4.dp),
+                                        modifier = tile,
                                     )
                                 },
                             )

@@ -23,6 +23,7 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.shared.api.ApiException
 import io.wid.dearby.shared.ui.DearbyMintButton
+import io.wid.dearby.shared.ui.DearbyTile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -106,11 +107,12 @@ fun RecruitmentAlertButton(
 }
 
 /**
- * 활동 상세의 "열리면 알림": 로그인했으면 내가 걸었는지 물어 그 상태로 시작하고, 누르면 걸거나 푼다. 바뀌면 [onChanged]로 알려
+ * 활동 상세의 "열리면 알림" 타일: 담기 타일과 같은 부품([DearbyTile])이라 같은 크기 · 모양이고, 걸려 있으면 담은 상태와 같은
+ * 민트 면에 `알림 받는 중`이다. 로그인했으면 내가 걸었는지 물어 그 상태로 시작하고, 누르면 걸거나 푼다. 바뀌면 [onChanged]로 알려
  * 발견 목록의 같은 줄도 맞춘다. 실패는 [showMessage]로 알린다
  */
 @Composable
-fun RecruitmentAlertToggle(
+fun RecruitmentAlertTile(
     activityId: String,
     signedIn: Boolean,
     controller: RecruitmentAlertController,
@@ -125,8 +127,10 @@ fun RecruitmentAlertToggle(
     LaunchedEffect(activityId, signedIn) {
         alerted = signedIn && controller.alerted(activityId) == true
     }
-    RecruitmentAlertButton(
-        alerted = alerted,
+    DearbyTile(
+        icon = if (alerted) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsNone,
+        label = stringResource(if (alerted) R.string.alert_on else R.string.alert_off),
+        on = alerted,
         onClick = {
             busy = true
             scope.launch {
@@ -145,5 +149,6 @@ fun RecruitmentAlertToggle(
         },
         modifier = modifier,
         enabled = !busy,
+        clickLabel = stringResource(if (alerted) R.string.alert_cancel else R.string.alert_set),
     )
 }
