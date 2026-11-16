@@ -58,7 +58,8 @@ class MainActivity : ComponentActivity() {
             runCatching { intent.getStringExtra(DeepLink.CLAIM_CODE_EXTRA) }.getOrNull(),
         )
         if (link is DeepLink.AppleSignIn || link is DeepLink.DiscordSignIn ||
-            link is DeepLink.GitHub || link is DeepLink.Exchange || link is DeepLink.Claim
+            link is DeepLink.GitHub || link is DeepLink.Exchange || link is DeepLink.Claim ||
+            link is DeepLink.AffiliationLink
         ) {
             // 화면을 다시 만들 때 옛 콜백 · 1회용 코드를 다시 꺼내 쓰지 않게 주소와 이관 코드 extra를 비운다
             setIntent(

@@ -1,0 +1,92 @@
+{
+ "verified": [
+  {
+   "id": "af000000-0000-4000-8000-000000000001",
+   "organization": {
+    "id": "0d250000-0000-4000-8000-000000000002",
+    "name": "컴퓨터공학과",
+    "initial": "컴",
+    "kind": "SCHOOL",
+    "homepageDomain": null,
+    "region": "서울 관악구",
+    "ancestorNames": [
+     "테스트대학교"
+    ]
+   },
+   "emailDomain": "testuniv.ac.kr",
+   "verifiedAt": "2026-03-02T01:00:00Z",
+   "expiresAt": "2027-03-02T01:00:00Z",
+   "expired": false
+  },
+  {
+   "id": "af000000-0000-4000-8000-000000000002",
+   "organization": {
+    "id": "0d250000-0000-4000-8000-000000000003",
+    "name": "경영학과",
+    "initial": "경",
+    "kind": "SCHOOL",
+    "region": "서울 관악구",
+    "ancestorNames": [
+     "테스트대학교"
+    ]
+   },
+   "emailDomain": "testuniv.ac.kr",
+   "verifiedAt": "2025-09-01T01:00:00Z",
+   "expiresAt": "2026-09-01T01:00:00Z",
+   "expired": true
+  }
+ ],
+ "clubs": [
+  {
+   "organization": {
+    "id": "0d250000-0000-4000-8000-000000000004",
+    "name": "코딩 동아리 디버그",
+    "initial": "디",
+    "kind": "CLUB",
+    "ancestorNames": []
+   },
+   "activity": {
+    "id": "86d00000-0000-4000-8000-000000000001",
+    "programId": "79c60000-0000-4000-8000-000000000001",
+    "name": "코딩 동아리 디버그 26기",
+    "recruitment": {
+     "from": {
+      "date": "2026-11-01"
+     },
+     "to": {
+      "date": "2026-12-10"
+     }
+    },
+    "period": {
+     "from": {
+      "date": "2026-12-20",
+      "time": "10:00"
+     },
+     "to": {
+      "date": "2026-12-20",
+      "time": "18:00"
+     }
+    },
+    "place": {
+     "name": "코엑스 그랜드볼룸",
+     "address": "서울 강남구 영동대로 513",
+     "short": "서울 강남"
+    },
+    "recruitmentStatus": "OPEN",
+    "program": {
+     "id": "79c60000-0000-4000-8000-000000000001",
+     "name": "테크 컨퍼런스",
+     "kind": "CONFERENCE",
+     "description": "만드는 사람들이 모이는 하루",
+     "organization": {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "디어바이",
+      "initial": "디",
+      "ancestors": []
+     }
+    }
+   },
+   "selfRecorded": true
+  }
+ ]
+}

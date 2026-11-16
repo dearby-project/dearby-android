@@ -78,6 +78,7 @@ fun SettingsScreen(
     onOpenTheme: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenAffiliations: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -115,6 +116,13 @@ fun SettingsScreen(
                 icon = Icons.Outlined.AccountCircle,
                 end = RowEnd.Chevron,
                 onClick = onOpenAccount,
+            )
+            DearbyGroupDivider()
+            SettingsRow(
+                title = stringResource(R.string.settings_affiliations),
+                iconRes = R.drawable.ic_group_school,
+                end = RowEnd.Chevron,
+                onClick = onOpenAffiliations,
             )
         }
 

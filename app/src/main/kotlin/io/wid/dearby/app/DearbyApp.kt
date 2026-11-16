@@ -34,6 +34,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.wid.dearby.app.navigation.AccountSettingsRoute
 import io.wid.dearby.app.navigation.ActivityDetailRoute
+import io.wid.dearby.app.navigation.AffiliationsRoute
 import io.wid.dearby.app.navigation.CalendarSubscriptionRoute
 import io.wid.dearby.app.navigation.CardEditRoute
 import io.wid.dearby.app.navigation.ContactsRoute
@@ -98,6 +99,8 @@ import io.wid.dearby.views.program.ProgramScreen
 import io.wid.dearby.views.projectdetail.ProjectDetailScreen
 import io.wid.dearby.views.receivedcard.ReceivedCardScreen
 import io.wid.dearby.views.settings.AccountSettingsScreen
+import io.wid.dearby.views.settings.AffiliationsScreen
+import io.wid.dearby.views.settings.AffiliationsViewModel
 import io.wid.dearby.views.settings.CalendarSubscriptionScreen
 import io.wid.dearby.views.settings.NotificationSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
@@ -213,6 +216,14 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         NotificationTarget.Qr -> openTab(DearbyTab.Qr)
 
                         else -> openNotificationTarget(navController, target)
+                    }
+                }
+
+                // 소속 인증 메일의 링크: 설정 › 소속을 열고(로그아웃이면 로그인부터) 이어 간다
+                is DeepLink.AffiliationLink -> scope.launch {
+                    if (graph.signIn.requireSignIn()) {
+                        navController.navigate(AffiliationsRoute) { launchSingleTop = true }
+                        graph.affiliationVerifier.complete(link.link)
                     }
                 }
 
@@ -406,6 +417,19 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             },
                             onOpenMyCards = { navController.open(MyCardsRoute, entry) },
                             onCreateCard = { navController.open(CardEditRoute(), entry) },
+                        )
+                    }
+                    composable<AffiliationsRoute> { entry ->
+                        val model = viewModel {
+                            AffiliationsViewModel(graph.affiliationApi, graph.affiliationVerifier)
+                        }
+                        AffiliationsScreen(
+                            model = model,
+                            organizations = graph.organizationApi,
+                            onOpenOrganization = { id ->
+                                navController.open(OrganizationRoute(id), entry)
+                            },
+                            onBack = { navController.back(entry) },
                         )
                     }
                     composable<CalendarSubscriptionRoute> { entry ->
@@ -711,6 +735,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             },
                             onOpenCalendar = {
                                 navController.open(CalendarSubscriptionRoute, entry)
+                            },
+                            onOpenAffiliations = {
+                                navController.open(AffiliationsRoute, entry)
                             },
                             onSignOut = graph::signOut,
                         )

@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -136,6 +137,12 @@ fun OrganizationScreen(
                         model.programFeed,
                         onOpenProgram,
                     )
+                    RegisteredCard(
+                        state.registered,
+                        seoulToday(now),
+                        onRetry = { model.loadRegistered() },
+                        onOpenProgram = onOpenProgram,
+                    )
                     ChildrenCard(state.children, model.childFeed, onOpenOrganization)
                 }
             }
@@ -179,6 +186,47 @@ private fun ProgramsCard(
                 MoreFooter(state, R.string.more_programs, feed::loadMore)
             }
         }
+    }
+}
+
+/**
+ * "이 조직에 등록된 활동"(계약 02 "활동 등록" · "조직 페이지", 서버 affiliation.md): 이 조직과 하위 조직에 소속 회원이 등록한 공개
+ * 프로그램. 기관이 공식으로 연 것이 아니라서 아래에 "소속 회원이 연 활동이에요…"를 둔다. 받는 동안 · 비었을 때는 그리지 않고 실패하면
+ * 다시 시도
+ */
+@Composable
+private fun RegisteredCard(
+    state: DetailState<List<Program>>,
+    today: LocalDate,
+    onRetry: () -> Unit,
+    onOpenProgram: (String) -> Unit,
+) {
+    val title = stringResource(R.string.organization_section_registered)
+    when (state) {
+        is DetailState.Failed -> DearbyListCard(title) {
+            LoadFailureRow(state.error, R.string.organization_registered_load_failed, onRetry)
+        }
+
+        is DetailState.Loaded -> if (state.value.isNotEmpty()) {
+            DearbyListCard(title) {
+                state.value.forEachIndexed { index, program ->
+                    if (index > 0) RowDivider()
+                    ProgramRow(program, today, onClick = { onOpenProgram(program.id) })
+                }
+                Text(
+                    stringResource(R.string.organization_registered_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(
+                        start = DearbySpacing.cardInset,
+                        end = DearbySpacing.cardInset,
+                        top = 8.dp,
+                    ),
+                )
+            }
+        }
+
+        else -> Unit
     }
 }
 

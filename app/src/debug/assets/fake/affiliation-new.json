@@ -1,0 +1,18 @@
+{
+ "id": "af000000-0000-4000-8000-000000000003",
+ "organization": {
+  "id": "0d250000-0000-4000-8000-000000000002",
+  "name": "컴퓨터공학과",
+  "initial": "컴",
+  "kind": "SCHOOL",
+  "homepageDomain": null,
+  "region": "서울 관악구",
+  "ancestorNames": [
+   "테스트대학교"
+  ]
+ },
+ "emailDomain": "testuniv.ac.kr",
+ "verifiedAt": "{{TODAY}}T01:00:00Z",
+ "expiresAt": "2027-03-02T01:00:00Z",
+ "expired": false
+}

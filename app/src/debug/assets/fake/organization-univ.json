@@ -1,0 +1,11 @@
+{
+ "id": "0d250000-0000-4000-8000-000000000001",
+ "name": "테스트대학교",
+ "initial": "테",
+ "kind": "SCHOOL",
+ "homepageDomain": "testuniv.ac.kr",
+ "region": "서울 관악구",
+ "ancestors": [],
+ "ancestorNames": [],
+ "childCount": 2
+}

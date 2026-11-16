@@ -1,0 +1,28 @@
+{
+ "items": [
+  {
+   "id": "c1000000-0000-4000-8000-000000000001",
+   "name": "알고리즘 연구회",
+   "description": "매주 문제를 풀어요",
+   "officialUrl": "https://instagram.com/algo",
+   "parentOrganizationId": "0d250000-0000-4000-8000-000000000001",
+   "status": "PENDING",
+   "organizationId": null,
+   "reason": null,
+   "createdAt": "{{TODAY}}T01:00:00Z",
+   "decidedAt": null
+  },
+  {
+   "id": "c1000000-0000-4000-8000-000000000002",
+   "name": "밴드 소리",
+   "description": null,
+   "officialUrl": "https://example.com/band",
+   "parentOrganizationId": null,
+   "status": "REJECTED",
+   "organizationId": null,
+   "reason": "이미 등록된 동아리와 같아요",
+   "createdAt": "2026-11-01T01:00:00Z",
+   "decidedAt": "2026-11-03T01:00:00Z"
+  }
+ ]
+}

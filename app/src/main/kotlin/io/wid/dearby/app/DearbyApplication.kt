@@ -9,6 +9,7 @@ import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.activity.ScheduleNotesStore
+import io.wid.dearby.entities.affiliation.AffiliationApi
 import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.calendar.CalendarFeedApi
 import io.wid.dearby.entities.calendar.CalendarFileApi
@@ -34,6 +35,7 @@ import io.wid.dearby.entities.session.Session
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.entities.timetable.TimetableApi
 import io.wid.dearby.entities.timetable.TodayStore
+import io.wid.dearby.features.affiliation.AffiliationVerifier
 import io.wid.dearby.features.auth.SignInController
 import io.wid.dearby.features.createprofile.ProfileOnboarding
 import io.wid.dearby.features.editproject.GitHubController
@@ -43,6 +45,7 @@ import io.wid.dearby.features.push.PushRegistrar
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertController
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.UploadApi
+import io.wid.dearby.shared.lib.FirebaseEmailLink
 import io.wid.dearby.shared.lib.isUuid
 import io.wid.dearby.shared.storage.SecureStore
 import io.wid.dearby.shared.storage.ThemeModeStore
@@ -101,6 +104,16 @@ class AppGraph(app: Application) {
 
     // 캘린더 구독 주소(설정)
     val calendarFeeds = CalendarFeedApi(api)
+
+    // 소속 인증(기관 이메일 링크)과 동아리 등록 요청. 메일 링크가 화면 밖에서 돌아오므로 인증은 앱 범위에서 돈다
+    val affiliationApi = AffiliationApi(api)
+    val affiliationVerifier = AffiliationVerifier(
+        api = affiliationApi,
+        emailLink = debugEmailLink(app, FirebaseEmailLink(app)),
+        storage = store,
+        session = session.state,
+        continueUrl = BuildConfig.DEARBY_WEB_ORIGIN + AffiliationVerifier.RETURN_PATH,
+    )
 
     // 캘린더 파일로 받기(활동 상세의 행동 타일)
     val calendarFiles = CalendarFileApi(api)

@@ -120,6 +120,10 @@ data object MyTimetableRoute
 @Serializable
 data class ParticipantsRoute(val activityId: String)
 
+/** 소속(설정 › 계정 묶음 › 소속): 인증한 소속 · 동아리 · 동아리 등록 요청 */
+@Serializable
+data object AffiliationsRoute
+
 /** 캘린더 구독(설정 › 환경설정 › 캘린더 구독) */
 @Serializable
 data object CalendarSubscriptionRoute
@@ -136,7 +140,7 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
             hasRoute<CardEditRoute>() ||
             hasRoute<NotificationsRoute>() || hasRoute<NotificationSettingsRoute>() ||
             hasRoute<CalendarSubscriptionRoute>() || hasRoute<MyTimetableRoute>() ||
-            hasRoute<ParticipantsRoute>()
+            hasRoute<ParticipantsRoute>() || hasRoute<AffiliationsRoute>()
         )
 
 val DearbyTab.route: Any

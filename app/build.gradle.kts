@@ -185,6 +185,7 @@ dependencies {
     implementation(libs.jna) { artifact { type = "aar" } }
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.auth)
 }
 
 // 서버 주소가 잘못 들어가 앱이 엉뚱한 곳으로 나가지 않도록 빌드 전에 확인한다.
