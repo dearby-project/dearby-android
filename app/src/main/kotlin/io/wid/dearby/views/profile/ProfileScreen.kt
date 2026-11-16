@@ -1,5 +1,6 @@
 package io.wid.dearby.views.profile
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
@@ -16,19 +16,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -42,7 +44,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -57,12 +61,11 @@ import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.ui.ProjectRow
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyEmptyState
+import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
-import io.wid.dearby.shared.ui.OnTealFill
-import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.MyActivityRow
 import kotlinx.coroutines.launch
@@ -92,6 +95,7 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onEditProfile: () -> Unit,
     onOpenProject: (String) -> Unit,
+    onOpenMyCards: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -183,6 +187,7 @@ fun ProfileScreen(
                                 joinedAt = profile.profile.joinedAt,
                             )
                         }
+                        item(key = "my-cards") { MyCardsRow(onOpenMyCards) }
                         item(key = "tabs") { ProfileTabs(tab, onSelect = { tab = it }) }
                         when (tab) {
                             ProfileTab.Activities ->
@@ -214,6 +219,32 @@ fun ProfileScreen(
 private enum class ProfileTab(val label: Int) {
     Activities(R.string.profile_tab_activities),
     Projects(R.string.projects_title),
+}
+
+// "내 명함" 줄(계약 "내 명함은 QR 탭 오른쪽 위와 내 프로필에서 들어갑니다"): 내 명함 관리를 연다
+@Composable
+private fun MyCardsRow(onClick: () -> Unit) {
+    DearbyGroup(Modifier.padding(top = 20.dp)) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.cards_manage)) },
+            modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+            leadingContent = {
+                Icon(
+                    Icons.Outlined.Style,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            trailingContent = {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
 }
 
 // 분할 전환(시안 ㉗-a, 웹 ToggleGroup 모양). 선택은 화면을 떠났다 와도 남는다

@@ -90,14 +90,8 @@ data class ScanUiState(
     val exchanged: ReceivedCard? = null,
 )
 
-data class ReceivedUiState(
-    val loading: Boolean = true,
-    val items: List<ReceivedCard> = emptyList(),
-    val error: Throwable? = null,
-)
-
 /**
- * 명함 탭: 내 QR의 일회용 코드(계약 "QR 교환"), 찍어서 상대의 명함 받기, 받은 명함 목록.
+ * QR 탭: 내 QR의 일회용 코드(계약 "QR 교환"), 찍어서 상대의 명함 받기. 받은 명함 목록은 연락처 탭이 보인다.
  * 코드는 탭이 보이고 "내 QR"일 때([show] ~ [hide])에만 만든다. 60초마다, 찍힐 때마다, 명함이나 만난 곳을 바꿀 때마다 새 코드를 받고
  * 숨으면 안 쓴 코드를 끈다. 코드 값은 로그에 남기지 않는다
  */
@@ -113,16 +107,12 @@ class CardsViewModel(
     private val _scan = MutableStateFlow(ScanUiState())
     val scan: StateFlow<ScanUiState> = _scan.asStateFlow()
 
-    private val _received = MutableStateFlow(ReceivedUiState())
-    val received: StateFlow<ReceivedUiState> = _received.asStateFlow()
-
     private var visible = false
     private var session: Job? = null
     private var revoke: Job? = null
-    private var receivedLoad: Job? = null
     private var gaveBackWatch: Job? = null
 
-    // 탭이 맨 앞에 있는가(찍힌 사람이 명함을 줬는지 받은 명함 목록을 다시 읽는 것은 이때만 한다)
+    // 탭이 맨 앞에 있는가(찍힌 사람이 명함을 줬는지 받은 명함 목록을 읽어 보는 것은 이때만 한다)
     private var resumed = false
 
     // 이미 실패한 코드는 같은 QR이 카메라에 계속 보여도 다시 보내지 않는다(틀린 코드를 10번 넣으면 서버가 10분 동안 막는다).
@@ -234,22 +224,16 @@ class CardsViewModel(
         }
     }
 
-    /** 받은 명함 목록을 다시 받는다. [quiet]면 받는 동안의 표시 없이 바꾼다(찍힌 뒤 몇 초마다 다시 읽을 때) */
-    fun loadReceived(quiet: Boolean = false) {
-        receivedLoad?.cancel()
-        receivedLoad = viewModelScope.launch {
-            if (!quiet) _received.update { it.copy(loading = true, error = null) }
-            try {
-                val items = api.received()
-                _received.value = ReceivedUiState(loading = false, items = items)
-                noteReceived(items)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // 받아 둔 목록은 남긴다
-                if (!quiet) _received.update { it.copy(loading = false, error = e) }
-            }
+    // 받은 명함 목록(연락처 탭이 보이는 것)을 읽어 찍힌 사람이 명함을 줬는지만 본다. 읽지 못하면 다음에 다시 본다
+    private suspend fun checkGaveBack() {
+        val items = try {
+            api.received()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return
         }
+        noteReceived(items)
     }
 
     /**
@@ -285,7 +269,6 @@ class CardsViewModel(
             try {
                 val card = api.exchange(code)
                 _scan.value = ScanUiState(exchanged = card)
-                loadReceived()
             } catch (e: CancellationException) {
                 _scan.update { it.copy(receiving = false) }
                 throw e
@@ -322,14 +305,15 @@ class CardsViewModel(
 
     // 찍힌 알림이 떠 있는 동안 몇 초마다 받은 명함 목록을 다시 읽어 그 사람이 명함을 줬는지 본다
     // (새 코드로 바뀐 뒤에는 코드 상태로 알 수 없다)
-    private fun watchGaveBack() {
+    private fun watchGaveBack(first: Boolean) {
         gaveBackWatch?.cancel()
         val redeemed = _qr.value.redeemed ?: return
         if (redeemed.receivedCardId != null || redeemed.person == null) return
         gaveBackWatch = viewModelScope.launch {
+            if (first) checkGaveBack()
             while (true) {
                 delay(GAVE_BACK_INTERVAL)
-                if (resumed) loadReceived(quiet = true)
+                if (resumed) checkGaveBack()
             }
         }
     }
@@ -428,8 +412,7 @@ class CardsViewModel(
                             ),
                         )
                     }
-                    loadReceived()
-                    watchGaveBack()
+                    watchGaveBack(first = true)
                     return
                 }
 

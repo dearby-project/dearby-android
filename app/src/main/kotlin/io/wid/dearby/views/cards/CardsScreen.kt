@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -38,7 +37,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.BuildConfig
 import io.wid.dearby.R
 import io.wid.dearby.entities.card.CardApi
-import io.wid.dearby.entities.card.ClaimNotice
 import io.wid.dearby.entities.card.ui.CardPickerSheet
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.profile.MyProfile
@@ -48,12 +46,10 @@ import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyChoice
 import io.wid.dearby.shared.ui.DearbyChoiceSheet
 import io.wid.dearby.shared.ui.DearbyEmptyState
-import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
-import io.wid.dearby.shared.ui.rememberNow
 import kotlinx.coroutines.flow.first
 
 internal enum class CardsMode(val label: Int) {
@@ -62,7 +58,7 @@ internal enum class CardsMode(val label: Int) {
 }
 
 /**
- * 명함 탭(계약 "QR 교환" · 시안 Qr): 탭을 열면 내 QR이 먼저 나오고 그 아래에 받은 명함(연락처함)이 이어진다.
+ * QR 탭(계약 "QR 교환" · 시안 Qr): 탭을 열면 내 QR이 먼저 나온다. 받은 명함(연락처함)은 연락처 탭에 있다.
  * 맨 위 분할 전환으로 "내 QR"과 "찍기"를 한 화면에서 바꾼다. 코드는 이 탭이 보이고 "내 QR"일 때에만 만들고, 그동안 화면 밝기를 올린다.
  * 로그아웃 상태면 로그인, 프로필이 없으면 프로필 만들기, 불러오지 못했으면 다시 시도를 보인다(내 프로필 탭과 같다).
  * 앱 막대 오른쪽 단추가 내 명함 관리를 연다
@@ -84,9 +80,6 @@ fun CardsScreen(
     /** 명함 QR 링크(`https://<웹 주소>/x#<코드>`)로 앱이 열려 받은 코드. 바로 받고 [onIncomingCodeHandled]로 비운다 */
     incomingCode: String? = null,
     onIncomingCodeHandled: () -> Unit = {},
-    /** 웹에서 받아 둔 명함 옮기기의 진행과 결과. 토스트로 알리고 [onClaimNoticeShown]으로 비운다 */
-    claimNotice: ClaimNotice? = null,
-    onClaimNoticeShown: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val mine = (profile as? MyProfileState.Loaded)?.profile?.takeIf { signedIn }
@@ -96,7 +89,7 @@ fun CardsScreen(
             TopAppBar(
                 title = {
                     DearbyScreenTitle(
-                        stringResource(R.string.tab_cards),
+                        stringResource(R.string.tab_qr),
                         Modifier.padding(start = DearbySpacing.titleInset),
                     )
                 },
@@ -137,8 +130,6 @@ fun CardsScreen(
                 onOpenMyCards = onOpenMyCards,
                 incomingCode = incomingCode,
                 onIncomingCodeHandled = onIncomingCodeHandled,
-                claimNotice = claimNotice,
-                onClaimNoticeShown = onClaimNoticeShown,
                 modifier = fill,
             )
 
@@ -173,25 +164,20 @@ private fun CardsContent(
     onOpenMyCards: () -> Unit,
     incomingCode: String?,
     onIncomingCodeHandled: () -> Unit,
-    claimNotice: ClaimNotice?,
-    onClaimNoticeShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val qr by model.qr.collectAsState()
     val scan by model.scan.collectAsState()
-    val received by model.received.collectAsState()
-    val now = rememberNow()
     var mode by rememberSaveable { mutableStateOf(CardsMode.Mine) }
     var pickingCard by rememberSaveable { mutableStateOf(false) }
     var pickingPlace by rememberSaveable { mutableStateOf(false) }
     // 이 탭이 지금 보이는가(다른 탭 · 안쪽 화면 · 앱이 뒤로 가면 false)
     var showing by remember { mutableStateOf(false) }
 
-    // 탭에 올 때마다 받은 명함과 내 명함 목록을 다시 받는다(상세에서 뺐거나 명함 관리에서 바꿨을 수 있다)
+    // 탭에 올 때마다 내 명함 목록을 다시 받는다(명함 관리에서 바꿨을 수 있다)
     LifecycleResumeEffect(model) {
         showing = true
         model.setResumed(true)
-        model.loadReceived()
         model.reloadCards()
         onPauseOrDispose {
             showing = false
@@ -205,9 +191,10 @@ private fun CardsContent(
     }
     KeepScreenBright(active = showing && mode == CardsMode.Mine)
 
-    // 기기 카메라로 찍은 QR 링크로 들어왔으면 앱에서 찍은 것과 같이 바로 받는다
+    // 기기 카메라로 찍은 QR 링크로 들어왔으면 앱에서 찍은 것과 같이 바로 받는다(찍기로 바꿔 "명함을 받고 있어요"를 보인다)
     LaunchedEffect(incomingCode) {
         if (incomingCode != null) {
+            mode = CardsMode.Scan
             model.receiveCode(incomingCode)
             onIncomingCodeHandled()
         }
@@ -239,39 +226,6 @@ private fun CardsContent(
             mode = CardsMode.Mine
             onOpenReceived(card.id, true)
         }
-    }
-
-    // 웹에서 받아 둔 명함 옮기기: 옮기는 동안은 끝날 때까지, 실패는 읽을 수 있게 오래 둔다. 끝나면 받은 명함을 다시 읽는다.
-    // 받은 알림은 이 화면이 맡아(부른 쪽은 비운다) 토스트가 다 보일 때까지 쥔다
-    var claim by remember { mutableStateOf<ClaimNotice?>(null) }
-    LaunchedEffect(claimNotice) {
-        if (claimNotice != null) {
-            claim = claimNotice
-            onClaimNoticeShown()
-        }
-    }
-    val claimText = when (val notice = claim) {
-        null -> null
-        ClaimNotice.Moving -> stringResource(R.string.claim_moving)
-        is ClaimNotice.Moved -> stringResource(R.string.claim_moved, notice.count)
-        ClaimNotice.Failed -> stringResource(R.string.claim_failed)
-    }
-    LaunchedEffect(claim) {
-        val notice = claim ?: return@LaunchedEffect
-        if (notice != ClaimNotice.Moving) model.loadReceived()
-        snackbar.currentSnackbarData?.dismiss()
-        // 0장이면 토스트 없이 목록만 새로 읽는다
-        if (claimText == null || (notice is ClaimNotice.Moved && notice.count == 0)) {
-            return@LaunchedEffect
-        }
-        snackbar.showSnackbar(
-            claimText,
-            duration = when (notice) {
-                ClaimNotice.Moving -> SnackbarDuration.Indefinite
-                ClaimNotice.Failed -> SnackbarDuration.Long
-                is ClaimNotice.Moved -> SnackbarDuration.Short
-            },
-        )
     }
 
     LazyColumn(
@@ -317,17 +271,6 @@ private fun CardsContent(
                     modifier = Modifier.padding(top = 16.dp),
                 )
             }
-        }
-        item(key = "received-title") {
-            DearbyGroupHeader(stringResource(R.string.cards_received_title))
-        }
-        item(key = "received") {
-            ReceivedList(
-                state = received,
-                now = now.value,
-                onOpen = { onOpenReceived(it, false) },
-                onRetry = { model.loadReceived() },
-            )
         }
     }
 

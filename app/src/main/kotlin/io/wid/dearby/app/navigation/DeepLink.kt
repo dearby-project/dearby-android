@@ -14,7 +14,10 @@ import io.wid.dearby.widgets.tabbar.DearbyTab
 // 어느 앱이든 아무 값이나 실어 보낼 수 있으므로 경로와 쿼리는 믿을 수 없는 입력이다. case를 더할 때 모양과 길이를 엄격히 확인하고,
 // code처럼 1회용 값이 든 주소는 로그에 남기지 않는다
 sealed interface DeepLink {
-    /** 탭 루트로 간다: `dearby://home` · `dearby://discover` · `dearby://cards` · `dearby://profile` */
+    /**
+     * 탭 루트로 간다: `dearby://home` · `dearby://discover` · `dearby://cards`(QR 탭. 바로가기 "QR 교환"과 옛 링크) ·
+     * `dearby://qr` · `dearby://contacts` · `dearby://profile`
+     */
     data class Tab(val tab: DearbyTab) : DeepLink
 
     /**
@@ -76,7 +79,9 @@ sealed interface DeepLink {
             mapOf(
                 "home" to DearbyTab.Home,
                 "discover" to DearbyTab.Discover,
-                "cards" to DearbyTab.Cards,
+                "cards" to DearbyTab.Qr,
+                "qr" to DearbyTab.Qr,
+                "contacts" to DearbyTab.Contacts,
                 "profile" to DearbyTab.Profile,
             )
 
@@ -126,13 +131,13 @@ sealed interface DeepLink {
                 null, "home" -> Tab(DearbyTab.Home)
 
                 "x" -> exchangeCodeFromUrl(uri.toString(), BuildConfig.DEARBY_WEB_ORIGIN)
-                    ?.let(::Exchange) ?: Tab(DearbyTab.Cards)
+                    ?.let(::Exchange) ?: Tab(DearbyTab.Qr)
 
-                "cards" -> Tab(DearbyTab.Cards)
+                "cards" -> Tab(DearbyTab.Qr)
 
-                // 코드가 없거나 모양이 틀리면 옮길 것 없이 명함 탭을 연다
+                // 코드가 없거나 모양이 틀리면 옮길 것 없이 연락처 탭을 연다
                 "claim" -> uri.fragment?.takeIf { segments.size == 1 && isClaimCode(it) }
-                    ?.let(::Claim) ?: Tab(DearbyTab.Cards)
+                    ?.let(::Claim) ?: Tab(DearbyTab.Contacts)
 
                 "discover" -> Tab(DearbyTab.Discover)
 

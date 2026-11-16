@@ -12,8 +12,13 @@ data object HomeRoute
 @Serializable
 data object DiscoverRoute
 
+/** QR 탭: 내 QR | 찍기, 오른쪽 위 내 명함 */
 @Serializable
-data object CardsRoute
+data object QrRoute
+
+/** 연락처 탭: 받은 명함 목록(받은 명함 상세는 이 탭 위에 열린다) */
+@Serializable
+data object ContactsRoute
 
 @Serializable
 data object ProfileRoute
@@ -84,7 +89,7 @@ data object MyActivityHistoryRoute
 @Serializable
 data class ReceivedCardRoute(val id: String, val justReceived: Boolean = false)
 
-/** 내 명함 관리(명함 탭 우상단 · 건넬 명함 고르기 시트). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
+/** 내 명함 관리(QR 탭 우상단 · 내 프로필의 내 명함 줄 · 건넬 명함 고르기 시트). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
 @Serializable
 data object MyCardsRoute
 
@@ -109,6 +114,7 @@ val DearbyTab.route: Any
         when (this) {
             DearbyTab.Home -> HomeRoute
             DearbyTab.Discover -> DiscoverRoute
-            DearbyTab.Cards -> CardsRoute
+            DearbyTab.Qr -> QrRoute
+            DearbyTab.Contacts -> ContactsRoute
             DearbyTab.Profile -> ProfileRoute
         }

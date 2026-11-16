@@ -1,4 +1,4 @@
-package io.wid.dearby.views.cards
+package io.wid.dearby.views.contacts
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -41,7 +41,7 @@ import io.wid.dearby.widgets.loadstate.LoadFailureRow
 import java.time.Instant
 
 /**
- * 받은 명함(연락처함): 최근에 처음 만난 순. 줄마다 사진 · 닉네임, 받은 소속 한 줄(받았을 때만), 만난 날짜와 활동.
+ * 연락처 탭의 받은 명함(연락처함): 최근에 처음 만난 순. 줄마다 사진 · 닉네임, 받은 소속 한 줄(받았을 때만), 만난 날짜와 활동.
  * 내가 그 사람에게 명함을 줬으면(`givenCard`) 오른쪽에 `명함 줌` 배지를 둔다.
  * 받아 둔 목록은 새로 받는 동안과 받지 못했을 때도 그대로 보인다
  */

@@ -2,7 +2,8 @@
     <string name="app_name">Dearby</string>
     <string name="tab_home">홈</string>
     <string name="tab_discover">발견</string>
-    <string name="tab_cards">명함</string>
+    <string name="tab_qr">QR</string>
+    <string name="tab_contacts">연락처</string>
     <string name="tab_profile">내 프로필</string>
 
     <!-- 로그인 시트. 제공자 버튼 문구는 각 회사의 한국어 행동 문구(웹 · iOS와 같다) -->
@@ -489,6 +490,9 @@
     <string name="cards_revoke_message_guest">거두면 그 사람에게는 공개 프로필만 보여요. 이미 본 내용은 되돌릴 수 없어요</string>
     <string name="cards_revoke_message_unknown">거두면 상대에게는 공개 프로필만 보여요. 이미 본 내용은 되돌릴 수 없어요</string>
     <string name="cards_received_title">받은 명함</string>
+    <string name="contacts_search">닉네임, 실명, 소속으로 찾기</string>
+    <string name="contacts_search_clear">찾는 글 지우기</string>
+    <string name="contacts_search_empty">‘%1$s’에 맞는 연락처가 없어요</string>
     <string name="cards_received_empty">아직 받은 명함이 없어요</string>
     <string name="cards_received_empty_sub">상대의 QR을 찍어 명함을 받으면 여기에 모여요</string>
     <string name="cards_received_given">명함 줌</string>
