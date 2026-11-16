@@ -140,6 +140,8 @@ data class MyActivity(
     val activity: ActivitySummary,
     /** 수료(participation.md "수료"). 참가자가 아니거나 수료가 아니면 null */
     val completion: Completion? = null,
+    /** 팀으로 낸 신청이면 그 팀(서버 team.md "팀으로 지원하기"). 개인 신청 · 활동 안에서 든 팀은 null */
+    val teamId: String? = null,
 )
 
 /** 수료 표시: 호스트가 표시했거나(`HOST`) 수집한 활동에서 본인이 남겼다(`SELF`, 화면은 "본인이 기록함") */

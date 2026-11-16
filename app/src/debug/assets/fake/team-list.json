@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "id": "7a000000-0000-4000-8000-000000000002",
+      "activityId": "eeee0000-0000-4000-8000-000000000001",
+      "name": "베타",
+      "intro": "백엔드 둘, 디자인 한 명을 찾아요",
+      "origin": "IN_ACTIVITY",
+      "status": "ACTIVE",
+      "leaderId": "u-seojun",
+      "members": [
+        {
+          "userId": "u-seojun",
+          "handle": "seojun",
+          "name": "이서준",
+          "imageUrl": null,
+          "leader": true,
+          "joinedAt": "2026-11-16T10:00:00Z"
+        }
+      ],
+      "invitations": [],
+      "minMembers": 2,
+      "maxMembers": 4,
+      "editable": true
+    }
+  ],
+  "totalCount": 1
+}

@@ -1,4 +1,4 @@
-package io.wid.dearby.views.activity
+package io.wid.dearby.features.joinactivity
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,6 +48,7 @@ import io.wid.dearby.entities.activity.JoinMode
 import io.wid.dearby.entities.activity.TRACK_MODE_APPLY
 import io.wid.dearby.entities.application.ApplicationQuestion
 import io.wid.dearby.entities.application.QuestionKind
+import io.wid.dearby.entities.team.teamSizeText
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTextField
@@ -63,12 +64,13 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ApplicationSheet(
+fun ApplicationSheet(
     activity: Activity,
     state: ApplicationUiState,
     onChooseTrack: (groupId: String, trackId: String) -> Unit,
     onText: (ApplicationQuestion, String) -> Unit,
     onChoice: (ApplicationQuestion, String) -> Unit,
+    onAsTeam: (Boolean) -> Unit = {},
     onRetryQuestions: () -> Unit,
     onSubmit: () -> Unit,
     onDismiss: () -> Unit,
@@ -126,6 +128,15 @@ internal fun ApplicationSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val team = state.team
+            if (mode == ApplicationMode.Apply && team != null) {
+                TeamChoice(
+                    team,
+                    asTeam = state.asTeam,
+                    enabled = !state.sending,
+                    onAsTeam = onAsTeam,
+                )
+            }
             if (showTracks) {
                 groups.forEach { group ->
                     TrackGroupChoices(
@@ -202,7 +213,11 @@ internal fun ApplicationSheet(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 DearbyButton(
                     onClick = onSubmit,
-                    enabled = !state.sending && (!showQuestions || state.questions != null),
+                    enabled = !state.sending && (!showQuestions || state.questions != null) &&
+                        !(
+                            mode == ApplicationMode.Apply && state.asTeam &&
+                                team?.validSize == false
+                            ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     if (state.sending) {
@@ -214,12 +229,10 @@ internal fun ApplicationSheet(
                     } else {
                         Text(
                             stringResource(
-                                if (mode ==
-                                    ApplicationMode.Apply
-                                ) {
-                                    joinLabel(instant)
-                                } else {
-                                    R.string.apply_save
+                                when {
+                                    mode != ApplicationMode.Apply -> R.string.apply_save
+                                    state.asTeam -> R.string.team_apply
+                                    else -> joinLabel(instant)
                                 },
                             ),
                             style = MaterialTheme.typography.titleMedium,
@@ -237,7 +250,7 @@ internal fun ApplicationSheet(
 }
 
 /** 바로 참여는 "참여하기", 개설자 승인은 "참여 신청"(웹과 같다) */
-internal fun joinLabel(instant: Boolean): Int =
+fun joinLabel(instant: Boolean): Int =
     if (instant) R.string.apply_join_instant else R.string.apply_join_approval
 
 @Composable
@@ -436,6 +449,83 @@ private fun QuestionField(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
+        }
+    }
+}
+
+/** 지원 방식 묶음: `혼자 지원`(개인도 받을 때) · `○○ 팀으로 지원`(팀원 모두 함께 신청) */
+@Composable
+private fun TeamChoice(
+    team: TeamApplyOption,
+    asTeam: Boolean,
+    enabled: Boolean,
+    onAsTeam: (Boolean) -> Unit,
+) {
+    Column {
+        Text(
+            stringResource(R.string.team_apply_way),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Column(Modifier.selectableGroup()) {
+            if (team.allowsIndividual) {
+                ChoiceRow(stringResource(R.string.team_apply_alone), null, !asTeam, enabled) {
+                    onAsTeam(false)
+                }
+            }
+            ChoiceRow(
+                stringResource(R.string.team_apply_as, team.name),
+                stringResource(R.string.team_apply_as_note, team.memberCount),
+                asTeam,
+                enabled,
+            ) { onAsTeam(true) }
+        }
+        if (asTeam && !team.validSize) {
+            Text(
+                stringResource(
+                    R.string.team_apply_size_problem,
+                    teamSizeText(team.minMembers, team.maxMembers).orEmpty(),
+                    team.memberCount,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(
+    title: String,
+    detail: String?,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+            selected = selected,
+            enabled = enabled,
+            role = Role.RadioButton,
+            onClick = onClick,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            detail?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

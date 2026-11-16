@@ -189,7 +189,12 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
     )
 
     // 앱 참여 신청(eeee…): 신청하면 대기, 취소하면 없음. 부산 캠퍼스는 정원이 찼다(409 TRACK_FULL)
-    private var joinApplied = false
+    private var joinApplied = scenario == "formation"
+
+    // 팀(eeee…): 처음에는 팀이 없고 베타 팀 초대 하나가 와 있다. 만들면 알파(팀장 나 + 김하늘), 지원하면 지원함, 나가거나 해체하면 없음.
+    // scenario `formation`이면 활동 안 팀 꾸리기 기간이고 나는 확정된 참가자다
+    private var teamState = if (scenario == "team") "forming" else "none"
+    private var inviteAnswered = false
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -226,10 +231,69 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
                 "my-activity-join"
             }
 
+            path == "/v1/activities/$JOIN/team-settings" ->
+                if (scenario == "formation") "team-settings-formation" else "team-settings"
+
+            path == "/v1/my-teams/$JOIN" -> when (teamState) {
+                "forming" -> "team-mine"
+                "applied" -> "team-mine-applied"
+                else -> null
+            }
+
+            path == "/v1/team-invitations/me" ->
+                if (inviteAnswered || scenario == "formation") "team-inbox-empty" else "team-inbox"
+
+            path.startsWith("/v1/team-invitations/") -> {
+                inviteAnswered = true
+                if (request.method == "DELETE") "" else "team-invitation"
+            }
+
+            path == "/v1/activities/$JOIN/teams" ->
+                if (request.method == "POST") {
+                    teamState = "forming"
+                    "team-mine"
+                } else {
+                    "team-list"
+                }
+
+            path == "/v1/activities/$JOIN/team-candidates" -> "team-candidates"
+
+            path == "/v1/team-opt-outs/$JOIN" -> if (request.method ==
+                "PUT"
+            ) {
+                "team-opt-out-on"
+            } else {
+                "team-opt-out"
+            }
+
+            path.startsWith("/v1/teams/") -> when {
+                path.endsWith("/application") -> {
+                    teamState = if (request.method == "POST") "applied" else "forming"
+                    if (request.method == "POST") joinApplied = true
+                    if (teamState == "applied") "team-mine-applied" else "team-mine"
+                }
+
+                path.endsWith(
+                    "/invitations",
+                ) || path.endsWith("/join-requests") -> "team-invitation"
+
+                "/members/fake-user" in path ||
+                    (request.method == "DELETE" && path.count { it == '/' } == 3) -> {
+                    teamState = "none"
+                    ""
+                }
+
+                request.method == "DELETE" -> ""
+
+                else -> "team-mine"
+            }
+
             path == "/v1/my-activities/$JOIN" -> {
                 if (request.method == "DELETE") {
                     joinApplied = false
                     ""
+                } else if (scenario == "formation") {
+                    "my-activity-join-approved"
                 } else if (joinApplied) {
                     "my-activity-join"
                 } else {

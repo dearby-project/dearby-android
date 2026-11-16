@@ -60,11 +60,14 @@ import io.wid.dearby.app.navigation.ProjectDetailRoute
 import io.wid.dearby.app.navigation.QrRoute
 import io.wid.dearby.app.navigation.ReceivedCardRoute
 import io.wid.dearby.app.navigation.SettingsRoute
+import io.wid.dearby.app.navigation.TeamFindRoute
+import io.wid.dearby.app.navigation.TeamRoute
 import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.TimetableRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
+import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.card.ClaimNotice
 import io.wid.dearby.entities.notification.NotificationTarget
 import io.wid.dearby.entities.profile.MyProfileState
@@ -108,6 +111,8 @@ import io.wid.dearby.views.settings.NotificationSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
 import io.wid.dearby.views.settings.SettingsScreen
 import io.wid.dearby.views.settings.ThemeModeScreen
+import io.wid.dearby.views.team.TeamFindScreen
+import io.wid.dearby.views.team.TeamScreen
 import io.wid.dearby.views.timetable.MyTimetableScreen
 import io.wid.dearby.views.timetable.TimetableMode
 import io.wid.dearby.views.timetable.TimetableScreen
@@ -495,6 +500,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 onBack = { navController.back(entry) },
                                 calendarFiles = graph.calendarFiles,
                                 applications = graph.applications,
+                                teams = graph.teams,
+                                onOpenTeam = { navController.open(TeamRoute(id), entry) },
+                                onOpenTeamFind = { navController.open(TeamFindRoute(id), entry) },
                                 // 로그인하지 않았으면 로그인 뒤 캘린더 구독으로(웹과 같다)
                                 onOpenCalendar = {
                                     scope.launch {
@@ -820,6 +828,34 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             blocks = graph.blocks.takeIf {
                                 signedIn && mine != null && !mine.equals(handle, true)
                             },
+                        )
+                    }
+                    composable<TeamRoute> { entry ->
+                        val activityId = entry.toRoute<TeamRoute>().activityId
+                        val details by graph.activityDetails.states.collectAsState()
+                        TeamScreen(
+                            activityId = activityId,
+                            store = graph.teams,
+                            userId = (session as? SessionState.SignedIn)?.userId,
+                            activity = (details[activityId] as? ActivityDetailState.Loaded)
+                                ?.activity,
+                            cards = graph.cardApi,
+                            applications = graph.applications,
+                            onOpenReceived = { id ->
+                                navController.open(ReceivedCardRoute(id), entry)
+                            },
+                            onOpenProfile = { handle ->
+                                navController.open(UserProfileRoute(handle), entry)
+                            },
+                            onBack = { navController.back(entry) },
+                        )
+                    }
+                    composable<TeamFindRoute> { entry ->
+                        TeamFindScreen(
+                            activityId = entry.toRoute<TeamFindRoute>().activityId,
+                            store = graph.teams,
+                            userId = (session as? SessionState.SignedIn)?.userId,
+                            onBack = { navController.back(entry) },
                         )
                     }
                     composable<BlockedUsersRoute> { entry ->

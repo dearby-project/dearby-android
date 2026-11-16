@@ -1,4 +1,4 @@
-package io.wid.dearby.views.activity
+package io.wid.dearby.features.joinactivity
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,6 +34,8 @@ import io.wid.dearby.entities.activity.TRACK_MODE_APPLY
 import io.wid.dearby.entities.application.MyApplication
 import io.wid.dearby.entities.myactivity.ApprovalStatus
 import io.wid.dearby.entities.myactivity.MyActivity
+import io.wid.dearby.entities.team.Team
+import io.wid.dearby.entities.team.TeamApplyMode
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyButtonSize
 import io.wid.dearby.shared.ui.DearbyOutlineButton
@@ -41,11 +43,10 @@ import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.dearbySheetOutline
 
 /** 앱에서 신청받는 활동인가(`INSTANT` · `APPROVAL`). 바깥 신청 버튼 대신 참여 막대를 둔다 */
-internal fun Activity.joinsInApp(): Boolean =
-    joinMode == JoinMode.Instant || joinMode == JoinMode.Approval
+fun Activity.joinsInApp(): Boolean = joinMode == JoinMode.Instant || joinMode == JoinMode.Approval
 
 /** 지원할 때 고르는 트랙이 있는가 */
-internal fun Activity.hasApplyTracks(): Boolean =
+fun Activity.hasApplyTracks(): Boolean =
     trackGroups.any { it.mode == TRACK_MODE_APPLY && it.tracks.isNotEmpty() }
 
 /**
@@ -54,7 +55,7 @@ internal fun Activity.hasApplyTracks(): Boolean =
  * 고른 트랙, 취소 · 다시 신청, 아래 줄에 `지원서` · `트랙 바꾸기`(모집 중이고 지원할 때 고르는 트랙이 있을 때)
  */
 @Composable
-internal fun ColumnScope.JoinBar(
+fun ColumnScope.JoinBar(
     activity: Activity,
     record: MyActivity?,
     busy: Boolean,
@@ -63,19 +64,35 @@ internal fun ColumnScope.JoinBar(
     onChangeTracks: () -> Unit,
     onOpenMine: () -> Unit,
     onCancel: () -> Unit,
+    /** 지원 방식(서버 team.md). 팀으로만 받으면 팀이 없을 때 `팀 만들기`, 팀장이면 `팀으로 지원` */
+    teamMode: TeamApplyMode = TeamApplyMode.INDIVIDUAL,
+    myTeam: Team? = null,
+    isLeader: Boolean = false,
+    onCreateTeam: () -> Unit = {},
 ) {
     val open = activity.recruitmentStatus == RecruitmentStatus.Open
     val status = record?.approvalStatus?.takeIf { it != ApprovalStatus.Unknown }
+    val leadingTeam = myTeam?.takeIf { isLeader && it.preApply }
     if (status == null) {
+        // 지원 전 팀의 팀원은 개인으로 지원할 수 없다(서버 409 `IN_TEAM`). 팀장이 지원한다
+        val memberOnly =
+            myTeam != null && leadingTeam == null && teamMode.acceptsTeams && myTeam.preApply
+        val createTeam = !memberOnly && teamMode == TeamApplyMode.TEAM && leadingTeam == null
         DearbyButton(
-            onClick = onApply,
-            enabled = open && !busy,
+            onClick = if (createTeam) onCreateTeam else onApply,
+            enabled = open && !busy && !memberOnly,
             modifier = Modifier.fillMaxWidth(),
             size = DearbyButtonSize.Large,
         ) {
             Text(
                 stringResource(
                     when {
+                        open && memberOnly -> R.string.team_leader_applies
+
+                        open && createTeam -> R.string.team_create
+
+                        open && teamMode == TeamApplyMode.TEAM -> R.string.team_apply
+
                         open -> joinLabel(activity.joinMode == JoinMode.Instant)
 
                         activity.recruitmentStatus == RecruitmentStatus.Upcoming ->
@@ -146,7 +163,10 @@ internal fun ColumnScope.JoinBar(
             else -> Unit
         }
     }
-    val canChangeTracks = open && status != ApprovalStatus.Rejected && activity.hasApplyTracks()
+    // 팀으로 낸 신청의 트랙 · 답은 팀장만 바꾼다(팀 지원을 다시 보낸다)
+    val canChangeOwn = record.teamId == null || leadingTeam != null
+    val canChangeTracks = open && status != ApprovalStatus.Rejected && activity.hasApplyTracks() &&
+        canChangeOwn
     if (hasQuestions || canChangeTracks) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (hasQuestions) {
@@ -168,7 +188,7 @@ internal fun ColumnScope.JoinBar(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun MyApplicationSheet(
+fun MyApplicationSheet(
     mine: MyApplication?,
     failed: Boolean,
     canEdit: Boolean,
