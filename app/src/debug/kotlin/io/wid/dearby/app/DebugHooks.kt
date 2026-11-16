@@ -153,6 +153,8 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path == "/v1/push-tokens" -> "push-token"
 
+            path == "/v1/calendar-feeds/me" -> "calendar-feed"
+
             path == "/v1/profiles/me/activities" -> "profile-activities"
 
             path == "/v1/projects/me" -> "projects"
