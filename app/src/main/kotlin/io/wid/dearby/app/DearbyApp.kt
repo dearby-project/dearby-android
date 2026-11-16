@@ -126,16 +126,46 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
             }
         }
 
-        // 받은 dearby:// 링크를 처리한다. 받는 화면이 없는 링크(Unrecognized)는 이동 없이 비운다
+        // 명함 QR 링크로 받은 1회용 코드. 명함 탭이 받기 흐름(교환 시트)을 띄우면 비운다(로그인 · 프로필 만들기를 거쳐도 남는다)
+        var incomingExchange by remember { mutableStateOf<String?>(null) }
+
+        // 받은 링크(dearby:// · 앱 링크 https)를 처리한다. 받는 화면이 없는 링크(Unrecognized)는 이동 없이 비운다
         LaunchedEffect(link) {
-            if (link is DeepLink.Tab) {
-                // 로그인이 필요한 탭 링크는 탭 막대와 같은 규칙: 로그아웃이면 시트부터 올리고 성공하면 그 탭으로
-                if (link.tab.needsSignIn && !signedIn && canSignIn) {
-                    tabAfterSignIn = link.tab
+            // 로그인이 필요한 탭은 탭 막대와 같은 규칙: 로그아웃이면 시트부터 올리고 성공하면 그 탭으로
+            fun openTab(tab: DearbyTab) {
+                if (tab.needsSignIn && !signedIn && canSignIn) {
+                    tabAfterSignIn = tab
                     graph.signIn.open()
                 } else {
-                    navController.openTab(link.tab)
+                    navController.openTab(tab)
                 }
+            }
+            when (link) {
+                is DeepLink.Tab -> openTab(link.tab)
+
+                // 안쪽 화면은 홈 위에 쌓아 뒤로 가면 홈이 나온다(이미 그 화면이면 다시 쌓지 않는다)
+                is DeepLink.Activity -> navController.navigate(ActivityDetailRoute(link.id)) {
+                    launchSingleTop = true
+                }
+
+                is DeepLink.Program -> navController.navigate(ProgramRoute(link.id)) {
+                    launchSingleTop = true
+                }
+
+                is DeepLink.Organization -> navController.navigate(OrganizationRoute(link.id)) {
+                    launchSingleTop = true
+                }
+
+                is DeepLink.User -> navController.navigate(UserProfileRoute(link.handle)) {
+                    launchSingleTop = true
+                }
+
+                is DeepLink.Exchange -> {
+                    incomingExchange = link.code
+                    openTab(DearbyTab.Cards)
+                }
+
+                else -> Unit
             }
             if (link != null) onLinkHandled()
         }
@@ -359,6 +389,8 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 navController.open(ReceivedCardRoute(id), entry)
                             },
                             onOpenMyCards = { navController.open(MyCardsRoute, entry) },
+                            incomingCode = incomingExchange,
+                            onIncomingCodeHandled = { incomingExchange = null },
                         )
                     }
                     composable<ReceivedCardRoute> { entry ->

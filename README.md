@@ -203,6 +203,16 @@ app/src/main/kotlin/io/wid/dearby/
 - 맨 아래 `프로젝트` 묶음은 아래 "프로젝트"에 있습니다.
 - 아직 없는 것: 이메일 · 전화 값 바꾸기(Firebase 인증, fixabley/dearby-android#74), 활동 이력 · 내 정보(시안 ㉗-b의 나머지), 디스코드 연결 · 끊기와 GitHub 끊기.
 
+## 앱 링크
+
+운영 웹 주소(`https://dearby.wid.io.kr`)의 링크를 기기 카메라나 다른 앱에서 열면 이 앱이 열려 해당 화면으로 갑니다(Android App Links). 앱이 없으면 웹이 열립니다.
+
+- **받는 주소**(`AndroidManifest.xml`의 `autoVerify` intent-filter, 호스트 `dearby.wid.io.kr`): `/x`(명함 QR), `/discover`, `/cards` · `/cards/…`, `/activities/…`, `/programs/…`, `/organizations/…`, `/users/…`. 로그인 콜백(`/auth/…`) · `/open` · 설정 · 약관은 받지 않아 브라우저가 엽니다.
+- **경로 → 화면**(`app/navigation/DeepLink.kt`의 `web`): `/activities/{id}` 활동 상세, `/programs/{id}` 프로그램, `/organizations/{id}` 조직, `/users/{handle}` 다른 사람 프로필, `/discover` 발견 탭, `/cards…` 명함 탭, `/x#<코드>` 명함 탭의 받기 흐름(교환 시트). `dearby://` 링크와 같은 길(`MainActivity` → `DearbyApp`)로 처리합니다. id는 UUID, 핸들은 형식이 맞을 때만 그 화면으로 가고 아니면 가까운 탭 루트로 갑니다(브라우저로 되돌리지 않습니다). 로그인이 필요한 곳(명함 탭 · QR 받기)은 로그아웃이면 로그인 시트를 먼저 올리고 이어 갑니다.
+- **명함 QR**: 주소의 조각에서 코어 `exchangeCodeFromUrl`이 코드를 꺼냅니다. 코드는 1회용이라 로그에 남기지 않고 intent의 주소를 비웁니다. 코어는 이 빌드의 웹 주소(`DEARBY_WEB_ORIGIN`)와 호스트가 다르면 코드를 거절하므로, 웹 주소가 기본값(10.0.2.2)인 Debug 빌드는 운영 QR 링크를 받아도 교환 시트 없이 명함 탭만 엽니다(다른 서버의 코드를 로컬 서버에 보내지 않습니다). 그 밖의 운영 링크는 Debug 기본 빌드에서도 화면을 열지만 내용은 그 빌드의 서버에서 찾습니다.
+- **자동 인증**: 웹의 `https://dearby.wid.io.kr/.well-known/assetlinks.json`에 패키지 `io.wid.dearby`와 서명 인증서의 SHA-256 지문이 있어야 링크가 묻지 않고 앱으로 열립니다. 서명마다 지문이 다릅니다: Debug 키(`./gradlew signingReport`), 업로드 키, Play 앱 서명 키(Play Console의 앱 무결성). 스토어 배포본은 Play 앱 서명 키의 지문이어야 합니다.
+- **확인**: 연결 파일이 나가기 전에는 `adb shell am start -a android.intent.action.VIEW -d "https://dearby.wid.io.kr/activities/<id>" io.wid.dearby`처럼 패키지를 지정해 화면 이동을 봅니다. 나간 뒤에는 `adb shell pm verify-app-links --re-verify io.wid.dearby` 뒤 `adb shell pm get-app-links io.wid.dearby`에서 `dearby.wid.io.kr: verified`인지 봅니다.
+
 ## 이동과 탭 막대
 
 - 탭 루트(홈 · 발견 · 명함 · 내 프로필)에서만 아래 탭 막대(Material 3 NavigationBar)가 보이고 안쪽 화면에서는 숨깁니다. 새 안쪽 화면은 `app/navigation/Routes.kt`에 라우트를 더하면 막대가 저절로 빠집니다(탭 루트 라우트가 아니므로).

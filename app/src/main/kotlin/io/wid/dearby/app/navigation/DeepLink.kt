@@ -2,9 +2,11 @@ package io.wid.dearby.app.navigation
 
 import android.net.Uri
 import io.wid.dearby.BuildConfig
+import io.wid.dearby.core.exchangeCodeFromUrl
+import io.wid.dearby.entities.profile.isHandleFormat
 import io.wid.dearby.widgets.tabbar.DearbyTab
 
-// 앱이 받는 주소. 주소를 이동 그래프에 직접 묶지 않고 여기서 해석해 처리한다:
+// 앱이 받는 주소(`dearby://…`와 앱 링크 `https://dearby.wid.io.kr/…`). 주소를 이동 그래프에 직접 묶지 않고 여기서 해석해 처리한다:
 // 로그인 콜백이나 로그인을 거쳐 이어지는 링크(명함 저장 등)는 이동 그래프만으로 못 다룬다. iOS의 DeepLink와 같은 모양이다.
 // 서버와 웹이 정한 경로 중 아래는 받는 화면이 아직 없어 Unrecognized로 둔다. 받는 이슈가 case로 올려 나눈다:
 //   dearby://cards/{id}…              명함 교환(명함 QR → 웹 /cards/:id → 앱)
@@ -33,11 +35,32 @@ sealed interface DeepLink {
      */
     data class GitHub(val callback: GitHubCallback?) : DeepLink
 
+    /** 활동 상세: `https://<웹 주소>/activities/{id}`. id는 UUID 모양만 받는다 */
+    data class Activity(val id: String) : DeepLink
+
+    /** 프로그램 화면: `https://<웹 주소>/programs/{id}` */
+    data class Program(val id: String) : DeepLink
+
+    /** 조직 화면: `https://<웹 주소>/organizations/{id}` */
+    data class Organization(val id: String) : DeepLink
+
+    /** 다른 사람 프로필: `https://<웹 주소>/users/{handle}`. 핸들은 형식에 맞는 것만 받는다 */
+    data class User(val handle: String) : DeepLink
+
+    /**
+     * 명함 QR: `https://<웹 주소>/x#<코드>`(기기 카메라로 찍어 앱이 열린 경우). [code]는 1회용이라 로그에 남기지 않고
+     * MainActivity가 intent 주소를 비운다. 명함 탭의 받기 흐름으로 넘긴다
+     */
+    data class Exchange(val code: String) : DeepLink
+
     /** 아직 받는 화면이 없는 경로이거나 모양이 틀린 주소. 이동 없이 무시한다 */
     data object Unrecognized : DeepLink
 
     companion object {
         private const val SCHEME = "dearby"
+
+        /** 앱 링크로 받는 웹 호스트(매니페스트의 autoVerify intent-filter와 같은 값) */
+        private const val APP_LINK_HOST = "dearby.wid.io.kr"
         private const val DISCORD_ISSUER = "https://discord.com"
 
         private val tabs =
@@ -63,10 +86,51 @@ sealed interface DeepLink {
             return when {
                 scheme == SCHEME -> dearby(uri)
 
+                // 앱 링크(https). 매니페스트가 받는 호스트의 주소만 본다
+                scheme == "https" && uri.host.equals(APP_LINK_HOST, ignoreCase = true) -> web(uri)
+
                 BuildConfig.DISCORD_CLIENT_ID.isNotEmpty() &&
                     scheme == "discord-${BuildConfig.DISCORD_CLIENT_ID}" -> discord(uri)
 
                 else -> null
+            }
+        }
+
+        /**
+         * 웹 주소(앱 링크): 웹의 경로를 앱의 화면으로 옮긴다. 화면이 없는 경로는 브라우저로 되돌리지 않고 가까운 탭 루트로 보낸다.
+         * 경로의 id · 핸들은 믿을 수 없는 입력이라 모양이 맞을 때만 그 화면으로 간다(틀리면 탭 루트).
+         * `/x#<코드>`는 코어의 `exchangeCodeFromUrl`이 이 빌드의 웹 주소와 견줘 코드를 꺼낸다: 웹 주소가 다른 빌드
+         * (Debug 기본값 10.0.2.2)에서는 코드를 받지 않고 명함 탭만 연다(다른 서버의 코드를 이 서버에 보내지 않는다)
+         */
+        private fun web(uri: Uri): DeepLink {
+            val segments = uri.pathSegments
+            val first = segments.firstOrNull()?.lowercase()
+            val second = segments.getOrNull(1)
+            val single = segments.size == 2
+            return when (first) {
+                null, "home" -> Tab(DearbyTab.Home)
+
+                "x" -> exchangeCodeFromUrl(uri.toString(), BuildConfig.DEARBY_WEB_ORIGIN)
+                    ?.let(::Exchange) ?: Tab(DearbyTab.Cards)
+
+                "cards" -> Tab(DearbyTab.Cards)
+
+                "discover" -> Tab(DearbyTab.Discover)
+
+                "activities" -> second?.takeIf { single && Uuid.matches(it) }?.let(::Activity)
+                    ?: Tab(DearbyTab.Home)
+
+                "programs" -> second?.takeIf { single && Uuid.matches(it) }?.let(::Program)
+                    ?: Tab(DearbyTab.Discover)
+
+                "organizations" ->
+                    second?.takeIf { single && Uuid.matches(it) }?.let(::Organization)
+                        ?: Tab(DearbyTab.Discover)
+
+                "users" -> second?.lowercase()?.takeIf { single && isHandleFormat(it) }?.let(::User)
+                    ?: Tab(DearbyTab.Home)
+
+                else -> Unrecognized
             }
         }
 

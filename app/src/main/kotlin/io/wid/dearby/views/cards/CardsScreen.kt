@@ -77,6 +77,9 @@ fun CardsScreen(
     onOpenReceived: (String) -> Unit,
     onOpenMyCards: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 명함 QR 링크(`https://<웹 주소>/x#<코드>`)로 앱이 열려 받은 코드. 받기 흐름을 띄우고 [onIncomingCodeHandled]로 비운다 */
+    incomingCode: String? = null,
+    onIncomingCodeHandled: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val mine = (profile as? MyProfileState.Loaded)?.profile?.takeIf { signedIn }
@@ -125,6 +128,8 @@ fun CardsScreen(
                 snackbar = snackbar,
                 onOpenReceived = onOpenReceived,
                 onOpenMyCards = onOpenMyCards,
+                incomingCode = incomingCode,
+                onIncomingCodeHandled = onIncomingCodeHandled,
                 modifier = fill,
             )
 
@@ -157,6 +162,8 @@ private fun CardsContent(
     snackbar: SnackbarHostState,
     onOpenReceived: (String) -> Unit,
     onOpenMyCards: () -> Unit,
+    incomingCode: String?,
+    onIncomingCodeHandled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val qr by model.qr.collectAsState()
@@ -182,6 +189,14 @@ private fun CardsContent(
         onPauseOrDispose { model.hide() }
     }
     KeepScreenBright(active = showing && mode == CardsMode.Mine)
+
+    // 기기 카메라로 찍은 QR 링크로 들어왔으면 앱에서 찍은 것과 같은 교환 시트를 띄운다
+    LaunchedEffect(incomingCode) {
+        if (incomingCode != null) {
+            model.receiveCode(incomingCode)
+            onIncomingCodeHandled()
+        }
+    }
 
     val foreign = stringResource(R.string.scan_foreign)
     LaunchedEffect(scan.foreign) {

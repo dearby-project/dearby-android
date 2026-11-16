@@ -235,6 +235,13 @@ class CardsViewModel(
         _scan.value = if (code == null) now.copy(foreign = true) else ScanUiState(code = code)
     }
 
+    /** 앱 링크로 받은 코드(이미 코어가 모양을 확인했다). 교환 시트를 띄우고 건넬 명함을 받아 둔다 */
+    fun receiveCode(code: String) {
+        if (_scan.value.busy) return
+        _scan.value = ScanUiState(code = code)
+        prepareScan()
+    }
+
     fun foreignShown() = _scan.update { it.copy(foreign = false) }
 
     fun cancelScan() {
