@@ -28,6 +28,8 @@ import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.entities.session.AccountApi
 import io.wid.dearby.entities.session.Session
 import io.wid.dearby.entities.session.SessionState
+import io.wid.dearby.entities.timetable.TimetableApi
+import io.wid.dearby.entities.timetable.TodayStore
 import io.wid.dearby.features.auth.SignInController
 import io.wid.dearby.features.createprofile.ProfileOnboarding
 import io.wid.dearby.features.editproject.GitHubController
@@ -82,6 +84,10 @@ class AppGraph(app: Application) {
     val notificationApi = NotificationApi(api)
     val notifications = NotificationStore(notificationApi, scope)
     val push = PushRegistrar(app, notificationApi)
+
+    // 시간표: 활동의 전체 · 내 일정, 내 시간표, 홈의 오늘 카드(로그아웃하면 비운다)
+    val timetableApi = TimetableApi(api)
+    val today = TodayStore(timetableApi, scope)
 
     // 캘린더 구독 주소(설정)
     val calendarFeeds = CalendarFeedApi(api)
@@ -234,6 +240,7 @@ class AppGraph(app: Application) {
                     profileActivities.clear()
                     notifications.clear()
                     push.forget()
+                    today.clear()
                 }
             }
         }

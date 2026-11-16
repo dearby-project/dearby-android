@@ -105,6 +105,17 @@ data object NotificationsRoute
 @Serializable
 data object NotificationSettingsRoute
 
+/**
+ * 활동의 시간표(활동 상세의 시간표 카드 · 홈의 오늘 카드). [mode]가 `ALL`이면 "전체"로, `MINE`이면 "내 일정"으로 연다
+ * (없으면 담은 항목이 있을 때 내 일정). 탭 막대가 숨는다
+ */
+@Serializable
+data class TimetableRoute(val activityId: String, val mode: String? = null)
+
+/** 내 시간표(이번 주, 홈의 "오늘 시간표"). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
+@Serializable
+data object MyTimetableRoute
+
 /** 캘린더 구독(설정 › 환경설정 › 캘린더 구독) */
 @Serializable
 data object CalendarSubscriptionRoute
@@ -120,7 +131,7 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
             hasRoute<ReceivedCardRoute>() || hasRoute<MyCardsRoute>() ||
             hasRoute<CardEditRoute>() ||
             hasRoute<NotificationsRoute>() || hasRoute<NotificationSettingsRoute>() ||
-            hasRoute<CalendarSubscriptionRoute>()
+            hasRoute<CalendarSubscriptionRoute>() || hasRoute<MyTimetableRoute>()
         )
 
 val DearbyTab.route: Any

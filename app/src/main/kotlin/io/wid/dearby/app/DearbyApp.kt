@@ -43,6 +43,7 @@ import io.wid.dearby.app.navigation.JobRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
 import io.wid.dearby.app.navigation.MyActivityHistoryRoute
 import io.wid.dearby.app.navigation.MyCardsRoute
+import io.wid.dearby.app.navigation.MyTimetableRoute
 import io.wid.dearby.app.navigation.NotificationSettingsRoute
 import io.wid.dearby.app.navigation.NotificationsRoute
 import io.wid.dearby.app.navigation.OpenActivitiesRoute
@@ -56,6 +57,7 @@ import io.wid.dearby.app.navigation.QrRoute
 import io.wid.dearby.app.navigation.ReceivedCardRoute
 import io.wid.dearby.app.navigation.SettingsRoute
 import io.wid.dearby.app.navigation.ThemeModeRoute
+import io.wid.dearby.app.navigation.TimetableRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
@@ -97,6 +99,10 @@ import io.wid.dearby.views.settings.NotificationSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
 import io.wid.dearby.views.settings.SettingsScreen
 import io.wid.dearby.views.settings.ThemeModeScreen
+import io.wid.dearby.views.timetable.MyTimetableScreen
+import io.wid.dearby.views.timetable.TimetableMode
+import io.wid.dearby.views.timetable.TimetableScreen
+import io.wid.dearby.views.timetable.TimetableViewModel
 import io.wid.dearby.views.userprofile.UserProfileScreen
 import io.wid.dearby.widgets.tabbar.DearbyTab
 import io.wid.dearby.widgets.tabbar.DearbyTabBar
@@ -119,6 +125,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         val linkState by graph.signIn.link.collectAsState()
         val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
         val unreadNotifications by graph.notifications.unread.collectAsState()
+        val todayCards by graph.today.cards.collectAsState()
         // "열리면 알림"을 걸면 처음 한 번 시스템 알림 권한을 묻는다(알림이 필요한 동작 바로 뒤, README "푸시")
         NotificationPermissionOnAlert(graph)
         val scope = rememberCoroutineScope()
@@ -305,14 +312,25 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                     navController.open(ActivityDetailRoute(id), entry)
                                 },
                                 unreadCount = unreadNotifications,
+                                todayCards = todayCards,
+                                onOpenMyTimetable = { navController.open(MyTimetableRoute, entry) },
+                                onOpenTimetable = { id, choose ->
+                                    navController.open(
+                                        TimetableRoute(id, if (choose) "ALL" else "MINE"),
+                                        entry,
+                                    )
+                                },
                                 onOpenNotifications = {
                                     navController.open(NotificationsRoute, entry)
                                 }.takeIf { signedIn },
                             )
                         }
-                        // 홈에 올 때마다(알림 목록에서 돌아올 때 포함) 안 읽은 수를 새로 받는다
+                        // 홈에 올 때마다(알림 목록에서 돌아올 때 포함) 안 읽은 수와 오늘 카드를 새로 받는다
                         LaunchedEffect(signedIn) {
-                            if (signedIn) graph.notifications.refreshUnread()
+                            if (signedIn) {
+                                graph.notifications.refreshUnread()
+                                graph.today.refresh()
+                            }
                         }
                     }
                     composable<NotificationsRoute> { entry ->
@@ -326,6 +344,34 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
                                     openNotificationTarget(navController, item.target)
                                 }
+                            },
+                            onBack = { navController.back(entry) },
+                        )
+                    }
+                    composable<TimetableRoute> { entry ->
+                        val route = entry.toRoute<TimetableRoute>()
+                        val model = viewModel {
+                            TimetableViewModel(
+                                route.activityId,
+                                graph.timetableApi,
+                                graph.activityDetails,
+                                when (route.mode) {
+                                    "ALL" -> TimetableMode.All
+                                    "MINE" -> TimetableMode.Mine
+                                    else -> null
+                                },
+                            )
+                        }
+                        TimetableScreen(model = model, onBack = { navController.back(entry) })
+                    }
+                    composable<MyTimetableRoute> { entry ->
+                        MyTimetableScreen(
+                            api = graph.timetableApi,
+                            onOpenTimetable = { id, choose ->
+                                navController.open(
+                                    TimetableRoute(id, if (choose) "ALL" else "MINE"),
+                                    entry,
+                                )
                             },
                             onBack = { navController.back(entry) },
                         )
@@ -374,6 +420,13 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 requireSignIn = graph.signIn::requireSignIn,
                                 activityApi = graph.activityApi,
                                 rememberedTracks = graph.rememberedTracks,
+                                timetableApi = graph.timetableApi,
+                                onOpenTimetable = { choose ->
+                                    navController.open(
+                                        TimetableRoute(id, if (choose) "ALL" else null),
+                                        entry,
+                                    )
+                                },
                                 onOpenProgram = { programId ->
                                     navController.open(ProgramRoute(programId), entry)
                                 },

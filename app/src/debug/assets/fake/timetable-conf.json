@@ -1,0 +1,604 @@
+{
+ "activityId": "cccc0000-0000-4000-8000-000000000001",
+ "view": "GRID",
+ "tags": [
+  "백엔드"
+ ],
+ "participant": true,
+ "pickedCount": 1,
+ "sections": [
+  {
+   "scheduleId": null,
+   "title": null,
+   "from": {
+    "date": "{{TODAY}}",
+    "time": "10:00"
+   },
+   "to": {
+    "date": "{{TODAY}}",
+    "time": "18:00"
+   },
+   "items": [
+    {
+     "id": "7f000000-0000-4000-8000-000000000001",
+     "kind": "ITEM",
+     "title": "오프닝 키노트",
+     "description": null,
+     "start": {
+      "day": 0,
+      "time": "10:00"
+     },
+     "end": {
+      "day": 0,
+      "time": "10:40"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "10:00"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "10:40"
+     },
+     "place": {
+      "name": "1홀"
+     },
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [],
+     "pickable": false,
+     "picked": false,
+     "tags": [],
+     "label": "KEYNOTE",
+     "audience": null,
+     "speakers": [
+      {
+       "name": "김디어",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000002",
+     "kind": "ITEM",
+     "title": "주문 흐름을 다시 설계한 이야기",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "10:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "11:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "10:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "11:30"
+     },
+     "place": {
+      "name": "1홀"
+     },
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a1"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "이서준",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000003",
+     "kind": "ITEM",
+     "title": "검색 품질을 숫자로 관리하기",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "10:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "11:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "10:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "11:30"
+     },
+     "place": {
+      "name": "2홀"
+     },
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a2"
+     ],
+     "pickable": true,
+     "picked": true,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "박하린",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000004",
+     "kind": "ITEM",
+     "title": "디자인 시스템을 코드로 옮기기",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "10:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "11:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "10:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "11:30"
+     },
+     "place": {
+      "name": "3홀"
+     },
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a3"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "최유나",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000005",
+     "kind": "ITEM",
+     "title": "배포를 하루 열 번으로 늘린 방법",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "11:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "12:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "11:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "12:30"
+     },
+     "place": null,
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a1"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "정도윤",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000006",
+     "kind": "ITEM",
+     "title": "추천 모델을 서비스에 올리기까지",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "11:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "12:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "11:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "12:30"
+     },
+     "place": null,
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a2"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "한지우",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000007",
+     "kind": "ITEM",
+     "title": "접근성 검사를 자동화하기",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "11:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "12:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "11:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "12:30"
+     },
+     "place": null,
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a3"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "오세린",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000008",
+     "kind": "BREAK",
+     "title": "점심",
+     "description": null,
+     "start": {
+      "day": 0,
+      "time": "12:30"
+     },
+     "end": {
+      "day": 0,
+      "time": "13:50"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "12:30"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "13:50"
+     },
+     "place": null,
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [],
+     "pickable": false,
+     "picked": false,
+     "tags": [],
+     "label": null,
+     "audience": null,
+     "speakers": [],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000009",
+     "kind": "ITEM",
+     "title": "장애 대응을 연습하는 법",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "13:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "14:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "13:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "14:30"
+     },
+     "place": null,
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a1"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "윤가람",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000010",
+     "kind": "ITEM",
+     "title": "실험 플랫폼을 만든 이야기",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "13:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "14:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "13:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "14:30"
+     },
+     "place": null,
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a2",
+      "7d000000-0000-4000-8000-0000000000a3"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "서다온",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000011",
+     "kind": "ITEM",
+     "title": "결제 시스템의 정합성 지키기",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "14:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "15:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "14:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "15:30"
+     },
+     "place": null,
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a1"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "임하준",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000012",
+     "kind": "ITEM",
+     "title": "데이터 파이프라인 줄이기",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "14:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "15:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "14:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "15:30"
+     },
+     "place": null,
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a2"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "강민서",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    {
+     "id": "7f000000-0000-4000-8000-000000000013",
+     "kind": "ITEM",
+     "title": "앱 시작 시간을 절반으로",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "14:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "15:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "14:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "15:30"
+     },
+     "place": null,
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a3"
+     ],
+     "pickable": true,
+     "picked": false,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "조은우",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    }
+   ]
+  }
+ ]
+}
