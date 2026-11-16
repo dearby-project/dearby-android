@@ -69,6 +69,10 @@ data class ProgramRoute(val programId: String)
 @Serializable
 data class OrganizationRoute(val organizationId: String)
 
+/** 지원할 수 있는 활동의 전체 목록(홈의 `모두 보기`). 탭 막대가 숨는다 */
+@Serializable
+data object OpenActivitiesRoute
+
 /** 내 활동 참여 이력(홈의 `내 활동 ›`). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
 @Serializable
 data object MyActivityHistoryRoute

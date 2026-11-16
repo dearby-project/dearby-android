@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "디어바이",
+      "initial": "디",
+      "ancestorNames": [],
+      "region": "서울 강남구",
+      "activityCount": 5,
+      "programCount": 2
+    }
+  ],
+  "totalCount": 1
+}

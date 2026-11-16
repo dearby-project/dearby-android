@@ -122,7 +122,8 @@ fun dearbyCheckboxColors(): CheckboxColors = CheckboxDefaults.colors(
 
 /**
  * 민트 작은 버튼(웹 Button `mint` · `sm`): 민트 면에 민트 위 청록 글자(13/600)의 캡슐, 테두리 없이 그림자(다크는 0.5dp 선).
- * 홈의 빠른 단추, 내 QR의 건넬 명함처럼 가볍게 고르거나 들어가는 동작에 쓴다. 누르는 영역은 Material 3 Button이 48dp로 넓힌다
+ * 홈의 빠른 단추, 내 QR의 건넬 명함처럼 가볍게 고르거나 들어가는 동작에 쓴다. [mint]가 false면 같은 모양의 바탕색 면(웹 Button
+ * `outline` · `sm`)이라 켜고 끄는 작은 단추의 꺼진 쪽으로 쓴다("열리면 알림"). 보이는 면은 36dp이고 누르는 영역은 48dp다
  */
 @Composable
 fun DearbyMintButton(
@@ -130,18 +131,20 @@ fun DearbyMintButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp),
+    mint: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val mint = mintFill()
-    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    val colors = MaterialTheme.colorScheme
+    val fill = if (mint) mintFill() else colors.background
+    val contentColor = if (mint) colors.onPrimaryContainer else colors.onSurface
     // 보이는 면은 36dp이고 누르는 영역만 48dp로 넓힌다(그림자가 넓힌 영역이 아니라 면에 맞게 면 쪽에 건다)
     Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
         Row(
             Modifier
                 .heightIn(min = 36.dp)
-                .dearbyControlShadow(isDearbyDark(), CircleShape, mint)
+                .dearbyControlShadow(isDearbyDark(), CircleShape, fill)
                 .clip(CircleShape)
-                .background(mint)
+                .background(fill)
                 .border(dearbyHairline(), CircleShape)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(contentPadding),

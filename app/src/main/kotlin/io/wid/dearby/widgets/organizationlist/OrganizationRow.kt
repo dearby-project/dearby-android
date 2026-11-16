@@ -31,8 +31,11 @@ fun OrganizationRow(
     organization: Organization,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 이름 아래 덧붙는 한 줄(발견의 `활동 5개`) */
+    detail: String? = null,
 ) {
-    val region = organization.region?.takeIf { it.isNotBlank() }
+    val region = listOfNotNull(organization.region?.takeIf { it.isNotBlank() }, detail)
+        .joinToString(" · ").takeIf(String::isNotEmpty)
     val spoken = listOfNotNull(organization.name, region).joinToString(", ")
     Row(
         modifier

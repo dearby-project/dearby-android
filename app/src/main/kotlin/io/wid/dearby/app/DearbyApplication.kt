@@ -5,6 +5,7 @@ import io.wid.dearby.BuildConfig
 import io.wid.dearby.entities.activity.ActivityApi
 import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivityFeedStore
+import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.category.CategoryApi
@@ -27,6 +28,7 @@ import io.wid.dearby.features.auth.SignInController
 import io.wid.dearby.features.createprofile.ProfileOnboarding
 import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.features.inquiry.InquiryApi
+import io.wid.dearby.features.recruitmentalert.RecruitmentAlertController
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.storage.SecureStore
@@ -66,8 +68,25 @@ class AppGraph(app: Application) {
 
     // 홈의 공개 활동 목록 둘과 활동 상세. 로그인과 관계없는 공개 조회라 로그아웃해도 비우지 않는다
     val activityApi = ActivityApi(api)
-    val openActivities = ActivityFeedStore(activityApi, RecruitmentStatus.Open, scope)
-    val upcomingActivities = ActivityFeedStore(activityApi, RecruitmentStatus.Upcoming, scope)
+
+    // 발견 목록(서버 discover.md): 프로그램마다 한 줄. 홈은 모집 중의 처음 다섯 줄을, 발견은 모집 예정을 보여 준다
+    val discoverApi = DiscoverApi(api)
+    val openActivities = ActivityFeedStore(
+        { cursor, size ->
+            discoverApi.activities(RecruitmentStatus.Open, size = size, cursor = cursor)
+        },
+        RecruitmentStatus.Open,
+        scope,
+        firstSize = DiscoverApi.PREVIEW_SIZE,
+    )
+    val upcomingActivities = ActivityFeedStore(
+        { cursor, size ->
+            discoverApi.activities(RecruitmentStatus.Upcoming, size = size, cursor = cursor)
+        },
+        RecruitmentStatus.Upcoming,
+        scope,
+        firstSize = DiscoverApi.PREVIEW_SIZE,
+    )
     val activityDetails = ActivityDetailStore(activityApi, scope)
 
     // 프로그램 · 조직 화면. 화면마다 ViewModel이 불러온다(공개 조회라 로그아웃해도 비우지 않는다)
@@ -98,6 +117,9 @@ class AppGraph(app: Application) {
             scope.launch { myProfile.load() }
         },
     )
+
+    // "열리면 알림": 로그아웃 상태면 로그인 시트를 먼저 올린다
+    val recruitmentAlerts = RecruitmentAlertController(discoverApi) { signIn.requireSignIn() }
 
     // GitHub 연결 · 비공개 저장소 가져오기. 연결하면 프로필(소셜 링크)을 다시 받는다
     val github = GitHubController(

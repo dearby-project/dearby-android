@@ -72,7 +72,8 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        val path = request.url.encodedPath
+        val url = request.url
+        val path = url.encodedPath
         val file = when {
             request.method == "DELETE" -> ""
 
@@ -86,15 +87,38 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path == "/v1/my-activities" -> "empty-list"
 
-            // 모집 중 목록에만 활동 하나를 둔다(모집 예정은 빈 목록)
-            path == "/v1/activities" ->
-                if (request.url.queryParameter("recruitmentStatus") ==
-                    "UPCOMING"
-                ) {
-                    "empty-list"
+            // 발견 목록: 모집 중은 두 쪽(둘째 쪽에 한 줄이 겹쳐 온다), 모집 예정은 한 쪽, 분야를 고르면 둘을 이은 것
+            path == "/v1/discover/activities" -> when {
+                url.queryParameter("fieldId") != null -> "discover-field"
+                url.queryParameter("recruitmentStatus") == "UPCOMING" -> "discover-upcoming"
+                url.queryParameter("cursor") != null -> "discover-open-2"
+                else -> "discover-open-1"
+            }
+
+            path == "/v1/fields" -> "fields"
+
+            path == "/v1/discover/organizations" ->
+                if (url.queryParameter("fieldId") != null) {
+                    "discover-organizations-field"
                 } else {
-                    "activities"
+                    "discover-organizations"
                 }
+
+            // 이름 검색: `zzz`가 든 검색어는 빈 결과
+            url.queryParameter("q") != null -> when {
+                url.queryParameter("q").orEmpty().contains("zzz") -> "empty-list"
+                path == "/v1/activities" -> "search-activities"
+                path == "/v1/programs" -> "search-programs"
+                else -> "search-organizations"
+            }
+
+            path.startsWith("/v1/recruitment-alerts/") ->
+                if (request.method == "PUT") "alert-on" else "alert-off"
+
+            path == "/v1/activities" -> "activities"
+
+            // 모집 예정인 가짜 활동의 id는 aaaa로 시작한다
+            path.startsWith("/v1/activities/aaaa") -> "activity-upcoming"
 
             path.startsWith("/v1/activities/") -> "activity"
 
@@ -137,9 +161,14 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
             .build()
     }
 
-    // 오늘 진행 중인 활동과 60초 뒤 끝나는 코드가 되도록 날짜 자리만 채운다
-    private fun read(name: String): String =
-        assets.open("fake/$name.json").bufferedReader().use { it.readText() }
-            .replace("{{TODAY}}", LocalDate.now(ZoneId.of("Asia/Seoul")).toString())
+    // 날짜 자리를 채운다: `{{TODAY}}`와 `{{D+3}}` · `{{D-10}}`(오늘에서 며칠 뒤 · 앞), 60초 뒤 끝나는 코드의 `{{EXPIRES}}`
+    private fun read(name: String): String {
+        val today = LocalDate.now(ZoneId.of("Asia/Seoul"))
+        val text = assets.open("fake/$name.json").bufferedReader().use { it.readText() }
+            .replace("{{TODAY}}", today.toString())
             .replace("{{EXPIRES}}", Instant.now().plusSeconds(60).toString())
+        return Regex("""\{\{D([+-]\d+)\}\}""").replace(text) {
+            today.plusDays(it.groupValues[1].toLong()).toString()
+        }
+    }
 }

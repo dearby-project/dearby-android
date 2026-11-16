@@ -18,7 +18,12 @@ import java.time.temporal.ChronoUnit
 data class TrackLine(val id: String, val icon: String?, val name: String, val values: String)
 
 /** 날짜 소제목 하나와 그 아래 활동. 기준 날짜가 없는 활동은 소제목 없는 묶음([day]가 null)이다 */
-data class DayGroup(val day: LocalDate?, val items: List<ActivitySummary>)
+data class DayGroup(
+    val day: LocalDate?,
+    val items: List<ActivitySummary>,
+    /** 모집 예정 묶음인가(날짜가 시작 날짜다). 같은 날짜의 마감 묶음과 가른다 */
+    val upcoming: Boolean = false,
+)
 
 /** 남은 시간 캡슐(상세 머리). [kind]가 마감인지 시작인지 */
 data class Countdown(val kind: Kind, val form: Form) {
@@ -149,19 +154,15 @@ object ActivityLabels {
      * 서버 순서를 지키며 같은 날짜끼리 한 묶음으로 모은다: 열린 활동은 마감 날짜, 모집 예정은 시작 날짜.
      * 쪽 사이에 활동이 옮겨 같은 날짜가 떨어져 와도 한 묶음이 되도록 이어 받은 전체 목록으로 묶는다
      */
-    fun groupByDay(items: List<ActivitySummary>, status: RecruitmentStatus): List<DayGroup> {
-        val groups = LinkedHashMap<LocalDate?, MutableList<ActivitySummary>>()
+    fun groupByDay(items: List<ActivitySummary>, status: RecruitmentStatus?): List<DayGroup> {
+        // 모집 중과 모집 예정을 이은 목록([status]가 null)은 줄의 상태를 따르고, 같은 날짜라도 마감과 시작은 따로 묶는다
+        val groups = LinkedHashMap<Pair<Boolean, LocalDate?>, MutableList<ActivitySummary>>()
         for (item in items) {
-            val moment = if (status ==
-                RecruitmentStatus.Upcoming
-            ) {
-                item.recruitment.from
-            } else {
-                item.recruitment.to
-            }
-            groups.getOrPut(moment?.date) { mutableListOf() } += item
+            val upcoming = (status ?: item.recruitmentStatus) == RecruitmentStatus.Upcoming
+            val moment = if (upcoming) item.recruitment.from else item.recruitment.to
+            groups.getOrPut(upcoming to moment?.date) { mutableListOf() } += item
         }
-        return groups.map { (day, list) -> DayGroup(day, list) }
+        return groups.map { (key, list) -> DayGroup(key.second, list, key.first) }
     }
 
     // 상세 머리

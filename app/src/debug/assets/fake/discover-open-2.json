@@ -1,0 +1,136 @@
+{
+  "items": [
+    {
+      "id": "86d00000-0000-4000-8000-000000000005",
+      "programId": "79c60000-0000-4000-8000-000000000005",
+      "name": "11월 정기 모임",
+      "recruitment": {
+        "from": null,
+        "to": {
+          "date": "{{D+7}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": null,
+      "trackGroups": [],
+      "recruitmentStatus": "OPEN",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000005",
+        "name": "오픈소스 기여 모임",
+        "kind": "MEETUP",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000005",
+          "name": "오픈소스 연구회",
+          "initial": "오",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000001",
+            "name": "개발"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": null
+    },
+    {
+      "id": "86d00000-0000-4000-8000-000000000006",
+      "programId": "79c60000-0000-4000-8000-000000000006",
+      "name": "데이터 분석 입문반",
+      "recruitment": {
+        "from": {
+          "date": "{{D-1}}"
+        },
+        "to": {
+          "date": "{{D+12}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": null,
+      "trackGroups": [],
+      "recruitmentStatus": "OPEN",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000006",
+        "name": "데이터 분석 강의",
+        "kind": "LECTURE",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000002",
+          "name": "가나 재단",
+          "initial": "가",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000004",
+            "name": "데이터"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": null
+    },
+    {
+      "id": "86d00000-0000-4000-8000-000000000007",
+      "programId": "79c60000-0000-4000-8000-000000000007",
+      "name": "본선 2일차 네트워킹 세션 참가자 모집",
+      "recruitment": {
+        "from": {
+          "date": "{{D-2}}"
+        },
+        "to": {
+          "date": "{{D+20}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": null,
+      "trackGroups": [],
+      "recruitmentStatus": "OPEN",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000007",
+        "name": "아주 긴 이름을 가진 겨울 연합 해커톤 그리고 네트워킹의 밤",
+        "kind": "CONTEST",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000003",
+          "name": "서울 개발자 모임",
+          "initial": "서",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000001",
+            "name": "개발"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": null
+    }
+  ],
+  "nextCursor": null,
+  "totalCount": 7
+}

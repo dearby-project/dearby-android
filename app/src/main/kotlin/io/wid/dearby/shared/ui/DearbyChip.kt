@@ -1,0 +1,62 @@
+package io.wid.dearby.shared.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+// 웹 Toggle `chip`의 안 고른 선(#C4C4C7). 다크는 테두리색을 쓴다
+private val ChipOutline = Color(0xFFC4C4C7)
+
+/**
+ * 고르는 칩(웹 Toggle `chip`): 바탕색 캡슐에 옅은 1dp 선, 고르면 민트 면 + 청록 2dp 선 + 굵은 민트 위 청록 글자.
+ * 면 · 선 · 글자 굵기가 함께 바뀐다(색만으로 알리지 않는다). 보이는 높이는 40dp이고 누르는 영역은 48dp다
+ */
+@Composable
+fun DearbyChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val outline = if (isDearbyDark()) colors.outlineVariant else ChipOutline
+    Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .heightIn(min = 40.dp)
+                .clip(CircleShape)
+                .background(if (selected) mintFill() else colors.background)
+                .border(
+                    if (selected) 2.dp else 1.dp,
+                    if (selected) colors.primary else outline,
+                    CircleShape,
+                )
+                .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else null,
+                color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}

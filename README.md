@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면의 구조는 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을, 겉모양(색 · 글자 · 모서리 · 여백 · 부품의 생김새)은 웹 [디자인 시스템](https://github.com/fixabley/dearby-design-system)을 따릅니다(아래 "테마"). 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면, 명함 탭(내 QR · 찍기 · 받은 명함 · 내 명함 관리)까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면의 구조는 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을, 겉모양(색 · 글자 · 모서리 · 여백 · 부품의 생김새)은 웹 [디자인 시스템](https://github.com/fixabley/dearby-design-system)을 따릅니다(아래 "테마"). 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면, 명함 탭(내 QR · 찍기 · 받은 명함 · 내 명함 관리), 발견 탭(검색 · 분야로 찾기 · 곧 모집해요 · 조직 · 열리면 알림)까지 있습니다.
 
 ## 실행
 
@@ -67,7 +67,7 @@ app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
     navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 · 프로그램 · 조직 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
-  views/      탭 루트 네 화면: home(홈) · discover · cards(명함 탭: 내 QR · 찍기 · 받은 명함) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드) · receivedcard(받은 명함 상세) · mycards(내 명함 관리 · 명함 고치기)
+  views/      탭 루트 네 화면: home(홈) · discover(발견 탭) · openactivities(지원할 수 있는 활동의 전체 목록) · cards(명함 탭: 내 QR · 찍기 · 받은 명함) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드) · receivedcard(받은 명함 상세) · mycards(내 명함 관리 · 명함 고치기)
   widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행. 지난 활동 스타일 포함) · ActivityRowPlaceholder · programlist: ProgramRow(조직 화면의 프로그램 행) · organizationlist: OrganizationRow(하위 조직 행) · loadstate: LoadFailureRow · MoreFooter · DetailStatus(다시 시도 줄 · 더 보기 줄 · 상세 상태 자리)
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
@@ -76,6 +76,7 @@ app/src/main/kotlin/io/wid/dearby/
     editproject/   프로젝트 시트(ProjectSheet) · 링크로 앱 추가(AppAddSheet) · GitHub 저장소 추가(RepositoryAddSheet) · GitHub 인가 요청과 콜백 처리(GitHubAuthorization · GitHubController) · 실패 문구(ProjectFailureText)
     createprofile/ 처음 프로필 만들기(ProfileOnboarding · CreateProfileSheet)
     inquiry/       지원팀 문의 시트(InquiryApi · InquirySheet)
+    recruitmentalert/ "열리면 알림" 걸기 · 풀기(RecruitmentAlertController)와 단추(RecruitmentAlertButton · RecruitmentAlertToggle)
     cardexchange/  QR 읽기(QrScanner: CameraX + ZXing) · 화면 밝기 올리기(KeepScreenBright)
   entities/
     session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃) · AccountApi(탈퇴)
@@ -94,7 +95,7 @@ app/src/main/kotlin/io/wid/dearby/
     ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbySpacing(여백 토큰) · DearbyCard(카드 · 그림자 · 가는 선) · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode
               · DearbyButton(채움 · 바탕색 버튼, 체크 칸 · 분할 전환 색) · DearbyTextField(입력 칸) · DearbySwitch · DearbySnackbar(토스트 모양 SnackbarHost) · DearbyPopup(메뉴 · 대화상자 · 시트의 다크 선)
               · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
-              · DearbyChoiceSheet(하나 고르기 바텀 시트)
+              · DearbyChoiceSheet(하나 고르기 바텀 시트) · DearbyChip(고르는 칩) · DearbySegmented(분할 전환)
               · LogoTile(로고 후보 타일) · BrandColor · DearbyBannerHead(배너 + 걸친 로고) · DearbyCountLine · DearbyListCard · DearbyMetaLine
     lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · SquareImage(고른 그림을 정사각 JPEG로 줄이기) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · DetailState(상세 한 건 상태) · Share(웹 주소 · 공유 시트)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail · UploadApi(파일 올리기: 올릴 주소 받기 + 저장소 PUT)
@@ -381,6 +382,16 @@ App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기
 - 목록 → 상세 전환은 공유 요소 전환입니다(`SharedTransitionLayout`을 이동 그래프에 두고 행의 썸네일이 커버로, 제목이 제목으로 이어집니다. 길이 300ms). 실기기가 없어 화면 확인은 하지 못했습니다.
 - 뒤 이슈가 쓸 것: `entities/activity`(응답 모델 · `ActivityApi.page(status, page, size, programId)` · 한 건)와 `entities/program`(`Program` · `ProgramApi.get`, 조직 요약 · 상위 조직 사슬 · 활동 개수 포함)에 응답 모델과 공개 조회가 있습니다.
 - 만들지 않은 것: 맞춤 대기열, 내 활동 묶음과 행의 내 상태(서버 #104), 넓은 화면 두 칸, "발견에서 모두 보기", 소개 글(서버에 칸이 없음), 날짜 소제목 고정(sticky).
+
+## 발견
+
+발견 탭(`views/discover`)과 홈의 "지원할 수 있는 활동"은 서버의 발견 API([discover.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/discover.md))를 씁니다. 규칙은 계약(dearby-contracts `product/02-states-policies.md` "발견" · "홈의 오늘과 내 활동")입니다. 아래 "홈과 활동 상세"의 목록 설명 가운데 공개 목록(`GET /v1/activities`) 두 개를 받던 부분은 이 절로 바뀌었습니다.
+
+- **한 줄**: 시리즈(서버의 프로그램) 하나와 그 대표 회차입니다(`GET /v1/discover/activities`). 행은 홈의 활동 행 그대로이고 누르면 대표 회차의 활동 상세로 갑니다. 목록은 `ActivityFeedStore`가 커서(`nextCursor`)로 이어 받고, 쪽 사이에 겹쳐 온 줄은 id로 거릅니다.
+- **홈**: "지원할 수 있는 활동"은 모집 중(`recruitmentStatus=OPEN`)의 처음 다섯 줄과 `모두 보기`(전체 목록 화면 `views/openactivities`, 같은 목록을 이어 받음)입니다. "모집 예정인 활동" 묶음은 발견의 "곧 모집해요"와 겹쳐 뺐습니다. 맞춤 대기열 카드는 로그아웃 상태이거나 내 활동이 하나도 없을 때만 홈에 보입니다.
+- **발견 탭**: 위에서 아래로 검색 → 맞춤 대기열 카드(로그인한 회원만, 예시 데이터) → 분야로 찾기(`GET /v1/fields?recruiting=true`, 가로로 넘기는 칩 `DearbyChip`) → 곧 모집해요(`recruitmentStatus=UPCOMING`, 처음 다섯 줄과 `모두 보기`로 그 자리에서 펴기) → 조직(`GET /v1/discover/organizations`, 줄마다 `활동 n개`). 보여 줄 것이 없는 묶음은 그리지 않고, 하나도 없으면 "아직 모집 중이거나 모집 예정인 활동이 없어요" 한 줄입니다. 분야를 고르면 "곧 모집해요" 자리에 "{분야} 활동"(모집 중 먼저, 이어서 모집 예정, `?fieldId=`)이 오고 조직도 그 분야 것만 남습니다. 고른 칩을 다시 누르면 풉니다.
+- **검색**: 입력이 0.3초 멈추면 활동(`GET /v1/activities?q=`) · 시리즈(`/v1/programs?q=`) · 조직(`/v1/organizations?q=`)을 함께 찾아 묶음 대신 보여 줍니다. 모집이 끝난 활동은 지난 활동의 상태 줄로 그립니다. 없으면 "‘검색어’에 맞는 활동이나 조직이 없어요"입니다.
+- **열리면 알림**(`features/recruitmentalert`): "곧 모집해요"의 줄 아래와 모집 예정인 활동의 상세에 작은 단추가 있습니다. 걸지 않았으면 바탕색 면의 `열리면 알림`, 걸었으면 민트 면의 `알림 받는 중`이고 다시 누르면 풉니다(`PUT` · `DELETE /v1/recruitment-alerts/{id}`). 로그아웃 상태면 로그인 시트를 먼저 올리고 로그인하면 이어서 겁니다. 목록은 줄의 `recruitmentAlert`로, 상세는 `GET /v1/recruitment-alerts/{id}`로 처음 상태를 압니다.
 
 ## 프로그램과 조직 화면
 

@@ -1,0 +1,144 @@
+{
+  "items": [
+    {
+      "id": "86d00000-0000-4000-8000-000000000001",
+      "programId": "79c60000-0000-4000-8000-000000000001",
+      "name": "개발 부트캠프 14기",
+      "recruitment": {
+        "from": {
+          "date": "{{D-10}}"
+        },
+        "to": {
+          "date": "{{D+0}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": {
+        "name": "코엑스",
+        "short": "서울 강남"
+      },
+      "trackGroups": [],
+      "recruitmentStatus": "OPEN",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000001",
+        "name": "개발 부트캠프",
+        "kind": "BOOTCAMP",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000001",
+          "name": "디어바이",
+          "initial": "디",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000001",
+            "name": "개발"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": null
+    },
+    {
+      "id": "aaaa0000-0000-4000-8000-000000000001",
+      "programId": "79c60000-0000-4000-8000-000000000008",
+      "name": "PM 부트캠프 5기",
+      "recruitment": {
+        "from": {
+          "date": "{{D+2}}"
+        },
+        "to": {
+          "date": "{{D+20}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": null,
+      "trackGroups": [],
+      "recruitmentStatus": "UPCOMING",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000008",
+        "name": "PM 부트캠프",
+        "kind": "BOOTCAMP",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000002",
+          "name": "가나 재단",
+          "initial": "가",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000005",
+            "name": "기획"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": true
+    },
+    {
+      "id": "86d00000-0000-4000-8000-000000000009",
+      "programId": "79c60000-0000-4000-8000-000000000001",
+      "name": "개발 부트캠프 13기",
+      "recruitment": {
+        "from": {
+          "date": "2026-05-01"
+        },
+        "to": {
+          "date": "2026-05-20"
+        }
+      },
+      "period": {
+        "from": {
+          "date": "2026-06-01"
+        },
+        "to": {
+          "date": "2026-08-31"
+        }
+      },
+      "place": null,
+      "trackGroups": [],
+      "recruitmentStatus": "CLOSED",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000001",
+        "name": "개발 부트캠프",
+        "kind": "BOOTCAMP",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000001",
+          "name": "디어바이",
+          "initial": "디",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000001",
+            "name": "개발"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": null
+    }
+  ],
+  "totalCount": 3
+}

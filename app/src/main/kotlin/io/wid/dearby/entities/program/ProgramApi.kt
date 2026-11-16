@@ -28,6 +28,13 @@ class ProgramApi(private val api: ApiClient) {
         )
     }
 
+    /** 이름 검색(서버 discover.md "검색"): 공개 프로그램 가운데 이름에 그 글자가 든 것, 이름 순의 첫 쪽 */
+    suspend fun search(query: String): List<Program> = api.get<ProgramSearchPage>(
+        "/v1/programs",
+        query = mapOf("q" to query, "size" to PAGE_SIZE.toString()),
+        authenticated = false,
+    ).items
+
     companion object {
         const val PAGE_SIZE = 20
     }

@@ -18,7 +18,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
@@ -40,6 +42,7 @@ import io.wid.dearby.app.navigation.JobRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
 import io.wid.dearby.app.navigation.MyActivityHistoryRoute
 import io.wid.dearby.app.navigation.MyCardsRoute
+import io.wid.dearby.app.navigation.OpenActivitiesRoute
 import io.wid.dearby.app.navigation.OrganizationRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileEditRoute
@@ -57,6 +60,7 @@ import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.LoginSheet
 import io.wid.dearby.features.createprofile.CreateProfileSheet
+import io.wid.dearby.features.recruitmentalert.RecruitmentAlertToggle
 import io.wid.dearby.shared.ui.DearbyMotion
 import io.wid.dearby.shared.ui.DearbySharedTransitions
 import io.wid.dearby.shared.ui.DearbyTheme
@@ -64,12 +68,14 @@ import io.wid.dearby.shared.ui.LocalSharedVisibilityScope
 import io.wid.dearby.views.activity.ActivityDetailScreen
 import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
+import io.wid.dearby.views.discover.DiscoverViewModel
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.jobedit.JobScreen
 import io.wid.dearby.views.matchqueue.MatchQueueScreen
 import io.wid.dearby.views.myactivity.MyActivityHistoryScreen
 import io.wid.dearby.views.mycards.CardEditScreen
 import io.wid.dearby.views.mycards.MyCardsScreen
+import io.wid.dearby.views.openactivities.OpenActivitiesScreen
 import io.wid.dearby.views.organization.OrganizationScreen
 import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.views.profileedit.ProfileEditScreen
@@ -210,6 +216,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 onOpenMyActivities = {
                                     navController.open(MyActivityHistoryRoute, entry)
                                 },
+                                onOpenAllActivities = {
+                                    navController.open(OpenActivitiesRoute, entry)
+                                },
                                 onOpenActivity = { id ->
                                     navController.open(ActivityDetailRoute(id), entry)
                                 },
@@ -248,6 +257,17 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                     navController.open(ProgramRoute(programId), entry)
                                 },
                                 onBack = { navController.back(entry) },
+                                upcomingExtra = { id, showMessage ->
+                                    RecruitmentAlertToggle(
+                                        activityId = id,
+                                        signedIn = signedIn,
+                                        controller = graph.recruitmentAlerts,
+                                        // 발견 목록의 같은 줄도 맞춘다
+                                        onChanged = { graph.upcomingActivities.setAlert(id, it) },
+                                        showMessage = showMessage,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                },
                             )
                         }
                     }
@@ -280,7 +300,47 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenProgram = { id -> navController.open(ProgramRoute(id), entry) },
                         )
                     }
-                    composable<DiscoverRoute> { DiscoverScreen() }
+                    composable<DiscoverRoute> { entry ->
+                        val discover = viewModel {
+                            DiscoverViewModel(
+                                graph.discoverApi,
+                                graph.activityApi,
+                                graph.programApi,
+                                graph.organizationApi,
+                                graph.upcomingActivities,
+                                graph.recruitmentAlerts,
+                            )
+                        }
+                        CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
+                            DiscoverScreen(
+                                model = discover,
+                                queue = graph.matchQueue,
+                                signedIn = signedIn,
+                                onSignIn = graph.signIn::open,
+                                onOpenQueue = { navController.open(MatchQueueRoute, entry) },
+                                onOpenActivity = { id ->
+                                    navController.open(ActivityDetailRoute(id), entry)
+                                },
+                                onOpenProgram = { id ->
+                                    navController.open(ProgramRoute(id), entry)
+                                },
+                                onOpenOrganization = { id ->
+                                    navController.open(OrganizationRoute(id), entry)
+                                },
+                            )
+                        }
+                    }
+                    composable<OpenActivitiesRoute> { entry ->
+                        CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
+                            OpenActivitiesScreen(
+                                open = graph.openActivities,
+                                onBack = { navController.back(entry) },
+                                onOpenActivity = { id ->
+                                    navController.open(ActivityDetailRoute(id), entry)
+                                },
+                            )
+                        }
+                    }
                     composable<CardsRoute> { entry ->
                         // 명함은 프로필이 있어야 한다. 탭에 올 때마다 프로필이 있는지 묻는다(내 프로필 탭과 같다)
                         LaunchedEffect(signedIn) {

@@ -97,6 +97,9 @@ fun ActivityDetailScreen(
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 모집 예정인 활동의 담기 아래에 놓는 것("열리면 알림" 단추). 활동 id와 알림을 띄우는 함수를 받는다 */
+    upcomingExtra: @Composable (activityId: String, showMessage: (String) -> Unit) -> Unit =
+        { _, _ -> },
 ) {
     val model = viewModel {
         ActivityDetailViewModel(
@@ -126,6 +129,7 @@ fun ActivityDetailScreen(
         },
         onOpenProgram = onOpenProgram,
         onBack = onBack,
+        upcomingExtra = upcomingExtra,
         modifier = modifier,
     )
 }
@@ -149,6 +153,7 @@ private fun ActivityDetailContent(
     actions: DetailActions,
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
+    upcomingExtra: @Composable (activityId: String, showMessage: (String) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -219,6 +224,7 @@ private fun ActivityDetailContent(
                         showNote = cta != null,
                         onOpenLink = openLink,
                         onOpenProgram = onOpenProgram,
+                        upcomingExtra = { id -> upcomingExtra(id, showMessage) },
                     )
                 }
             }
@@ -252,6 +258,7 @@ private fun Content(
     showNote: Boolean,
     onOpenLink: (String) -> Unit,
     onOpenProgram: (String) -> Unit,
+    upcomingExtra: @Composable (activityId: String) -> Unit,
 ) {
     val now by rememberNow()
     val today = seoulToday(now)
@@ -316,6 +323,10 @@ private fun Content(
                 onSave = actions.save,
                 onRemove = actions.remove,
             )
+            // 모집 예정이면 모집이 열릴 때 알림을 받을 수 있다(계약 "열리면 알림")
+            if (activity.recruitmentStatus == RecruitmentStatus.Upcoming) {
+                upcomingExtra(activity.id)
+            }
         }
         when (val detail = state.detail) {
             is ActivityDetailState.Loaded -> {
