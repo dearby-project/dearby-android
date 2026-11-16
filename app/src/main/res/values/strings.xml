@@ -803,4 +803,10 @@
     <string name="assignment_gone">없어진 과제예요</string>
     <string name="assignment_invalid">링크는 https 주소로, 메모는 500자까지 적어 주세요</string>
     <string name="assignment_failed">과제를 내지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
+
+    <!-- 관련 활동(activity.md "관련 활동") -->
+    <string name="related_title">관련 활동</string>
+    <string name="related_series">%1$s 시리즈 · 지금 회차</string>
+    <string name="related_by_member">회원이 연 활동</string>
+    <string name="related_not_host">이 활동의 호스트가 운영하지 않아요</string>
 </resources>

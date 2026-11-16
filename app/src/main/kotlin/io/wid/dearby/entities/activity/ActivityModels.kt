@@ -403,6 +403,36 @@ data class Activity(
     val minParticipants: Int? = null,
     /** 개설자가 모집을 닫은 시각. 닫았으면 [recruitmentStatus]가 `CLOSED`다 */
     @Serializable(with = ActivityInstantSerializer::class) val closedAt: Instant? = null,
+    /** 이 활동이 고른 관련 활동(activity.md "관련 활동"). 없거나 열리지 않으면 null */
+    val related: RelatedActivity? = null,
+)
+
+/**
+ * 관련 활동: [kind]가 `ACTIVITY`면 회차 하나, `SERIES`면 시리즈 전체이고 [activity]는 그 시리즈의 지금 회차(없으면 null).
+ * [sameHost]가 false면 다른 호스트(회원)가 연 연결이다
+ */
+@Serializable
+data class RelatedActivity(
+    val kind: String,
+    val series: Program? = null,
+    val activity: ActivitySummary? = null,
+    val sameHost: Boolean = true,
+) {
+    val isSeries: Boolean get() = kind == "SERIES"
+}
+
+/** 이 활동(이나 시리즈)을 관련 활동으로 고른 활동 하나 */
+@Serializable
+data class RelatingActivity(
+    val activity: ActivitySummary,
+    val kind: String = "ACTIVITY",
+    val sameHost: Boolean = true,
+)
+
+@Serializable
+data class RelatingActivities(
+    val items: List<RelatingActivity> = emptyList(),
+    val totalCount: Int = 0,
 )
 
 /** `GET /v1/activities`의 한 쪽. [totalCount]는 쪽과 관계없는 조건에 맞는 활동 수다 */

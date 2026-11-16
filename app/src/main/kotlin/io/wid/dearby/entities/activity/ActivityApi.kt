@@ -59,6 +59,15 @@ class ActivityApi(private val api: ApiClient) {
         return api.get("/v1/activities/$id/timeline", query = query.orEmpty())
     }
 
+    /** 이 활동과 이 활동의 시리즈를 관련 활동으로 고른 활동들(고른 순서, 보는 사람에게 열리는 것만) */
+    suspend fun relatingActivities(id: String): List<RelatingActivity> {
+        require(isUuid(id))
+        return api.get<RelatingActivities>(
+            "/v1/activities/$id/related-activities",
+            authenticated = false,
+        ).items
+    }
+
     companion object {
         const val PAGE_SIZE = 20
     }

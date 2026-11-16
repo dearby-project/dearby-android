@@ -433,6 +433,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 onOpenProgram = { programId ->
                                     navController.open(ProgramRoute(programId), entry)
                                 },
+                                onOpenActivity = { activityId ->
+                                    navController.open(ActivityDetailRoute(activityId), entry)
+                                },
                                 onBack = { navController.back(entry) },
                                 upcomingExtra = { id, showMessage, tile ->
                                     RecruitmentAlertTile(
