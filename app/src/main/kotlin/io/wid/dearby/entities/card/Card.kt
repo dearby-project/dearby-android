@@ -62,15 +62,20 @@ data class CardPerson(val handle: String, val name: String, val imageUrl: String
 @Serializable
 data class ExchangeCode(val code: String, val expiresAt: String)
 
-/** 내가 가장 최근에 만든 코드의 상태(card-exchange.md "코드 상태"). `USED`일 때만 아래 세 칸이 채워진다 */
+/** 내가 가장 최근에 만든 코드의 상태(card-exchange.md "코드 상태"). `USED`일 때만 아래 칸이 채워진다 */
 @Serializable
 data class ExchangeCodeStatus(
     /** `ACTIVE` · `USED` · `EXPIRED` · `NONE` */
     val status: String,
     val expiresAt: String? = null,
-    /** 찍은 사람. 그 사이 탈퇴했으면 null */
+    /** 찍어서 내 명함을 받은 사람. 그 사이 탈퇴했거나 가입하지 않은 사람(게스트)이면 null */
     val redeemedBy: CardPerson? = null,
-    /** 내가 그 사람에게서 받은 명함의 id. 그 사이 뺐으면 null */
+    /** 가입하지 않은 사람(게스트)이 웹에서 받았다. 그 사람이 가입해 옮기면 false가 되고 [redeemedBy]가 온다 */
+    val redeemedByGuest: Boolean = false,
+    /**
+     * 내가 그 사람에게서 받은 명함의 id. 그 사람이 "나도 명함 주기"를 하기 전이면 null이다. 전에 받은 적이 있는 사이면
+     * 찍힌 순간부터 온다
+     */
     val receivedCardId: String? = null,
     /** 내가 그 사람에게 건넨 명함의 id(거두기에 쓴다). 그 사람이 그 사이 뺐으면 null */
     val givenCardId: String? = null,
@@ -117,7 +122,8 @@ data class ReceivedProfile(
 
 /**
  * 받은 명함(연락처함의 한 줄이자 하나 보기). [id]는 건넨 기록의 id이고 [metAt]은 처음 교환한 시각(ISO 8601)이다.
- * [activity]는 만난 활동(없으면 null), [memo]는 내 메모다
+ * [activity]는 만난 활동(없으면 null), [memo]는 내 메모, [givenCard]는 내가 이 사람에게 지금 건넨 내 명함이다
+ * (건넨 적이 없거나 거뒀으면 null: 화면은 "나도 명함 주기"를 보인다)
  */
 @Serializable
 data class ReceivedCard(
@@ -126,15 +132,36 @@ data class ReceivedCard(
     val source: String? = null,
     val activity: CardActivity? = null,
     val memo: String? = null,
+    val givenCard: GivenCardRef? = null,
     val profile: ReceivedProfile,
+)
+
+/**
+ * 받은 명함에 함께 오는, 내가 그 사람에게 건넨 내 명함. [id]는 건넨 기록의 id(바꾸기 · 거두기에 쓴다)이고
+ * [cardId] · [cardName]은 내 명함의 id와 이름이다(나에게만 온다)
+ */
+@Serializable
+data class GivenCardRef(
+    val id: String,
+    val cardId: String? = null,
+    val cardName: String? = null,
+    val givenAt: String? = null,
 )
 
 @Serializable
 data class ReceivedCardList(val items: List<ReceivedCard> = emptyList())
 
-/** 건넨 명함. [cardId]가 null이면 거둔 것이다 */
+/**
+ * 건넨 명함. [cardId]가 null이면 거둔 것이다. 가입하지 않은 사람(게스트)이 받았으면 [receiver]가 null이고 [guest]가 true다
+ * (그 사람이 가입해 옮기면 같은 id로 [receiver]가 채워진다)
+ */
 @Serializable
-data class GivenCard(val id: String, val receiver: CardPerson, val cardId: String? = null)
+data class GivenCard(
+    val id: String,
+    val receiver: CardPerson? = null,
+    val guest: Boolean = false,
+    val cardId: String? = null,
+)
 
 @Serializable
 data class GivenCardList(val items: List<GivenCard> = emptyList())

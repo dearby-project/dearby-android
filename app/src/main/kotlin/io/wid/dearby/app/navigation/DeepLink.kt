@@ -3,13 +3,14 @@ package io.wid.dearby.app.navigation
 import android.net.Uri
 import io.wid.dearby.BuildConfig
 import io.wid.dearby.core.exchangeCodeFromUrl
+import io.wid.dearby.entities.card.isClaimCode
 import io.wid.dearby.entities.profile.isHandleFormat
 import io.wid.dearby.widgets.tabbar.DearbyTab
 
 // 앱이 받는 주소(`dearby://…`와 앱 링크 `https://dearby.wid.io.kr/…`). 주소를 이동 그래프에 직접 묶지 않고 여기서 해석해 처리한다:
 // 로그인 콜백이나 로그인을 거쳐 이어지는 링크(명함 저장 등)는 이동 그래프만으로 못 다룬다. iOS의 DeepLink와 같은 모양이다.
 // 서버와 웹이 정한 경로 중 아래는 받는 화면이 아직 없어 Unrecognized로 둔다. 받는 이슈가 case로 올려 나눈다:
-//   dearby://cards/{id}…              명함 교환(명함 QR → 웹 /cards/:id → 앱)
+//   dearby://cards/{id}…              (옛 명함 링크. 지금 명함 QR은 앱 링크 /x#코드다)
 // 어느 앱이든 아무 값이나 실어 보낼 수 있으므로 경로와 쿼리는 믿을 수 없는 입력이다. case를 더할 때 모양과 길이를 엄격히 확인하고,
 // code처럼 1회용 값이 든 주소는 로그에 남기지 않는다
 sealed interface DeepLink {
@@ -53,6 +54,14 @@ sealed interface DeepLink {
      */
     data class Exchange(val code: String) : DeepLink
 
+    /**
+     * 웹에서 받아 둔 명함 옮기기(card-exchange.md "가입한 뒤 옮기기"): 앱 링크 `https://<웹 주소>/claim#<코드>`, 또는 Android
+     * 웹의 "앱 열기"가 `intent://claim#Intent;scheme=dearby;…;S.claim_code=<코드>;end`로 여는 `dearby://claim` + 문자열 extra
+     * `claim_code`(조각 `dearby://claim#<코드>`도 받는다). [code]는 1회용이라 로그에 남기지 않고 MainActivity가 intent의 주소와
+     * extra를 비운다
+     */
+    data class Claim(val code: String) : DeepLink
+
     /** 아직 받는 화면이 없는 경로이거나 모양이 틀린 주소. 이동 없이 무시한다 */
     data object Unrecognized : DeepLink
 
@@ -80,11 +89,17 @@ sealed interface DeepLink {
         private val DiscordCode = Regex("""[A-Za-z0-9._~-]{1,256}""")
         private val OAuthError = Regex("""[a-z_]{1,64}""")
 
-        /** 앱이 받는 scheme(`dearby`, 디스코드 Client ID가 있으면 `discord-<id>`)이 아니면 null */
-        fun from(uri: Uri?): DeepLink? {
+        /** intent에 실려 오는 이관 코드의 extra 이름(웹의 `intent://` 주소가 정한다) */
+        const val CLAIM_CODE_EXTRA = "claim_code"
+
+        /**
+         * 앱이 받는 scheme(`dearby`, 디스코드 Client ID가 있으면 `discord-<id>`)이 아니면 null.
+         * [claimExtra]는 intent의 문자열 extra `claim_code`(`dearby://claim`에서만 읽는다)
+         */
+        fun from(uri: Uri?, claimExtra: String? = null): DeepLink? {
             val scheme = uri?.scheme?.lowercase() ?: return null
             return when {
-                scheme == SCHEME -> dearby(uri)
+                scheme == SCHEME -> dearby(uri, claimExtra)
 
                 // 앱 링크(https). 매니페스트가 받는 호스트의 주소만 본다
                 scheme == "https" && uri.host.equals(APP_LINK_HOST, ignoreCase = true) -> web(uri)
@@ -115,6 +130,10 @@ sealed interface DeepLink {
 
                 "cards" -> Tab(DearbyTab.Cards)
 
+                // 코드가 없거나 모양이 틀리면 옮길 것 없이 명함 탭을 연다
+                "claim" -> uri.fragment?.takeIf { segments.size == 1 && isClaimCode(it) }
+                    ?.let(::Claim) ?: Tab(DearbyTab.Cards)
+
                 "discover" -> Tab(DearbyTab.Discover)
 
                 "activities" -> second?.takeIf { single && Uuid.matches(it) }?.let(::Activity)
@@ -134,11 +153,19 @@ sealed interface DeepLink {
             }
         }
 
-        private fun dearby(uri: Uri): DeepLink {
+        private fun dearby(uri: Uri, claimExtra: String?): DeepLink {
             val host = uri.host?.lowercase()
             if (host == "auth" && uri.path == "/apple") return apple(uri)
             if (host == "social-links" && uri.path == "/github") return github(uri)
             val isRoot = uri.path.isNullOrEmpty() || uri.path == "/"
+            if (host == "claim") {
+                val code = uri.fragment ?: claimExtra
+                return if (isRoot && uri.query == null && isClaimCode(code)) {
+                    Claim(code!!)
+                } else {
+                    Unrecognized
+                }
+            }
             val tab = tabs[host]
             return if (isRoot && uri.query == null && uri.fragment == null && tab != null) {
                 Tab(tab)

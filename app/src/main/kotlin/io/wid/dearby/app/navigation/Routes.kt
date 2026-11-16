@@ -77,9 +77,12 @@ data object OpenActivitiesRoute
 @Serializable
 data object MyActivityHistoryRoute
 
-/** 받은 명함 상세(명함 탭의 받은 명함 줄 · 교환 직후). 탭 막대가 숨고 세션이 끝나면 닫힌다. [id]는 건넨 기록의 id다 */
+/**
+ * 받은 명함 상세(명함 탭의 받은 명함 줄 · 찍어서 받은 직후). 탭 막대가 숨고 세션이 끝나면 닫힌다. [id]는 건넨 기록의 id이고
+ * [justReceived]면 "○○님의 명함을 받았어요"를 한 번 알린다
+ */
 @Serializable
-data class ReceivedCardRoute(val id: String)
+data class ReceivedCardRoute(val id: String, val justReceived: Boolean = false)
 
 /** 내 명함 관리(명함 탭 우상단 · 건넬 명함 고르기 시트). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
 @Serializable

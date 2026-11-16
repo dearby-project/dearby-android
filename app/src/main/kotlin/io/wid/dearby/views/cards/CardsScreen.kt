@@ -14,8 +14,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -31,12 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.BuildConfig
 import io.wid.dearby.R
-import io.wid.dearby.entities.card.Card
 import io.wid.dearby.entities.card.CardApi
+import io.wid.dearby.entities.card.ClaimNotice
+import io.wid.dearby.entities.card.ui.CardPickerSheet
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.MyProfileState
@@ -51,6 +54,7 @@ import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.rememberNow
+import kotlinx.coroutines.flow.first
 
 internal enum class CardsMode(val label: Int) {
     Mine(R.string.cards_mode_mine),
@@ -74,12 +78,15 @@ fun CardsScreen(
     onSignIn: () -> Unit,
     onCreateProfile: () -> Unit,
     onRetryProfile: () -> Unit,
-    onOpenReceived: (String) -> Unit,
+    onOpenReceived: (id: String, justReceived: Boolean) -> Unit,
     onOpenMyCards: () -> Unit,
     modifier: Modifier = Modifier,
-    /** 명함 QR 링크(`https://<웹 주소>/x#<코드>`)로 앱이 열려 받은 코드. 받기 흐름을 띄우고 [onIncomingCodeHandled]로 비운다 */
+    /** 명함 QR 링크(`https://<웹 주소>/x#<코드>`)로 앱이 열려 받은 코드. 바로 받고 [onIncomingCodeHandled]로 비운다 */
     incomingCode: String? = null,
     onIncomingCodeHandled: () -> Unit = {},
+    /** 웹에서 받아 둔 명함 옮기기의 진행과 결과. 토스트로 알리고 [onClaimNoticeShown]으로 비운다 */
+    claimNotice: ClaimNotice? = null,
+    onClaimNoticeShown: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     val mine = (profile as? MyProfileState.Loaded)?.profile?.takeIf { signedIn }
@@ -130,6 +137,8 @@ fun CardsScreen(
                 onOpenMyCards = onOpenMyCards,
                 incomingCode = incomingCode,
                 onIncomingCodeHandled = onIncomingCodeHandled,
+                claimNotice = claimNotice,
+                onClaimNoticeShown = onClaimNoticeShown,
                 modifier = fill,
             )
 
@@ -160,10 +169,12 @@ private fun CardsContent(
     profile: MyProfile,
     model: CardsViewModel,
     snackbar: SnackbarHostState,
-    onOpenReceived: (String) -> Unit,
+    onOpenReceived: (id: String, justReceived: Boolean) -> Unit,
     onOpenMyCards: () -> Unit,
     incomingCode: String?,
     onIncomingCodeHandled: () -> Unit,
+    claimNotice: ClaimNotice?,
+    onClaimNoticeShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val qr by model.qr.collectAsState()
@@ -179,18 +190,22 @@ private fun CardsContent(
     // 탭에 올 때마다 받은 명함과 내 명함 목록을 다시 받는다(상세에서 뺐거나 명함 관리에서 바꿨을 수 있다)
     LifecycleResumeEffect(model) {
         showing = true
+        model.setResumed(true)
         model.loadReceived()
         model.reloadCards()
-        onPauseOrDispose { showing = false }
+        onPauseOrDispose {
+            showing = false
+            model.setResumed(false)
+        }
     }
     // 코드는 탭이 보이고 "내 QR"일 때에만 만든다. 가려지면 안 쓴 코드를 끈다
     LifecycleResumeEffect(model, mode) {
-        if (mode == CardsMode.Mine) model.show() else model.prepareScan()
+        if (mode == CardsMode.Mine) model.show()
         onPauseOrDispose { model.hide() }
     }
     KeepScreenBright(active = showing && mode == CardsMode.Mine)
 
-    // 기기 카메라로 찍은 QR 링크로 들어왔으면 앱에서 찍은 것과 같은 교환 시트를 띄운다
+    // 기기 카메라로 찍은 QR 링크로 들어왔으면 앱에서 찍은 것과 같이 바로 받는다
     LaunchedEffect(incomingCode) {
         if (incomingCode != null) {
             model.receiveCode(incomingCode)
@@ -206,13 +221,57 @@ private fun CardsContent(
             snackbar.showSnackbar(foreign)
         }
     }
-    // 교환이 끝나면 받은 명함을 연다
+    // 받지 못했으면 카메라 아래 글과 함께 토스트로도 한 번 알린다
+    val failure = scan.failure?.let { stringResource(it.message()) }
+    LaunchedEffect(scan.failureId) {
+        if (scan.failureId > 0 && failure != null) {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(failure)
+        }
+    }
+    // 받으면 받은 명함을 연다(그 화면이 "○○님의 명함을 받았어요"를 알린다). 링크로 앱이 다시 앞에 오는 중이면 응답이 화면이
+    // 다시 시작되기 전에 올 수 있어 다시 시작된 뒤에 연다(멈춘 화면에서는 이동하지 않는다)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     scan.exchanged?.let { card ->
         LaunchedEffect(card.id) {
+            lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
             model.exchangedHandled()
             mode = CardsMode.Mine
-            onOpenReceived(card.id)
+            onOpenReceived(card.id, true)
         }
+    }
+
+    // 웹에서 받아 둔 명함 옮기기: 옮기는 동안은 끝날 때까지, 실패는 읽을 수 있게 오래 둔다. 끝나면 받은 명함을 다시 읽는다.
+    // 받은 알림은 이 화면이 맡아(부른 쪽은 비운다) 토스트가 다 보일 때까지 쥔다
+    var claim by remember { mutableStateOf<ClaimNotice?>(null) }
+    LaunchedEffect(claimNotice) {
+        if (claimNotice != null) {
+            claim = claimNotice
+            onClaimNoticeShown()
+        }
+    }
+    val claimText = when (val notice = claim) {
+        null -> null
+        ClaimNotice.Moving -> stringResource(R.string.claim_moving)
+        is ClaimNotice.Moved -> stringResource(R.string.claim_moved, notice.count)
+        ClaimNotice.Failed -> stringResource(R.string.claim_failed)
+    }
+    LaunchedEffect(claim) {
+        val notice = claim ?: return@LaunchedEffect
+        if (notice != ClaimNotice.Moving) model.loadReceived()
+        snackbar.currentSnackbarData?.dismiss()
+        // 0장이면 토스트 없이 목록만 새로 읽는다
+        if (claimText == null || (notice is ClaimNotice.Moved && notice.count == 0)) {
+            return@LaunchedEffect
+        }
+        snackbar.showSnackbar(
+            claimText,
+            duration = when (notice) {
+                ClaimNotice.Moving -> SnackbarDuration.Indefinite
+                ClaimNotice.Failed -> SnackbarDuration.Long
+                is ClaimNotice.Moved -> SnackbarDuration.Short
+            },
+        )
     }
 
     LazyColumn(
@@ -229,7 +288,7 @@ private fun CardsContent(
             item(key = "redeemed") {
                 RedeemedCard(
                     redeemed = redeemed,
-                    onOpen = onOpenReceived,
+                    onOpen = { onOpenReceived(it, false) },
                     onRevoke = model::revokeRedeemed,
                     onDismiss = model::dismissRedeemed,
                     modifier = Modifier.padding(top = 16.dp),
@@ -250,8 +309,10 @@ private fun CardsContent(
 
             CardsMode.Scan -> item(key = "scan") {
                 ScanPanel(
-                    // 교환 시트가 떠 있는 동안은 읽지 않는다
-                    scanning = showing && scan.code == null,
+                    // 받는 요청이 가는 동안은 읽지 않는다
+                    scanning = showing && !scan.receiving,
+                    receiving = scan.receiving,
+                    failure = scan.failure,
                     onScanned = model::onScanned,
                     modifier = Modifier.padding(top = 16.dp),
                 )
@@ -264,8 +325,8 @@ private fun CardsContent(
             ReceivedList(
                 state = received,
                 now = now.value,
-                onOpen = onOpenReceived,
-                onRetry = model::loadReceived,
+                onOpen = { onOpenReceived(it, false) },
+                onRetry = { model.loadReceived() },
             )
         }
     }
@@ -273,7 +334,9 @@ private fun CardsContent(
     if (pickingCard) {
         CardPickerSheet(
             cards = qr.cards,
-            selected = qr.card,
+            selectedId = qr.card?.id,
+            title = stringResource(R.string.cards_pick_title),
+            description = stringResource(R.string.cards_pick_description),
             onSelect = {
                 model.selectCard(it)
                 pickingCard = false
@@ -304,16 +367,6 @@ private fun CardsContent(
             description = stringResource(R.string.cards_place_description),
         )
     }
-    if (scan.code != null && !pickingCard) {
-        ExchangeSheet(
-            card = qr.card,
-            busy = scan.busy,
-            failure = scan.failure,
-            onPickCard = { pickingCard = true },
-            onExchange = model::exchange,
-            onDismiss = model::cancelScan,
-        )
-    }
 }
 
 // 분할 전환(내 프로필 탭과 같은 부품): 내 QR | 찍기
@@ -324,29 +377,5 @@ private fun ModeTabs(selected: CardsMode, onSelect: (CardsMode) -> Unit) {
         selected = selected,
         onSelect = onSelect,
         label = { stringResource(it.label) },
-    )
-}
-
-/** 건넬 명함 고르기: 내 명함 목록과 맨 아래 "내 명함 관리" */
-@Composable
-internal fun CardPickerSheet(
-    cards: List<Card>,
-    selected: Card?,
-    onSelect: (Card) -> Unit,
-    onManage: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val default = stringResource(R.string.cards_default_card)
-    DearbyChoiceSheet(
-        title = stringResource(R.string.cards_pick_title),
-        choices = cards.map { card ->
-            val count = stringResource(R.string.cards_item_count, card.items.size)
-            DearbyChoice(card.id, card.name, if (card.isDefault) "$default · $count" else count)
-        },
-        selected = selected?.id,
-        onSelect = { id -> cards.find { it.id == id }?.let(onSelect) },
-        onDismiss = onDismiss,
-        description = stringResource(R.string.cards_pick_description),
-        footer = { ManageRow(onManage) },
     )
 }

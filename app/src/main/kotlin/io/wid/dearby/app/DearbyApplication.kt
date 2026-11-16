@@ -118,6 +118,9 @@ class AppGraph(app: Application) {
         },
     )
 
+    // 웹에서 받아 둔 명함 옮기기(링크의 이관 코드): 로그인 → 프로필 만들기 → 옮기기
+    val guestClaim = GuestClaimCoordinator(cardApi, session, signIn, onboarding, myProfile)
+
     // "열리면 알림": 로그아웃 상태면 로그인 시트를 먼저 올린다
     val recruitmentAlerts = RecruitmentAlertController(discoverApi) { signIn.requireSignIn() }
 

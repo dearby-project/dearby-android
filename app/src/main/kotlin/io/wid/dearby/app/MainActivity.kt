@@ -44,12 +44,17 @@ class MainActivity : ComponentActivity() {
     // 로그인 · GitHub 콜백은 화면을 그리기 전에 바로 해당 흐름으로 넘기고(onResume보다 먼저), 나머지 링크는 DearbyApp이 처리한다.
     // 주소에 1회용 code가 있을 수 있어 로그에 남기지 않는다
     private fun receive(intent: Intent, linksToo: Boolean) {
-        val link = DeepLink.from(intent.data)
+        val link = DeepLink.from(
+            intent.data,
+            runCatching { intent.getStringExtra(DeepLink.CLAIM_CODE_EXTRA) }.getOrNull(),
+        )
         if (link is DeepLink.AppleSignIn || link is DeepLink.DiscordSignIn ||
-            link is DeepLink.GitHub || link is DeepLink.Exchange
+            link is DeepLink.GitHub || link is DeepLink.Exchange || link is DeepLink.Claim
         ) {
-            // 화면을 다시 만들 때 옛 콜백을 다시 꺼내 새로 시작한 로그인에 섞지 않게 주소를 비운다
-            setIntent(Intent(intent).setData(null))
+            // 화면을 다시 만들 때 옛 콜백 · 1회용 코드를 다시 꺼내 쓰지 않게 주소와 이관 코드 extra를 비운다
+            setIntent(
+                Intent(intent).setData(null).apply { removeExtra(DeepLink.CLAIM_CODE_EXTRA) },
+            )
         }
         when (link) {
             is DeepLink.AppleSignIn -> graph.signIn.completeApple(link.code, link.error)

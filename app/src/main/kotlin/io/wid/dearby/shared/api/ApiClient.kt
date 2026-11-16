@@ -100,6 +100,10 @@ class ApiClient(
         send("PUT", path, body = json.encodeToString(body), authenticated = authenticated),
     )
 
+    /** 요청 본문이 없는 PUT(서버가 값을 고르는 경우) */
+    suspend inline fun <reified T> put(path: String, authenticated: Boolean = true): T =
+        decode(send("PUT", path, authenticated = authenticated))
+
     /** 요청 본문이 없는 POST(로그인 nonce 등) */
     suspend inline fun <reified T> post(path: String, authenticated: Boolean = true): T =
         decode(send("POST", path, authenticated = authenticated))

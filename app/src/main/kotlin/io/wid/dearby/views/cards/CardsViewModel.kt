@@ -43,11 +43,17 @@ enum class QrPhase {
     RateLimited,
 }
 
-/** 내 QR이 찍혀 교환이 이뤄졌다. [person]은 찍은 사람(그 사이 탈퇴했으면 null) */
+/**
+ * 내 QR이 찍혀 상대가 내 명함을 받았다. [person]은 찍은 사람(그 사이 탈퇴했거나 게스트면 null), [guest]는 가입하지 않은 사람이
+ * 웹에서 받은 것이다. [receivedCardId]는 그 사람에게서 받은 명함(전에 받은 사이면 처음부터 있다)이고, [gaveBack]은 찍힌 뒤에
+ * 그 사람이 "나도 명함 주기"를 해서 받은 명함이 새로 생겼다는 뜻이다
+ */
 data class Redeemed(
     val person: CardPerson?,
     val receivedCardId: String?,
     val givenCardId: String?,
+    val guest: Boolean = false,
+    val gaveBack: Boolean = false,
     val revoking: Boolean = false,
     val revoked: Boolean = false,
     val revokeFailed: Boolean = false,
@@ -68,16 +74,19 @@ data class QrUiState(
     val redeemed: Redeemed? = null,
 )
 
-enum class ExchangeFailure { InvalidCode, Self, RateLimited, Network, Generic }
+enum class ExchangeFailure { InvalidCode, Self, NoProfile, RateLimited, Network, Generic }
 
-/** 찍기: 읽은 코드로 교환을 기다리는 상태. [code]가 있으면 교환 시트가 떠 있다 */
+/**
+ * 찍기: 읽은 코드로 바로 받는다(고르거나 확인하는 단계가 없다). [receiving]이면 받는 요청이 가는 중이라 카메라를 멈춘다.
+ * [failure]는 카메라 아래에 남는 실패 까닭이고 [failureId]가 바뀔 때마다 토스트로도 한 번 알린다
+ */
 data class ScanUiState(
-    val code: String? = null,
-    val busy: Boolean = false,
+    val receiving: Boolean = false,
     val failure: ExchangeFailure? = null,
+    val failureId: Int = 0,
     /** Dearby 명함 QR이 아닌 것을 찍었다(잠깐 알린다) */
     val foreign: Boolean = false,
-    /** 교환이 끝나 받은 명함. 화면이 열고 [CardsViewModel.exchangedHandled]로 비운다 */
+    /** 받은 명함. 화면이 열고 [CardsViewModel.exchangedHandled]로 비운다 */
     val exchanged: ReceivedCard? = null,
 )
 
@@ -88,7 +97,7 @@ data class ReceivedUiState(
 )
 
 /**
- * 명함 탭: 내 QR의 일회용 코드(계약 "QR 교환"), 찍어서 교환, 받은 명함 목록.
+ * 명함 탭: 내 QR의 일회용 코드(계약 "QR 교환"), 찍어서 상대의 명함 받기, 받은 명함 목록.
  * 코드는 탭이 보이고 "내 QR"일 때([show] ~ [hide])에만 만든다. 60초마다, 찍힐 때마다, 명함이나 만난 곳을 바꿀 때마다 새 코드를 받고
  * 숨으면 안 쓴 코드를 끈다. 코드 값은 로그에 남기지 않는다
  */
@@ -111,8 +120,19 @@ class CardsViewModel(
     private var session: Job? = null
     private var revoke: Job? = null
     private var receivedLoad: Job? = null
+    private var gaveBackWatch: Job? = null
 
-    // 명함 목록 · 만난 곳 후보 · 먼저 골라 둘 명함은 한 번만 받는다(내 QR과 찍기가 함께 쓴다)
+    // 탭이 맨 앞에 있는가(찍힌 사람이 명함을 줬는지 받은 명함 목록을 다시 읽는 것은 이때만 한다)
+    private var resumed = false
+
+    // 이미 실패한 코드는 같은 QR이 카메라에 계속 보여도 다시 보내지 않는다(틀린 코드를 10번 넣으면 서버가 10분 동안 막는다).
+    // 코드 값이라 메모리에만 둔다
+    private val failedCodes = mutableSetOf<String>()
+
+    // 횟수 제한(429)에 걸리면 이때(elapsed 기준)까지 읽지 않는다
+    private var blockedUntil = 0L
+
+    // 명함 목록 · 만난 곳 후보 · 먼저 골라 둘 명함은 한 번만 받는다
     private val preparing = Mutex()
     private var prepared = false
 
@@ -187,7 +207,15 @@ class CardsViewModel(
         }
     }
 
-    fun dismissRedeemed() = _qr.update { it.copy(redeemed = null) }
+    fun dismissRedeemed() {
+        gaveBackWatch?.cancel()
+        _qr.update { it.copy(redeemed = null) }
+    }
+
+    /** 탭이 맨 앞에 왔다 · 가려졌다 */
+    fun setResumed(value: Boolean) {
+        resumed = value
+    }
 
     /** 모르는 사람이 찍었을 때 그 자리에서 건넨 명함을 거둔다 */
     fun revokeRedeemed() {
@@ -206,70 +234,104 @@ class CardsViewModel(
         }
     }
 
-    fun loadReceived() {
+    /** 받은 명함 목록을 다시 받는다. [quiet]면 받는 동안의 표시 없이 바꾼다(찍힌 뒤 몇 초마다 다시 읽을 때) */
+    fun loadReceived(quiet: Boolean = false) {
         receivedLoad?.cancel()
         receivedLoad = viewModelScope.launch {
-            _received.update { it.copy(loading = true, error = null) }
+            if (!quiet) _received.update { it.copy(loading = true, error = null) }
             try {
                 val items = api.received()
                 _received.value = ReceivedUiState(loading = false, items = items)
+                noteReceived(items)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // 받아 둔 목록은 남긴다
-                _received.update { it.copy(loading = false, error = e) }
+                if (!quiet) _received.update { it.copy(loading = false, error = e) }
             }
         }
     }
 
-    /** 찍기를 열었다: 건넬 명함을 미리 받아 둔다 */
-    fun prepareScan() {
-        viewModelScope.launch { runCatching { prepare() } }
-    }
-
-    /** 카메라가 QR 하나를 읽었다. 교환 시트가 떠 있는 동안은 무시한다 */
+    /**
+     * 카메라가 QR 하나를 읽었다. 이 빌드의 명함 QR이면 그 자리에서 받는다. 받는 중이거나, 이미 실패한 코드이거나,
+     * 횟수 제한으로 쉬는 동안은 무시한다
+     */
     fun onScanned(text: String) {
         val now = _scan.value
-        if (now.code != null || now.exchanged != null) return
+        if (now.receiving || now.exchanged != null) return
         val code = ExchangeQr.codeFrom(text, webOrigin)
-        _scan.value = if (code == null) now.copy(foreign = true) else ScanUiState(code = code)
+        if (code == null) {
+            _scan.update { it.copy(foreign = true) }
+            return
+        }
+        receive(code)
     }
 
-    /** 앱 링크로 받은 코드(이미 코어가 모양을 확인했다). 교환 시트를 띄우고 건넬 명함을 받아 둔다 */
-    fun receiveCode(code: String) {
-        if (_scan.value.busy) return
-        _scan.value = ScanUiState(code = code)
-        prepareScan()
-    }
+    /** 앱 링크로 받은 코드(이미 코어가 모양을 확인했다). 찍은 것과 같이 바로 받는다 */
+    fun receiveCode(code: String) = receive(code)
 
     fun foreignShown() = _scan.update { it.copy(foreign = false) }
 
-    fun cancelScan() {
-        if (!_scan.value.busy) _scan.value = ScanUiState()
+    fun exchangedHandled() {
+        _scan.value = ScanUiState()
     }
 
-    /** "교환": 읽은 코드와 고른 명함으로 교환한다 */
-    fun exchange() {
+    /** QR을 띄운 사람의 명함을 받는다(`POST /v1/card-exchanges` `{code}`). 내 명함은 건네지지 않는다 */
+    private fun receive(code: String) {
         val now = _scan.value
-        val code = now.code ?: return
-        if (now.busy) return
-        _scan.value = now.copy(busy = true, failure = null)
+        if (now.receiving || code in failedCodes || elapsed() < blockedUntil) return
+        _scan.value = now.copy(receiving = true, failure = null, foreign = false)
         viewModelScope.launch {
             try {
-                // 명함을 아직 받지 못했으면 서버가 먼저 골라 둘 명함을 쓴다
-                val card = api.exchange(code, _qr.value.card?.id)
+                val card = api.exchange(code)
                 _scan.value = ScanUiState(exchanged = card)
                 loadReceived()
             } catch (e: CancellationException) {
+                _scan.update { it.copy(receiving = false) }
                 throw e
             } catch (e: Exception) {
-                _scan.update { it.copy(busy = false, failure = e.toExchangeFailure()) }
+                val failure = e.toExchangeFailure()
+                when (failure) {
+                    // 못 쓰는 코드 · 내 코드는 다시 보내도 같다. 프로필 없음 · 통신 끊김은 코드가 남아 다시 보낼 수 있다
+                    ExchangeFailure.InvalidCode, ExchangeFailure.Self -> failedCodes += code
+
+                    ExchangeFailure.RateLimited -> blockedUntil = elapsed() + RATE_LIMIT_PAUSE
+
+                    else -> Unit
+                }
+                _scan.update {
+                    it.copy(receiving = false, failure = failure, failureId = it.failureId + 1)
+                }
             }
         }
     }
 
-    fun exchangedHandled() {
-        _scan.value = ScanUiState()
+    // 찍힌 순간에는 그 사람에게서 받은 명함이 없었는데 목록에 그 사람이 생겼다: "나도 명함 주기"를 했다
+    private fun noteReceived(items: List<ReceivedCard>) {
+        val redeemed = _qr.value.redeemed ?: return
+        if (redeemed.receivedCardId != null) return
+        val handle = redeemed.person?.handle ?: return
+        val card = items.firstOrNull { it.profile.handle == handle } ?: return
+        gaveBackWatch?.cancel()
+        _qr.update { state ->
+            val current = state.redeemed?.takeIf { it.person?.handle == handle }
+                ?: return@update state
+            state.copy(redeemed = current.copy(receivedCardId = card.id, gaveBack = true))
+        }
+    }
+
+    // 찍힌 알림이 떠 있는 동안 몇 초마다 받은 명함 목록을 다시 읽어 그 사람이 명함을 줬는지 본다
+    // (새 코드로 바뀐 뒤에는 코드 상태로 알 수 없다)
+    private fun watchGaveBack() {
+        gaveBackWatch?.cancel()
+        val redeemed = _qr.value.redeemed ?: return
+        if (redeemed.receivedCardId != null || redeemed.person == null) return
+        gaveBackWatch = viewModelScope.launch {
+            while (true) {
+                delay(GAVE_BACK_INTERVAL)
+                if (resumed) loadReceived(quiet = true)
+            }
+        }
     }
 
     private fun start() {
@@ -359,13 +421,15 @@ class CardsViewModel(
                     _qr.update {
                         it.copy(
                             redeemed = Redeemed(
-                                status.redeemedBy,
-                                status.receivedCardId,
-                                status.givenCardId,
+                                person = status.redeemedBy,
+                                receivedCardId = status.receivedCardId,
+                                givenCardId = status.givenCardId,
+                                guest = status.redeemedByGuest,
                             ),
                         )
                     }
                     loadReceived()
+                    watchGaveBack()
                     return
                 }
 
@@ -382,6 +446,7 @@ class CardsViewModel(
         this !is ApiException -> ExchangeFailure.Generic
         code == "CARD_EXCHANGE_CODE_INVALID" -> ExchangeFailure.InvalidCode
         code == "CARD_EXCHANGE_SELF" -> ExchangeFailure.Self
+        code == "PROFILE_NOT_FOUND" -> ExchangeFailure.NoProfile
         status == 429 -> ExchangeFailure.RateLimited
         else -> ExchangeFailure.Generic
     }
@@ -390,5 +455,9 @@ class CardsViewModel(
         const val CODE_LIFETIME = 60_000L
         const val MIN_LIFETIME = 5_000L
         const val POLL_INTERVAL = 2_000L
+        const val GAVE_BACK_INTERVAL = 5_000L
+
+        // 429의 Retry-After를 읽지 않고 1분 쉰다(iOS와 같다)
+        const val RATE_LIMIT_PAUSE = 60_000L
     }
 }

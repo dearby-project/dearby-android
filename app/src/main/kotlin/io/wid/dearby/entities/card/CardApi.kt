@@ -21,7 +21,16 @@ private data class CardBody(
 private data class CodeBody(val cardId: String? = null, val activityId: String? = null)
 
 @Serializable
-private data class ExchangeBody(val code: String, val cardId: String? = null)
+private data class ExchangeBody(val code: String)
+
+@Serializable
+private data class GiveBody(val cardId: String)
+
+@Serializable
+private data class ClaimBody(val code: String)
+
+@Serializable
+private data class ClaimResult(val receivedCardIds: List<String> = emptyList())
 
 // 코틀린 null은 본문에서 빠지므로(= 그대로) 만난 활동을 떼려면 JsonNull을 싣는다
 @Serializable
@@ -79,11 +88,29 @@ class CardApi(private val api: ApiClient) {
     suspend fun revokeCode() = api.delete("/v1/card-exchange-codes/current")
 
     /**
-     * QR에서 읽은 [code]로 교환하고 방금 받은 명함을 돌려준다. 못 쓰는 코드는 400 `CARD_EXCHANGE_CODE_INVALID`,
-     * 내 코드는 400 `CARD_EXCHANGE_SELF`, 횟수 제한은 429 `CARD_EXCHANGE_RATE_LIMITED`
+     * QR에서 읽은 [code]로 QR을 띄운 사람의 명함을 받고 방금 받은 명함을 돌려준다. 내 명함은 건네지지 않는다(나도 명함 주기는
+     * [give]). 못 쓰는 코드는 400 `CARD_EXCHANGE_CODE_INVALID`, 내 코드는 400 `CARD_EXCHANGE_SELF`,
+     * 횟수 제한은 429 `CARD_EXCHANGE_RATE_LIMITED`, 프로필이 없으면 404 `PROFILE_NOT_FOUND`(코드는 쓰이지 않은 채 남는다)
      */
-    suspend fun exchange(code: String, cardId: String?): ReceivedCard =
-        api.post("/v1/card-exchanges", ExchangeBody(code, cardId))
+    suspend fun exchange(code: String): ReceivedCard =
+        api.post("/v1/card-exchanges", ExchangeBody(code))
+
+    /**
+     * 나도 명함 주기: 받은 명함([receivedId])을 건넨 사람에게 내 명함을 건넨다. [cardId]가 null이면 본문 없이 보내 서버가
+     * 먼저 골라 둘 명함을 쓴다. 이미 건넨 상태면 [cardId]로 바꾸고(null이면 그대로) 받은 명함을 돌려준다(`givenCard`가 채워진다)
+     */
+    suspend fun give(receivedId: String, cardId: String?): ReceivedCard {
+        require(isUuid(receivedId) && (cardId == null || isUuid(cardId)))
+        val path = "/v1/received-cards/$receivedId/given-card"
+        return if (cardId == null) api.put(path) else api.put(path, GiveBody(cardId))
+    }
+
+    /**
+     * 웹에서 가입하지 않은 채 받아 둔 명함을 이 계정의 받은 명함으로 옮기고 옮긴 받은 명함의 id를 돌려준다(이관 코드 [code]는
+     * 본문에만 싣는다). 코드를 쓸 수 없으면 400 `GUEST_CLAIM_INVALID`, 프로필이 없으면 404 `PROFILE_NOT_FOUND`(코드는 남는다)
+     */
+    suspend fun claimGuest(code: String): List<String> =
+        api.post<ClaimBody, ClaimResult>("/v1/guest/claims", ClaimBody(code)).receivedCardIds
 
     /** 연락처함: 최근에 처음 만난 순 */
     suspend fun received(): List<ReceivedCard> =

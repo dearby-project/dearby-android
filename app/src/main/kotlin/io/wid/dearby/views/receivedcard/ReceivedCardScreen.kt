@@ -7,17 +7,22 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Email
@@ -55,13 +60,16 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.card.CARD_MEMO_LIMIT
@@ -71,6 +79,7 @@ import io.wid.dearby.entities.card.ReceivedCard
 import io.wid.dearby.entities.card.ReceivedProfile
 import io.wid.dearby.entities.card.metDateText
 import io.wid.dearby.entities.card.title
+import io.wid.dearby.entities.card.ui.CardPickerSheet
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.profile.EmploymentStatus
 import io.wid.dearby.entities.profile.LineKind
@@ -85,17 +94,21 @@ import io.wid.dearby.entities.profile.ui.logo
 import io.wid.dearby.entities.project.period
 import io.wid.dearby.shared.lib.DetailState
 import io.wid.dearby.shared.lib.openExternal
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbyCard
 import io.wid.dearby.shared.ui.DearbyChoice
 import io.wid.dearby.shared.ui.DearbyChoiceSheet
 import io.wid.dearby.shared.ui.DearbyDropdownMenu
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
+import io.wid.dearby.shared.ui.DearbyMintButton
 import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTextField
+import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.isDearbyDark
 import io.wid.dearby.shared.ui.rememberNow
@@ -104,7 +117,8 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 /**
- * 받은 명함 상세(계약 "받은 명함에 남는 것"): 머리(사진 · 닉네임 · 핸들 · 받은 실명) → 만난 곳(날짜 · 활동, 바꾸기) →
+ * 받은 명함 상세(계약 "받은 명함에 남는 것"): 머리(사진 · 닉네임 · 핸들 · 받은 실명) → 줄 명함(나도 명함 주기 · 건넨 명함 바꾸기 ·
+ * 거두기) → 만난 곳(날짜 · 활동, 바꾸기) →
  * 건네받은 항목(소개 · 연락처 · SNS와 링크 · 직업 · 활동 · 프로젝트) → 본인만 보는 메모(300자).
  * 메신저 · SNS · 링크는 한 번 눌러 열고, 전화 · 이메일은 누르면 걸기 · 메일 쓰기, 길게 누르면 복사다.
  * 받지 못한 항목은 없는 것처럼 그리지 않는다(빈칸이나 "비공개" 표시를 두지 않는다). 앱 막대의 메뉴로 받은 명함에서 뺀다
@@ -117,7 +131,11 @@ fun ReceivedCardScreen(
     myActivities: MyActivityApi,
     onBack: () -> Unit,
     onOpenActivity: (String) -> Unit,
+    onOpenMyCards: () -> Unit,
+    onCreateCard: () -> Unit,
     modifier: Modifier = Modifier,
+    /** QR을 찍어 방금 받았다: "○○님의 명함을 받았어요"를 한 번 알린다 */
+    justReceived: Boolean = false,
 ) {
     val model = viewModel(key = id) { ReceivedCardViewModel(id, cards, myActivities) }
     val card by model.card.collectAsState()
@@ -127,6 +145,10 @@ fun ReceivedCardScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var confirmingRemove by rememberSaveable { mutableStateOf(false) }
     var pickingPlace by rememberSaveable { mutableStateOf(false) }
+    var pickingCard by rememberSaveable { mutableStateOf(false) }
+    var confirmingRevoke by rememberSaveable { mutableStateOf(false) }
+    var announced by rememberSaveable { mutableStateOf(false) }
+    val name = (card as? DetailState.Loaded)?.value?.profile?.name.orEmpty()
     val showMessage: (String) -> Unit = { message ->
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -135,15 +157,32 @@ fun ReceivedCardScreen(
     }
 
     val notice = ui.notice?.let {
-        stringResource(
-            when (it) {
-                ReceivedNotice.MemoSaved -> R.string.received_memo_saved
-                ReceivedNotice.MemoFailed -> R.string.received_memo_failed
-                ReceivedNotice.PlaceFailed -> R.string.received_place_failed
-                ReceivedNotice.PlaceNotParticipated -> R.string.received_place_not_participated
-                ReceivedNotice.RemoveFailed -> R.string.received_remove_failed
-            },
-        )
+        when (it) {
+            ReceivedNotice.MemoSaved -> stringResource(R.string.received_memo_saved)
+
+            ReceivedNotice.MemoFailed -> stringResource(R.string.received_memo_failed)
+
+            ReceivedNotice.PlaceFailed -> stringResource(R.string.received_place_failed)
+
+            ReceivedNotice.PlaceNotParticipated ->
+                stringResource(R.string.received_place_not_participated)
+
+            ReceivedNotice.RemoveFailed -> stringResource(R.string.received_remove_failed)
+
+            ReceivedNotice.Gave -> stringResource(R.string.received_gave, name)
+
+            ReceivedNotice.GivenChanged -> stringResource(R.string.received_given_changed)
+
+            ReceivedNotice.GivenRevoked -> stringResource(R.string.received_given_revoked)
+
+            ReceivedNotice.GiveFailed -> stringResource(R.string.received_give_failed)
+
+            ReceivedNotice.GiveCardMissing -> stringResource(R.string.received_give_card_missing)
+
+            ReceivedNotice.GiveRateLimited -> stringResource(R.string.exchange_rate_limited)
+
+            ReceivedNotice.RevokeFailed -> stringResource(R.string.cards_redeemed_revoke_failed)
+        }
     }
     LaunchedEffect(notice) {
         if (notice != null) {
@@ -152,6 +191,19 @@ fun ReceivedCardScreen(
         }
     }
     LaunchedEffect(ui.removed) { if (ui.removed) onBack() }
+    // 찍어서 방금 받았으면 한 번 알린다(돌아와서 다시 그려도 알리지 않는다)
+    val justText = stringResource(R.string.received_just, name)
+    LaunchedEffect(justReceived, name) {
+        if (justReceived && !announced && name.isNotEmpty()) {
+            announced = true
+            showMessage(justText)
+        }
+    }
+    // 명함 관리에서 돌아오면 내 명함 목록이 달라졌을 수 있다
+    LifecycleResumeEffect(model) {
+        model.loadMyCards()
+        onPauseOrDispose {}
+    }
 
     Scaffold(
         modifier = modifier,
@@ -209,6 +261,15 @@ fun ReceivedCardScreen(
                 card = loaded,
                 memo = ui.memo,
                 busy = ui.busy,
+                give = GiveState(
+                    cardToGive = ui.cardToGive?.name,
+                    noCards = ui.myCards?.isEmpty() == true,
+                    canChange = (ui.myCards?.size ?: 0) > 1,
+                ),
+                onGive = model::give,
+                onPickCard = { pickingCard = true },
+                onRevoke = { confirmingRevoke = true },
+                onCreateCard = onCreateCard,
                 showMessage = showMessage,
                 onMemoChange = model::onMemoChange,
                 onSaveMemo = model::saveMemo,
@@ -242,6 +303,48 @@ fun ReceivedCardScreen(
             description = stringResource(R.string.received_place_description),
         )
     }
+    val myCards = ui.myCards
+    if (pickingCard && loaded != null && myCards != null) {
+        CardPickerSheet(
+            cards = myCards,
+            selectedId = loaded.givenCard?.cardId ?: ui.cardToGive?.id,
+            title = stringResource(R.string.received_give_title),
+            description = stringResource(R.string.received_give_pick_description),
+            onSelect = {
+                pickingCard = false
+                model.choose(it)
+            },
+            onManage = {
+                pickingCard = false
+                onOpenMyCards()
+            },
+            onDismiss = { pickingCard = false },
+        )
+    }
+    if (confirmingRevoke) {
+        AlertDialog(
+            modifier = dearbyDialogOutline(),
+            onDismissRequest = { confirmingRevoke = false },
+            title = { Text(stringResource(R.string.cards_revoke_title)) },
+            text = { Text(stringResource(R.string.cards_revoke_message, name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingRevoke = false
+                    model.revokeGiven()
+                }) {
+                    Text(
+                        stringResource(R.string.cards_redeemed_revoke),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingRevoke = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
     if (confirmingRemove) {
         AlertDialog(
             modifier = dearbyDialogOutline(),
@@ -273,6 +376,11 @@ private fun ReceivedCardContent(
     card: ReceivedCard,
     memo: String,
     busy: Boolean,
+    give: GiveState,
+    onGive: () -> Unit,
+    onPickCard: () -> Unit,
+    onRevoke: () -> Unit,
+    onCreateCard: () -> Unit,
     showMessage: (String) -> Unit,
     onMemoChange: (String) -> Unit,
     onSaveMemo: () -> Unit,
@@ -293,6 +401,8 @@ private fun ReceivedCardContent(
                 modifier = Modifier.padding(top = 14.dp),
             )
         }
+
+        GiveSection(card, give, busy, onGive, onPickCard, onRevoke, onCreateCard)
 
         DearbyGroupHeader(stringResource(R.string.cards_place_title))
         DearbyGroup { MetRow(card, now.value, enabled = !busy, onChange = onChangePlace) }
@@ -341,6 +451,119 @@ private fun ReceivedCardContent(
             modifier = Modifier.align(Alignment.End).padding(top = 8.dp),
         ) {
             Text(stringResource(R.string.received_memo_save))
+        }
+    }
+}
+
+/** 줄 명함 묶음에 필요한 내 쪽 값. [cardToGive]는 나갈 명함의 이름(모르면 null) */
+private data class GiveState(val cardToGive: String?, val noCards: Boolean, val canChange: Boolean)
+
+/**
+ * 나도 명함 주기(계약 "QR 교환"): QR을 찍어 받기만 한 상대에게 내 명함을 건넨다. 받은 직후가 아니어도 늘 있다.
+ * 건네기 전에는 나갈 명함의 이름 · `바꾸기`와 채움 버튼, 건넨 뒤에는 `○○ 명함을 줬어요`와 `바꾸기` · `거두기`다.
+ * `바꾸기`는 명함이 여러 장일 때만, 명함이 한 장도 없으면 만들기로 안내한다
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GiveSection(
+    card: ReceivedCard,
+    give: GiveState,
+    busy: Boolean,
+    onGive: () -> Unit,
+    onPickCard: () -> Unit,
+    onRevoke: () -> Unit,
+    onCreateCard: () -> Unit,
+) {
+    val given = card.givenCard
+    if (given == null) {
+        DearbyGroupHeader(stringResource(R.string.received_give_title))
+    }
+    DearbyCard(Modifier.fillMaxWidth().padding(top = if (given == null) 0.dp else 20.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(
+                start = DearbySpacing.cardInset,
+                end = DearbySpacing.cardInset - 8.dp,
+                top = 10.dp,
+                bottom = 14.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            when {
+                given != null -> {
+                    Row(
+                        Modifier.heightIn(min = 40.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = TealFill,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            given.cardName?.let { stringResource(R.string.received_given, it) }
+                                ?: stringResource(R.string.received_given_unknown),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(start = 8.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                    // 큰 글자에서 두 단추가 한 줄에 들어가지 않으면 다음 줄로 넘긴다
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (give.canChange) {
+                            val label = stringResource(R.string.received_given_change_label)
+                            DearbyMintButton(
+                                onClick = onPickCard,
+                                enabled = !busy,
+                                modifier = Modifier.semantics { contentDescription = label },
+                            ) { Text(stringResource(R.string.received_give_change)) }
+                        }
+                        DearbyMintButton(onClick = onRevoke, enabled = !busy, mint = false) {
+                            Text(stringResource(R.string.cards_redeemed_revoke))
+                        }
+                    }
+                }
+
+                give.noCards -> {
+                    Text(
+                        stringResource(R.string.received_give_none, card.profile.name),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    DearbyButton(
+                        onClick = onCreateCard,
+                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp),
+                    ) { Text(stringResource(R.string.received_give_create)) }
+                }
+
+                else -> {
+                    Row(
+                        Modifier.heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            give.cardToGive?.let { stringResource(R.string.received_give_card, it) }
+                                ?: stringResource(R.string.received_give_card_unknown),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (give.canChange) {
+                            val label = stringResource(R.string.received_give_change_label)
+                            DearbyMintButton(
+                                onClick = onPickCard,
+                                enabled = !busy,
+                                modifier = Modifier.semantics { contentDescription = label },
+                            ) { Text(stringResource(R.string.received_give_change)) }
+                        }
+                    }
+                    DearbyButton(
+                        onClick = onGive,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                    ) { Text(stringResource(R.string.received_give)) }
+                }
+            }
         }
     }
 }

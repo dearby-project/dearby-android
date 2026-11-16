@@ -55,6 +55,7 @@ import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
+import io.wid.dearby.entities.card.ClaimNotice
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.session.SessionState
@@ -131,13 +132,16 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
 
         // 받은 링크(dearby:// · 앱 링크 https)를 처리한다. 받는 화면이 없는 링크(Unrecognized)는 이동 없이 비운다
         LaunchedEffect(link) {
-            // 로그인이 필요한 탭은 탭 막대와 같은 규칙: 로그아웃이면 시트부터 올리고 성공하면 그 탭으로
+            // 로그인이 필요한 탭은 탭 막대와 같은 규칙: 로그아웃이면 시트부터 올리고 성공하면 그 탭으로.
+            // 링크는 그 탭의 첫 화면을 연다: 안쪽 화면에서 탭으로 옮기면 저장해 둔 안쪽 화면이 되살아나고, 홈(시작 화면)으로 갈 때는
+            // 방금 떠난 탭의 화면이 홈 자리에 되살아나므로 탭 루트까지 걷어 낸다
             fun openTab(tab: DearbyTab) {
                 if (tab.needsSignIn && !signedIn && canSignIn) {
                     tabAfterSignIn = tab
                     graph.signIn.open()
                 } else {
                     navController.openTab(tab)
+                    navController.popBackStack(tab.route, inclusive = false)
                 }
             }
             when (link) {
@@ -165,9 +169,21 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     openTab(DearbyTab.Cards)
                 }
 
+                // 로그인 · 프로필 만들기를 거쳐 옮긴다. 옮기기 시작하면(Moving) 아래에서 명함 탭으로 간다
+                is DeepLink.Claim -> graph.guestClaim.start(link.code)
+
                 else -> Unit
             }
             if (link != null) onLinkHandled()
+        }
+
+        // 받아 둔 명함을 옮기기 시작했다: 명함 탭의 첫 화면으로 가서 알린다(안쪽 화면에 있었으면 닫는다)
+        val claimNotice by graph.guestClaim.notice.collectAsState()
+        LaunchedEffect(claimNotice == ClaimNotice.Moving) {
+            if (claimNotice == ClaimNotice.Moving) {
+                navController.openTab(DearbyTab.Cards)
+                navController.popBackStack<CardsRoute>(inclusive = false)
+            }
         }
 
         // 로그아웃 · 탈퇴로 세션이 끝나면 내 프로필 탭(설정 · 프로필 수정 화면 포함)에 있던 사용자를 홈으로 돌려보낸다.
@@ -385,23 +401,29 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onSignIn = graph.signIn::open,
                             onCreateProfile = graph.onboarding::open,
                             onRetryProfile = graph.onboarding::refresh,
-                            onOpenReceived = { id ->
-                                navController.open(ReceivedCardRoute(id), entry)
+                            onOpenReceived = { id, justReceived ->
+                                navController.open(ReceivedCardRoute(id, justReceived), entry)
                             },
                             onOpenMyCards = { navController.open(MyCardsRoute, entry) },
                             incomingCode = incomingExchange,
                             onIncomingCodeHandled = { incomingExchange = null },
+                            claimNotice = claimNotice,
+                            onClaimNoticeShown = graph.guestClaim::noticeShown,
                         )
                     }
                     composable<ReceivedCardRoute> { entry ->
+                        val route = entry.toRoute<ReceivedCardRoute>()
                         ReceivedCardScreen(
-                            id = entry.toRoute<ReceivedCardRoute>().id,
+                            id = route.id,
                             cards = graph.cardApi,
                             myActivities = graph.myActivityApi,
                             onBack = { navController.back(entry) },
                             onOpenActivity = { id ->
                                 navController.open(ActivityDetailRoute(id), entry)
                             },
+                            onOpenMyCards = { navController.open(MyCardsRoute, entry) },
+                            onCreateCard = { navController.open(CardEditRoute(), entry) },
+                            justReceived = route.justReceived,
                         )
                     }
                     composable<MyCardsRoute> { entry ->
