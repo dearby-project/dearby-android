@@ -1,14 +1,47 @@
 {
-  "items": [
-    {
-      "id": "08580000-0000-4000-8000-000000000001",
-      "name": "디어바이",
-      "initial": "디",
-      "ancestorNames": [],
-      "region": "서울 강남구",
-      "activityCount": 5,
-      "programCount": 2
-    }
-  ],
-  "totalCount": 1
+ "items": [
+  {
+   "id": "0d250000-0000-4000-8000-000000000001",
+   "name": "테스트대학교",
+   "initial": "테",
+   "kind": "SCHOOL",
+   "homepageDomain": "testuniv.ac.kr",
+   "region": "서울 관악구",
+   "ancestors": [],
+   "ancestorNames": [],
+   "childCount": 2
+  },
+  {
+   "id": "0d250000-0000-4000-8000-000000000002",
+   "name": "컴퓨터공학과",
+   "initial": "컴",
+   "kind": "SCHOOL",
+   "homepageDomain": null,
+   "region": "서울 관악구",
+   "ancestorNames": [
+    "테스트대학교"
+   ],
+   "childCount": 0
+  },
+  {
+   "id": "0d250000-0000-4000-8000-000000000004",
+   "name": "코딩 동아리 디버그",
+   "initial": "디",
+   "kind": "CLUB",
+   "ancestorNames": [],
+   "childCount": 0
+  },
+  {
+   "id": "08580000-0000-4000-8000-000000000001",
+   "name": "디어바이",
+   "initial": "디",
+   "kind": "COMPANY",
+   "region": "서울 강남구",
+   "ancestorNames": [],
+   "childCount": 0,
+   "activityCount": 5,
+   "programCount": 2
+  }
+ ],
+ "totalCount": 4
 }

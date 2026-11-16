@@ -1,0 +1,12 @@
+{
+ "id": "c1000000-0000-4000-8000-000000000003",
+ "name": "새 동아리",
+ "description": "매주 문제를 풀어요",
+ "officialUrl": "https://instagram.com/algo",
+ "parentOrganizationId": "0d250000-0000-4000-8000-000000000001",
+ "status": "PENDING",
+ "organizationId": null,
+ "reason": null,
+ "createdAt": "{{TODAY}}T01:00:00Z",
+ "decidedAt": null
+}

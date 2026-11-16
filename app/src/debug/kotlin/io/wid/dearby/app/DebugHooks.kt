@@ -10,6 +10,8 @@ import androidx.core.content.edit
 import io.wid.dearby.entities.notification.OCCURRENCE_CANCELLED
 import io.wid.dearby.entities.notification.OCCURRENCE_SKIPPED
 import io.wid.dearby.features.push.PushNotifications
+import io.wid.dearby.shared.lib.EmailLinkAuth
+import io.wid.dearby.shared.lib.EmailLinkSession
 import io.wid.dearby.shared.storage.SecureStorage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -47,6 +49,25 @@ internal fun debugHttpClient(app: Application): OkHttpClient =
     } else {
         OkHttpClient()
     }
+
+/**
+ * 가짜 모드의 이메일 링크: Firebase로 아무것도 보내지 않는다. 보내기는 바로 성공하고, `oobCode`가 든 주소를 링크로 보며 로그인하면 가짜
+ * 토큰을 준다. 링크 열기 확인: adb shell am start -a android.intent.action.VIEW
+ * -d "https://dearby.wid.io.kr/verify-affiliation?mode=signIn&oobCode=fake&apiKey=fake" io.wid.dearby
+ */
+internal fun debugEmailLink(app: Application, real: EmailLinkAuth): EmailLinkAuth =
+    if (prefs(app).getBoolean("on", false)) FakeEmailLink else real
+
+private object FakeEmailLink : EmailLinkAuth {
+    override val available: Boolean = true
+
+    override suspend fun send(email: String, continueUrl: String) = Unit
+
+    override fun isLink(link: String): Boolean = "oobCode=" in link
+
+    override suspend fun signIn(email: String, link: String): EmailLinkSession =
+        EmailLinkSession(if (email.startsWith("wrong")) "fake-mismatch" else "fake-token") {}
+}
 
 /** 가짜 모드를 켜고 끈다. 앱 범위 객체가 이미 만들어졌으므로 값을 적은 뒤 프로세스를 끝낸다(다음 실행부터 먹는다) */
 class FakeModeActivity : Activity() {
@@ -192,6 +213,37 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
                 if (request.method == "PUT") "my-activity-recorded" else "my-activity"
 
             request.method == "DELETE" -> ""
+
+            // 소속: 인증한 소속 둘(하나는 기한이 지남) · 동아리 하나. 인증은 "wrong…" 주소로 보낸 링크면 도메인이 맞지 않다고 답한다
+            path == "/v1/affiliations/me" -> "affiliations"
+
+            path == "/v1/affiliations" -> {
+                val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
+                if (body.contains("fake-mismatch")) {
+                    return problem(request, 400, "EMAIL_DOMAIN_MISMATCH")
+                }
+                "affiliation-new"
+            }
+
+            path == "/v1/club-requests/me" -> "club-requests"
+
+            path == "/v1/club-requests" -> "club-request-new"
+
+            // 조직: 테스트대학교(0d25…01, 하위 둘) · 컴퓨터공학과(…02) · 디어바이(도메인 없음)
+            path.endsWith("/registered-programs") -> "registered-programs"
+
+            path.startsWith("/v1/organizations/") && path.endsWith("/programs") ->
+                "organization-programs"
+
+            path.endsWith("/children") && path.startsWith("/v1/organizations/") ->
+                "organization-children"
+
+            path == "/v1/organizations/0d250000-0000-4000-8000-000000000001" -> "organization-univ"
+
+            path.startsWith("/v1/organizations/0d250000") -> "organization-dept"
+
+            path.startsWith("/v1/organizations/0858") && !path.endsWith("/programs") ->
+                "organization-dearby"
 
             path == "/v1/profiles/me" -> "profile"
 

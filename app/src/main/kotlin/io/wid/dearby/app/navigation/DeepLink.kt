@@ -74,6 +74,12 @@ sealed interface DeepLink {
      */
     data class Notification(val notificationId: String?, val target: NotificationTarget) : DeepLink
 
+    /**
+     * 소속 인증 메일의 링크(Firebase 이메일 링크가 돌아오는 `https://<웹 주소>/verify-affiliation?apiKey=…&oobCode=…&mode=signIn…`).
+     * [link]는 1회용 `oobCode`가 든 주소 전체라 로그에 남기지 않고 MainActivity가 intent 주소를 비운다. 설정 › 소속에서 이어 간다
+     */
+    data class AffiliationLink(val link: String) : DeepLink
+
     /** 아직 받는 화면이 없는 경로이거나 모양이 틀린 주소. 이동 없이 무시한다 */
     data object Unrecognized : DeepLink
 
@@ -165,6 +171,12 @@ sealed interface DeepLink {
                 "organizations" ->
                     second?.takeIf { single && Uuid.matches(it) }?.let(::Organization)
                         ?: Tab(DearbyTab.Discover)
+
+                // Firebase 링크 확인은 SDK가 한다(모양 · 길이만 막는다)
+                "verify-affiliation" -> uri.toString().takeIf {
+                    segments.size == 1 && it.length <= 4096 &&
+                        uri.getQueryParameter("oobCode") != null
+                }?.let(::AffiliationLink) ?: Tab(DearbyTab.Profile)
 
                 "users" -> second?.lowercase()?.takeIf { single && isHandleFormat(it) }?.let(::User)
                     ?: Tab(DearbyTab.Home)

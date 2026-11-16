@@ -1,6 +1,7 @@
 package io.wid.dearby.app
 
 import android.app.Application
+import io.wid.dearby.shared.lib.EmailLinkAuth
 import io.wid.dearby.shared.storage.SecureStorage
 import okhttp3.OkHttpClient
 
@@ -9,3 +10,5 @@ import okhttp3.OkHttpClient
 internal fun debugStorage(app: Application, real: SecureStorage): SecureStorage = real
 
 internal fun debugHttpClient(app: Application): OkHttpClient = OkHttpClient()
+
+internal fun debugEmailLink(app: Application, real: EmailLinkAuth): EmailLinkAuth = real

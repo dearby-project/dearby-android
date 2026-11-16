@@ -30,6 +30,8 @@ data class OrganizationUiState(
     /** 바로 아래 하위 조직 */
     val children: PagedFeed.State<Organization> = PagedFeed.State(),
     val refreshing: Boolean = false,
+    /** 이 조직과 하위 조직에 소속 회원이 등록한 프로그램(등록 순) */
+    val registered: DetailState<List<Program>> = DetailState.Loading,
 )
 
 /**
@@ -39,11 +41,12 @@ data class OrganizationUiState(
 class OrganizationViewModel(
     private val organizationId: String,
     private val organizations: OrganizationApi,
-    programs: ProgramApi,
+    private val programs: ProgramApi,
 ) : ViewModel() {
     private val head = MutableStateFlow<DetailState<Organization>>(DetailState.Loading)
     private val counts = MutableStateFlow<ActivityCounts?>(null)
     private val refreshing = MutableStateFlow(false)
+    private val registered = MutableStateFlow<DetailState<List<Program>>>(DetailState.Loading)
     val programFeed = PagedFeed(
         scope = viewModelScope,
         pageSize = ProgramApi.PAGE_SIZE,
@@ -63,19 +66,25 @@ class OrganizationViewModel(
     }
 
     val uiState: StateFlow<OrganizationUiState> = combine(
-        head,
-        programFeed.state,
-        counts,
-        childFeed.state,
-        refreshing,
-        ::OrganizationUiState,
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OrganizationUiState())
+        combine(
+            head,
+            programFeed.state,
+            counts,
+            childFeed.state,
+            refreshing,
+            ::OrganizationUiState,
+        ),
+        registered,
+    ) { state, registered ->
+        state.copy(registered = registered)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OrganizationUiState())
 
     init {
         if (isUuid(organizationId)) {
             loadHead()
             programFeed.refresh()
             childFeed.refresh()
+            loadRegistered()
         } else {
             head.value = DetailState.NotFound
         }
@@ -83,11 +92,15 @@ class OrganizationViewModel(
 
     fun loadHead(): Job = viewModelScope.launch { head.load { organizations.get(organizationId) } }
 
+    fun loadRegistered(): Job = viewModelScope.launch {
+        registered.load { programs.registeredPrograms(organizationId) }
+    }
+
     /** 아래로 당겨 머리 · 프로그램 · 하위 조직을 다시 받는다 */
     fun refresh() {
         if (refreshing.value || !isUuid(organizationId)) return
         refreshing.value = true
-        val jobs = listOf(loadHead(), programFeed.refresh(), childFeed.refresh())
+        val jobs = listOf(loadHead(), programFeed.refresh(), childFeed.refresh(), loadRegistered())
         viewModelScope.launch {
             try {
                 jobs.joinAll()

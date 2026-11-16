@@ -1,0 +1,28 @@
+{
+ "items": [
+  {
+   "id": "0d250000-0000-4000-8000-000000000002",
+   "name": "컴퓨터공학과",
+   "initial": "컴",
+   "kind": "SCHOOL",
+   "homepageDomain": null,
+   "region": "서울 관악구",
+   "ancestorNames": [
+    "테스트대학교"
+   ],
+   "childCount": 0
+  },
+  {
+   "id": "0d250000-0000-4000-8000-000000000003",
+   "name": "경영학과",
+   "initial": "경",
+   "kind": "SCHOOL",
+   "region": "서울 관악구",
+   "ancestorNames": [
+    "테스트대학교"
+   ],
+   "childCount": 0
+  }
+ ],
+ "totalCount": 2
+}

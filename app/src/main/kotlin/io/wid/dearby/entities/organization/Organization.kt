@@ -33,6 +33,8 @@ data class Organization(
     val ancestorNames: List<String> = emptyList(),
     /** 목록 · 검색 항목에만 온다: 공정위 기업집단이면 true(고르기 줄이 "그룹" 배지를 붙인다) */
     val isBusinessGroup: Boolean = false,
+    /** 목록 · 검색 · 하위 조직 항목에만 온다: 확인된 바로 아래 하위 조직 수(0이면 최하위 조직) */
+    val childCount: Int? = null,
     /** 발견의 조직 목록에만 온다: 모집 중이거나 모집 예정인 공개 활동 수(화면의 "활동 n개") */
     val activityCount: Int? = null,
 )

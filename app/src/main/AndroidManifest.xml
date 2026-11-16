@@ -68,6 +68,8 @@
                 <data android:pathPrefix="/programs/" />
                 <data android:pathPrefix="/organizations/" />
                 <data android:pathPrefix="/users/" />
+                <!-- 소속 인증 메일의 Firebase 이메일 링크가 돌아오는 곳 -->
+                <data android:path="/verify-affiliation" />
             </intent-filter>
             <!-- 디스코드 로그인이 돌아오는 주소 discord-<Client ID>:/authorize/callback(서버 auth.md). scheme은 빌드 설정 DEARBY_DISCORD_CLIENT_ID에서 온다 -->
             <intent-filter>

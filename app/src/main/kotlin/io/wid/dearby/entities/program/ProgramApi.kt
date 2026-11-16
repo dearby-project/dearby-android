@@ -28,6 +28,18 @@ class ProgramApi(private val api: ApiClient) {
         )
     }
 
+    /**
+     * 조직 페이지의 "이 조직에 등록된 활동"(서버 affiliation.md "활동 등록"): 그 조직과 모든 하위 조직에 소속 회원이 등록한 공개 프로그램,
+     * 등록 순. 조직이 연 프로그램([organizationPrograms])과 섞지 않는다. 쪽이 없다(서버가 모두 준다)
+     */
+    suspend fun registeredPrograms(organizationId: String): List<Program> {
+        require(isUuid(organizationId))
+        return api.get<ProgramSearchPage>(
+            "/v1/organizations/$organizationId/registered-programs",
+            authenticated = false,
+        ).items
+    }
+
     /** 이름 검색(서버 discover.md "검색"): 공개 프로그램 가운데 이름에 그 글자가 든 것, 이름 순의 첫 쪽 */
     suspend fun search(query: String): List<Program> = api.get<ProgramSearchPage>(
         "/v1/programs",
