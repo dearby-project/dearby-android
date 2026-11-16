@@ -68,6 +68,15 @@ class ActivityApi(private val api: ApiClient) {
         ).items
     }
 
+    /** 활동의 쉬는 날(토큰 없이, activity.md "쉬는 날과 회차 예외"). 반복 일정은 쉬는 날에 회차를 내지 않는다 */
+    suspend fun holidays(id: String): List<ActivityHoliday> {
+        require(isUuid(id))
+        return api.get<ActivityHolidays>(
+            "/v1/activities/$id/holidays",
+            authenticated = false,
+        ).holidays
+    }
+
     companion object {
         const val PAGE_SIZE = 20
     }

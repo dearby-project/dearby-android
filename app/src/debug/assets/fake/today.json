@@ -367,6 +367,33 @@
     "overlapping": null,
     "count": 3
    }
+  },
+  {
+   "block": {
+    "activityId": "dddd0000-0000-4000-8000-000000000001",
+    "activityName": "알고리즘 스터디 12기",
+    "scheduleId": "5d000000-0000-4000-8000-000000000001",
+    "title": "정규 세션",
+    "from": {
+     "date": "{{TODAY}}",
+     "time": "20:00"
+    },
+    "to": {
+     "date": "{{TODAY}}",
+     "time": "22:00"
+    },
+    "place": {
+     "name": "강남 스터디룸 A",
+     "address": "서울 강남구 테헤란로 1",
+     "short": "서울 강남"
+    },
+    "onlineUrl": null,
+    "overlapping": false,
+    "entries": []
+   },
+   "state": "BEFORE",
+   "current": null,
+   "next": null
   }
  ]
 }

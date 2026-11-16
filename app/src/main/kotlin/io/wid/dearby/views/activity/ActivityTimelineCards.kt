@@ -47,10 +47,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.Activity
+import io.wid.dearby.entities.activity.ActivityHoliday
 import io.wid.dearby.entities.activity.ActivityTimeline
 import io.wid.dearby.entities.activity.ActivityTimelineLabels
 import io.wid.dearby.entities.activity.StageStatus
 import io.wid.dearby.entities.activity.TimelineSelection
+import io.wid.dearby.entities.activity.ui.OccurrenceNoteLine
 import io.wid.dearby.shared.lib.webUrlOrNull
 import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
@@ -67,7 +69,8 @@ import java.time.LocalDate
  * 지금의 "일정" 묶음 자리에 놓인다. 같은 내용을 두 곳에 두지 않는다: 선발 과정이 앞, 일정에는 활동의 일정만이다.
  * - 선발 과정: 방문자 · 다른 트랙을 둘러보는 지원자는 날짜 목록, 선발 중 · 탈락한 지원자는 접힌 모습(진행 막대 · 상태 한 줄 · 다음 날짜와
  *   남은 날)이고 `날짜 보기`로 그 자리에서 펼친다. 확정된 참가자에게는 없다. 트랙을 고르기 전이면 단계 이름만과 `트랙 고르기`
- * - 일정: `활동` 아래 개강 → 활동 일정(반복은 `정규 일정`) → 수료. 선발 중인 지원자에게는 아래에 캘린더 안내 줄, 온라인 링크
+ * - 일정: `활동` 아래 개강 → 활동 일정(반복은 `정규 일정`) → 쉬는 날 → 수료. 선발 중인 지원자에게는 아래에 캘린더 안내 줄, 온라인 링크.
+ *   반복 일정 아래에 다가오는 `바뀐 일정` · `취소` 회차를, 보강 일정 제목 옆에 `보강`을 붙인다([holidays]는 활동의 쉬는 날)
  */
 @Composable
 internal fun ActivityTimelineCards(
@@ -77,6 +80,7 @@ internal fun ActivityTimelineCards(
     now: Instant,
     onChoose: () -> Unit,
     onOpenLink: (String) -> Unit,
+    holidays: List<ActivityHoliday> = emptyList(),
 ) {
     val choice = timeline.trackChoice
     val chosen = ActivityTimelineLabels.chosenTrackText(choice)
@@ -90,7 +94,7 @@ internal fun ActivityTimelineCards(
                 SelectionCard(activity, timeline, today, now, onChoose)
             }
         }
-        ScheduleCard(timeline, today, onChoose, onOpenLink)
+        ScheduleCard(timeline, holidays, today, onChoose, onOpenLink)
     }
 }
 
@@ -356,7 +360,17 @@ private fun Rows(rows: List<ActivityTimelineLabels.Row>) {
             ) {
                 Box(Modifier.padding(top = 9.dp).size(7.dp).background(TealFill, CircleShape))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(row.title, style = MaterialTheme.typography.bodyMedium)
+                    if (row.badge != null) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(row.title, style = MaterialTheme.typography.bodyMedium)
+                            DearbyBadge(row.badge, kind = DearbyBadgeKind.Mint)
+                        }
+                    } else {
+                        Text(row.title, style = MaterialTheme.typography.bodyMedium)
+                    }
                     if (row.whenText.isNotEmpty() || row.dday != null) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -370,6 +384,14 @@ private fun Rows(rows: List<ActivityTimelineLabels.Row>) {
                                 )
                             }
                             row.dday?.let { DearbyBadge(it) }
+                        }
+                    }
+                    if (row.notes.isNotEmpty()) {
+                        Column(
+                            Modifier.padding(top = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            row.notes.forEach { OccurrenceNoteLine(it) }
                         }
                     }
                 }
@@ -394,11 +416,17 @@ private fun ChoosePrompt(onChoose: () -> Unit) {
 @Composable
 private fun ScheduleCard(
     timeline: ActivityTimeline,
+    holidays: List<ActivityHoliday>,
     today: LocalDate,
     onChoose: () -> Unit,
     onOpenLink: (String) -> Unit,
 ) {
-    val rows = ActivityTimelineLabels.activityRows(timeline.period, timeline.schedules, today)
+    val rows = ActivityTimelineLabels.activityRows(
+        timeline.period,
+        timeline.schedules,
+        today,
+        holidays,
+    )
     val title = stringResource(R.string.activity_section_schedule)
     if (rows.isNotEmpty()) {
         val links = timeline.schedules.mapNotNull { schedule ->

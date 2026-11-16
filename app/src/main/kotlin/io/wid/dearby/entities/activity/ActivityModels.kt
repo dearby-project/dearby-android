@@ -241,15 +241,51 @@ data class ScheduleRepeat(
         emptyList(),
 )
 
-/** 펼친 회차 하나. [to]는 일정에 끝이 있을 때만 있다 */
+/**
+ * 펼친 회차 하나. [to]는 일정에 끝이 있을 때만 있다. "이 일정만"으로 고친 회차는 [changed]가 true이고 바꾼 시각이 [from] · [to]에,
+ * 바꾼 제목 · 장소 · 접속 링크가 [title] · [place] · [onlineUrl]에 있다(바꾸지 않은 칸은 null이라 일정의 값을 쓴다).
+ * 취소한 회차와 쉬는 날의 회차는 목록에 없다(서버 activity.md "쉬는 날과 회차 예외")
+ */
 @Serializable
-data class ScheduleOccurrence(val from: ActivityMoment, val to: ActivityMoment? = null)
+data class ScheduleOccurrence(
+    val from: ActivityMoment,
+    val to: ActivityMoment? = null,
+    val changed: Boolean = false,
+    val title: String? = null,
+    val place: ActivityPlace? = null,
+    val onlineUrl: String? = null,
+)
+
+/**
+ * 반복 일정의 회차 하나를 "이 일정만" 고치거나 취소한 것. [date]는 그 회차의 원래 시작 날짜다(날짜는 옮기지 않는다).
+ * 취소면 다른 칸이 모두 null이고, 고친 회차는 바꾼 칸만 값이 있다. 시각은 `HH:mm`
+ */
+@Serializable
+data class OccurrenceException(
+    @Serializable(with = ActivityDateSerializer::class) val date: LocalDate,
+    val cancelled: Boolean = false,
+    val title: String? = null,
+    val fromTime: String? = null,
+    val toTime: String? = null,
+    val place: ActivityPlace? = null,
+    val onlineUrl: String? = null,
+) {
+    val fromClock: LocalTime? get() = fromTime?.let(::clockOrNull)
+    val toClock: LocalTime? get() = toTime?.let(::clockOrNull)
+}
+
+private fun clockOrNull(text: String): LocalTime? = try {
+    text.takeIf(TimePattern::matches)?.let(LocalTime::parse)
+} catch (_: DateTimeException) {
+    null
+}
 
 /**
  * 일정 한 줄. 날짜가 정해지지 않았으면 [from]이 null이고 [dateLabel](`12월 중`)이 날짜 자리의 글이다.
  * [place] · [onlineUrl]이 둘 다 없으면 활동의 장소를 쓴다(서버가 채우지 않는다).
  * [repeat]는 반복하는 활동 일정에만 있고, [occurrences]는 반복 일정이면 오늘부터 가까운 회차(92일 안, 100개까지), 아니면 null이다.
- * [replaces] · [replacesScheduleId]는 구분 항목의 일정(기본 일정을 대신하는 일정)에만 있다
+ * [replaces] · [replacesScheduleId]는 구분 항목의 일정(기본 일정을 대신하는 일정)에만 있다.
+ * [makeup]은 반복이 아닌 일정에 붙는 "보강" 표시, [exceptions]는 반복 일정의 회차 예외(날짜 순, 없으면 빈 목록)다
  */
 @Serializable
 data class ActivitySchedule(
@@ -267,6 +303,8 @@ data class ActivitySchedule(
     val occurrences: List<ScheduleOccurrence>? = null,
     val replaces: Int? = null,
     val replacesScheduleId: String? = null,
+    val makeup: Boolean = false,
+    val exceptions: List<OccurrenceException> = emptyList(),
 )
 
 // 구분(캠퍼스 · 트랙)

@@ -1,6 +1,33 @@
 {
   "items": [
     {
+      "id": "a0000000-0000-4000-8000-0000000000b1",
+      "type": "OCCURRENCE_CANCELLED",
+      "subject": "알고리즘 스터디 12기",
+      "message": "알고리즘 스터디 12기 11월 21일 정규 세션 일정이 취소됐어요",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": "dddd0000-0000-4000-8000-000000000001",
+      "data": {
+        "scheduleId": "5d000000-0000-4000-8000-000000000001",
+        "date": "{{D+4}}"
+      },
+      "createdAt": "{{TODAY}}T10:12:00+09:00",
+      "readAt": null
+    },
+    {
+      "id": "a0000000-0000-4000-8000-0000000000b2",
+      "type": "OCCURRENCE_SKIPPED",
+      "subject": "알고리즘 스터디 12기",
+      "message": "알고리즘 스터디 12기 11월 20일부터 쉬는 날이 생겼어요",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": "dddd0000-0000-4000-8000-000000000001",
+      "data": {},
+      "createdAt": "{{TODAY}}T10:05:00+09:00",
+      "readAt": null
+    },
+    {
       "id": "a0000000-0000-4000-8000-0000000000a1",
       "type": "RECRUITMENT_OPENED",
       "subject": "SSAFY 15기",
@@ -20,7 +47,12 @@
       "iconUrl": null,
       "thumbnailUrl": null,
       "activityId": null,
-      "data": {"kind": "GIVEN", "givenCardId": "3d06a2bf-0000-4000-8000-000000000001", "receivedCardId": "3d06a2bf-0000-4000-8000-000000000001", "handle": "haneul"},
+      "data": {
+        "kind": "GIVEN",
+        "givenCardId": "3d06a2bf-0000-4000-8000-000000000001",
+        "receivedCardId": "3d06a2bf-0000-4000-8000-000000000001",
+        "handle": "haneul"
+      },
       "createdAt": "{{TODAY}}T08:41:00+09:00",
       "readAt": null
     },
@@ -32,7 +64,11 @@
       "iconUrl": null,
       "thumbnailUrl": null,
       "activityId": "86d00000-0000-4000-8000-000000000001",
-      "data": {"kind": "RECEIVED", "givenCardId": "3d06a2bf-0000-4000-8000-000000000002", "handle": "doyun"},
+      "data": {
+        "kind": "RECEIVED",
+        "givenCardId": "3d06a2bf-0000-4000-8000-000000000002",
+        "handle": "doyun"
+      },
       "createdAt": "{{D-1}}T19:58:49+09:00",
       "readAt": null
     },
@@ -44,7 +80,11 @@
       "iconUrl": null,
       "thumbnailUrl": null,
       "activityId": null,
-      "data": {"kind": "RECEIVED", "givenCardId": "3d06a2bf-0000-4000-8000-000000000003", "guest": "true"},
+      "data": {
+        "kind": "RECEIVED",
+        "givenCardId": "3d06a2bf-0000-4000-8000-000000000003",
+        "guest": "true"
+      },
       "createdAt": "{{D-1}}T14:02:00+09:00",
       "readAt": "{{D-1}}T15:00:00+09:00"
     },
@@ -61,5 +101,5 @@
       "readAt": "{{D-4}}T11:00:00+09:00"
     }
   ],
-  "totalCount": 5
+  "totalCount": 7
 }

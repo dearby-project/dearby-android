@@ -2,6 +2,7 @@ package io.wid.dearby.views.timetable
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.wid.dearby.entities.activity.Activity
 import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.timetable.MySchedule
@@ -47,6 +48,8 @@ data class TimetableUiState(
     val timetable: Timetable? = null,
     val mine: MySchedule? = null,
     val activityName: String? = null,
+    /** 활동 상세(일정의 회차 예외 · 보강을 읽는다). 받기 전에는 null */
+    val activity: Activity? = null,
     val columns: List<TrackColumn> = emptyList(),
     val mode: TimetableMode = TimetableMode.All,
     val view: TimetableView = TimetableView.List,
@@ -101,7 +104,12 @@ class TimetableViewModel(
             group.tracks.filter { it.id in used }.map { TrackColumn(it.id, it.name, group.name) }
         }
         val view = if (columns.isEmpty()) TimetableView.List else ui.view
-        ui.copy(activityName = activity?.name ?: ui.activityName, columns = columns, view = view)
+        ui.copy(
+            activityName = activity?.name ?: ui.activityName,
+            activity = activity ?: ui.activity,
+            columns = columns,
+            view = view,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimetableUiState())
 
     init {

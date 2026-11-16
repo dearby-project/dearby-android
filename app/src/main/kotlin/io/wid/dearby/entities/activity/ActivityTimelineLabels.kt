@@ -15,13 +15,18 @@ import java.time.LocalDate
  * 웹 docs/flows/activity.md)
  */
 object ActivityTimelineLabels {
-    /** 타임라인의 한 줄. [dim]이면 흐리게 둔다(탈락 뒤의 단계) */
+    /**
+     * 타임라인의 한 줄. [dim]이면 흐리게 둔다(탈락 뒤의 단계). [badge]는 제목 옆 표시(`보강`),
+     * [notes]는 반복 일정 아래에 붙는 다가오는 바뀐 회차 · 취소한 회차다
+     */
     data class Row(
         val id: String,
         val title: String,
         val whenText: String,
         val dday: String? = null,
         val dim: Boolean = false,
+        val badge: String? = null,
+        val notes: List<ScheduleChanges.Note> = emptyList(),
     )
 
     // 판정
@@ -143,11 +148,16 @@ object ActivityTimelineLabels {
 
     // 일정 카드
 
-    /** 일정 카드의 "활동" 줄: 개강 → 활동 일정(반복이면 `매주 월·화·수 10:00 ~ 18:00`, 하나뿐이면 이름이 `정규 일정`) → 수료 */
+    /**
+     * 일정 카드의 "활동" 줄: 개강 → 활동 일정(반복이면 `매주 월·화·수 10:00 ~ 18:00`, 하나뿐이면 이름이 `정규 일정`) → 쉬는 날 → 수료.
+     * 반복 일정 아래에는 다가오는 바뀐 회차 · 취소한 회차를, 보강 일정에는 `보강`을 붙인다. 쉬는 날은 반복 일정이 있을 때만
+     * 아직 지나지 않은 것을 `쉬는 날` 줄로 둔다(계약 "쉬는 날과 보강")
+     */
     fun activityRows(
         period: ActivityRange?,
         schedules: List<ActivitySchedule>,
         today: LocalDate,
+        holidays: List<ActivityHoliday> = emptyList(),
     ): List<Row> {
         val regularCount = schedules.count { it.repeat != null }
         return buildList {
@@ -165,6 +175,7 @@ object ActivityTimelineLabels {
                                     if (schedule.onlineUrl == null) null else "온라인",
                                 ),
                             ),
+                            notes = ScheduleChanges.upcomingNotes(schedule, today),
                         ),
                     )
                 } else {
@@ -183,9 +194,19 @@ object ActivityTimelineLabels {
                                     if (schedule.onlineUrl == null) null else "온라인",
                                 ),
                             ),
+                            badge = if (schedule.makeup) ScheduleChanges.MAKEUP else null,
                         ),
                     )
                 }
+            }
+            ScheduleChanges.upcomingHolidays(holidays, schedules, today).forEach {
+                add(
+                    Row(
+                        "holiday-${it.id}",
+                        ScheduleChanges.HOLIDAY,
+                        ScheduleChanges.holidayText(it, today),
+                    ),
+                )
             }
             period?.to?.let { add(Row("end", "수료", it.date.parenthesizedText(today))) }
         }

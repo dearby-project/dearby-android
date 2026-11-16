@@ -54,7 +54,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.entities.activity.Activity
 import io.wid.dearby.entities.activity.ActivityLabels
+import io.wid.dearby.entities.activity.ScheduleChanges
+import io.wid.dearby.entities.activity.ui.OccurrenceNoteLine
 import io.wid.dearby.entities.timetable.TimetableBlock
 import io.wid.dearby.entities.timetable.TimetableEntry
 import io.wid.dearby.entities.timetable.TimetableItem
@@ -164,6 +167,7 @@ fun TimetableScreen(model: TimetableViewModel, onBack: () -> Unit, modifier: Mod
                     if (state.mode == TimetableMode.Mine && state.participant) {
                         MineList(
                             blocks = state.mine?.blocks.orEmpty(),
+                            activity = state.activity,
                             columns = state.columns,
                             today = today,
                             onOpen = { openItemId = it.id },
@@ -238,6 +242,12 @@ private fun Header(state: TimetableUiState, today: LocalDate, model: TimetableVi
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        // 지금 쪽의 일정이 보강이거나, 반복 일정에 다가오는 바뀐 회차 · 취소한 회차가 있으면 머리에 알린다
+        if (state.mode == TimetableMode.All || !state.participant) {
+            val scheduleId = page?.let { state.timetable?.sections?.getOrNull(it.sectionIndex) }
+                ?.scheduleId
+            SectionChanges(state.activity, scheduleId, today)
+        }
         if (state.participant) {
             DearbySegmented(
                 options = listOf(TimetableMode.Mine, TimetableMode.All),
@@ -301,6 +311,23 @@ private fun Header(state: TimetableUiState, today: LocalDate, model: TimetableVi
         Modifier.padding(top = 10.dp),
         color = MaterialTheme.colorScheme.outlineVariant,
     )
+}
+
+/**
+ * 일정 하나의 바뀜(계약 "쉬는 날과 보강", "반복 일정"): 보강 일정이면 `보강`, 반복 일정이면 다가오는 `바뀐 일정` · `취소` 회차(셋까지).
+ * 시간표는 묶음에 한 번 적으므로 회차마다 따로 그리지 않고 머리에 알린다. 없으면 그리지 않는다
+ */
+@Composable
+private fun SectionChanges(activity: Activity?, scheduleId: String?, today: LocalDate) {
+    val schedule = activity?.let { ScheduleChanges.schedule(it, scheduleId) } ?: return
+    val notes = ScheduleChanges.upcomingNotes(schedule, today)
+    if (!schedule.makeup && notes.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (schedule.makeup) {
+            DearbyBadge(ScheduleChanges.MAKEUP, kind = DearbyBadgeKind.Mint)
+        }
+        notes.forEach { OccurrenceNoteLine(it) }
+    }
 }
 
 // 전체의 목록 보기: 시작 순서의 줄. 골라 담는 항목에는 담기 · 빼기 단추(참가자만)
@@ -386,6 +413,7 @@ private fun PickButton(item: TimetableItem, busy: Boolean, onClick: () -> Unit) 
 @Composable
 private fun MineList(
     blocks: List<TimetableBlock>,
+    activity: Activity?,
     columns: List<TrackColumn>,
     today: LocalDate,
     onOpen: (TimetableItem) -> Unit,
@@ -410,6 +438,9 @@ private fun MineList(
                             bottom = 4.dp,
                         ).semantics { heading() },
                     )
+                }
+                Box(Modifier.padding(horizontal = DearbySpacing.gutter)) {
+                    SectionChanges(activity, block.scheduleId, today)
                 }
             }
             block.entries.forEachIndexed { index, entry ->

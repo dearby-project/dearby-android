@@ -8,6 +8,7 @@ import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.RememberedTracks
+import io.wid.dearby.entities.activity.ScheduleNotesStore
 import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.calendar.CalendarFeedApi
 import io.wid.dearby.entities.card.CardApi
@@ -122,6 +123,9 @@ class AppGraph(app: Application) {
         firstSize = DiscoverApi.PREVIEW_SIZE,
     )
     val activityDetails = ActivityDetailStore(activityApi, scope)
+
+    // 내 시간표 · 홈의 오늘에서 칸마다 바뀐 회차 · 취소한 회차 · 보강 · 쉬는 날을 맞춰 보는 재료(활동별)
+    val scheduleNotes = ScheduleNotesStore(activityDetails, activityApi, scope)
 
     // 활동 상세의 일정 카드에서 고른 트랙(기기에 활동 id로 기억)
     val rememberedTracks = RememberedTracks(app)
