@@ -8,7 +8,6 @@ import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.RememberedTracks
-import io.wid.dearby.entities.activity.ScheduleNotesStore
 import io.wid.dearby.entities.affiliation.AffiliationApi
 import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.calendar.CalendarFeedApi
@@ -141,9 +140,6 @@ class AppGraph(app: Application) {
     )
     val activityDetails = ActivityDetailStore(activityApi, scope)
 
-    // 내 시간표 · 홈의 오늘에서 칸마다 바뀐 회차 · 취소한 회차 · 보강 · 쉬는 날을 맞춰 보는 재료(활동별)
-    val scheduleNotes = ScheduleNotesStore(activityDetails, activityApi, scope)
-
     // 활동 상세의 일정 카드에서 고른 트랙(기기에 활동 id로 기억)
     val rememberedTracks = RememberedTracks(app)
 
@@ -223,7 +219,8 @@ class AppGraph(app: Application) {
     }
 
     /**
-     * 선발 결과 묻기 알림의 행동 버튼(`PASSED` · `FAILED`): 내 기록에서 그 일정의 같은 종류 선택지를 찾아 남기고 읽음으로 한다.
+     * 선발 결과 묻기 알림의 행동 버튼(`PASSED` · `FAILED`): 알림 data의 `passedStatusOptionId` · `failedStatusOptionId`(없으면 내 기록에서
+     * 그 일정의 같은 종류 선택지)를 남기고 읽음으로 한다.
      * 실패해도 조용히 끝낸다(앱을 열면 상세에서 다시 남길 수 있다). 끝나면 [done]
      */
     fun answerStage(data: Map<String, String>, kind: String, done: () -> Unit) {
@@ -232,10 +229,16 @@ class AppGraph(app: Application) {
                 val activityId = data["activityId"]?.takeIf(::isUuid) ?: return@launch
                 val scheduleId = data["scheduleId"]?.takeIf(::isUuid) ?: return@launch
                 if (!signedIn) return@launch
-                val option = myActivityApi.get(activityId)?.resolved?.schedules
+                // 서버가 알림에 실어 준 선택지(STAGE_QUESTION data), 없으면(옛 알림) 내 기록에서 같은 종류를 찾는다
+                val given = when (kind) {
+                    "PASSED" -> data["passedStatusOptionId"]
+                    "FAILED" -> data["failedStatusOptionId"]
+                    else -> null
+                }?.takeIf(::isUuid)
+                val optionId = given ?: myActivityApi.get(activityId)?.resolved?.schedules
                     ?.firstOrNull { it.id == scheduleId }?.statusOptions
-                    ?.firstOrNull { it.kind == kind } ?: return@launch
-                myActivityApi.recordStage(scheduleId, option.id)
+                    ?.firstOrNull { it.kind == kind }?.id ?: return@launch
+                myActivityApi.recordStage(scheduleId, optionId)
                 data["notificationId"]?.takeIf(::isUuid)?.let { notifications.markRead(it) }
             } catch (e: CancellationException) {
                 throw e

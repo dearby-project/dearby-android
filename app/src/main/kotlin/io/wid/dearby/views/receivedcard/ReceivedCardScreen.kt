@@ -81,6 +81,7 @@ import io.wid.dearby.entities.card.metDateText
 import io.wid.dearby.entities.card.title
 import io.wid.dearby.entities.card.ui.CardPickerSheet
 import io.wid.dearby.entities.myactivity.MyActivityApi
+import io.wid.dearby.entities.myactivity.MyActivityLabels
 import io.wid.dearby.entities.profile.EmploymentStatus
 import io.wid.dearby.entities.profile.LineKind
 import io.wid.dearby.entities.profile.LinkGroup
@@ -94,6 +95,8 @@ import io.wid.dearby.entities.profile.ui.logo
 import io.wid.dearby.entities.project.period
 import io.wid.dearby.shared.lib.DetailState
 import io.wid.dearby.shared.lib.openExternal
+import io.wid.dearby.shared.lib.parenthesizedText
+import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyCard
 import io.wid.dearby.shared.ui.DearbyChoice
@@ -750,17 +753,28 @@ private fun ActivityGroup(
     onOpenActivity: (String) -> Unit,
 ) {
     if (entries.isEmpty()) return
+    val now by rememberNow()
+    val today = seoulToday(now)
+    val selfRecorded = stringResource(R.string.received_self_recorded)
     DearbyGroupHeader(stringResource(title))
     DearbyGroup {
         entries.forEachIndexed { index, entry ->
             if (index > 0) DearbyGroupDivider()
+            // 수료(`수료 11월 16일 (월)`, 본인이 남긴 수료면 ` · 본인이 기록함`)와 본인 기록
+            val completion = entry.completion?.let { done ->
+                listOfNotNull(
+                    MyActivityLabels.COMPLETION,
+                    done.date?.parenthesizedText(today),
+                ).joinToString(" ")
+            }
             InfoRow(
                 headline = entry.activity.title(),
-                supporting = if (entry.selfRecorded) {
-                    stringResource(R.string.received_self_recorded)
-                } else {
-                    null
-                },
+                supporting = listOfNotNull(
+                    completion,
+                    selfRecorded.takeIf {
+                        entry.selfRecorded || entry.completion?.selfRecorded == true
+                    },
+                ).joinToString(" · ").ifEmpty { null },
                 onClick = { onOpenActivity(entry.activity.id) },
             )
         }

@@ -133,11 +133,6 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
         val unreadNotifications by graph.notifications.unread.collectAsState()
         val todayCards by graph.today.cards.collectAsState()
-        val scheduleNotes by graph.scheduleNotes.notes.collectAsState()
-        // 오늘 카드의 활동마다 바뀐 회차 · 보강을 맞춰 본다
-        LaunchedEffect(todayCards) {
-            graph.scheduleNotes.refresh(todayCards.map { it.block.activityId })
-        }
         // "열리면 알림"을 걸면 처음 한 번 시스템 알림 권한을 묻는다(알림이 필요한 동작 바로 뒤, README "푸시")
         NotificationPermissionOnAlert(graph)
         val scope = rememberCoroutineScope()
@@ -333,7 +328,6 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 },
                                 unreadCount = unreadNotifications,
                                 todayCards = todayCards,
-                                scheduleNotes = scheduleNotes,
                                 onOpenMyTimetable = { navController.open(MyTimetableRoute, entry) },
                                 onOpenTimetable = { id, choose ->
                                     navController.open(
@@ -388,7 +382,6 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     composable<MyTimetableRoute> { entry ->
                         MyTimetableScreen(
                             api = graph.timetableApi,
-                            scheduleNotes = graph.scheduleNotes,
                             onOpenTimetable = { id, choose ->
                                 navController.open(
                                     TimetableRoute(id, if (choose) "ALL" else "MINE"),
@@ -831,7 +824,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
     }
 }
 
-// 알림 목록의 줄을 눌렀다: 활동 상세는 목록 위에 쌓고(뒤로 가면 목록), 받은 명함은 연락처 탭 위에, QR은 QR 탭 첫 화면으로
+// 알림 목록의 줄을 눌렀다: 활동 상세 · 조직 · 소속은 목록 위에 쌓고(뒤로 가면 목록), 받은 명함은 연락처 탭 위에, QR은 QR 탭 첫 화면으로
 private fun openNotificationTarget(navController: NavController, target: NotificationTarget) {
     when (target) {
         is NotificationTarget.Activity ->
@@ -844,6 +837,12 @@ private fun openNotificationTarget(navController: NavController, target: Notific
         }
 
         is NotificationTarget.Profile -> navController.navigate(UserProfileRoute(target.handle))
+
+        is NotificationTarget.Organization -> navController.navigate(OrganizationRoute(target.id))
+
+        NotificationTarget.Affiliations -> navController.navigate(AffiliationsRoute) {
+            launchSingleTop = true
+        }
 
         NotificationTarget.Qr -> {
             navController.openTab(DearbyTab.Qr)

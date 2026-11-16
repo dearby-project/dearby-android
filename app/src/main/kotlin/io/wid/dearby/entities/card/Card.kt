@@ -1,6 +1,7 @@
 package io.wid.dearby.entities.card
 
 import io.wid.dearby.entities.category.CategoryRef
+import io.wid.dearby.entities.myactivity.Completion
 import io.wid.dearby.entities.profile.Contact
 import io.wid.dearby.entities.profile.CurrentJob
 import io.wid.dearby.entities.profile.ProfileContent
@@ -93,9 +94,16 @@ data class CardActivity(val id: String, val name: String, val program: CardProgr
 @Serializable
 data class CardProgram(val name: String? = null)
 
-/** 명함에 담긴 활동 기록의 한 줄. [selfRecorded]는 주최 측이 승인한 신청이 아니라 본인이 남긴 기록이다 */
+/**
+ * 명함에 담긴 활동 기록의 한 줄. [selfRecorded]는 주최 측이 승인한 신청이 아니라 본인이 남긴 기록이다.
+ * [completion]은 수료 표시(서버 #266, 내 활동의 수료와 같은 모양)이고 수료가 아니면 null이다
+ */
 @Serializable
-data class CardActivityEntry(val activity: CardActivity, val selfRecorded: Boolean = false)
+data class CardActivityEntry(
+    val activity: CardActivity,
+    val selfRecorded: Boolean = false,
+    val completion: Completion? = null,
+)
 
 /**
  * 건넨 사람의 지금 프로필에서 나에게 보이는 것(card-exchange.md "받은 사람에게 보이는 것"). 받지 못한 항목은 비어 있는 것과

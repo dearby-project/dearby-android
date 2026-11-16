@@ -68,6 +68,12 @@ sealed interface NotificationTarget {
     /** QR 탭: 가입하지 않은 사람이 내 명함을 받았다(건넨 명함을 거두는 곳) */
     data object Qr : NotificationTarget
 
+    /** 조직 화면: 동아리 등록 요청이 승인됐다(`CLUB_REQUEST_RESULT`의 `organizationId`) */
+    data class Organization(val id: String) : NotificationTarget
+
+    /** 설정 › 소속(내 동아리 등록 요청의 상태): 동아리 등록 요청이 거절됐다 */
+    data object Affiliations : NotificationTarget
+
     /** 열 곳이 없다(시험 알림 · 활동이 없는 알림) */
     data object None : NotificationTarget
 }
@@ -79,6 +85,7 @@ sealed interface NotificationTarget {
  * - 그 밖(`RECRUITMENT_OPENED` · `SELECTION_RESULT` · 회차 취소 `OCCURRENCE_CANCELLED` · 쉬는 날 `OCCURRENCE_SKIPPED` · 모르는 종류 포함):
  *   `activityId`가 있으면 그 활동 상세(일정 카드에 취소 · 쉬는 날이 보인다).
  *   과제 알림(`ASSIGNMENT_POSTED` · `ASSIGNMENT_DUE`)은 상세에서 `data.assignmentId`의 과제를 띄운다
+ * - `CLUB_REQUEST_RESULT`: 승인(`result` `APPROVED`)이면 그 동아리(`organizationId`)의 조직 화면, 거절이면 설정 › 소속(내 요청 상태)
  *
  * 푸시 data는 어느 앱이든 보낼 수 있는 값이 아니지만(우리 서버만 보낸다) id는 모양을 확인한 뒤에만 쓴다
  */
@@ -97,6 +104,14 @@ fun notificationTarget(
             else -> NotificationTarget.Qr
         }
     }
+    if (type == CLUB_REQUEST_RESULT) {
+        val organization = data["organizationId"]?.takeIf(::isUuid)
+        return if (data["result"] == "APPROVED" && organization != null) {
+            NotificationTarget.Organization(organization)
+        } else {
+            NotificationTarget.Affiliations
+        }
+    }
     val activity = activityId?.takeIf(::isUuid) ?: return NotificationTarget.None
     val assignment = if (type.startsWith(
             "ASSIGNMENT_",
@@ -111,6 +126,9 @@ fun notificationTarget(
 
 const val CARD_EXCHANGED = "CARD_EXCHANGED"
 const val RECRUITMENT_OPENED = "RECRUITMENT_OPENED"
+
+/** 동아리 등록 요청의 승인 · 거절(`data.clubRequestId` · `result` · 승인이면 `organizationId`) */
+const val CLUB_REQUEST_RESULT = "CLUB_REQUEST_RESULT"
 
 /** 반복 일정의 회차 하나가 취소됨(`data.scheduleId` · `data.date`). 누르면 그 활동 상세 */
 const val OCCURRENCE_CANCELLED = "OCCURRENCE_CANCELLED"

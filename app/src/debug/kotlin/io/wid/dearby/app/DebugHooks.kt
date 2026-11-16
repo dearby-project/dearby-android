@@ -104,6 +104,8 @@ private fun sampleNotification(kind: String): Map<String, String> = when (kind) 
         "notificationId" to "a0000000-0000-4000-8000-0000000000a6",
         "activityId" to "86d00000-0000-4000-8000-000000000001",
         "scheduleId" to "5a000000-0000-4000-8000-000000000003",
+        "passedStatusOptionId" to "5b100000-0000-4000-8000-000000000001",
+        "round" to "1",
         "title" to "테크 컨퍼런스 2026 · 코딩테스트 발표일이에요",
         "body" to "결과를 남겨 주세요",
     )

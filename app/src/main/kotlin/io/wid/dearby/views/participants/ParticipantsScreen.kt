@@ -51,10 +51,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.card.ui.CardPickerSheet
 import io.wid.dearby.entities.contactshare.Participant
+import io.wid.dearby.entities.profile.jobHeadline
 import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
@@ -229,7 +231,10 @@ fun ParticipantsScreen(
     if (confirmShow) {
         AlertDialog(
             modifier = dearbyDialogOutline(),
-            onDismissRequest = { confirmShow = false },
+            onDismissRequest = {
+                confirmShow = false
+                model.markAsked()
+            },
             title = { Text(stringResource(R.string.participants_show_title)) },
             text = { Text(stringResource(R.string.participants_show_message)) },
             confirmButton = {
@@ -241,6 +246,7 @@ fun ParticipantsScreen(
             dismissButton = {
                 TextButton(onClick = {
                     confirmShow = false
+                    model.markAsked()
                 }) { Text(stringResource(R.string.participants_later)) }
             },
         )
@@ -344,6 +350,23 @@ private fun ParticipantRow(
         )
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(participant.name, style = MaterialTheme.typography.titleMedium)
+            // 공개 프로필 요약(직업, 없으면 소개 첫 줄)과 건넨 명함의 이름
+            (participant.jobHeadline() ?: participant.bio?.lineSequence()?.firstOrNull()?.trim())
+                ?.takeIf { it.isNotEmpty() }?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            participant.givenCardName?.takeIf { participant.givenCardId != null }?.let {
+                Text(
+                    stringResource(R.string.participants_gave_named, it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Text(
                 listOfNotNull(
                     "@${participant.handle}",

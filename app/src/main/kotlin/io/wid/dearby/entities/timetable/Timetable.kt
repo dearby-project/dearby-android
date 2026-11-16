@@ -1,5 +1,6 @@
 package io.wid.dearby.entities.timetable
 
+import io.wid.dearby.entities.activity.ActivityDateSerializer
 import io.wid.dearby.entities.activity.ActivityMoment
 import io.wid.dearby.entities.activity.ActivityPlace
 import io.wid.dearby.shared.api.ApiClient
@@ -104,7 +105,20 @@ data class TimetableEntry(
     val isChoice: Boolean get() = type == "CHOICE"
 }
 
-/** 전체 시간 한 칸(내 일정 · 내 시간표 · 오늘 카드가 같은 모양) */
+/** 칸이 시작하는 날의 쉬는 날(반복이 아닌 일정 · 활동 기간의 칸만) */
+@Serializable
+data class BlockHoliday(
+    @Serializable(with = ActivityDateSerializer::class) val from: LocalDate,
+    @Serializable(with = ActivityDateSerializer::class) val to: LocalDate? = null,
+    val name: String? = null,
+)
+
+/**
+ * 전체 시간 한 칸(내 일정 · 내 시간표 · 오늘 카드가 같은 모양). 회차 예외(서버 timetable.md "회차 예외"): [changed]면 "이 일정만"
+ * 고친 회차이고 바꾼 값은 이미 [title] · [from] · [to] · [place] · [onlineUrl]에 들어 있다([changedFields]가 바꾼 칸 이름).
+ * [cancelled]면 취소한 회차(내 시간표에만 온다, 시각 · 제목은 일정 그대로), [makeup]이면 보강 일정, [holiday]는 칸이 시작하는 날의
+ * 쉬는 날이다
+ */
 @Serializable
 data class TimetableBlock(
     val activityId: String,
@@ -117,6 +131,11 @@ data class TimetableBlock(
     val onlineUrl: String? = null,
     val overlapping: Boolean = false,
     val entries: List<TimetableEntry> = emptyList(),
+    val changed: Boolean = false,
+    val changedFields: List<String> = emptyList(),
+    val cancelled: Boolean = false,
+    val makeup: Boolean = false,
+    val holiday: BlockHoliday? = null,
 )
 
 @Serializable

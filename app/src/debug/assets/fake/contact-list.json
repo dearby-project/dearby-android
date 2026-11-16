@@ -6,7 +6,26 @@
    "imageUrl": null,
    "selfRecorded": false,
    "givenCardId": null,
-   "receivedCardId": "3d06a2bf-0000-4000-8000-000000000001"
+   "receivedCardId": "3d06a2bf-0000-4000-8000-000000000001",
+   "bio": "iOS를 만들어요",
+   "employmentStatus": "EMPLOYED",
+   "currentJobs": [
+    {
+     "organization": {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "디어바이",
+      "initial": "디",
+      "kind": "COMPANY",
+      "ancestors": []
+     },
+     "job": {
+      "id": "f0000000-0000-4000-8000-000000000001",
+      "name": "iOS 개발"
+     },
+     "rank": null
+    }
+   ],
+   "jobSeeking": false
   },
   {
    "handle": "seojun",
@@ -14,7 +33,9 @@
    "imageUrl": null,
    "selfRecorded": true,
    "givenCardId": "8a990000-0000-4000-8000-000000000001",
-   "receivedCardId": null
+   "receivedCardId": null,
+   "bio": "프로덕트 디자이너예요\n둘째 줄",
+   "givenCardName": "업무용"
   },
   {
    "handle": "yuna",

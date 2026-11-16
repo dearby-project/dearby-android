@@ -310,19 +310,23 @@
     "time": "22:00"
    },
    "place": {
-    "name": "강남 스터디룸 A",
-    "address": "서울 강남구 테헤란로 1",
-    "short": "서울 강남"
+    "name": "강남 스터디룸 B"
    },
    "onlineUrl": null,
    "overlapping": false,
-   "entries": []
+   "entries": [],
+   "changed": true,
+   "changedFields": [
+    "from",
+    "to",
+    "place"
+   ]
   },
   {
    "activityId": "dddd0000-0000-4000-8000-000000000001",
    "activityName": "알고리즘 스터디 12기",
    "scheduleId": "5d000000-0000-4000-8000-000000000001",
-   "title": "정규 세션",
+   "title": "특강: 그래프 탐색",
    "from": {
     "date": "{{D+2}}",
     "time": "19:00"
@@ -338,7 +342,11 @@
    },
    "onlineUrl": null,
    "overlapping": false,
-   "entries": []
+   "entries": [],
+   "changed": true,
+   "changedFields": [
+    "title"
+   ]
   },
   {
    "activityId": "dddd0000-0000-4000-8000-000000000001",
@@ -360,7 +368,38 @@
    },
    "onlineUrl": null,
    "overlapping": false,
-   "entries": []
+   "entries": [],
+   "makeup": true,
+   "holiday": {
+    "from": "{{D+5}}",
+    "to": "{{D+5}}",
+    "name": "학교 축제"
+   }
+  },
+  {
+   "activityId": "dddd0000-0000-4000-8000-000000000001",
+   "activityName": "알고리즘 스터디 12기",
+   "scheduleId": "5d000000-0000-4000-8000-000000000001",
+   "title": "정규 세션",
+   "from": {
+    "date": "{{D+4}}",
+    "time": "19:00"
+   },
+   "to": {
+    "date": "{{D+4}}",
+    "time": "21:00"
+   },
+   "place": {
+    "name": "강남 스터디룸 A",
+    "address": "서울 강남구 테헤란로 1",
+    "short": "서울 강남"
+   },
+   "onlineUrl": null,
+   "overlapping": false,
+   "entries": [],
+   "changed": false,
+   "changedFields": [],
+   "cancelled": true
   }
  ]
 }

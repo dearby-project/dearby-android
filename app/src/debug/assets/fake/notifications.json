@@ -1,6 +1,37 @@
 {
   "items": [
     {
+      "id": "a0000000-0000-4000-8000-0000000000c1",
+      "type": "CLUB_REQUEST_RESULT",
+      "subject": "알고리즘 연구회",
+      "message": "알고리즘 연구회 동아리가 등록됐어요",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": null,
+      "data": {
+        "clubRequestId": "c1000000-0000-4000-8000-000000000001",
+        "result": "APPROVED",
+        "organizationId": "0d250000-0000-4000-8000-000000000004"
+      },
+      "createdAt": "{{TODAY}}T11:00:00+09:00",
+      "readAt": null
+    },
+    {
+      "id": "a0000000-0000-4000-8000-0000000000c2",
+      "type": "CLUB_REQUEST_RESULT",
+      "subject": "밴드 소리",
+      "message": "밴드 소리 동아리 등록 요청이 반려됐어요",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": null,
+      "data": {
+        "clubRequestId": "c1000000-0000-4000-8000-000000000002",
+        "result": "REJECTED"
+      },
+      "createdAt": "{{TODAY}}T10:30:00+09:00",
+      "readAt": null
+    },
+    {
       "id": "a0000000-0000-4000-8000-0000000000b1",
       "type": "OCCURRENCE_CANCELLED",
       "subject": "알고리즘 스터디 12기",
@@ -101,5 +132,5 @@
       "readAt": "{{D-4}}T11:00:00+09:00"
     }
   ],
-  "totalCount": 7
+  "totalCount": 9
 }

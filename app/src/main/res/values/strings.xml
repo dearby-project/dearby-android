@@ -907,6 +907,7 @@
     <string name="participants_load_failed">참가자 목록을 불러오지 못했어요</string>
     <string name="participants_give">명함 주기</string>
     <string name="participants_gave">명함 줌</string>
+    <string name="participants_gave_named">%1$s 명함을 줬어요</string>
     <string name="participants_change">건넬 명함 바꾸기</string>
     <string name="participants_revoke">거두기</string>
     <string name="participants_more">%1$s님에게 건넨 명함</string>

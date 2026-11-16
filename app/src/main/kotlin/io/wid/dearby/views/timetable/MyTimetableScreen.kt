@@ -30,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,13 +46,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
-import io.wid.dearby.entities.activity.ActivityHoliday
 import io.wid.dearby.entities.activity.ActivityLabels
-import io.wid.dearby.entities.activity.ActivitySchedule
 import io.wid.dearby.entities.activity.OccurrenceMark
 import io.wid.dearby.entities.activity.ScheduleChanges
-import io.wid.dearby.entities.activity.ScheduleNotes
-import io.wid.dearby.entities.activity.ScheduleNotesStore
 import io.wid.dearby.entities.activity.ui.OccurrenceMarkBadge
 import io.wid.dearby.entities.timetable.MyTimetable
 import io.wid.dearby.entities.timetable.TimetableApi
@@ -86,7 +81,6 @@ import java.time.temporal.TemporalAdjusters
 @Composable
 fun MyTimetableScreen(
     api: TimetableApi,
-    scheduleNotes: ScheduleNotesStore,
     onOpenTimetable: (activityId: String, choose: Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -102,16 +96,12 @@ fun MyTimetableScreen(
     var failed by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
-    val notes by scheduleNotes.notes.collectAsState()
 
     suspend fun load() {
         loading = true
         failed = false
         try {
-            data = api.myTimetable(monday, sunday).also { week ->
-                // 칸의 활동마다 바뀐 회차 · 취소한 회차 · 보강 · 쉬는 날을 맞춰 본다
-                scheduleNotes.refresh(week.blocks.map { it.activityId })
-            }
+            data = api.myTimetable(monday, sunday)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -191,59 +181,10 @@ fun MyTimetableScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                else -> WeekList(monday, today, blocks, notes, onOpenTimetable)
+                else -> WeekList(monday, today, blocks, onOpenTimetable)
             }
         }
     }
-}
-
-/** 그 주의 하루에 놓이는 것: 칸, 취소한 회차, 쉬는 날 */
-private sealed interface DayEntry {
-    data class Block(val block: TimetableBlock) : DayEntry
-
-    data class Cancelled(
-        val activityId: String,
-        val activityName: String,
-        val schedule: ActivitySchedule,
-    ) : DayEntry
-
-    data class Holiday(val activityName: String, val holiday: ActivityHoliday) : DayEntry
-}
-
-/**
- * 칸 응답에 없는 것(서버 timetable.md: 취소한 회차와 쉬는 날의 회차는 칸이 없다): 그 주에 걸친 칸의 활동 가운데 취소한 회차와
- * 쉬는 날을 날마다 모은다
- */
-private fun weekNotes(
-    blocks: List<TimetableBlock>?,
-    notes: Map<String, ScheduleNotes>,
-    monday: LocalDate,
-    sunday: LocalDate,
-): Map<LocalDate, List<DayEntry>> {
-    val ids = blocks.orEmpty().map { it.activityId }.distinct()
-    val out = mutableMapOf<LocalDate, MutableList<DayEntry>>()
-    ids.mapNotNull { notes[it] }.forEach { note ->
-        val activity = note.activity
-        ScheduleChanges.cancelledBetween(
-            activity,
-            monday,
-            sunday,
-        ).forEach { (schedule, exception) ->
-            out.getOrPut(exception.date) { mutableListOf() } +=
-                DayEntry.Cancelled(activity.id, activity.name, schedule)
-        }
-        val holidays = ScheduleChanges.upcomingHolidays(
-            note.holidays,
-            ScheduleChanges.allSchedules(activity),
-            monday,
-        )
-        (0L..6L).map { monday.plusDays(it) }.forEach { day ->
-            ScheduleChanges.holidayOn(holidays, day)?.let {
-                out.getOrPut(day) { mutableListOf() } += DayEntry.Holiday(activity.name, it)
-            }
-        }
-    }
-    return out
 }
 
 @Composable
@@ -251,39 +192,24 @@ private fun WeekList(
     monday: LocalDate,
     today: LocalDate,
     blocks: List<TimetableBlock>,
-    notes: Map<String, ScheduleNotes>,
     onOpenTimetable: (String, Boolean) -> Unit,
 ) {
-    val extra = weekNotes(blocks, notes, monday, monday.plusDays(6))
     val days = (0L..6L).map { monday.plusDays(it) }.map { day ->
-        val dayBlocks = blocks.filter { block ->
+        day to blocks.filter { block ->
             val from = block.from?.date ?: return@filter false
             val to = block.to?.date ?: from
             !day.isBefore(from) && !day.isAfter(to)
-        }.map { DayEntry.Block(it) }
-        day to (
-            extra[day].orEmpty().filterIsInstance<DayEntry.Holiday>() + dayBlocks +
-                extra[day].orEmpty().filterIsInstance<DayEntry.Cancelled>()
-            )
+        }
     }.filter { it.second.isNotEmpty() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        days.forEach { (day, entries) ->
+        days.forEach { (day, dayBlocks) ->
             item(key = "d$day") { ActivityDayHeader(day, today) }
-            entries.forEachIndexed { index, entry ->
+            dayBlocks.forEachIndexed { index, block ->
                 item(key = "d$day-$index") {
-                    when (entry) {
-                        is DayEntry.Block -> BlockCard(
-                            day,
-                            entry.block,
-                            notes[entry.block.activityId],
-                            onOpenTimetable,
-                        )
-
-                        is DayEntry.Cancelled -> CancelledCard(entry) {
-                            onOpenTimetable(entry.activityId, false)
-                        }
-
-                        is DayEntry.Holiday -> HolidayLine(entry)
+                    if (block.cancelled) {
+                        CancelledCard(block) { onOpenTimetable(block.activityId, false) }
+                    } else {
+                        BlockCard(day, block, onOpenTimetable)
                     }
                 }
             }
@@ -291,24 +217,18 @@ private fun WeekList(
     }
 }
 
-// 칸 하나: 활동 이름 · 일정 제목, 시각 · 장소, 겹침 · 바뀐 일정 · 보강, 그날의 내 일정 줄
+/**
+ * 칸 하나: 활동 이름 · 일정 제목, 바뀐 일정 · 보강 · 쉬는 날 · 겹침 표시, 시각 · 장소, 그날의 내 일정 줄. 고친 회차의 바꾼 값은 서버가 칸에
+ * 이미 넣어 준다(서버 timetable.md "회차 예외")
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BlockCard(
     day: LocalDate,
     block: TimetableBlock,
-    note: ScheduleNotes?,
     onOpenTimetable: (String, Boolean) -> Unit,
 ) {
     val entries = block.entries.filter { it.startAt?.date == null || it.startAt.date == day }
-    val schedule = note?.let { ScheduleChanges.schedule(it.activity, block.scheduleId) }
-    val change = ScheduleChanges.exceptionOn(schedule, block.from?.date)
-        ?.takeIf { !it.cancelled }
-    // 고친 회차의 제목 · 장소(서버 칸은 일정의 것을 싣는다)
-    val shown = block.copy(
-        title = ActivityLabels.nonEmpty(change?.title) ?: block.title,
-        place = change?.place ?: block.place,
-    )
     DearbyCard(
         Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 6.dp),
     ) {
@@ -318,28 +238,12 @@ private fun BlockCard(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                listOfNotNull(shown.activityName, shown.title).joinToString(" · "),
+                listOfNotNull(block.activityName, block.title).joinToString(" · "),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            if (block.overlapping || change != null || schedule?.makeup == true) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (change != null) OccurrenceMarkBadge(OccurrenceMark.Changed)
-                    if (schedule?.makeup == true) {
-                        DearbyBadge(ScheduleChanges.MAKEUP, kind = DearbyBadgeKind.Mint)
-                    }
-                    if (block.overlapping) {
-                        DearbyBadge(
-                            stringResource(R.string.timetable_overlap),
-                            kind = DearbyBadgeKind.Outline,
-                        )
-                    }
-                }
-            }
-            blockLine(shown)?.let {
+            BlockMarks(block)
+            blockLine(block)?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
@@ -353,11 +257,40 @@ private fun BlockCard(
     }
 }
 
+/** 칸의 표시 줄: `바뀐 일정` · `보강` · `쉬는 날 · 이름`(쉬는 날과 겹친 따로 추가한 일정) · `겹쳐요`. 없으면 그리지 않는다 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun BlockMarks(block: TimetableBlock, overlap: Boolean = true) {
+    val holiday = block.holiday
+    if (!block.changed && !block.makeup && holiday == null && !(overlap && block.overlapping)) {
+        return
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (block.changed) OccurrenceMarkBadge(OccurrenceMark.Changed)
+        if (block.makeup) DearbyBadge(ScheduleChanges.MAKEUP, kind = DearbyBadgeKind.Mint)
+        if (holiday != null) {
+            DearbyBadge(
+                listOfNotNull(ScheduleChanges.HOLIDAY, ActivityLabels.nonEmpty(holiday.name))
+                    .joinToString(" · "),
+                kind = DearbyBadgeKind.Outline,
+            )
+        }
+        if (overlap && block.overlapping) {
+            DearbyBadge(
+                stringResource(R.string.timetable_overlap),
+                kind = DearbyBadgeKind.Outline,
+            )
+        }
+    }
+}
+
 // 취소한 회차: 활동 이름 · 일정 제목(줄 그음)과 `취소`, 원래 시각
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CancelledCard(entry: DayEntry.Cancelled, onClick: () -> Unit) {
-    val schedule = entry.schedule
+private fun CancelledCard(block: TimetableBlock, onClick: () -> Unit) {
     DearbyCard(
         Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 6.dp),
     ) {
@@ -368,7 +301,7 @@ private fun CancelledCard(entry: DayEntry.Cancelled, onClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                listOf(entry.activityName, schedule.title).joinToString(" · "),
+                listOfNotNull(block.activityName, block.title).joinToString(" · "),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textDecoration = TextDecoration.LineThrough,
@@ -379,8 +312,8 @@ private fun CancelledCard(entry: DayEntry.Cancelled, onClick: () -> Unit) {
             ) {
                 OccurrenceMarkBadge(OccurrenceMark.Cancelled)
                 val time = listOfNotNull(
-                    schedule.from?.time?.clockText(),
-                    schedule.to?.time?.clockText(),
+                    block.from?.time?.clockText(),
+                    block.to?.time?.clockText(),
                 ).joinToString(" ~ ")
                 if (time.isNotEmpty()) {
                     Text(
@@ -392,28 +325,6 @@ private fun CancelledCard(entry: DayEntry.Cancelled, onClick: () -> Unit) {
                 }
             }
         }
-    }
-}
-
-// 쉬는 날 한 줄: `○○ 스터디 쉬는 날 · 추석 연휴`
-@Composable
-private fun HolidayLine(entry: DayEntry.Holiday) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 6.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        DearbyBadge(ScheduleChanges.HOLIDAY, kind = DearbyBadgeKind.Outline)
-        Text(
-            listOfNotNull(
-                entry.activityName,
-                ActivityLabels.nonEmpty(entry.holiday.name),
-            ).joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 

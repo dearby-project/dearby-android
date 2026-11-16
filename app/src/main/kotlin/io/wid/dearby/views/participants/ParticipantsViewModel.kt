@@ -54,7 +54,7 @@ class ParticipantsViewModel(
                 val items = if (me.shown && !me.closed) api.list(activityId) else emptyList()
                 val myCards = runCatching { cards.mine() }.getOrDefault(emptyList())
                 val suggested = runCatching { cards.suggested(activityId) }.getOrNull()
-                val ask = !asked && !me.shown && me.participant && me.enabled && !me.closed
+                val ask = !asked && me.shouldAsk
                 asked = true
                 _state.update {
                     it.copy(
@@ -75,6 +75,16 @@ class ParticipantsViewModel(
     }
 
     fun askShown() = _state.update { it.copy(askShow = false) }
+
+    /** 묻기를 "나중에"로 닫았다: 서버에 물었다고 남긴다(실패해도 이 화면에서는 다시 묻지 않는다) */
+    fun markAsked() {
+        if (_state.value.me?.asked == true) return
+        viewModelScope.launch {
+            runCatching { api.markAsked(activityId) }.getOrNull()?.let { me ->
+                _state.update { it.copy(me = me) }
+            }
+        }
+    }
 
     fun messageShown() = _state.update { it.copy(message = null, messageArg = null) }
 
