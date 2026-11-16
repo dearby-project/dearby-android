@@ -200,6 +200,8 @@ app/src/main/kotlin/io/wid/dearby/
 
 ## 테마
 
+- **외곽선 대신 그림자 면**(2026-11-16): 카드(`DearbyCard`) · 줄 묶음(`DearbyGroup`) · 바탕색 버튼(`DearbyOutlineButton`) · 민트 작은 버튼(`DearbyMintButton`)은 테두리 없이 웹 `shadow-control`(0 2px 14px rgba(20,32,31,.08) + 0.5dp 검정 3% 선)을, 청록 버튼은 `shadow-primary`(0 4px 16px rgba(0,127,128,.25))를 씁니다. Compose의 elevation 그림자는 진하고 좁아서 `DearbyCard.kt`의 `dearbyControlShadow` · `dearbyPrimaryShadow`가 면 뒤에 흐린 그림자를 직접 그립니다(Android 9 미만은 낮은 elevation). 다크는 그림자 대신 0.5dp 흰색 6% 선입니다. 분할 전환은 Material 3 SegmentedButton이 아니라 웹 ToggleGroup 모양의 `DearbySegmented`(옅은 선의 캡슐 + 미끄러지는 민트 면)입니다. 1dp 선이 남는 곳은 입력 칸, 분할 전환, 프로필의 둥근 링크 아이콘 버튼, 배지(웹도 `border-border`)와 줄 사이 구분선입니다.
+
 기본은 시스템 설정을 따라 라이트 · 다크를 고르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다(`ThemeModeStore`, 이 기기 SharedPreferences. `DearbyTheme(mode)`가 정하고 `isDearbyDark()`로 내려 보내므로 화면은 `isSystemInDarkTheme()`를 직접 부르지 않습니다. 상태 표시줄 · 내비게이션 막대 아이콘 밝기는 `SystemBarsEffect`가 다시 정하고, 리소스 한정자 `-night`는 시스템만 따르므로 쓰지 않습니다. 앱이 뜨기 전 창 배경(`themes.xml`)만 아직 시스템을 따라 시스템과 다른 모드로 고정했다면 첫 프레임 전 한순간 어긋날 수 있습니다). 브랜드 청록을 쓰므로 동적 색(Material You)은 쓰지 않습니다. 겉모양 값의 원천은 웹 디자인 시스템입니다(`dearby-design-system`의 `src/styles.css` 토큰과 `src/components`, 2026-11-16 사용자 결정: 웹 · iOS · Android의 겉모양을 같게 맞춘다). 탭 막대 · 화면 이동 · 애니메이션과 시스템 동작(리플, 예측형 뒤로 가기, edge to edge, 시트 · 대화상자 · 메뉴의 동작)은 Android 관례 그대로이고, Material 3 컴포넌트에 색 · 모서리만 입힙니다.
 
 - 색: `DearbyColors.kt`의 `lightColorScheme` · `darkColorScheme`. 웹은 회색 채움을 쓰지 않으므로(`muted` = 바탕) 면 칸은 모두 바탕색이고 회색으로 풀리는 칸이 없습니다.

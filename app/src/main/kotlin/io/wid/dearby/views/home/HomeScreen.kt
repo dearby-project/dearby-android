@@ -70,6 +70,7 @@ import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.shared.lib.seoulToday
+import io.wid.dearby.shared.ui.DearbyMintButton
 import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
@@ -483,18 +484,13 @@ private fun EmptyIcon(icon: ImageVector) {
 }
 
 // 빠른 단추(계약 "홈의 오늘과 내 활동", 홈의 맨 위): `QR 교환`은 누르면 명함 탭의 내 QR로 간다.
-// `오늘 시간표`는 시간표가 생기면 이 줄 앞에 더한다. 민트 면에 청록 글자의 작은 캡슐 버튼이다(웹 Button `mint` · `sm`)
+// `오늘 시간표`는 시간표가 생기면 이 줄 앞에 더한다
 @Composable
 private fun QuickButtons(onOpenQrExchange: () -> Unit) {
     Row(Modifier.padding(horizontal = DearbySpacing.gutter, vertical = 4.dp)) {
-        Button(
+        DearbyMintButton(
             onClick = onOpenQrExchange,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = mintFill(),
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ),
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+            contentPadding = PaddingValues(start = 12.dp, end = 14.dp),
         ) {
             Icon(
                 Icons.Outlined.QrCode2,

@@ -1,22 +1,33 @@
 package io.wid.dearby.shared.ui
 
 import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.SegmentedButtonColors
-import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -28,9 +39,6 @@ enum class DearbyButtonSize(internal val height: Dp, internal val shape: Shape) 
     Default(48.dp, RoundedCornerShape(12.dp)),
     Large(52.dp, RoundedCornerShape(14.dp)),
 }
-
-// 웹 `shadow-primary`(0 4px 16px rgba(0,127,128,.25))에 가깝게 맞춘 값. 그림자색이 먹지 않는 Android 9 미만은 높이를 낮춘다
-private val PrimaryElevation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) 8.dp else 3.dp
 
 /**
  * 청록 채움 버튼(웹 Button `default`): 두 모드 모두 #007F80 위에 흰 글자, 라이트에서만 청록빛 그림자.
@@ -49,19 +57,8 @@ fun DearbyButton(
     val glow = enabled && !isDearbyDark()
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = size.height).then(
-            if (glow) {
-                Modifier.shadow(
-                    PrimaryElevation,
-                    size.shape,
-                    clip = false,
-                    ambientColor = TealFill,
-                    spotColor = TealFill,
-                )
-            } else {
-                Modifier
-            },
-        ),
+        modifier = modifier.heightIn(min = size.height)
+            .dearbyPrimaryShadow(dark = !glow, shape = size.shape),
         enabled = enabled,
         shape = size.shape,
         // 꺼진 상태는 웹처럼 흐리게만 한다(Material 3 기본의 회색 채움을 쓰지 않는다)
@@ -94,7 +91,7 @@ fun DearbyOutlineButton(
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = size.height)
-            .dearbyControlShadow(isDearbyDark(), size.shape),
+            .dearbyControlShadow(isDearbyDark(), size.shape, colors.background),
         enabled = enabled,
         shape = size.shape,
         colors = ButtonDefaults.buttonColors(
@@ -123,16 +120,39 @@ fun dearbyCheckboxColors(): CheckboxColors = CheckboxDefaults.colors(
     checkmarkColor = OnTealFill,
 )
 
-/** 분할 전환 색(웹 ToggleGroup): 테두리는 테두리색, 고른 칸은 민트 면에 본문색 글자, 안 고른 칸은 바탕색에 보조색 글자 */
+/**
+ * 민트 작은 버튼(웹 Button `mint` · `sm`): 민트 면에 민트 위 청록 글자(13/600)의 캡슐, 테두리 없이 그림자(다크는 0.5dp 선).
+ * 홈의 빠른 단추, 내 QR의 건넬 명함처럼 가볍게 고르거나 들어가는 동작에 쓴다. 누르는 영역은 Material 3 Button이 48dp로 넓힌다
+ */
 @Composable
-fun dearbySegmentedButtonColors(): SegmentedButtonColors {
-    val colors = MaterialTheme.colorScheme
-    return SegmentedButtonDefaults.colors(
-        activeContainerColor = colors.primaryContainer,
-        activeContentColor = colors.onSurface,
-        activeBorderColor = colors.outlineVariant,
-        inactiveContainerColor = colors.background,
-        inactiveContentColor = colors.onSurfaceVariant,
-        inactiveBorderColor = colors.outlineVariant,
-    )
+fun DearbyMintButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp),
+    content: @Composable RowScope.() -> Unit,
+) {
+    val mint = mintFill()
+    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    // 보이는 면은 36dp이고 누르는 영역만 48dp로 넓힌다(그림자가 넓힌 영역이 아니라 면에 맞게 면 쪽에 건다)
+    Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .heightIn(min = 36.dp)
+                .dearbyControlShadow(isDearbyDark(), CircleShape, mint)
+                .clip(CircleShape)
+                .background(mint)
+                .border(dearbyHairline(), CircleShape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(contentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides
+                    if (enabled) contentColor else contentColor.copy(alpha = 0.38f),
+            ) {
+                ProvideTextStyle(MaterialTheme.typography.labelLarge) { content() }
+            }
+        }
+    }
 }

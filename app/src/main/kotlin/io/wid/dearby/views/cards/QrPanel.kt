@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,15 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +59,7 @@ import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.features.cardexchange.KeepScreenBright
 import io.wid.dearby.shared.ui.DearbyCard
 import io.wid.dearby.shared.ui.DearbyGroup
+import io.wid.dearby.shared.ui.DearbyMintButton
 import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.dearbyDialogOutline
@@ -211,32 +210,28 @@ internal fun QrPanel(
     if (enlarged && text != null) EnlargedQr(text) { enlarged = false }
 }
 
-// 건넬 명함 칩(Material 3 AssistChip, 캡슐): 눌러서 바꾼다
+// 건넬 명함 칩(민트 작은 버튼, 웹 Button `mint` · `sm`): 눌러서 바꾼다
 @Composable
 private fun CardChip(name: String?, onClick: () -> Unit) {
-    AssistChip(
+    DearbyMintButton(
         onClick = onClick,
-        label = {
-            Text(
-                name?.let { stringResource(R.string.cards_card_chip, it) }
-                    ?: stringResource(R.string.cards_pick_title),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
         modifier = Modifier.widthIn(max = 260.dp),
         enabled = name != null,
-        trailingIcon = { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null) },
-        shape = CircleShape,
-        colors = AssistChipDefaults.assistChipColors(
-            labelColor = MaterialTheme.colorScheme.onSurface,
-            trailingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
-        border = AssistChipDefaults.assistChipBorder(
-            enabled = true,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
-        ),
-    )
+        contentPadding = PaddingValues(start = 14.dp, end = 8.dp),
+    ) {
+        Text(
+            name?.let { stringResource(R.string.cards_card_chip, it) }
+                ?: stringResource(R.string.cards_pick_title),
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+    }
 }
 
 // QR을 화면 가득 크게 보인다(계약 "QR을 누르면 화면 가득 크게"). 대화상자는 창이 따로라 그 창의 밝기도 올린다

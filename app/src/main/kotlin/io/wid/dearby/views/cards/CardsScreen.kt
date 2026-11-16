@@ -16,9 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -50,9 +47,9 @@ import io.wid.dearby.shared.ui.DearbyChoiceSheet
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
-import io.wid.dearby.shared.ui.dearbySegmentedButtonColors
 import io.wid.dearby.shared.ui.rememberNow
 
 internal enum class CardsMode(val label: Int) {
@@ -304,21 +301,15 @@ private fun CardsContent(
     }
 }
 
-// 분할 전환(Material 3 SegmentedButton, 내 프로필 탭과 같은 모양): 내 QR | 찍기
+// 분할 전환(내 프로필 탭과 같은 부품): 내 QR | 찍기
 @Composable
 private fun ModeTabs(selected: CardsMode, onSelect: (CardsMode) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        CardsMode.entries.forEachIndexed { index, mode ->
-            SegmentedButton(
-                selected = mode == selected,
-                onClick = { onSelect(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, CardsMode.entries.size),
-                colors = dearbySegmentedButtonColors(),
-            ) {
-                Text(stringResource(mode.label), style = MaterialTheme.typography.titleMedium)
-            }
-        }
-    }
+    DearbySegmented(
+        options = CardsMode.entries,
+        selected = selected,
+        onSelect = onSelect,
+        label = { stringResource(it.label) },
+    )
 }
 
 /** 건넬 명함 고르기: 내 명함 목록과 맨 아래 "내 명함 관리" */

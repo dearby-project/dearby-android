@@ -84,7 +84,19 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path == "/v1/identities/me" -> "empty-list"
 
-            path == "/v1/my-activities" || path == "/v1/activities" -> "empty-list"
+            path == "/v1/my-activities" -> "empty-list"
+
+            // 모집 중 목록에만 활동 하나를 둔다(모집 예정은 빈 목록)
+            path == "/v1/activities" ->
+                if (request.url.queryParameter("recruitmentStatus") ==
+                    "UPCOMING"
+                ) {
+                    "empty-list"
+                } else {
+                    "activities"
+                }
+
+            path.startsWith("/v1/activities/") -> "activity"
 
             path == "/v1/cards/me" -> "cards"
 

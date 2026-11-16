@@ -28,9 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -61,11 +58,11 @@ import io.wid.dearby.entities.project.ui.ProjectRow
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
-import io.wid.dearby.shared.ui.dearbySegmentedButtonColors
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.MyActivityRow
 import kotlinx.coroutines.launch
@@ -219,21 +216,16 @@ private enum class ProfileTab(val label: Int) {
     Projects(R.string.projects_title),
 }
 
-// 분할 전환(시안 ㉗-a): Material 3 SegmentedButton. 선택은 화면을 떠났다 와도 남는다
+// 분할 전환(시안 ㉗-a, 웹 ToggleGroup 모양). 선택은 화면을 떠났다 와도 남는다
 @Composable
 private fun ProfileTabs(selected: ProfileTab, onSelect: (ProfileTab) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-        ProfileTab.entries.forEachIndexed { index, tab ->
-            SegmentedButton(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                shape = SegmentedButtonDefaults.itemShape(index, ProfileTab.entries.size),
-                colors = dearbySegmentedButtonColors(),
-            ) {
-                Text(stringResource(tab.label))
-            }
-        }
-    }
+    DearbySegmented(
+        options = ProfileTab.entries,
+        selected = selected,
+        onSelect = onSelect,
+        label = { stringResource(it.label) },
+        modifier = Modifier.padding(top = 24.dp),
+    )
 }
 
 // 활동 탭: 참여 중(다음 일정이 가까운 순) → 지난 활동(끝난 날이 최근인 순), 서버 순서 그대로. 비어 있는 섹션은 제목도 숨기고

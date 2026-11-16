@@ -162,7 +162,7 @@ private fun Tile(
     val alpha = if (enabled) 1f else 0.38f
     Surface(
         modifier = Modifier.fillMaxWidth().height(66.dp)
-            .dearbyControlShadow(isDearbyDark(), shape),
+            .dearbyControlShadow(isDearbyDark(), shape, if (on) mintFill() else colors.background),
         shape = shape,
         // 담은 상태는 민트 채움 컨트롤(다크는 불투명 민트) + 민트 위 청록 글자
         color = if (on) mintFill() else colors.background,

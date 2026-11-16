@@ -42,6 +42,9 @@ import io.wid.dearby.entities.project.ui.RelatedAppLabel
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
+import io.wid.dearby.shared.ui.dearbyControlShadow
+import io.wid.dearby.shared.ui.dearbyHairline
+import io.wid.dearby.shared.ui.isDearbyDark
 
 /**
  * 관련 앱을 링크로 추가하는 시트(시안 ㉙-u8의 링크로 추가): 링크를 넣고 0.4초 멈추면 미리 보기(`GET /v1/related-apps/preview`)로
@@ -173,10 +176,12 @@ private fun Found(
     onName: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // 줄 묶음과 같은 면: 외곽선 대신 그림자(다크는 0.5dp 선)
         Surface(
+            modifier = Modifier.dearbyControlShadow(isDearbyDark(), MaterialTheme.shapes.small),
             shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.background,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            border = dearbyHairline(),
         ) {
             RelatedAppLabel(
                 app.toApp(resolvedName.ifEmpty { app.url.removePrefix("https://") }),
