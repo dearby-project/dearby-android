@@ -1,8 +1,10 @@
 package io.wid.dearby.views.activity
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.wid.dearby.R
 import io.wid.dearby.entities.activity.Activity
 import io.wid.dearby.entities.activity.ActivityChoices
 import io.wid.dearby.entities.activity.ActivityDetailState
@@ -10,11 +12,14 @@ import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivityHead
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.ActivityTrack
+import io.wid.dearby.entities.activity.JoinMode
 import io.wid.dearby.entities.activity.PendingChoices
 import io.wid.dearby.entities.activity.ResolvedActivity
+import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.ScheduleRow
 import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityApi
+import io.wid.dearby.entities.myactivity.MyActivitySchedule
 import io.wid.dearby.entities.myactivity.SaveType
 import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.profile.toSaveFailure
@@ -35,6 +40,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /** 받은 활동과 고른 구분으로 정한 화면 값. 구분이 없는 활동은 모두 기본값이다 */
 data class ActivityChoicesView(
@@ -52,6 +58,9 @@ sealed interface SaveMessage {
     data class Saved(val type: SaveType) : SaveMessage
 
     data object Removed : SaveMessage
+
+    /** 선발 결과를 남기지 못했다(문구는 iOS와 같다) */
+    data class StageFailed(@StringRes val text: Int) : SaveMessage
 
     /** 화면이 프로필 저장과 같은 문구로 바꾼다(400 · 409는 서버 문장, iOS와 같다) */
     data class Failed(val failure: ProfileSaveFailure) : SaveMessage
@@ -78,6 +87,11 @@ data class ActivityDetailUiState(
     val askTracks: Boolean = false,
     /** 보였으면 [ActivityDetailViewModel.saveMessageShown] */
     val saveMessage: SaveMessage? = null,
+    /**
+     * 본인이 결과를 남길 선발 일정(계약 02 "본인 기록"): 지원함에 담은 외부(수집한) 활동에서 합격 · 불합격 선택지가 있는 것.
+     * 앱 참여 신청이거나 지원함이 아니면 비어 있다
+     */
+    val stageRecords: List<MyActivitySchedule> = emptyList(),
 ) {
     val activity: Activity? get() = (detail as? ActivityDetailState.Loaded)?.activity
 }
@@ -351,11 +365,77 @@ class ActivityDetailViewModel(
                 local.record.resolved.schedules.any { it.record != null },
             askTracks = local.askTracks,
             saveMessage = local.saveMessage,
+            stageRecords = recordableStages(activity, local.record),
         )
+    }
+
+    /**
+     * 선발 단계에 본인 결과를 남기거나([optionId]) 지운다(null). 서버가 돌려준 내 활동으로 상태를 바꾸고 [onDone]을 부른다(타임라인을 다시 받는다).
+     * 화면을 떠나도 끝까지 보낸다
+     */
+    fun recordStage(scheduleId: String, optionId: String?, onDone: () -> Unit) {
+        viewModelScope.launch {
+            val user = signedInUser() ?: return@launch
+            local.update { it.copy(writes = it.writes + 1) }
+            try {
+                val record = withContext(NonCancellable) {
+                    io.withLock {
+                        if (optionId == null) {
+                            myActivities.clearStage(scheduleId)
+                        } else {
+                            myActivities.recordStage(scheduleId, optionId)
+                        }
+                    }
+                }
+                if (signedInUser() != user) return@launch
+                local.update { it.copy(record = record) }
+                onDone()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (signedInUser() != user) return@launch
+                local.update { it.copy(saveMessage = SaveMessage.StageFailed(stageFailureText(e))) }
+            } finally {
+                local.update { it.copy(writes = it.writes - 1) }
+            }
+        }
     }
 
     private companion object {
         const val TRACK_IDS = "trackIds"
         val JOIN_MODE_CHANGED = setOf("USE_APPLICATION", "ACTIVITY_CHANGED")
     }
+}
+
+// 결과를 남길 수 있는 선발 일정: 지원함에 담은 외부 활동(앱 참여 신청이 아님)에서 합격이나 불합격 선택지가 있는 것
+private fun recordableStages(activity: Activity?, record: MyActivity?): List<MyActivitySchedule> {
+    if (activity == null || record == null ||
+        record.saveType != SaveType.Applied
+    ) {
+        return emptyList()
+    }
+    if (record.approvalStatus != null) return emptyList()
+    if (activity.joinMode != JoinMode.External &&
+        activity.joinMode != JoinMode.Unknown
+    ) {
+        return emptyList()
+    }
+    return record.resolved.schedules.filter { schedule ->
+        schedule.phase == SchedulePhase.Selection &&
+            schedule.statusOptions.any { it.kind == "PASSED" || it.kind == "FAILED" }
+    }
+}
+
+@StringRes
+private fun stageFailureText(error: Exception): Int = when {
+    error is IOException -> R.string.stage_record_failed_network
+
+    error is ApiException && error.code == "NOT_APPLIED" -> R.string.stage_record_failed_not_applied
+
+    error is ApiException && error.code == "STAGE_NOT_IN_MY_SCHEDULES" ->
+        R.string.stage_record_failed_not_mine
+
+    error is ApiException && error.status == 404 -> R.string.stage_record_failed_not_found
+
+    else -> R.string.stage_record_failed
 }

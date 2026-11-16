@@ -146,6 +146,9 @@ fun ActivityDetailScreen(
                 remove = model::remove,
                 tracksAsked = model::tracksAsked,
                 saveMessageShown = model::saveMessageShown,
+                recordStage = { scheduleId, optionId ->
+                    model.recordStage(scheduleId, optionId, onDone = timelineModel::refresh)
+                },
             )
         },
         onOpenProgram = onOpenProgram,
@@ -165,6 +168,7 @@ private class DetailActions(
     val remove: () -> Unit,
     val tracksAsked: () -> Unit,
     val saveMessageShown: () -> Unit,
+    val recordStage: (scheduleId: String, optionId: String?) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -392,6 +396,16 @@ private fun Content(
 
                             TimelineState.Unavailable -> null
                         },
+                        afterSchedule = {
+                            if (state.stageRecords.isNotEmpty()) {
+                                StageRecordCard(
+                                    schedules = state.stageRecords,
+                                    today = today,
+                                    busy = state.saveBusy,
+                                    onRecord = actions.recordStage,
+                                )
+                            }
+                        },
                     )
                 }
                 val loaded = timeline as? TimelineState.Loaded
@@ -459,6 +473,8 @@ private fun saveMessageText(
     SaveMessage.Removed -> stringResource(R.string.activity_removed)
 
     is SaveMessage.Failed -> failureText(message.failure)
+
+    is SaveMessage.StageFailed -> stringResource(message.text)
 }
 
 private class CallToAction(val title: Int, val url: String)

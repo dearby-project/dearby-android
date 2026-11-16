@@ -36,6 +36,7 @@ import io.wid.dearby.features.push.PushRegistrar
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertController
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.UploadApi
+import io.wid.dearby.shared.lib.isUuid
 import io.wid.dearby.shared.storage.SecureStore
 import io.wid.dearby.shared.storage.ThemeModeStore
 import kotlinx.coroutines.CancellationException
@@ -179,6 +180,31 @@ class AppGraph(app: Application) {
         } catch (e: Exception) {
             if (e !is CancellationException) syncPush()
             throw e
+        }
+    }
+
+    /**
+     * 선발 결과 묻기 알림의 행동 버튼(`PASSED` · `FAILED`): 내 기록에서 그 일정의 같은 종류 선택지를 찾아 남기고 읽음으로 한다.
+     * 실패해도 조용히 끝낸다(앱을 열면 상세에서 다시 남길 수 있다). 끝나면 [done]
+     */
+    fun answerStage(data: Map<String, String>, kind: String, done: () -> Unit) {
+        scope.launch {
+            try {
+                val activityId = data["activityId"]?.takeIf(::isUuid) ?: return@launch
+                val scheduleId = data["scheduleId"]?.takeIf(::isUuid) ?: return@launch
+                if (!signedIn) return@launch
+                val option = myActivityApi.get(activityId)?.resolved?.schedules
+                    ?.firstOrNull { it.id == scheduleId }?.statusOptions
+                    ?.firstOrNull { it.kind == kind } ?: return@launch
+                myActivityApi.recordStage(scheduleId, option.id)
+                data["notificationId"]?.takeIf(::isUuid)?.let { notifications.markRead(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 앱 상세에서 다시 남긴다
+            } finally {
+                done()
+            }
         }
     }
 
