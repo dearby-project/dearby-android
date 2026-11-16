@@ -97,9 +97,15 @@ fun ActivityDetailScreen(
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    /** 모집 예정인 활동의 담기 아래에 놓는 것("열리면 알림" 단추). 활동 id와 알림을 띄우는 함수를 받는다 */
-    upcomingExtra: @Composable (activityId: String, showMessage: (String) -> Unit) -> Unit =
-        { _, _ -> },
+    /**
+     * 모집 예정인 활동의 행동 줄에서 담기 타일 뒤에 나란히 놓는 타일("열리면 알림"). 활동 id, 알림을 띄우는 함수,
+     * 타일에 줄 Modifier(폭 · 높이)를 받는다
+     */
+    upcomingExtra: @Composable (
+        activityId: String,
+        showMessage: (String) -> Unit,
+        modifier: Modifier,
+    ) -> Unit = { _, _, _ -> },
 ) {
     val model = viewModel {
         ActivityDetailViewModel(
@@ -153,7 +159,11 @@ private fun ActivityDetailContent(
     actions: DetailActions,
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
-    upcomingExtra: @Composable (activityId: String, showMessage: (String) -> Unit) -> Unit,
+    upcomingExtra: @Composable (
+        activityId: String,
+        showMessage: (String) -> Unit,
+        modifier: Modifier,
+    ) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -224,7 +234,7 @@ private fun ActivityDetailContent(
                         showNote = cta != null,
                         onOpenLink = openLink,
                         onOpenProgram = onOpenProgram,
-                        upcomingExtra = { id -> upcomingExtra(id, showMessage) },
+                        upcomingExtra = { id, tile -> upcomingExtra(id, showMessage, tile) },
                     )
                 }
             }
@@ -258,7 +268,7 @@ private fun Content(
     showNote: Boolean,
     onOpenLink: (String) -> Unit,
     onOpenProgram: (String) -> Unit,
-    upcomingExtra: @Composable (activityId: String) -> Unit,
+    upcomingExtra: @Composable (activityId: String, modifier: Modifier) -> Unit,
 ) {
     val now by rememberNow()
     val today = seoulToday(now)
@@ -322,11 +332,13 @@ private fun Content(
                 confirmRemove = state.removeNeedsConfirm,
                 onSave = actions.save,
                 onRemove = actions.remove,
+                // 모집 예정이면 담기 뒤에 같은 타일로 "열리면 알림"을 둔다(계약 "열리면 알림")
+                trailing = if (activity.recruitmentStatus == RecruitmentStatus.Upcoming) {
+                    { tile -> upcomingExtra(activity.id, tile) }
+                } else {
+                    null
+                },
             )
-            // 모집 예정이면 모집이 열릴 때 알림을 받을 수 있다(계약 "열리면 알림")
-            if (activity.recruitmentStatus == RecruitmentStatus.Upcoming) {
-                upcomingExtra(activity.id)
-            }
         }
         when (val detail = state.detail) {
             is ActivityDetailState.Loaded -> {
