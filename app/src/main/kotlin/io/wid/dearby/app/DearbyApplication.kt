@@ -8,6 +8,7 @@ import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.RememberedTracks
+import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.calendar.CalendarFeedApi
 import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.category.CategoryApi
@@ -88,6 +89,9 @@ class AppGraph(app: Application) {
     // 시간표: 활동의 전체 · 내 일정, 내 시간표, 홈의 오늘 카드(로그아웃하면 비운다)
     val timetableApi = TimetableApi(api)
     val today = TodayStore(timetableApi, scope)
+
+    // 챕터와 과제(활동 상세)
+    val assignmentApi = AssignmentApi(api)
 
     // 캘린더 구독 주소(설정)
     val calendarFeeds = CalendarFeedApi(api)

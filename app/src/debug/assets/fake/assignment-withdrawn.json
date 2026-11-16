@@ -1,0 +1,17 @@
+{
+ "id": "6e000000-0000-4000-8000-000000000003",
+ "activityId": "86d00000-0000-4000-8000-000000000001",
+ "chapterId": "6d000000-0000-4000-8000-000000000002",
+ "title": "선언적 트랜잭션 적용",
+ "description": "트랜잭션을 직접 구현해 보세요. 테스트가 모두 통과하면 됩니다.",
+ "howToSubmit": "저장소의 PR 주소를 내 주세요",
+ "opensAt": null,
+ "dueAt": {
+  "date": "{{D+2}}",
+  "time": "23:59"
+ },
+ "acceptLate": true,
+ "trackIds": [],
+ "status": "NOT_SUBMITTED",
+ "submission": null
+}

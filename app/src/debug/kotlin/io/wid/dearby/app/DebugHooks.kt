@@ -50,7 +50,7 @@ internal fun debugHttpClient(app: Application): OkHttpClient =
 class FakeModeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 시스템 알림 확인: --es notify activity|card|qr|guest|stage 로 서버 푸시와 같은 data의 알림을 띄운다(모드는 바꾸지 않는다)
+        // 시스템 알림 확인: --es notify activity|card|qr|guest|stage|assignment 로 서버 푸시와 같은 data의 알림을 띄운다(모드는 바꾸지 않는다)
         intent.getStringExtra("notify")?.let {
             PushNotifications.show(this, sampleNotification(it))
             finish()
@@ -83,6 +83,15 @@ private fun sampleNotification(kind: String): Map<String, String> = when (kind) 
         "scheduleId" to "5a000000-0000-4000-8000-000000000003",
         "title" to "테크 컨퍼런스 2026 · 코딩테스트 발표일이에요",
         "body" to "결과를 남겨 주세요",
+    )
+
+    "assignment" -> mapOf(
+        "type" to "ASSIGNMENT_DUE",
+        "notificationId" to "a0000000-0000-4000-8000-0000000000a7",
+        "activityId" to "86d00000-0000-4000-8000-000000000001",
+        "assignmentId" to "6e000000-0000-4000-8000-000000000003",
+        "title" to "테크 컨퍼런스 2026 선언적 트랜잭션 적용 마감까지 하루 남았어요",
+        "body" to "과제를 내 주세요",
     )
 
     "qr", "guest" -> mapOf(
@@ -129,6 +138,16 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
         val url = request.url
         val path = url.encodedPath
         val file = when {
+            // 챕터와 과제: 테크 컨퍼런스(86d0…)에만 있다. 내면 낸 과제, 거두면 처음 과제
+            path.startsWith("/v1/assignment-submissions/") ->
+                if (request.method == "PUT") "assignment-submitted" else "assignment-withdrawn"
+
+            path.endsWith("/chapters") ->
+                if (path.startsWith("/v1/activities/86d0")) "chapters" else "empty-chapters"
+
+            path.endsWith("/assignments") ->
+                if (path.startsWith("/v1/activities/86d0")) "assignments" else null
+
             // 수료 본인 기록: 남기면 수료(본인이 기록함), 지우면 처음 기록
             path.endsWith("/completion") ->
                 if (request.method == "PUT") "my-activity-completed" else "my-activity"
