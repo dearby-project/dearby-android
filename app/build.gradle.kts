@@ -85,6 +85,12 @@ android {
         versionCode = 2
         versionName = "0.2.0"
 
+        // 코어의 .so가 있는 ABI만 싣는다. JNA의 aar과 CameraX는 x86 · mips용도 가져오는데, 그 폴더가 APK에 있으면
+        // 그 ABI의 기기가 코어 없는 쪽을 골라 첫 호출에서 죽는다(UnsatisfiedLinkError)
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
+
         buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"$googleServerClientId\"")
         buildConfigField("String", "DISCORD_CLIENT_ID", "\"$discordClientId\"")
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"$githubClientId\"")
@@ -103,8 +109,19 @@ android {
             buildConfigField("String", "DEARBY_WEB_ORIGIN", "\"$debugWebOrigin\"")
         }
         release {
+            // 지금은 줄이지 않는다(isMinifyEnabled 기본값 false). 켤 때 코어와 JNA가 지워지지 않게 규칙을 미리 걸어 둔다
+            proguardFiles("proguard-rules.pro")
             buildConfigField("String", "DEARBY_API_ORIGIN", "\"$releaseApiOrigin\"")
             buildConfigField("String", "DEARBY_WEB_ORIGIN", "\"$releaseWebOrigin\"")
+        }
+    }
+
+    // 공용 코어(dearby-core)의 묶음: 생성된 Kotlin 코드와 ABI별 .so. 코어 저장소의 scripts/vendor.sh가 통째로 다시 만든다
+    // (README "공용 코어"). 손으로 고치지 않는다
+    sourceSets {
+        getByName("main") {
+            kotlin.srcDir(rootProject.file("vendor/dearby-core/kotlin"))
+            jniLibs.srcDir(rootProject.file("vendor/dearby-core/jniLibs"))
         }
     }
 
@@ -158,6 +175,8 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.zxing.core)
+    // Android에서는 @aar이어야 libjnidispatch.so가 함께 들어간다
+    implementation(libs.jna) { artifact { type = "aar" } }
 }
 
 // 서버 주소가 잘못 들어가 앱이 엉뚱한 곳으로 나가지 않도록 빌드 전에 확인한다.

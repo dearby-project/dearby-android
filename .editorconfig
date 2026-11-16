@@ -49,3 +49,7 @@ trim_trailing_whitespace = false
 
 [*.bat]
 end_of_line = crlf
+
+# 공용 코어의 생성된 코드(vendor/dearby-core)는 ktlint가 보지 않는다. 코어 저장소가 만든 그대로 둔다
+[vendor/**]
+ktlint = disabled

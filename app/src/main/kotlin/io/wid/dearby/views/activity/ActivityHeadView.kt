@@ -122,15 +122,17 @@ private fun placeLine(head: ActivityHead): String? = if (head.placePending.isEmp
 @Composable
 private fun Badges(head: ActivityHead, now: Instant) {
     val badge = ActivityLabels.statusBadge(head.status) ?: return
-    val countdown = ActivityLabels.countdown(head.status, head.recruitment, now)
+    // 캡슐의 글과 읽는 글은 코어가 정한다. 남은 시간이 없으면(그 분이 지났다) 캡슐을 그리지 않는다
+    val line = ActivityLabels.headLine(head.status, head.recruitment, now)
+    val remaining = line?.remaining
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (countdown != null) {
+        if (line != null && remaining != null) {
             Surface(shape = CircleShape, color = TealFill, contentColor = OnTealFill) {
                 Text(
-                    countdown.text,
+                    remaining,
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        .semantics { contentDescription = countdown.spoken },
+                        .semantics { contentDescription = line.spoken },
                 )
             }
         }

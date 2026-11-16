@@ -17,6 +17,8 @@ browser = "1.10.0"
 coil = "3.6.3"
 camerax = "1.6.2"
 zxing = "3.5.4"
+# 코어(vendor/dearby-core)의 생성된 Kotlin 코드가 JNA로 .so를 부른다
+jna = "5.17.0"
 ktlintGradle = "14.2.0"
 # 저장할 때 도는 Homebrew ktlint CLI와 같은 버전
 ktlint = "1.8.0"
@@ -43,6 +45,7 @@ androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.r
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

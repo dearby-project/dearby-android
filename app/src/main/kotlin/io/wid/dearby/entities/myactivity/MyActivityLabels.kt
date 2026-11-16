@@ -1,5 +1,7 @@
 package io.wid.dearby.entities.myactivity
 
+import io.wid.dearby.core.countdownText
+import io.wid.dearby.core.daysUntil
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.TrackLine
@@ -89,8 +91,8 @@ object MyActivityLabels {
             NextType.Unknown -> return null
         }
         val time = next.at.time ?: if (ending) EndOfDay else StartOfDay
-        val target = LocalDateTime.of(next.at.date, time).atZone(SeoulZone).toEpochSecond() / 60
-        val minutes = target - now.epochSecond.floorDiv(60)
+        val target = LocalDateTime.of(next.at.date, time).atZone(SeoulZone).toEpochSecond()
+        val minutes = target / 60 - now.epochSecond.floorDiv(60)
         if (minutes <= 0 && !ending) {
             return if (next.type == NextType.Schedule) {
                 NextLine(label, PROGRESS, "$label $PROGRESS")
@@ -98,7 +100,10 @@ object MyActivityLabels {
                 null
             }
         }
-        val (value, spoken) = remaining(minutes.coerceAtLeast(0), next.at.date, seoulToday(now))
+        // 남은 시간 글자는 코어의 `countdownText`가 정한다. 그 분이 지났으면(응답이 늦은 경우) 줄을 그리지 않는다
+        val value = countdownText(now.epochSecond, target) ?: return null
+        // 읽는 글: 일수(`D-6`)는 `6일 후`로, 시간 · 분은 보이는 글 그대로
+        val spoken = if (minutes > 24 * 60) "${daysUntil(now.epochSecond, target)}일 후" else value
         return NextLine(label, value, "$label $spoken")
     }
 
@@ -124,20 +129,6 @@ object MyActivityLabels {
             days == 0L -> "D-DAY" to "오늘"
             else -> "D-$days" to "${days}일 후"
         }
-    }
-
-    // 값과 읽는 글: 24시간을 넘으면 일수 `D-6`(읽을 때는 `6일 후`), 이하면 같은 글 `4시간 19분 후`
-    private fun remaining(minutes: Long, date: LocalDate, today: LocalDate): Pair<String, String> {
-        if (minutes > 24 * 60) {
-            val days = ChronoUnit.DAYS.between(today, date).coerceAtLeast(1)
-            return "D-$days" to "${days}일 후"
-        }
-        val text = when {
-            minutes < 60 -> "${minutes}분 후"
-            minutes % 60 == 0L -> "${minutes / 60}시간 후"
-            else -> "${minutes / 60}시간 ${minutes % 60}분 후"
-        }
-        return text to text
     }
 
     /**

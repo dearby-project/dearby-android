@@ -85,7 +85,7 @@ fun ProgramActivityGroups(
                 Group(
                     R.string.program_group_past,
                     PastActivityLabels.groupByDay(past),
-                    ActivityRowStyle.Past(today),
+                    ActivityRowStyle.Past,
                     today,
                     onOpenActivity,
                 )

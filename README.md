@@ -23,6 +23,26 @@ JDK 25와 Android SDK(플랫폼 37)가 필요합니다. 이 맥에서는 Android
 - 커밋할 때 `.githooks/pre-commit`이 `./gradlew ktlintCheck`로 전체를 검사하고, 걸리면 커밋을 막습니다. `./gradlew ktlintFormat`으로 고친 뒤 남은 위반은 손으로 고칩니다. 훅 경로는 빌드할 때 Gradle이 git에 연결해 둡니다(`core.hooksPath=.githooks`, 작업 `installGitHooks`). git 저장소가 아니거나 CI면 건너뜁니다.
 - CI(`.github/workflows/ci.yml`)는 PR과 main 푸시에서 이 레포 전용 자체 호스트 러너로 ktlint와 `assembleDebug`를 돌립니다. 러너는 이 맥의 `~/Library/Android/sdk`를 쓰므로 플랫폼 37이 거기 있어야 합니다.
 
+## 공용 코어
+
+웹 · iOS · Android가 같은 글자와 규칙을 쓰도록 Rust로 만든 공용 코어([dearby-core](https://github.com/fixabley/dearby-core))를 부릅니다. 이 저장소에는 Rust가 필요 없습니다: 코어 저장소가 만든 묶음을 `vendor/dearby-core/`에 넣어 커밋합니다.
+
+- **묶음**: `vendor/dearby-core/`에 생성된 Kotlin 코드(`kotlin/io/wid/dearby/core/dearby_ffi.kt`, 패키지 `io.wid.dearby.core`), ABI별 `jniLibs/{arm64-v8a,armeabi-v7a,x86_64}/libdearby_ffi.so`, JVM용 `host/darwin-aarch64/libdearby_ffi.dylib`, 어느 코어 커밋인지 적힌 `CORE_VERSION`이 있습니다. 손으로 고치지 않습니다. 코어를 올리면 코어 저장소에서 `scripts/vendor.sh android ../dearby-android`를 다시 돌리고 이 폴더의 변경을 커밋합니다.
+- **연결**(`app/build.gradle.kts`): `sourceSets`의 `kotlin.srcDir` · `jniLibs.srcDir`로 두 폴더를 가리키고(AGP 9.5에서 그대로 됩니다), 생성 코드가 쓰는 JNA(`net.java.dev.jna:jna` `@aar`)를 더했습니다. `ndk.abiFilters`로 코어의 `.so`가 있는 세 ABI만 APK에 싣습니다: JNA와 CameraX가 가져오는 x86 · mips 폴더가 APK에 있으면 그 ABI의 기기가 코어 없는 쪽을 골라 첫 호출에서 죽습니다. ktlint는 `.editorconfig`의 `[vendor/**] ktlint = disabled`로 이 폴더를 보지 않고, R8로 줄일 때를 위해 `app/proguard-rules.pro`에 keep 규칙을 두었습니다(지금은 줄이지 않습니다).
+- **부르는 곳**: 글자는 코어가 정하고 화면은 받은 그대로 놓습니다(`label` · `value` · `remaining` · `spoken`).
+
+| 코어 함수 | 앱에서 |
+| --- | --- |
+| `feedLine` | 홈 · 전체 목록 · 프로그램 화면의 활동 행 모집 줄(`ActivityLabels.rowLine`), 지난 활동의 상태 줄(`PastActivityLabels.statusLine`) |
+| `discoverLine` | 발견 · 검색 결과의 활동 행 모집 줄, 활동 상세 머리의 남은 시간 캡슐(`ActivityLabels.headLine`) |
+| `dayHeading` | 날짜 소제목(`ActivityDayHeader`) |
+| `dateText` | `LocalDate.parenthesizedText`(`12월 1일 (화)`)를 쓰는 모든 곳 |
+| `countdownText` · `daysUntil` | 내 활동 행의 다음 일정 줄(`MyActivityLabels.nextLine`), 맞춤 대기열 카드의 마감 캡슐(`queueDday`) |
+| `exchangeUrl` · `exchangeCodeFromUrl` | 명함 QR의 주소 만들기와 읽기(`ExchangeQr`) |
+| `isHandleFormat` · `handleHint` | 핸들 형식 검사와 안내 글(`entities/profile/Handle.kt`) |
+
+- 값의 약속: 코어의 `now`는 1970년부터의 **초**(`Instant.epochSecond`), 날짜는 서울 달력(`LocalDate.toCore()`), 모르는 시각은 채우지 않고 넘깁니다(`ActivityMoment.toCore()`). 앱의 `RecruitmentStatus`와 이름이 같아 코어의 것은 `import … as CoreStatus`로 받습니다. 첫 호출 때 JNA가 `.so`를 엽니다.
+
 ## 서버 주소
 
 앱이 부르는 서버 주소는 빌드 설정 `DEARBY_API_ORIGIN`(API)과 `DEARBY_WEB_ORIGIN`(웹, 공유 링크 등)이고 코드에서는 `BuildConfig.DEARBY_API_ORIGIN` · `BuildConfig.DEARBY_WEB_ORIGIN`으로 읽습니다. 값은 `http(s)://호스트[:포트]` 모양입니다(경로 없이, 끝의 `/`는 지웁니다).
@@ -97,7 +117,7 @@ app/src/main/kotlin/io/wid/dearby/
               · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
               · DearbyChoiceSheet(하나 고르기 바텀 시트) · DearbyChip(고르는 칩) · DearbySegmented(분할 전환)
               · LogoTile(로고 후보 타일) · BrandColor · DearbyBannerHead(배너 + 걸친 로고) · DearbyCountLine · DearbyListCard · DearbyMetaLine
-    lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · SquareImage(고른 그림을 정사각 JPEG로 줄이기) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · DetailState(상세 한 건 상태) · Share(웹 주소 · 공유 시트)
+    lib/      Core(공용 코어에 넘기는 날짜 변환) · ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · SquareImage(고른 그림을 정사각 JPEG로 줄이기) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · DetailState(상세 한 건 상태) · Share(웹 주소 · 공유 시트)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail · UploadApi(파일 올리기: 올릴 주소 받기 + 저장소 PUT)
     storage/  SecureStorage · SecureStore(Android Keystore로 암호화한 작은 저장소) · ThemeModeStore(화면 모드)
 ```

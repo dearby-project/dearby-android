@@ -431,7 +431,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResults(
                             activity,
                             onClick = { onOpenActivity(activity.id) },
                             style = if (activity.recruitmentStatus == RecruitmentStatus.Closed) {
-                                ActivityRowStyle.Past(today())
+                                ActivityRowStyle.Past
                             } else {
                                 ActivityRowStyle.Recruiting
                             },

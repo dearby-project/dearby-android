@@ -1,5 +1,6 @@
 package io.wid.dearby.shared.lib
 
+import io.wid.dearby.core.dateText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -18,18 +19,11 @@ private val Weekdays = listOf("월", "화", "수", "목", "금", "토", "일")
 
 private fun LocalDate.weekday(): String = Weekdays[dayOfWeek.value - 1]
 
-private fun LocalDate.yearPrefix(today: LocalDate): String =
-    if (year == today.year) "" else "${year}년 "
-
-/** `11월 9일 (월)`. 올해([today]의 해)가 아니면 앞에 `2027년 `을 붙인다 */
+/** `11월 9일 (월)`. 올해([today]의 해)가 아니면 앞에 `2027년 `이 붙는다. 글자는 코어의 `dateText`가 정한다 */
 fun LocalDate.parenthesizedText(today: LocalDate): String =
-    "${yearPrefix(today)}${monthValue}월 ${dayOfMonth}일 (${weekday()})"
+    dateText(toCore(), today.seoulEpochSecond()) ?: toString()
 
-/** 날짜 소제목의 날짜 부분 `11월 9일`(올해가 아니면 `2027년 1월 8일`) */
-fun LocalDate.dayText(today: LocalDate): String =
-    "${yearPrefix(today)}${monthValue}월 ${dayOfMonth}일"
-
-/** 날짜 소제목의 요일 부분 `월요일` */
+/** 요일 `월요일`(참여 이력의 날짜 글) */
 fun LocalDate.weekdayText(): String = "${weekday()}요일"
 
 /** 24시간제 `17:00` */
