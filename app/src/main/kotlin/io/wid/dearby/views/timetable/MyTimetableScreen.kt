@@ -287,7 +287,7 @@ internal fun BlockMarks(block: TimetableBlock, overlap: Boolean = true) {
     }
 }
 
-// 취소한 회차: 활동 이름 · 일정 제목(줄 그음)과 `취소`, 원래 시각
+// 취소한 회차: 활동 이름 · 일정 제목(줄 그음)과 `취소`, 원래 시각, "이 날 일정이 취소됐어요"(웹 docs/flows/timetable.md와 같다)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CancelledCard(block: TimetableBlock, onClick: () -> Unit) {
@@ -324,6 +324,11 @@ private fun CancelledCard(block: TimetableBlock, onClick: () -> Unit) {
                     )
                 }
             }
+            Text(
+                stringResource(R.string.my_timetable_cancelled),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

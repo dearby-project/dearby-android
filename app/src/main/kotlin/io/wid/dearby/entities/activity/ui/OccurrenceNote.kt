@@ -15,7 +15,7 @@ import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
 
 /**
- * 반복 일정 아래의 회차 한 줄: 고친 회차는 `바뀐 일정` 배지와 바꾼 시각 · 제목 · 장소, 취소한 회차는 `취소`(빨강 배지)와 줄 그은 날짜.
+ * 반복 일정 아래의 회차 한 줄: 고친 회차는 `바뀜` 배지와 날짜 · 제목 · 바뀐 시각 · 장소, 취소한 회차는 `취소`(빨강 배지)와 줄 그은 날짜 · 제목.
  * 색만으로 알리지 않게 글자를 함께 둔다
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -25,7 +25,15 @@ fun OccurrenceNoteLine(note: ScheduleChanges.Note) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        OccurrenceMarkBadge(note.mark)
+        // 일정 카드 줄은 웹과 같이 `바뀜`(민트) · `취소`(빨강), 시간표 칸은 [OccurrenceMarkBadge]의 `바뀐 일정`
+        when (note.mark) {
+            OccurrenceMark.Changed -> DearbyBadge(
+                ScheduleChanges.CHANGED_SHORT,
+                kind = DearbyBadgeKind.Mint,
+            )
+
+            OccurrenceMark.Cancelled -> OccurrenceMarkBadge(note.mark)
+        }
         Text(
             note.text,
             style = MaterialTheme.typography.bodySmall,

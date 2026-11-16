@@ -35,7 +35,8 @@ internal fun CalendarSubscribeTile(onClick: () -> Unit, modifier: Modifier = Mod
 
 /**
  * 행동 타일 "파일로 받기"(캘린더 구독과 같은 계층): 이 활동의 ics(`GET /v1/activities/{id}/calendar.ics?trackIds=`)를 받아 캘린더 앱으로
- * 연다(없으면 공유). 받은 시점의 내용이다. 승인이 필요한 활동을 확정 전에 받으면 409 `NOT_CONFIRMED` → "참가가 확정되면 받을 수 있어요".
+ * 연다(없으면 공유). 받은 시점의 내용이다. 승인이 필요한 활동을 확정 전에 받으면 409 `NOT_CONFIRMED` →
+ * "참여가 확정된 뒤에 파일로 받을 수 있어요", 404 → "파일로 받을 일정이 없어요"(웹과 같은 문구).
  * 받는 동안은 다시 누를 수 없다. [trackIds]는 확정되지 않은 방문자가 고른 구분(빈 목록이면 공통 일정만)
  */
 @Composable
@@ -51,6 +52,7 @@ internal fun CalendarFileTile(
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     val notConfirmed = stringResource(R.string.calendar_file_not_confirmed)
+    val none = stringResource(R.string.calendar_file_none)
     val failed = stringResource(R.string.calendar_file_failed)
     val noApp = stringResource(R.string.calendar_file_no_app)
     DearbyTile(
@@ -70,10 +72,13 @@ internal fun CalendarFileTile(
                     throw e
                 } catch (e: ApiException) {
                     showMessage(
-                        if (e.status == 409 && e.code == CalendarFileApi.NOT_CONFIRMED) {
-                            notConfirmed
-                        } else {
-                            failed
+                        when {
+                            e.status == 409 && e.code == CalendarFileApi.NOT_CONFIRMED ->
+                                notConfirmed
+
+                            e.status == 404 -> none
+
+                            else -> failed
                         },
                     )
                 } catch (_: Exception) {

@@ -72,6 +72,12 @@ sealed interface AffiliationFlow {
 
     data object Completing : AffiliationFlow
 
+    /**
+     * 이 기기에 보낸 기록이 없는 링크(웹에서 보낸 메일을 휴대폰에서 열었다): 링크의 `organizationId`로 이어 가려면 메일을 받은 주소가
+     * 필요하다(Firebase가 그 주소로 로그인한다). 화면이 주소를 받아 [AffiliationVerifier.completeWithEmail]로 넘긴다
+     */
+    data class NeedEmail(val link: String, val organizationId: String) : AffiliationFlow
+
     data class Done(val affiliation: Affiliation) : AffiliationFlow
 
     data class Failed(val failure: AffiliationFailure, val pending: PendingAffiliation?) :
@@ -119,7 +125,8 @@ class AffiliationVerifier(
         val pending =
             PendingAffiliation(email.trim(), organizationId, organizationName, userId, now())
         try {
-            emailLink.send(pending.email, continueUrl)
+            // 돌아올 주소에 조직을 싣는다(웹과 같다): 이 기기에 기록이 없어도 링크만으로 조직을 안다
+            emailLink.send(pending.email, "$continueUrl?organizationId=$organizationId")
             storage.write(KEY, Json.encodeToString(PendingAffiliation.serializer(), pending))
             _flow.value = AffiliationFlow.Sent(pending)
         } catch (e: CancellationException) {
@@ -140,11 +147,35 @@ class AffiliationVerifier(
             _flow.value = AffiliationFlow.Failed(AffiliationFailure.LinkExpired, null)
             return
         }
-        val pending = pending()
+        // 링크의 조직(`?organizationId=`)이 있으면 그 조직으로, 없으면 이 기기가 기억한 조직으로 잇는다
+        val linkOrganization = OrganizationParam.find(link)?.groupValues?.get(1)
+        val stored = pending()
+        val pending = stored?.let { saved ->
+            linkOrganization?.takeIf { it != saved.organizationId }
+                ?.let { saved.copy(organizationId = it, organizationName = "") } ?: saved
+        }
         if (pending == null) {
-            _flow.value = AffiliationFlow.Failed(AffiliationFailure.WrongDevice, null)
+            _flow.value = if (linkOrganization != null) {
+                AffiliationFlow.NeedEmail(link, linkOrganization)
+            } else {
+                AffiliationFlow.Failed(AffiliationFailure.WrongDevice, null)
+            }
             return
         }
+        signInAndSubmit(pending, link)
+    }
+
+    /** 이 기기에 보낸 기록이 없는 링크를 메일을 받은 [email]로 잇는다([AffiliationFlow.NeedEmail]) */
+    suspend fun completeWithEmail(email: String) {
+        val need = _flow.value as? AffiliationFlow.NeedEmail ?: return
+        val userId = (session.value as? SessionState.SignedIn)?.userId ?: return
+        signInAndSubmit(
+            PendingAffiliation(email.trim(), need.organizationId, "", userId, now()),
+            need.link,
+        )
+    }
+
+    private suspend fun signInAndSubmit(pending: PendingAffiliation, link: String) {
         _flow.value = AffiliationFlow.Completing
         val signedIn = try {
             emailLink.signIn(pending.email, link)
@@ -258,6 +289,8 @@ class AffiliationVerifier(
     companion object {
         private const val KEY = "affiliation_pending"
         private const val PENDING_SECONDS = 60 * 60L
+        private val OrganizationParam =
+            Regex("""[?&]organizationId=([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})""")
 
         /** 메일 링크가 돌아오는 웹 경로(앱 링크로 이 앱이 받는다) */
         const val RETURN_PATH = "/verify-affiliation"

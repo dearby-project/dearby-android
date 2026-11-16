@@ -35,6 +35,9 @@ enum class OccurrenceMark { Changed, Cancelled }
  */
 object ScheduleChanges {
     const val CHANGED = "바뀐 일정"
+
+    /** 일정 카드의 바뀐 회차 줄 배지(웹 docs/flows/activity.md "바뀐 일정") */
+    const val CHANGED_SHORT = "바뀜"
     const val CANCELLED = "취소"
     const val MAKEUP = "보강"
     const val HOLIDAY = "쉬는 날"
@@ -52,8 +55,8 @@ object ScheduleChanges {
         scheduleId?.let { id -> allSchedules(activity).firstOrNull { it.id == id } }
 
     /**
-     * 반복 일정의 오늘부터의 바뀐 회차 · 취소한 회차(날짜 순, [limit]개까지). 고친 회차는 바꾼 시각(없으면 일정의 시각)과
-     * 바꾼 제목 · 장소를 적고, 취소한 회차는 원래 날짜와 시각을 적는다
+     * 반복 일정의 오늘부터의 바뀐 회차 · 취소한 회차(날짜 순, [limit]개까지). 고친 회차는 날짜 · 제목 · 바뀐 시각 · 바꾼 장소 ·
+     * `접속 링크 바뀜`을, 취소한 회차는 날짜와 일정 제목을 적는다
      */
     fun upcomingNotes(schedule: ActivitySchedule, today: LocalDate, limit: Int = 3): List<Note> {
         if (schedule.repeat == null) return emptyList()
@@ -72,18 +75,23 @@ object ScheduleChanges {
 
                     else -> null
                 }
-                val head = listOfNotNull(day, time).joinToString(" ")
+                // 웹 docs/flows/activity.md "바뀐 일정"과 같은 차례: 취소는 날짜 · 일정 제목, 고친 회차는 날짜 · 제목(바꿨으면 새 제목) ·
+                // 바뀐 시각 · 바뀐 장소 · "접속 링크 바뀜"
                 if (exception.cancelled) {
-                    Note(exception.date, OccurrenceMark.Cancelled, head)
+                    Note(exception.date, OccurrenceMark.Cancelled, "$day · ${schedule.title}")
                 } else {
+                    val changedTime = time.takeIf {
+                        exception.fromClock != null || exception.toClock != null
+                    }
                     Note(
                         exception.date,
                         OccurrenceMark.Changed,
                         listOfNotNull(
-                            head,
-                            ActivityLabels.nonEmpty(exception.title),
+                            day,
+                            ActivityLabels.nonEmpty(exception.title) ?: schedule.title,
+                            changedTime,
                             ActivityLabels.placeLine(exception.place),
-                            if (exception.onlineUrl != null) "온라인" else null,
+                            if (exception.onlineUrl != null) "접속 링크 바뀜" else null,
                         ).joinToString(" · "),
                     )
                 }
