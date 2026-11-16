@@ -1,0 +1,38 @@
+{
+  "activityId": "eeee0000-0000-4000-8000-000000000001",
+  "approvalStatus": "PENDING",
+  "appliedAt": "2026-11-17T03:40:00Z",
+  "decidedAt": null,
+  "trackIds": [
+    "e1100000-0000-4000-8000-000000000001",
+    "e2100000-0000-4000-8000-000000000001"
+  ],
+  "answers": [
+    {
+      "questionId": "e9000000-0000-4000-8000-000000000001",
+      "kind": "SHORT_TEXT",
+      "title": "실명",
+      "text": "김도윤",
+      "choices": []
+    },
+    {
+      "questionId": "e9000000-0000-4000-8000-000000000002",
+      "kind": "SINGLE_CHOICE",
+      "title": "참여할 수 있는 요일",
+      "text": null,
+      "choices": [
+        "주말"
+      ]
+    },
+    {
+      "questionId": "e9000000-0000-4000-8000-000000000003",
+      "kind": "MULTIPLE_CHOICE",
+      "title": "관심 분야",
+      "text": null,
+      "choices": [
+        "앱",
+        "데이터"
+      ]
+    }
+  ]
+}

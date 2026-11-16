@@ -15,11 +15,20 @@ data class ProblemDetail(
     val detail: String? = null,
     val instance: String? = null,
     val code: String? = null,
+    /** 409 `TRACK_FULL`의 그 트랙(activity.md "트랙 설정", team.md) */
+    val trackId: String? = null,
+    val trackName: String? = null,
 )
 
 /**
  * 서버가 2xx가 아닌 응답을 돌려줬다. [status]는 HTTP 상태, [code]와 [detail]은 본문(ProblemDetail)이 있을 때만 채워진다.
  * 본문이 JSON이 아닌 응답(프록시의 502 등)은 둘 다 null이다. 네트워크 자체의 실패는 이 예외가 아니라 IOException이다.
  */
-class ApiException(val status: Int, val code: String?, val detail: String?) :
-    Exception(detail ?: "HTTP $status")
+class ApiException(
+    val status: Int,
+    val code: String?,
+    val detail: String?,
+    /** 409 `TRACK_FULL`이면 정원이 찬 트랙의 id와 이름 */
+    val trackId: String? = null,
+    val trackName: String? = null,
+) : Exception(detail ?: "HTTP $status")

@@ -1,0 +1,159 @@
+{
+  "id": "eeee0000-0000-4000-8000-000000000001",
+  "programId": "79c60000-0000-4000-8000-000000000001",
+  "name": "디어바이 부트캠프 3기",
+  "recruitment": {
+    "from": {
+      "date": "2026-11-01"
+    },
+    "to": {
+      "date": "2026-12-10"
+    }
+  },
+  "period": {
+    "from": {
+      "date": "2026-12-20",
+      "time": "10:00"
+    },
+    "to": {
+      "date": "2026-12-20",
+      "time": "18:00"
+    }
+  },
+  "place": {
+    "name": "코엑스 그랜드볼룸",
+    "address": "서울 강남구 영동대로 513",
+    "short": "서울 강남"
+  },
+  "recruitmentStatus": "OPEN",
+  "program": {
+    "id": "79c60000-0000-4000-8000-000000000001",
+    "name": "테크 컨퍼런스",
+    "kind": "CONFERENCE",
+    "description": "만드는 사람들이 모이는 하루",
+    "organization": {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "디어바이",
+      "initial": "디",
+      "ancestors": []
+    }
+  },
+  "applyUrl": null,
+  "officialUrl": "https://example.com",
+  "eligibility": [
+    "만드는 일을 하는 누구나"
+  ],
+  "preferredEligibility": [
+    "발표 경험이 있는 분"
+  ],
+  "fee": "무료",
+  "benefits": [
+    "점심 제공",
+    "기념품"
+  ],
+  "schedules": [
+    {
+      "id": "5c000000-0000-4000-8000-000000000001",
+      "phase": "ACTIVITY",
+      "title": "1주차 세션",
+      "from": {
+        "date": "{{D-8}}",
+        "time": "19:00"
+      },
+      "to": {
+        "date": "{{D-8}}",
+        "time": "21:00"
+      }
+    },
+    {
+      "id": "5c000000-0000-4000-8000-000000000002",
+      "phase": "ACTIVITY",
+      "title": "2주차 세션",
+      "from": {
+        "date": "{{D-1}}",
+        "time": "19:00"
+      },
+      "to": {
+        "date": "{{D-1}}",
+        "time": "21:00"
+      }
+    },
+    {
+      "id": "5c000000-0000-4000-8000-000000000003",
+      "phase": "ACTIVITY",
+      "title": "3주차 세션",
+      "from": {
+        "date": "{{D+6}}",
+        "time": "19:00"
+      },
+      "to": {
+        "date": "{{D+6}}",
+        "time": "21:00"
+      }
+    }
+  ],
+  "trackGroups": [
+    {
+      "id": "e1000000-0000-4000-8000-000000000001",
+      "label": "REGION",
+      "name": "캠퍼스",
+      "icon": "SCHOOL",
+      "mode": "APPLY",
+      "hideOtherTracks": true,
+      "tracks": [
+        {
+          "id": "e1100000-0000-4000-8000-000000000001",
+          "name": "서울",
+          "capacity": 30
+        },
+        {
+          "id": "e1100000-0000-4000-8000-000000000002",
+          "name": "부산",
+          "capacity": 20,
+          "full": false
+        }
+      ]
+    },
+    {
+      "id": "e2000000-0000-4000-8000-000000000001",
+      "label": "FIELD",
+      "name": "과정",
+      "icon": "LAYERS",
+      "mode": "APPLY",
+      "hideOtherTracks": false,
+      "tracks": [
+        {
+          "id": "e2100000-0000-4000-8000-000000000001",
+          "name": "AI"
+        },
+        {
+          "id": "e2100000-0000-4000-8000-000000000002",
+          "name": "웹",
+          "full": true,
+          "capacity": 15
+        }
+      ]
+    },
+    {
+      "id": "e3000000-0000-4000-8000-000000000001",
+      "label": "CUSTOM",
+      "name": "반",
+      "icon": "BOOK",
+      "mode": "ASSIGN",
+      "hideOtherTracks": true,
+      "tracks": [
+        {
+          "id": "e3100000-0000-4000-8000-000000000001",
+          "name": "1반"
+        },
+        {
+          "id": "e3100000-0000-4000-8000-000000000002",
+          "name": "2반"
+        }
+      ]
+    }
+  ],
+  "joinMode": "APPROVAL",
+  "related": null,
+  "capacity": 50
+}

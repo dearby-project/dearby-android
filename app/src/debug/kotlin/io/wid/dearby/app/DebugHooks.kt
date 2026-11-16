@@ -39,6 +39,9 @@ import java.time.ZoneId
 
 private const val PREFS = "debug_fake"
 
+// 앱 참여 신청 가짜 활동
+private const val JOIN = "eeee0000-0000-4000-8000-000000000001"
+
 private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
 internal fun debugStorage(app: Application, real: SecureStorage): SecureStorage =
@@ -185,6 +188,9 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
         """{"handle":"doyun2","name":"이도윤","imageUrl":null,"blockedAt":"2026-11-16T03:40:12Z"}""",
     )
 
+    // 앱 참여 신청(eeee…): 신청하면 대기, 취소하면 없음. 부산 캠퍼스는 정원이 찼다(409 TRACK_FULL)
+    private var joinApplied = false
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val url = request.url
@@ -202,6 +208,40 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path.endsWith("/assignments") ->
                 if (path.startsWith("/v1/activities/86d0")) "assignments" else null
+
+            // 앱 참여 신청: 디어바이 부트캠프 3기(eeee…, 개설자 승인, 캠퍼스 · 과정은 지원할 때 고름, 지원서 질문 다섯)
+            path == "/v1/activities/$JOIN/questions" -> "questions-join"
+
+            path == "/v1/activities/$JOIN/applications" -> {
+                val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
+                if (body.contains("e1100000-0000-4000-8000-000000000002")) {
+                    return Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                        .code(409).message("fake")
+                        .body(
+                            """{"status":409,"code":"TRACK_FULL","detail":"트랙 정원이 찼습니다 e1100000-0000-4000-8000-000000000002","trackId":"e1100000-0000-4000-8000-000000000002","trackName":"부산"}"""
+                                .toResponseBody("application/problem+json".toMediaType()),
+                        ).build()
+                }
+                joinApplied = true
+                "my-activity-join"
+            }
+
+            path == "/v1/my-activities/$JOIN" -> {
+                if (request.method == "DELETE") {
+                    joinApplied = false
+                    ""
+                } else if (joinApplied) {
+                    "my-activity-join"
+                } else {
+                    null
+                }
+            }
+
+            path == "/v1/my-applications/$JOIN" -> if (joinApplied) "my-application-join" else null
+
+            path.startsWith("/v1/activities/$JOIN") && path.count {
+                it == '/'
+            } == 3 -> "activity-join"
 
             // 참가자 목록: 처음에는 꺼져 있고 켜면 세 사람이 보인다(켠 상태는 이 실행 동안 기억)
             "my-activities" in path && path.endsWith("/contact-share") -> {
