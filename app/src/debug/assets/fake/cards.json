@@ -1,0 +1,57 @@
+{
+  "items": [
+    {
+      "id": "7c640000-0000-4000-8000-000000000001",
+      "name": "기본",
+      "default": true,
+      "items": [
+        {
+          "kind": "REAL_NAME",
+          "ref": null
+        },
+        {
+          "kind": "CONTACT",
+          "ref": "email"
+        }
+      ]
+    },
+    {
+      "id": "7c640000-0000-4000-8000-000000000002",
+      "name": "업무용",
+      "default": false,
+      "items": [
+        {
+          "kind": "REAL_NAME",
+          "ref": null
+        },
+        {
+          "kind": "CURRENT_JOB",
+          "ref": "08580000-0000-4000-8000-000000000001:c2410000-0000-4000-8000-000000000001"
+        },
+        {
+          "kind": "SOCIAL_LINK",
+          "ref": "linkedin"
+        },
+        {
+          "kind": "CONTACT",
+          "ref": "email"
+        }
+      ]
+    },
+    {
+      "id": "7c640000-0000-4000-8000-000000000003",
+      "name": "개발 행사용",
+      "default": false,
+      "items": [
+        {
+          "kind": "SOCIAL_LINK",
+          "ref": "github"
+        },
+        {
+          "kind": "PROJECT",
+          "ref": "c9a10000-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  ]
+}

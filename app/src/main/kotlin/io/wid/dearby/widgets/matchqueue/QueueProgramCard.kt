@@ -157,11 +157,7 @@ fun QueueProgramCard(
             KindLine(program)
             Text(
                 program.title,
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontSize = 28.sp,
-                    lineHeight = 32.sp,
-                ),
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineLarge,
                 color = Color.White,
             )
             if (program.tags.isNotEmpty()) {
@@ -215,8 +211,8 @@ private fun Cover(program: QueueProgram, label: String) {
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .size(76.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.background)
                     .padding(10.dp),
             )
         }
@@ -247,7 +243,8 @@ private fun KindLine(program: QueueProgram) {
                 contentDescription = null,
                 modifier = Modifier.size(
                     16.dp,
-                ).clip(RoundedCornerShape(4.dp)).background(Color.White),
+                ).clip(MaterialTheme.shapes.extraSmall)
+                    .background(MaterialTheme.colorScheme.background),
             )
         }
         Text(

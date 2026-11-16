@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.ui.DearbyMetaLine
+import io.wid.dearby.shared.ui.DearbySpacing
 import java.time.LocalDate
 
 private val ThumbnailSize = 64.dp
@@ -55,14 +57,15 @@ fun ProgramRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = DearbySpacing.cardInset, vertical = 10.dp),
     ) {
         Row(
             Modifier.clearAndSetSemantics { contentDescription = spoken },
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
-                Modifier.width(ThumbnailSize),
+                // 기본은 썸네일 폭(64dp)이고, 큰 글자에서는 종류 이름이 잘리지 않게 그만큼 넓어진다
+                Modifier.widthIn(min = ThumbnailSize, max = ThumbnailSize * 2),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ProgramKindLabel(program.kind)
@@ -76,7 +79,7 @@ fun ProgramRow(
                     Text(
                         program.hostName.orEmpty(),
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -106,6 +109,6 @@ private fun OpenBadge(count: Int) {
         modifier = Modifier
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
     )
 }

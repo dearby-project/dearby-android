@@ -31,6 +31,20 @@ class OrganizationApi(private val api: ApiClient) {
         authenticated = false,
     )
 
+    /**
+     * 발견의 조직(서버 discover.md "조직"): 공개 프로그램의 모집 중이거나 모집 예정인 활동이 있는 조직, 활동이 많은 순.
+     * [fieldId]를 주면 그 분야의 프로그램만 센다. 항목에 `activityCount`가 함께 온다
+     */
+    suspend fun discover(fieldId: String? = null, page: Int = 0): OrganizationPage {
+        require(fieldId == null || isUuid(fieldId))
+        val query = buildMap {
+            fieldId?.let { put("fieldId", it) }
+            put("page", page.toString())
+            put("size", PAGE_SIZE.toString())
+        }
+        return api.get("/v1/discover/organizations", query = query, authenticated = false)
+    }
+
     companion object {
         const val PAGE_SIZE = 20
     }

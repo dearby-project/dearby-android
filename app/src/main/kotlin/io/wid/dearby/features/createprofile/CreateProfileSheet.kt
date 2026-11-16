@@ -36,9 +36,12 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.profile.HandleCheck
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.ui.HandleField
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
+import io.wid.dearby.shared.ui.dearbySheetOutline
 import kotlinx.coroutines.launch
 
 /**
@@ -97,9 +100,17 @@ private fun CreateProfileContent(
         scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() }
     }
 
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = sheetState,
+        modifier = dearbySheetOutline(),
+    ) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            Modifier.fillMaxWidth().padding(
+                start = DearbySpacing.gutter,
+                end = DearbySpacing.gutter,
+                bottom = 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
@@ -112,31 +123,26 @@ private fun CreateProfileContent(
                 check = state.check,
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextField(
+            DearbyTextField(
                 value = name,
                 onValueChange = onNameChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.create_profile_name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                colors = dearbyTextFieldColors(),
             )
             if (state.failed) {
                 Text(
                     state.failure ?: stringResource(R.string.create_profile_failed),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(
+                DearbyButton(
                     onClick = onSubmit,
                     enabled = ready,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = TealFill,
-                        contentColor = OnTealFill,
-                    ),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         stringResource(R.string.create_profile_submit),

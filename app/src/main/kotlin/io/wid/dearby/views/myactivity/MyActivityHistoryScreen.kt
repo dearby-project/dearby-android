@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -61,6 +62,10 @@ import io.wid.dearby.entities.myactivity.MyActivityLabels
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.OnTealFill
+import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import io.wid.dearby.widgets.activitylist.MyActivityRow
@@ -194,7 +199,7 @@ private fun HistoryList(
                     item(key = "a:${item.activityId}") {
                         if (index > 0) {
                             HorizontalDivider(
-                                Modifier.padding(start = 92.dp),
+                                Modifier.padding(start = DearbySpacing.gutter + 76.dp),
                                 color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
@@ -214,8 +219,16 @@ private fun HistoryList(
                 ZoneOffset.UTC,
             ).toInstant().toEpochMilli(),
         )
+        // 고른 날은 두 모드 모두 청록 채움에 흰 글자(Material 3 기본은 다크에서 밝은 청록 면이다)
+        val pickerColors = DatePickerDefaults.colors(
+            selectedDayContainerColor = TealFill,
+            selectedDayContentColor = OnTealFill,
+            selectedYearContainerColor = TealFill,
+            selectedYearContentColor = OnTealFill,
+        )
         DatePickerDialog(
             onDismissRequest = { picking = false },
+            modifier = dearbyDialogOutline(),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -235,7 +248,8 @@ private fun HistoryList(
             dismissButton = {
                 TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) }
             },
-        ) { DatePicker(state = picker) }
+            colors = pickerColors,
+        ) { DatePicker(state = picker, colors = pickerColors) }
     }
 }
 
@@ -249,7 +263,7 @@ private fun DateHeader(date: LocalDate, onClick: () -> Unit, modifier: Modifier 
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = DearbySpacing.gutter, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

@@ -23,8 +23,8 @@ import io.wid.dearby.entities.profile.EntryKind
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileEntryItem
 import io.wid.dearby.entities.profile.domesticPhone
+import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**
  * 연락처 · SNS 한 종류를 더하거나 고치는 시트(서버 profile.md "고치기"): 값 + 공개 → 추가 · 저장, 고치기는 지우기 단추가 더 있다.
@@ -124,7 +124,7 @@ private fun ProfileEntryContent(
         } else {
             // LINE은 앞부분을 보이지 않는다(붙여 넣기 정리 기준으로만 쓴다)
             val shownPrefix = kind.urlPrefix.takeIf { kind != EntryKind.Line }
-            TextField(
+            DearbyTextField(
                 value = value,
                 onValueChange = onValueChange,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -138,7 +138,6 @@ private fun ProfileEntryContent(
                     keyboardType = kind.keyboardType(),
                     imeAction = ImeAction.Done,
                 ),
-                colors = dearbyTextFieldColors(),
             )
         }
         PublicSwitchRow(

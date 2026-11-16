@@ -18,7 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.profile.HandleCheck
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
+import io.wid.dearby.shared.ui.DearbyTextField
 
 /**
  * 핸들 입력 칸(프로필 만들기 · 핸들 바꾸기가 함께 쓴다): `@` 접두, 쓸 수 있으면 체크 · 아니면 칸 아래 빨강 안내.
@@ -33,7 +33,7 @@ fun HandleField(
     imeAction: ImeAction = ImeAction.Next,
 ) {
     val problem = check.problemText()
-    TextField(
+    DearbyTextField(
         value = handle,
         onValueChange = onHandleChange,
         modifier = modifier,
@@ -64,7 +64,6 @@ fun HandleField(
             keyboardType = KeyboardType.Ascii,
             imeAction = imeAction,
         ),
-        colors = dearbyTextFieldColors(),
     )
 }
 

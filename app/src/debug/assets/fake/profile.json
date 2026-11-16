@@ -1,0 +1,69 @@
+{
+  "handle": "doyun",
+  "name": "도윤",
+  "realName": "김도윤",
+  "employmentStatus": "EMPLOYED",
+  "currentJobs": [
+    {
+      "organization": {
+        "id": "08580000-0000-4000-8000-000000000001",
+        "name": "디어바이",
+        "initial": "디",
+        "ancestors": []
+      },
+      "job": {
+        "id": "c2410000-0000-4000-8000-000000000001",
+        "name": "Android",
+        "ancestors": []
+      },
+      "rank": {
+        "id": "e4a20000-0000-4000-8000-000000000001",
+        "name": "선임",
+        "ancestors": []
+      }
+    }
+  ],
+  "jobSeeking": false,
+  "bio": "Android와 온디바이스 AI를 만들어요.",
+  "bioPublic": true,
+  "jobPublic": true,
+  "socialLinks": [
+    {
+      "type": "github",
+      "username": "doyun",
+      "public": true
+    },
+    {
+      "type": "linkedin",
+      "username": "doyun-kim",
+      "public": false
+    }
+  ],
+  "links": [
+    {
+      "url": "https://doyun.dev",
+      "title": "블로그",
+      "public": true
+    }
+  ],
+  "contacts": [
+    {
+      "type": "email",
+      "value": "doyun@example.com",
+      "public": false,
+      "verified": true
+    },
+    {
+      "type": "phone",
+      "value": "010-1234-5678",
+      "public": false
+    },
+    {
+      "type": "instagram",
+      "value": "doyun.dev",
+      "public": true
+    }
+  ],
+  "joinedAt": "2026-10-20T01:47:09.112816+09:00",
+  "desiredJobs": []
+}

@@ -65,9 +65,14 @@ import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.webUrlOrNull
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbyButtonSize
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyFloatingBar
+import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberNow
@@ -92,6 +97,9 @@ fun ActivityDetailScreen(
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 모집 예정인 활동의 담기 아래에 놓는 것("열리면 알림" 단추). 활동 id와 알림을 띄우는 함수를 받는다 */
+    upcomingExtra: @Composable (activityId: String, showMessage: (String) -> Unit) -> Unit =
+        { _, _ -> },
 ) {
     val model = viewModel {
         ActivityDetailViewModel(
@@ -121,6 +129,7 @@ fun ActivityDetailScreen(
         },
         onOpenProgram = onOpenProgram,
         onBack = onBack,
+        upcomingExtra = upcomingExtra,
         modifier = modifier,
     )
 }
@@ -144,6 +153,7 @@ private fun ActivityDetailContent(
     actions: DetailActions,
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
+    upcomingExtra: @Composable (activityId: String, showMessage: (String) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -214,6 +224,7 @@ private fun ActivityDetailContent(
                         showNote = cta != null,
                         onOpenLink = openLink,
                         onOpenProgram = onOpenProgram,
+                        upcomingExtra = { id -> upcomingExtra(id, showMessage) },
                     )
                 }
             }
@@ -222,7 +233,7 @@ private fun ActivityDetailContent(
                     CtaButton(cta.title) { openLink(cta.url) }
                 }
             }
-            SnackbarHost(
+            DearbySnackbarHost(
                 snackbar,
                 // 막대가 있으면 그 위(막대 높이에 제스처 막대 자리가 들어 있다), 없으면 제스처 막대 위
                 Modifier.align(Alignment.BottomCenter).then(
@@ -247,6 +258,7 @@ private fun Content(
     showNote: Boolean,
     onOpenLink: (String) -> Unit,
     onOpenProgram: (String) -> Unit,
+    upcomingExtra: @Composable (activityId: String) -> Unit,
 ) {
     val now by rememberNow()
     val today = seoulToday(now)
@@ -275,7 +287,12 @@ private fun Content(
     val choices = state.choices
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + bottom),
+            .padding(
+                start = DearbySpacing.gutter,
+                end = DearbySpacing.gutter,
+                top = 8.dp,
+                bottom = 24.dp + bottom,
+            ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         state.head?.let { head ->
@@ -306,6 +323,10 @@ private fun Content(
                 onSave = actions.save,
                 onRemove = actions.remove,
             )
+            // 모집 예정이면 모집이 열릴 때 알림을 받을 수 있다(계약 "열리면 알림")
+            if (activity.recruitmentStatus == RecruitmentStatus.Upcoming) {
+                upcomingExtra(activity.id)
+            }
         }
         when (val detail = state.detail) {
             is ActivityDetailState.Loaded -> {
@@ -322,7 +343,7 @@ private fun Content(
                 if (showNote) {
                     Text(
                         stringResource(R.string.activity_note),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -344,10 +365,12 @@ private fun Content(
             ) {
                 Text(
                     detail.failure.message(),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedButton(onClick = actions.refresh) { Text(stringResource(R.string.retry)) }
+                DearbyOutlineButton(onClick = actions.refresh) {
+                    Text(stringResource(R.string.retry))
+                }
             }
 
             ActivityDetailState.NotFound -> Unit
@@ -387,19 +410,14 @@ private fun callToAction(activity: Activity): CallToAction? {
     }
 }
 
-// 떠 있는 버튼(시안 `cta`): 가득 찬 청록 알약과 청록빛 그림자(Android 9 미만은 기본 그림자색)
+// 떠 있는 버튼(웹 고정 CTA): 높이 52 · 모서리 14의 청록 채움, 라이트에서만 청록빛 그림자(DearbyButton)
 @Composable
 private fun CtaButton(title: Int, onClick: () -> Unit) {
-    Button(
+    DearbyButton(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(52.dp)
-            .shadow(8.dp, CircleShape, ambientColor = TealFill, spotColor = TealFill),
-        shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = TealFill,
-            contentColor = OnTealFill,
-        ),
+        modifier = Modifier.fillMaxWidth(),
+        size = DearbyButtonSize.Large,
     ) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(title))
     }
 }

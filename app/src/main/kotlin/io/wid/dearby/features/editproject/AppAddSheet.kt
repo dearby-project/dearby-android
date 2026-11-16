@@ -1,5 +1,6 @@
 package io.wid.dearby.features.editproject
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +39,12 @@ import io.wid.dearby.entities.project.ProjectInput
 import io.wid.dearby.entities.project.RelatedApp
 import io.wid.dearby.entities.project.RelatedAppPreview
 import io.wid.dearby.entities.project.ui.RelatedAppLabel
+import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
+import io.wid.dearby.shared.ui.dearbyControlShadow
+import io.wid.dearby.shared.ui.dearbyHairline
+import io.wid.dearby.shared.ui.isDearbyDark
 
 /**
  * 관련 앱을 링크로 추가하는 시트(시안 ㉙-u8의 링크로 추가): 링크를 넣고 0.4초 멈추면 미리 보기(`GET /v1/related-apps/preview`)로
@@ -112,7 +117,7 @@ private fun AppAddContent(
         onDismiss = onDismiss,
         scrollContent = true,
     ) {
-        TextField(
+        DearbyTextField(
             value = link,
             onValueChange = onLinkChange,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -125,7 +130,6 @@ private fun AppAddContent(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Done,
             ),
-            colors = dearbyTextFieldColors(),
         )
         if (trimmedLink.isNotEmpty()) {
             when (val state = preview) {
@@ -140,7 +144,7 @@ private fun AppAddContent(
                 is AppPreview.Failed -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         describe(state.failure),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
@@ -172,25 +176,31 @@ private fun Found(
     onName: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // 줄 묶음과 같은 면: 외곽선 대신 그림자(다크는 0.5dp 선)
         Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.dearbyControlShadow(isDearbyDark(), MaterialTheme.shapes.small),
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.background,
+            border = dearbyHairline(),
         ) {
             RelatedAppLabel(
                 app.toApp(resolvedName.ifEmpty { app.url.removePrefix("https://") }),
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().padding(
+                    horizontal = DearbySpacing.rowInset,
+                    vertical = 12.dp,
+                ),
                 iconSize = 34.dp,
             )
         }
         if (duplicate) {
             Text(
                 stringResource(R.string.app_add_duplicate),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         } else if (app.name == null) {
-            TextField(
+            DearbyTextField(
                 value = name,
                 onValueChange = onName,
                 modifier = Modifier.fillMaxWidth(),
@@ -208,7 +218,6 @@ private fun Found(
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                colors = dearbyTextFieldColors(),
             )
         }
     }

@@ -308,7 +308,27 @@ data class ActivitySummary(
     val trackGroups: List<ActivityTrackGroup<ActivityTrackSummary>> = emptyList(),
     val recruitmentStatus: RecruitmentStatus,
     val program: Program,
+    /**
+     * 발견 목록(`GET /v1/discover/activities`)의 줄에만 온다: 내가 이 활동에 "열리면 알림"을 걸었는지.
+     * 토큰 없이 불렀거나 다른 목록이면 null이다
+     */
+    val recruitmentAlert: Boolean? = null,
 )
+
+/** 발견 목록의 한 쪽. [nextCursor]는 다음 쪽을 읽는 값(뜻을 읽지 않고 그대로 돌려보낸다), 마지막 쪽이면 null이다 */
+@Serializable
+data class DiscoverPage(
+    val items: List<ActivitySummary>,
+    val nextCursor: String? = null,
+    val totalCount: Int = 0,
+)
+
+/** 분야(`GET /v1/fields`). [programCount]는 모집 중이거나 모집 예정인 활동이 있는 공개 프로그램 수다 */
+@Serializable
+data class Field(val id: String, val name: String, val programCount: Int = 0)
+
+@Serializable
+data class FieldList(val items: List<Field> = emptyList())
 
 /** 참여 방식(서버 activity.md "참여 방식"). 모르는 값은 [Unknown]이고 화면은 [External]처럼 다룬다 */
 @Serializable(with = JoinModeSerializer::class)

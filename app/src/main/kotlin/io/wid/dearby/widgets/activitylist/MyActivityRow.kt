@@ -35,6 +35,7 @@ import io.wid.dearby.entities.myactivity.ui.myActivityStatusColor
 import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.ui.DearbyMetaLine
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.dearbySharedBounds
 import java.time.Instant
 
@@ -54,7 +55,7 @@ fun MyActivityRow(
     now: State<Instant>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = 16.dp,
+    horizontalPadding: Dp = DearbySpacing.gutter,
 ) {
     val activity = item.activity
     val status = MyActivityLabels.status(item)
@@ -76,7 +77,8 @@ fun MyActivityRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
-                Modifier.width(ThumbnailSize),
+                // 기본은 썸네일 폭(64dp)이고, 큰 글자에서는 종류 이름이 잘리지 않게 그만큼 넓어진다
+                Modifier.widthIn(min = ThumbnailSize, max = ThumbnailSize * 2),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ProgramKindLabel(activity.program.kind)
@@ -108,7 +110,7 @@ fun MyActivityRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     ActivityLabels.hostLine(activity.program),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

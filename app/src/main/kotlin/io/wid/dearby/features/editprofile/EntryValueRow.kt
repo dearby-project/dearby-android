@@ -36,7 +36,7 @@ internal fun EntryValueRow(kind: EntryKind, value: String, status: String? = nul
             if (status != null) {
                 Text(
                     status,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

@@ -314,7 +314,7 @@ private fun JobPickPage(model: CurrentJobViewModel) {
                     if (state.rows.isEmpty()) {
                         Text(
                             stringResource(R.string.job_job_none),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(16.dp),
                         )
                     } else {
@@ -369,7 +369,7 @@ private fun RankPickPage(model: CurrentJobViewModel) {
                     if (state.sections.isEmpty()) {
                         Text(
                             stringResource(R.string.job_rank_none),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(16.dp),
                         )
                     }

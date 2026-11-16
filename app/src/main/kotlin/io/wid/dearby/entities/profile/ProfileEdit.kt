@@ -37,6 +37,8 @@ object ProfileLimits {
 @Serializable
 data class ProfilePatch(
     val name: String? = null,
+    /** 실명. 빈 문자열을 보내면 비운다(소개와 같다) */
+    val realName: String? = null,
     val employmentStatus: JsonElement? = null,
     val currentJobs: List<CurrentJobInput>? = null,
     val desiredJobIds: List<String>? = null,

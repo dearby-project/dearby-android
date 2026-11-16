@@ -15,6 +15,8 @@ credentials = "1.6.0"
 googleId = "1.2.1"
 browser = "1.10.0"
 coil = "3.6.3"
+camerax = "1.6.2"
+zxing = "3.5.4"
 ktlintGradle = "14.2.0"
 # 저장할 때 도는 Homebrew ktlint CLI와 같은 버전
 ktlint = "1.8.0"
@@ -37,6 +39,10 @@ googleid = { module = "com.google.android.libraries.identity.googleid:googleid",
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

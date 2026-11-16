@@ -44,6 +44,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbyButtonSize
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 import kotlinx.coroutines.launch
 
 /**
@@ -126,9 +129,17 @@ fun EntrySheetFrame(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, modifier = modifier) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = modifier.then(dearbySheetOutline()),
+    ) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            Modifier.fillMaxWidth().padding(
+                start = DearbySpacing.gutter,
+                end = DearbySpacing.gutter,
+                bottom = 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (title != null) Text(title, style = MaterialTheme.typography.headlineMedium)
@@ -144,7 +155,7 @@ fun EntrySheetFrame(
             if (errorMessage != null) {
                 Text(
                     errorMessage,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
@@ -173,14 +184,11 @@ fun EntrySheetFrame(
                             Icon(Icons.Outlined.Delete, contentDescription = deleteLabel)
                         }
                     }
-                    Button(
+                    DearbyButton(
                         onClick = { run(onSave) },
+                        size = DearbyButtonSize.Large,
                         enabled = canSave && !blocked,
-                        modifier = Modifier.weight(1f).height(52.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = TealFill,
-                            contentColor = OnTealFill,
-                        ),
+                        modifier = Modifier.weight(1f),
                     ) {
                         if (working) {
                             val saving = stringResource(R.string.profile_edit_busy)
@@ -190,7 +198,7 @@ fun EntrySheetFrame(
                                 strokeWidth = 2.dp,
                             )
                         } else {
-                            Text(saveLabel, style = MaterialTheme.typography.titleMedium)
+                            Text(saveLabel)
                         }
                     }
                 }
@@ -209,6 +217,7 @@ fun EntrySheetFrame(
 
     if (confirmingClose) {
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { confirmingClose = false },
             title = { Text(stringResource(R.string.entry_sheet_discard_title)) },
             confirmButton = {
@@ -228,6 +237,7 @@ fun EntrySheetFrame(
 
     if (confirmingDelete && deleteLabel != null) {
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { confirmingDelete = false },
             title = { Text(deleteLabel) },
             text = { Text(deleteMessage ?: stringResource(R.string.entry_sheet_delete_message)) },

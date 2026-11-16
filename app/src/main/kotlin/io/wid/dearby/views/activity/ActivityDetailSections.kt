@@ -127,7 +127,7 @@ private fun PendingText(names: List<String>, what: String, onChoose: () -> Unit)
     ) {
         Text(
             ActivityChoices.chooseText(names, what),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(
@@ -250,11 +250,11 @@ private fun PointGroup(title: String, points: List<Point>, onChoose: () -> Unit)
                     )
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(point.title, style = MaterialTheme.typography.bodyLarge)
+                    Text(point.title, style = MaterialTheme.typography.bodyMedium)
                     point.whenText?.let {
                         Text(
                             it,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -324,7 +324,7 @@ private fun EligibilityLines(
         if (pending.isNotEmpty()) {
             PendingText(pending, "볼 수 있어요", onChoose)
         } else {
-            lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }
@@ -349,7 +349,7 @@ private fun PlaceSection(choices: ActivityChoicesView, onChoose: () -> Unit) {
                 if (name != null && address != null) {
                     Text(
                         address,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -386,7 +386,7 @@ private fun HostSection(
                 program.hostName?.let {
                     Text(
                         it,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -416,7 +416,7 @@ private fun HostSection(
                     Text(
                         it,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -463,7 +463,7 @@ private fun TrackGroupsSection(activity: Activity, choices: ActivityChoicesView)
                         MaterialTheme.typography.titleSmall,
                     )
                     if (chosen != null) {
-                        Text(chosen.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(chosen.name, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 if (chosen == null) TrackValue(group, null)
@@ -476,7 +476,7 @@ private fun TrackGroupsSection(activity: Activity, choices: ActivityChoicesView)
 @Composable
 private fun TrackValue(group: ActivityTrackGroup<ActivityTrack>, chosen: ActivityTrack?) {
     if (chosen != null) {
-        Text(chosen.name, style = MaterialTheme.typography.bodyLarge)
+        Text(chosen.name, style = MaterialTheme.typography.bodyMedium)
         return
     }
     FlowRow(
@@ -520,12 +520,12 @@ private fun Labeled(label: String, value: String, pending: List<String>, onChoos
         Modifier.semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         Column(Modifier.weight(1f)) {
             if (pending.isEmpty()) {
                 Text(
                     value,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {

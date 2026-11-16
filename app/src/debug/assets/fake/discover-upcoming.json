@@ -1,0 +1,139 @@
+{
+  "items": [
+    {
+      "id": "aaaa0000-0000-4000-8000-000000000001",
+      "programId": "79c60000-0000-4000-8000-000000000008",
+      "name": "PM 부트캠프 5기",
+      "recruitment": {
+        "from": {
+          "date": "{{D+2}}"
+        },
+        "to": {
+          "date": "{{D+20}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": null,
+      "trackGroups": [],
+      "recruitmentStatus": "UPCOMING",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000008",
+        "name": "PM 부트캠프",
+        "kind": "BOOTCAMP",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000002",
+          "name": "가나 재단",
+          "initial": "가",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000005",
+            "name": "기획"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": true
+    },
+    {
+      "id": "aaaa0000-0000-4000-8000-000000000002",
+      "programId": "79c60000-0000-4000-8000-000000000009",
+      "name": "모바일 앱 스터디 2기",
+      "recruitment": {
+        "from": {
+          "date": "{{D+2}}"
+        },
+        "to": {
+          "date": "{{D+15}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": {
+        "name": "코엑스",
+        "short": "서울 강남"
+      },
+      "trackGroups": [],
+      "recruitmentStatus": "UPCOMING",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000009",
+        "name": "모바일 앱 스터디",
+        "kind": "STUDY",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000003",
+          "name": "서울 개발자 모임",
+          "initial": "서",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000001",
+            "name": "개발"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": false
+    },
+    {
+      "id": "aaaa0000-0000-4000-8000-000000000003",
+      "programId": "79c60000-0000-4000-8000-000000000010",
+      "name": "UX 리서치 워크숍 겨울반",
+      "recruitment": {
+        "from": {
+          "date": "{{D+9}}"
+        },
+        "to": null
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": null,
+      "trackGroups": [],
+      "recruitmentStatus": "UPCOMING",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000010",
+        "name": "UX 리서치 워크숍",
+        "kind": "LECTURE",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000006",
+          "name": "디자인 스튜디오 온",
+          "initial": "디",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000002",
+            "name": "디자인"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": false
+    }
+  ],
+  "nextCursor": null,
+  "totalCount": 3
+}

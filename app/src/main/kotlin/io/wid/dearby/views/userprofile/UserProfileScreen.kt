@@ -33,6 +33,8 @@ import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.ui.ProfileSummary
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
+import io.wid.dearby.shared.ui.DearbySpacing
 import kotlinx.coroutines.launch
 
 /**
@@ -77,7 +79,7 @@ private fun UserProfileContent(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { DearbySnackbarHost(snackbar) },
     ) { padding ->
         when (state) {
             UserProfileUiState.Loading -> Box(
@@ -89,7 +91,7 @@ private fun UserProfileContent(
 
             is UserProfileUiState.Found -> Column(
                 Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 24.dp),
+                    .padding(horizontal = DearbySpacing.gutter, vertical = 24.dp),
             ) {
                 ProfileSummary(
                     state.profile,

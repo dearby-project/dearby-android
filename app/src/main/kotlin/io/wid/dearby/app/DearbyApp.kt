@@ -18,7 +18,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
@@ -31,6 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.wid.dearby.app.navigation.AccountSettingsRoute
 import io.wid.dearby.app.navigation.ActivityDetailRoute
+import io.wid.dearby.app.navigation.CardEditRoute
 import io.wid.dearby.app.navigation.CardsRoute
 import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
@@ -38,21 +41,26 @@ import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.JobRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
 import io.wid.dearby.app.navigation.MyActivityHistoryRoute
+import io.wid.dearby.app.navigation.MyCardsRoute
+import io.wid.dearby.app.navigation.OpenActivitiesRoute
 import io.wid.dearby.app.navigation.OrganizationRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
 import io.wid.dearby.app.navigation.ProgramRoute
 import io.wid.dearby.app.navigation.ProjectDetailRoute
+import io.wid.dearby.app.navigation.ReceivedCardRoute
 import io.wid.dearby.app.navigation.SettingsRoute
 import io.wid.dearby.app.navigation.ThemeModeRoute
 import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
 import io.wid.dearby.entities.profile.MyProfileState
+import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.LoginSheet
 import io.wid.dearby.features.createprofile.CreateProfileSheet
+import io.wid.dearby.features.recruitmentalert.RecruitmentAlertToggle
 import io.wid.dearby.shared.ui.DearbyMotion
 import io.wid.dearby.shared.ui.DearbySharedTransitions
 import io.wid.dearby.shared.ui.DearbyTheme
@@ -60,15 +68,20 @@ import io.wid.dearby.shared.ui.LocalSharedVisibilityScope
 import io.wid.dearby.views.activity.ActivityDetailScreen
 import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
+import io.wid.dearby.views.discover.DiscoverViewModel
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.jobedit.JobScreen
 import io.wid.dearby.views.matchqueue.MatchQueueScreen
 import io.wid.dearby.views.myactivity.MyActivityHistoryScreen
+import io.wid.dearby.views.mycards.CardEditScreen
+import io.wid.dearby.views.mycards.MyCardsScreen
+import io.wid.dearby.views.openactivities.OpenActivitiesScreen
 import io.wid.dearby.views.organization.OrganizationScreen
 import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.views.profileedit.ProfileEditScreen
 import io.wid.dearby.views.program.ProgramScreen
 import io.wid.dearby.views.projectdetail.ProjectDetailScreen
+import io.wid.dearby.views.receivedcard.ReceivedCardScreen
 import io.wid.dearby.views.settings.AccountSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
 import io.wid.dearby.views.settings.SettingsScreen
@@ -132,7 +145,8 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         LaunchedEffect(signedIn) {
             val destination = navController.currentDestination
             val inProfileTab = destination.isSignedInOnly() ||
-                destination?.tab() == DearbyTab.Profile
+                destination?.tab() == DearbyTab.Profile ||
+                destination?.tab() == DearbyTab.Cards
             if (!signedIn && inProfileTab) {
                 navController.popBackStack<HomeRoute>(inclusive = false)
             }
@@ -182,18 +196,28 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     popExitTransition = { DearbyMotion.fadeThroughOut() },
                 ) {
                     composable<HomeRoute> { entry ->
+                        // 빠른 단추 `QR 교환`은 프로필이 있을 때만 보인다. 아직 묻지 않았으면 조용히 받아 둔다(시트는 열지 않는다)
+                        LaunchedEffect(signedIn) {
+                            if (signedIn && myProfile !is MyProfileState.Loaded) {
+                                graph.myProfile.load()
+                            }
+                        }
                         // 이 화면의 전환 범위를 공유 요소(행의 썸네일 · 제목)에 알린다
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
                             HomeScreen(
                                 open = graph.openActivities,
-                                upcoming = graph.upcomingActivities,
                                 mine = graph.myActivities,
                                 queue = graph.matchQueue,
                                 signedIn = signedIn,
+                                canExchange = signedIn && myProfile is MyProfileState.Loaded,
                                 onSignIn = graph.signIn::open,
+                                onOpenQrExchange = { navController.openTab(DearbyTab.Cards) },
                                 onOpenQueue = { navController.open(MatchQueueRoute, entry) },
                                 onOpenMyActivities = {
                                     navController.open(MyActivityHistoryRoute, entry)
+                                },
+                                onOpenAllActivities = {
+                                    navController.open(OpenActivitiesRoute, entry)
                                 },
                                 onOpenActivity = { id ->
                                     navController.open(ActivityDetailRoute(id), entry)
@@ -233,6 +257,17 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                     navController.open(ProgramRoute(programId), entry)
                                 },
                                 onBack = { navController.back(entry) },
+                                upcomingExtra = { id, showMessage ->
+                                    RecruitmentAlertToggle(
+                                        activityId = id,
+                                        signedIn = signedIn,
+                                        controller = graph.recruitmentAlerts,
+                                        // 발견 목록의 같은 줄도 맞춘다
+                                        onChanged = { graph.upcomingActivities.setAlert(id, it) },
+                                        showMessage = showMessage,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                },
                             )
                         }
                     }
@@ -265,8 +300,101 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenProgram = { id -> navController.open(ProgramRoute(id), entry) },
                         )
                     }
-                    composable<DiscoverRoute> { DiscoverScreen() }
-                    composable<CardsRoute> { CardsScreen() }
+                    composable<DiscoverRoute> { entry ->
+                        val discover = viewModel {
+                            DiscoverViewModel(
+                                graph.discoverApi,
+                                graph.activityApi,
+                                graph.programApi,
+                                graph.organizationApi,
+                                graph.upcomingActivities,
+                                graph.recruitmentAlerts,
+                            )
+                        }
+                        CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
+                            DiscoverScreen(
+                                model = discover,
+                                queue = graph.matchQueue,
+                                signedIn = signedIn,
+                                onSignIn = graph.signIn::open,
+                                onOpenQueue = { navController.open(MatchQueueRoute, entry) },
+                                onOpenActivity = { id ->
+                                    navController.open(ActivityDetailRoute(id), entry)
+                                },
+                                onOpenProgram = { id ->
+                                    navController.open(ProgramRoute(id), entry)
+                                },
+                                onOpenOrganization = { id ->
+                                    navController.open(OrganizationRoute(id), entry)
+                                },
+                            )
+                        }
+                    }
+                    composable<OpenActivitiesRoute> { entry ->
+                        CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
+                            OpenActivitiesScreen(
+                                open = graph.openActivities,
+                                onBack = { navController.back(entry) },
+                                onOpenActivity = { id ->
+                                    navController.open(ActivityDetailRoute(id), entry)
+                                },
+                            )
+                        }
+                    }
+                    composable<CardsRoute> { entry ->
+                        // 명함은 프로필이 있어야 한다. 탭에 올 때마다 프로필이 있는지 묻는다(내 프로필 탭과 같다)
+                        LaunchedEffect(signedIn) {
+                            if (signedIn) graph.onboarding.refresh()
+                        }
+                        CardsScreen(
+                            cards = graph.cardApi,
+                            myActivities = graph.myActivityApi,
+                            signedIn = signedIn,
+                            canSignIn = signInState.providers.isNotEmpty(),
+                            profile = myProfile,
+                            onSignIn = graph.signIn::open,
+                            onCreateProfile = graph.onboarding::open,
+                            onRetryProfile = graph.onboarding::refresh,
+                            onOpenReceived = { id ->
+                                navController.open(ReceivedCardRoute(id), entry)
+                            },
+                            onOpenMyCards = { navController.open(MyCardsRoute, entry) },
+                        )
+                    }
+                    composable<ReceivedCardRoute> { entry ->
+                        ReceivedCardScreen(
+                            id = entry.toRoute<ReceivedCardRoute>().id,
+                            cards = graph.cardApi,
+                            myActivities = graph.myActivityApi,
+                            onBack = { navController.back(entry) },
+                            onOpenActivity = { id ->
+                                navController.open(ActivityDetailRoute(id), entry)
+                            },
+                        )
+                    }
+                    composable<MyCardsRoute> { entry ->
+                        MyCardsScreen(
+                            cards = graph.cardApi,
+                            onBack = { navController.back(entry) },
+                            onOpenCard = { id -> navController.open(CardEditRoute(id), entry) },
+                        )
+                    }
+                    composable<CardEditRoute> { entry ->
+                        // 담을 항목은 지금 프로필과 프로젝트에서 나온다
+                        LaunchedEffect(signedIn) {
+                            if (signedIn) {
+                                launch { graph.myProfile.load() }
+                                graph.myProjects.load()
+                            }
+                        }
+                        CardEditScreen(
+                            cardId = entry.toRoute<CardEditRoute>().cardId,
+                            cards = graph.cardApi,
+                            profile = (myProfile as? MyProfileState.Loaded)?.profile,
+                            projects = (myProjects as? MyProjectsState.Loaded)?.projects.orEmpty(),
+                            onBack = { navController.back(entry) },
+                        )
+                    }
                     composable<ProfileRoute> { entry ->
                         // 내 프로필 탭에 올 때마다 프로필이 있는지 묻는다(새로 시작해 로그인 상태를 되찾은 경우 포함)
                         LaunchedEffect(signedIn) {

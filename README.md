@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면의 구조는 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을, 겉모양(색 · 글자 · 모서리 · 여백 · 부품의 생김새)은 웹 [디자인 시스템](https://github.com/fixabley/dearby-design-system)을 따릅니다(아래 "테마"). 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면, 명함 탭(내 QR · 찍기 · 받은 명함 · 내 명함 관리), 발견 탭(검색 · 분야로 찾기 · 곧 모집해요 · 조직 · 열리면 알림)까지 있습니다.
 
 ## 실행
 
@@ -46,7 +46,7 @@ JDK 25와 Android SDK(플랫폼 37)가 필요합니다. 이 맥에서는 Android
 - Kotlin은 AGP 9의 내장 Kotlin으로 컴파일합니다. `org.jetbrains.kotlin.android` 플러그인은 쓰지 않습니다. AGP가 끌어오는 Kotlin Gradle 플러그인은 Compose 컴파일러 플러그인과 같은 버전(카탈로그의 `kotlin`)으로 올라갑니다.
 - JDK: Gradle을 돌리고 컴파일하는 JDK는 25(툴체인으로 고정), 내는 바이트코드는 Android가 지원하는 Java 17입니다.
 - applicationId와 namespace는 `io.wid.dearby`입니다. Google Play에 올라간 앱의 id를 이어 쓰므로 바꾸지 않습니다. versionCode는 스토어에 올릴 때마다 올립니다.
-- 의존성은 Gradle이 평소 받는 Google · Maven Central 저장소의 것만 쓰고 카탈로그에 적습니다: `navigation-compose`(탭 이동 · 타입 안전 라우트 · 탭별 상태 저장), `okhttp`(HTTP, 세션이 토큰 붙이기와 refresh를 얹는다), `kotlinx-serialization-json`(+ 같은 Kotlin 버전의 직렬화 컴파일러 플러그인, 서버 JSON과 오류 본문), `kotlinx-coroutines-android`(클라이언트가 직접 쓰는 코루틴), `material-icons-core`(탭 아이콘. BOM이 정한 버전), `credentials` · `credentials-play-services-auth`(Credential Manager, Android 13 이하는 Play 서비스로 돈다) · `googleid`(Sign in with Google 요청과 ID 토큰), `browser`(Apple · 디스코드 · GitHub 인가를 여는 Custom Tab), `coil-compose` + `coil-network-okhttp`(Coil 3, 관련 앱의 원격 아이콘. 이미지에는 Bearer를 붙이는 세션 클라이언트를 쓰지 않고 Coil 기본 클라이언트를 씁니다).
+- 의존성은 Gradle이 평소 받는 Google · Maven Central 저장소의 것만 쓰고 카탈로그에 적습니다: `navigation-compose`(탭 이동 · 타입 안전 라우트 · 탭별 상태 저장), `okhttp`(HTTP, 세션이 토큰 붙이기와 refresh를 얹는다), `kotlinx-serialization-json`(+ 같은 Kotlin 버전의 직렬화 컴파일러 플러그인, 서버 JSON과 오류 본문), `kotlinx-coroutines-android`(클라이언트가 직접 쓰는 코루틴), `material-icons-core`(탭 아이콘. BOM이 정한 버전), `credentials` · `credentials-play-services-auth`(Credential Manager, Android 13 이하는 Play 서비스로 돈다) · `googleid`(Sign in with Google 요청과 ID 토큰), `browser`(Apple · 디스코드 · GitHub 인가를 여는 Custom Tab), `coil-compose` + `coil-network-okhttp`(Coil 3, 관련 앱의 원격 아이콘. 이미지에는 Bearer를 붙이는 세션 클라이언트를 쓰지 않고 Coil 기본 클라이언트를 씁니다), `camera-camera2` · `camera-lifecycle` · `camera-view`(CameraX, 명함 탭 "찍기"의 카메라 미리 보기와 프레임 분석), `zxing:core`(QR 그리기와 읽기. 기기 안에서만 돌고 Play 서비스가 필요 없습니다).
 - 출시 서명 설정은 아직 없습니다. 서명 키와 비밀 값은 저장소에 두지 않습니다.
 
 ## 비밀 파일
@@ -67,7 +67,7 @@ app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
     navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 · 프로그램 · 조직 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
-  views/      탭 루트 네 화면: home(홈) · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
+  views/      탭 루트 네 화면: home(홈) · discover(발견 탭) · openactivities(지원할 수 있는 활동의 전체 목록) · cards(명함 탭: 내 QR · 찍기 · 받은 명함) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드) · receivedcard(받은 명함 상세) · mycards(내 명함 관리 · 명함 고치기)
   widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행. 지난 활동 스타일 포함) · ActivityRowPlaceholder · programlist: ProgramRow(조직 화면의 프로그램 행) · organizationlist: OrganizationRow(하위 조직 행) · loadstate: LoadFailureRow · MoreFooter · DetailStatus(다시 시도 줄 · 더 보기 줄 · 상세 상태 자리)
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
@@ -76,6 +76,8 @@ app/src/main/kotlin/io/wid/dearby/
     editproject/   프로젝트 시트(ProjectSheet) · 링크로 앱 추가(AppAddSheet) · GitHub 저장소 추가(RepositoryAddSheet) · GitHub 인가 요청과 콜백 처리(GitHubAuthorization · GitHubController) · 실패 문구(ProjectFailureText)
     createprofile/ 처음 프로필 만들기(ProfileOnboarding · CreateProfileSheet)
     inquiry/       지원팀 문의 시트(InquiryApi · InquirySheet)
+    recruitmentalert/ "열리면 알림" 걸기 · 풀기(RecruitmentAlertController)와 단추(RecruitmentAlertButton · RecruitmentAlertToggle)
+    cardexchange/  QR 읽기(QrScanner: CameraX + ZXing) · 화면 밝기 올리기(KeepScreenBright)
   entities/
     session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃) · AccountApi(탈퇴)
     identity/ Identity · IdentityApi(연결된 로그인 목록 · 해제) · IdentityStore
@@ -86,10 +88,14 @@ app/src/main/kotlin/io/wid/dearby/
     activity/ ActivityModels(응답 모양 · 서울 날짜 · 시각 읽기) · ActivityApi(공개 목록 · 한 건) · ActivityFeedStore(홈 목록 하나) · ActivityDetailStore(상세) · ActivityLabels(행 · 머리 글 · 날짜 묶기 · 남은 시간)
               · ActivityChoices(구분 안내 판정과 문구) · PastActivityLabels(지난 활동 기준일 · 상태 줄) · ActivityHead · ActivityFailure · ui/(TrackGroupIcon · ActivityFailureText)
     program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건 · 조직별 목록) · ProgramLabels(개수 줄 · 최근 활동 글) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramKindLabel · ProgramColors)
+    card/     Card(명함 · 받은 명함 · 건넨 명함 · 교환 코드의 모양) · CardApi(명함 · 교환 코드 · 교환 · 받은 명함 · 건넨 명함) · CardLabels(만난 곳 글 · 담을 수 있는 항목 · 만난 곳 후보)
+              · ExchangeQr(QR에 넣는 주소 만들기 · 읽기 · QR 칸) · ui/QrImage(QR 그리기)
     organization/ Organization(응답 모양. 목록 항목은 상위 사슬이 빈 같은 모양) · OrganizationApi(한 건 · 하위 조직) · OrganizationLogo(썸네일 후보 순서) · ui/OrganizationThumbnail
   shared/
-    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode · DearbyTextField
+    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbySpacing(여백 토큰) · DearbyCard(카드 · 그림자 · 가는 선) · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode
+              · DearbyButton(채움 · 바탕색 버튼, 체크 칸 · 분할 전환 색) · DearbyTextField(입력 칸) · DearbySwitch · DearbySnackbar(토스트 모양 SnackbarHost) · DearbyPopup(메뉴 · 대화상자 · 시트의 다크 선)
               · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
+              · DearbyChoiceSheet(하나 고르기 바텀 시트) · DearbyChip(고르는 칩) · DearbySegmented(분할 전환)
               · LogoTile(로고 후보 타일) · BrandColor · DearbyBannerHead(배너 + 걸친 로고) · DearbyCountLine · DearbyListCard · DearbyMetaLine
     lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · SquareImage(고른 그림을 정사각 JPEG로 줄이기) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · DetailState(상세 한 건 상태) · Share(웹 주소 · 공유 시트)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail · UploadApi(파일 올리기: 올릴 주소 받기 + 저장소 PUT)
@@ -112,9 +118,26 @@ app/src/main/kotlin/io/wid/dearby/
 - 다른 사람 프로필은 `GET /v1/profiles/{handle}`(열린 경로)를 `authenticated = false`로 부릅니다: 만료된 Bearer를 붙이면 서버가 401로 막기 때문입니다. 핸들은 소문자로 바꿔 형식(3~20자)과 예약어를 확인한 뒤에만 경로에 넣고, 없는 프로필(404)과 불러오기 실패를 구분해 보입니다. 가입일은 오지 않고 교환 요청 버튼은 명함 교환이 생긴 뒤 붙입니다. 라우트 `UserProfileRoute(handle)`는 있지만 들어오는 곳(딥 링크 · 참여자 목록)은 뒤 이슈가 만듭니다: `navController.navigate(UserProfileRoute(handle))`로 엽니다.
 - 안전 영역: `DearbyApp`이 바깥 `Scaffold`의 안쪽 여백을 `consumeWindowInsets`로 소비해, 안쪽 화면의 `Scaffold` · 앱 막대가 같은 여백을 다시 더하지 않습니다. 내 프로필 목록은 탭 막대가 숨은 만큼 아래 여백을 직접 더합니다.
 
+## 명함
+
+명함 탭(`views/cards`)과 받은 명함 상세(`views/receivedcard`), 내 명함 관리(`views/mycards`)입니다. 규칙은 계약(dearby-contracts `product/05-profile.md` "명함", `02-states-policies.md` "QR 교환")과 서버의 [card.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/card.md) · [card-exchange.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/card-exchange.md)를 따릅니다. 겉모양은 새로 만들지 않고 이 앱의 기존 부품을 씁니다: 분할 전환(내 프로필 탭과 같은 SegmentedButton), 섹션 카드(`DearbyCard`), 줄 묶음과 머리글(`DearbyGroup` · `DearbyGroupHeader`), `ListItem` 줄, `DearbyButton` · `DearbyOutlineButton`, 빈 상태(`DearbyEmptyState`), 바텀 시트 · 대화상자.
+
+- **탭 첫 화면**: 맨 위 분할 전환 `내 QR | 찍기`, 그 아래 QR 카드(또는 카메라), 만난 곳 줄, 이어서 `받은 명함` 묶음입니다. 탭 막대는 기본 그대로이고 가운데 솟은 단추는 없습니다. 로그아웃 · 프로필 없음 · 불러오기 실패는 내 프로필 탭과 같은 화면입니다. 앱 막대 오른쪽 단추가 내 명함 관리를 엽니다.
+- **내 QR**: 건넬 명함 칩(누르면 고르기 시트, 먼저 골라 둘 명함은 `GET /v1/cards/suggested`) → QR(누르면 화면 가득 크게) → `닉네임 · @핸들` → `N초 뒤 새 코드로 바뀌어요`. QR의 내용은 `<DEARBY_WEB_ORIGIN>/x#<code>`입니다(코드는 조각에 있어 브라우저로 열어도 서버에 가지 않습니다). 코드는 `CardsViewModel`이 받습니다: 60초가 되면, 찍히면(2초마다 `GET /v1/card-exchange-codes/current`), 명함이나 만난 곳을 바꾸면 새 코드를 받고, 받지 못하면 `새로 고침`을 보입니다. 코드 값은 로그에 남기지 않습니다.
+- **코드는 탭이 보이는 동안에만**: 이 탭이 맨 앞이고(다른 탭 · 안쪽 화면 · 앱이 뒤로 가면 아님) `내 QR`일 때에만 코드를 만들고, 가려지면 안 쓴 코드를 끕니다(`DELETE /v1/card-exchange-codes/current`). 같은 동안 창의 밝기를 끝까지 올리고(`KeepScreenBright`, 권한 없이 이 창만) 가려지면 원래 값으로 되돌립니다.
+- **만난 곳**: 참여 중인 활동(`GET /v1/profiles/me/activities`) 가운데 고릅니다. 오늘이 기간에 드는 활동이 하나면 그 활동이 먼저 골라지고, 여럿이거나 없으면 `활동 없이 날짜만 남아요`로 시작합니다.
+- **찍혔을 때**: `○○님과 명함을 교환했어요` 카드에 `받은 명함 보기`와 `거두기`(확인 뒤 `DELETE /v1/given-cards/{id}`)가 뜨고 QR은 새 코드로 바뀝니다.
+- **찍기**: 카메라 권한은 `찍기`에 처음 들어올 때 묻습니다. 거절하면 까닭과 `카메라 허용`(시스템이 더는 묻지 않으면 `설정 열기`)을 보입니다. CameraX 프레임의 밝기 면을 ZXing으로 읽고(기기 안에서만, 사진을 남기지 않음) 이 빌드의 웹 주소와 호스트가 같은 `/x#<43자 코드>`만 받습니다: 다른 QR을 서버에 보내면 못 쓰는 코드로 세어져 교환이 10분 잠기기 때문입니다. 읽으면 교환 시트(건넬 명함 한 줄 + `교환`)가 뜨고, 끝나면 받은 명함 상세를 엽니다. Debug 기본 웹 주소(10.0.2.2)로 빌드한 앱은 운영 앱의 QR을 받지 않습니다.
+- **받은 명함**: 목록은 닉네임, 받은 소속 한 줄, `만난 날짜 · 활동`입니다(최근에 처음 만난 순, 서버 순서 그대로). 상세는 머리 → 만난 곳(바꾸기 · 붙이기: 내가 참가한 활동만) → 받은 항목 → 메모(300자, 본인만)입니다. 메신저 · SNS · 링크는 한 번 눌러 열고, 전화 · 이메일은 누르면 걸기 · 메일 쓰기, 길게 누르면 복사입니다(내 프로필의 "누르면 복사"와 다릅니다: 계약 "받은 항목은 누르면 바로 이어집니다"). 받지 못한 항목은 그리지 않습니다. 메뉴의 `받은 명함에서 빼기`는 확인 뒤 지웁니다.
+- **내 명함 관리**: 5장까지, 기본 명함 표시, 명함마다 이름 · 기본 여부 · 담을 항목(지금 프로필에 값이 있는 것만) · 지우기. 항목을 빼거나 받은 사람이 있는 명함을 지울 때는 "상대 화면에서 사라져요"를 먼저 알리고, 지울 때는 다른 명함으로 바꿀지 거둘지 고릅니다(409 `CARD_IN_USE`).
+- **바로가기**: 앱 아이콘을 길게 누르면 `QR 교환`이 나오고(`res/xml/shortcuts.xml`) `dearby://cards`로 명함 탭을 엽니다.
+- **홈의 빠른 단추**: 로그인했고 프로필이 있으면 홈 맨 위에 `QR 교환`이 보이고 명함 탭을 엽니다.
+- **가짜 데이터로 화면 보기(Debug만)**: 로그인 없이 로그인 뒤 화면을 보려면 `adb -s <에뮬레이터> shell am start -n io.wid.dearby/.app.FakeModeActivity --ez on true`로 켜고 앱을 다시 엽니다(끄기는 `--ez on false`, 내 QR이 찍힌 상태는 `--es scenario redeemed`). 켜면 로그인한 것처럼 시작하고 모든 서버 요청에 `app/src/debug/assets/fake`의 고정 응답을 돌려주며 서버로는 아무것도 보내지 않습니다. 코드는 `app/src/debug`에만 있고 Release에는 빈 구현(`app/src/release`)이 들어갑니다.
+- 아직 없는 것: 받은 명함 찾기 · 활동별 묶기, 건넨 명함 목록(상대마다 바꾸기 · 거두기), 교환 알림(`CARD_EXCHANGED`)에서 열기, 연락처 앱으로 내보내기.
+
 ## 설정
 
-내 프로필 탭 우상단 톱니(`Icons.Outlined.Settings`, 로그인했을 때만)로 엽니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 라우트는 `SettingsRoute` · `AccountSettingsRoute` · `PermissionsRoute` · `ThemeModeRoute`로 탭 루트가 아니라 탭 막대가 숨습니다. 줄은 Material 3 `ListItem`을 시안의 inset 그룹처럼 둥근 면(surfaceContainer)에 모았고, 누름은 기본 리플입니다.
+내 프로필 탭 우상단 톱니(`Icons.Outlined.Settings`, 로그인했을 때만)로 엽니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 라우트는 `SettingsRoute` · `AccountSettingsRoute` · `PermissionsRoute` · `ThemeModeRoute`로 탭 루트가 아니라 탭 막대가 숨습니다. 줄은 Material 3 `ListItem`을 바탕색에 1dp 선을 두른 모서리 12의 묶음(`DearbyGroup`, 웹 ItemGroup)에 모았고, 누름은 기본 리플입니다.
 
 | 화면 | 줄 | API |
 | --- | --- | --- |
@@ -178,12 +201,53 @@ app/src/main/kotlin/io/wid/dearby/
 
 ## 테마
 
-기본은 시스템 설정을 따라 라이트 · 다크를 고르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다(`ThemeModeStore`, 이 기기 SharedPreferences. `DearbyTheme(mode)`가 정하고 `isDearbyDark()`로 내려 보내므로 화면은 `isSystemInDarkTheme()`를 직접 부르지 않습니다. 상태 표시줄 · 내비게이션 막대 아이콘 밝기는 `SystemBarsEffect`가 다시 정하고, 리소스 한정자 `-night`는 시스템만 따르므로 쓰지 않습니다. 앱이 뜨기 전 창 배경(`themes.xml`)만 아직 시스템을 따라 시스템과 다른 모드로 고정했다면 첫 프레임 전 한순간 어긋날 수 있습니다). 브랜드 청록을 쓰므로 동적 색(Material You)은 쓰지 않습니다. 값의 근거는 시안 설명 글의 "다크 모드" 노트(색 역할 표)와 "글자 계층 · 여백 · 배지와 모서리" 노트입니다.
+- **외곽선 대신 그림자 면**(2026-11-16): 카드(`DearbyCard`) · 줄 묶음(`DearbyGroup`) · 바탕색 버튼(`DearbyOutlineButton`) · 민트 작은 버튼(`DearbyMintButton`)은 테두리 없이 웹 `shadow-control`(0 2px 14px rgba(20,32,31,.08) + 0.5dp 검정 3% 선)을, 청록 버튼은 `shadow-primary`(0 4px 16px rgba(0,127,128,.25))를 씁니다. Compose의 elevation 그림자는 진하고 좁아서 `DearbyCard.kt`의 `dearbyControlShadow` · `dearbyPrimaryShadow`가 면 뒤에 흐린 그림자를 직접 그립니다(Android 9 미만은 낮은 elevation). 다크는 그림자 대신 0.5dp 흰색 6% 선입니다. 분할 전환은 Material 3 SegmentedButton이 아니라 웹 ToggleGroup 모양의 `DearbySegmented`(옅은 선의 캡슐 + 미끄러지는 민트 면)입니다. 1dp 선이 남는 곳은 입력 칸, 분할 전환, 프로필의 둥근 링크 아이콘 버튼, 배지(웹도 `border-border`)와 줄 사이 구분선입니다.
 
-- 색: `DearbyColors.kt`가 표를 그대로 옮긴 `lightColorScheme` · `darkColorScheme`입니다. 바탕 = background · surface, 면(시트 · 입력 · 검색) = surfaceContainer, 카드 = surfaceContainerHigh, 글자 = onSurface, 보조 글자 = onSurfaceVariant, 구분선 = outlineVariant, 청록 글자 · 아이콘 · 테두리 = primary, 민트 바탕 = primaryContainer(NavigationBar의 선택 알약은 secondaryContainer도 같은 값), 호박 = tertiary, 빨강 = error, 로고 상자 = surfaceContainerHighest. 청록 채움 면(CTA · D-day 배지 · 선택 칩)은 두 모드 모두 `TealFill`(#007F80)에 흰 글자(`OnTealFill`)입니다. 표대로 `surfaceContainerHighest`는 로고 상자(라이트 흰색)라서, 이 칸을 기본으로 쓰는 채움 `TextField`는 입력창을 만들 때 `colors`로 `surfaceContainer`(면)를 넘깁니다. 다크에서 primary(#2FB3B4) 위 흰 글자는 대비가 모자라 Material 3 기본 채움 버튼이 아니라 이 상수를 `containerColor`로 넘겨 씁니다.
-- 글자: `DearbyTypography.kt`. Pretendard만, 열 가지 계층을 Material 3 열다섯 칸에 겹쳐 놓았고(대응표는 파일의 KDoc) 새 크기를 만들지 않습니다. 한국어는 단어 중간에서 줄을 바꾸지 않도록 `LineBreak.WordBreak.Phrase`를 모든 칸에 줍니다(한 곳 `KoreanLineBreak`). 이 설정은 Android 13(API 33) 이상에서만 효과가 있고, 한국어에서 시안이 바라는 어절 단위 줄바꿈이 되는지는 실기기에서 아직 확인하지 못했습니다.
-- 모서리: `DearbyShapes.kt`. extraSmall 6(작은 마크) · small 12(썸네일 · 버튼 · 메뉴) · medium 16(상세 섹션 카드) · large 20(커버 · 배너 · 카드) · extraLarge 24(바텀 시트). 버튼과 배지는 캡슐입니다. Material 3 기본 shape가 이 표와 다른 컴포넌트는 `shape`를 직접 넘깁니다: `DropdownMenu`는 extraSmall(6)을 쓰므로 `MaterialTheme.shapes.small`(12)을, 칩은 small(12)을 쓰지만 시안은 캡슐입니다.
-- 카드: `DearbyCard`. 라이트는 `ElevatedCard` elevation 1dp, 다크는 그림자 대신 0.5dp 흰색 6% 테두리입니다.
+기본은 시스템 설정을 따라 라이트 · 다크를 고르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다(`ThemeModeStore`, 이 기기 SharedPreferences. `DearbyTheme(mode)`가 정하고 `isDearbyDark()`로 내려 보내므로 화면은 `isSystemInDarkTheme()`를 직접 부르지 않습니다. 상태 표시줄 · 내비게이션 막대 아이콘 밝기는 `SystemBarsEffect`가 다시 정하고, 리소스 한정자 `-night`는 시스템만 따르므로 쓰지 않습니다. 앱이 뜨기 전 창 배경(`themes.xml`)만 아직 시스템을 따라 시스템과 다른 모드로 고정했다면 첫 프레임 전 한순간 어긋날 수 있습니다). 브랜드 청록을 쓰므로 동적 색(Material You)은 쓰지 않습니다. 겉모양 값의 원천은 웹 디자인 시스템입니다(`dearby-design-system`의 `src/styles.css` 토큰과 `src/components`, 2026-11-16 사용자 결정: 웹 · iOS · Android의 겉모양을 같게 맞춘다). 탭 막대 · 화면 이동 · 애니메이션과 시스템 동작(리플, 예측형 뒤로 가기, edge to edge, 시트 · 대화상자 · 메뉴의 동작)은 Android 관례 그대로이고, Material 3 컴포넌트에 색 · 모서리만 입힙니다.
+
+- 색: `DearbyColors.kt`의 `lightColorScheme` · `darkColorScheme`. 웹은 회색 채움을 쓰지 않으므로(`muted` = 바탕) 면 칸은 모두 바탕색이고 회색으로 풀리는 칸이 없습니다.
+
+| 웹 토큰 | 라이트 | 다크 | Material 3 칸 · 상수 |
+| --- | --- | --- | --- |
+| background · card · popover · muted · input | #FFFFFF | #0F1112 | background · surface · surfaceVariant · surfaceDim · surfaceBright · surfaceContainerLowest~Highest(시트 · 대화상자 · 메뉴 · 탭 막대 · 카드가 모두 이 값) · surfaceTint(높이에 따른 청록 덧칠을 끈다) · tertiaryContainer |
+| foreground | #111113 | #F2F4F5 | onBackground · onSurface · inverseSurface |
+| muted-foreground | #6E6E73 | #9AA3A8 | onSurfaceVariant(보조 글자 · 안 고른 탭 · 꺾쇠 · 꺼진 스위치의 테두리) |
+| border | #D8D8DC | 흰색 8% | outline · outlineVariant(구분선 · 줄 묶음 · 입력 칸 · 분할 전환 · 소셜 링크 버튼의 테두리) |
+| accent-foreground(바탕 · 카드 위 청록 글자) | #007F80 | #2FB3B4 | primary · secondary(글자 · 아이콘 · 초점 선 · 진행 표시) |
+| primary(청록 채움 면) + primary-foreground | #007F80 + #FFFFFF | 같음 | 상수 `TealFill` · `OnTealFill`(`DearbyButton` · D-day 배지 · 켜진 스위치 · 체크 칸 · 고른 날짜). colorScheme 칸이 아니다 |
+| accent · secondary · segment-thumb(민트 면) | #E2F1F0 | 청록 16% | primaryContainer · secondaryContainer(배지 · 칩 · 탭 알약 · 분할 전환의 고른 칸 · 자리 표시 · 진행 트랙의 남은 칸) |
+| mint(민트 채움 컨트롤) | #E2F1F0 | #142B2C(불투명) | `mintFill()`(담은 상태의 "내 활동에 추가" 타일) |
+| mint-foreground(민트 위 청록 글자) | #007172 | #2FB3B4 | onPrimaryContainer · onSecondaryContainer |
+| destructive | #D93025 | #FF6B5F | error · onErrorContainer. errorContainer는 빨강 10%(웹 Badge destructive) |
+| amber(상태 캡션 글자만) | #9A5B00 | #F0B44C | tertiary · onTertiaryContainer |
+| shadow-control의 선 | 검정 3% | 흰색 6% | `dearbyHairline()`(카드 · 떠 있는 컨트롤의 0.5dp 선). 다크의 메뉴 · 대화상자 · 시트도 같은 흰색 6% |
+| toast · toast-action | 검정 85% · #5FD4D2 | #0F1112 + 흰색 15% 선 | `DearbySnackbarHost` 안의 상수 |
+
+  - `primary`는 청록 "글자" 칸입니다. 웹 `primary`(#007F80)는 두 모드 모두 채움 면의 색이고 다크 바탕에서 글자로 쓰면 대비가 3.92:1이라, 채움 면은 `TealFill`을 직접 넘기는 공용 부품(`DearbyButton` · `dearbySwitchColors()` · `dearbyCheckboxColors()`)으로만 그립니다. Material 3 기본 채움이 남아 있는 곳(다크의 primary 면)은 `onPrimary`가 바탕색이라 읽히기는 합니다. 라디오 버튼은 채움이 아니라 고리라 기본 색(primary)을 그대로 씁니다.
+  - 토큰에 없어 쓰지 않는 값: 웹 `success`(#34C759) · `switch-off`(웹의 iOS식 스위치용. 아래 "스위치"), 호박 채움 면(전에 임의로 정했던 값을 뺐다).
+- 글자: `DearbyTypography.kt`. Pretendard만, 웹의 아홉 계층(크기 · 줄 높이 배율 · 굵기)을 Material 3 열다섯 칸에 겹쳐 놓았고 새 크기를 만들지 않습니다: 화면 제목 26/700 = headlineLarge, 섹션 22/700 = headlineMedium, 소제목 · 고정 CTA 17/600 = titleLarge, 행 안 제목 · 기본 버튼 15/600 = titleMedium, 입력 · 목록 행 17/400 = bodyLarge(TextField 입력 글자와 ListItem 제목의 Material 3 기본 칸), 본문 15/400 = bodyMedium, 보조 13/400 = bodySmall, 컨트롤 13/600 = labelLarge, 배지 12/700 = labelMedium, 마이크로 11/400 = labelSmall(대응표는 파일의 KDoc). ListItem의 보조 글 기본 칸(bodyMedium)은 본문 15라 보조 글에는 bodySmall을 직접 줍니다. 배너 큰 이름 34/800은 쓰는 화면이 없어 두지 않았습니다. 한국어는 단어 중간에서 줄을 바꾸지 않도록 `LineBreak.WordBreak.Phrase`를 모든 칸에 줍니다(한 곳 `KoreanLineBreak`). 이 설정은 Android 13(API 33) 이상에서만 효과가 있고, 한국어에서 어절 단위 줄바꿈이 되는지는 실기기에서 아직 확인하지 못했습니다.
+- 모서리: `DearbyShapes.kt`와 그 값을 쓰는 곳.
+
+| 값 | Material 3 칸 | 쓰는 곳 |
+| --- | --- | --- |
+| 6 | extraSmall | 작은 마크 · 작은 로고 상자 · 맞춤 대기열 카드의 커버 썸네일 |
+| 12 | small | 썸네일 · 기본 버튼(`DearbyButtonSize.Default`) · 메뉴 · 줄 묶음(`DearbyGroup`) · 입력 칸(`DearbyTextField`) |
+| 14 | (칸 없음) | 큰 버튼(`DearbyButtonSize.Large`, 높이 52의 고정 CTA · 시트의 저장)과 그 옆 정사각 아이콘 버튼 |
+| 16 | medium | 섹션 카드(`DearbyCard`) · "내 활동에 추가" 타일 |
+| 20 | large | 커버 · 배너 · 맞춤 대기열 카드 |
+| 24 | extraLarge | 바텀 시트 위쪽 · 대화상자 |
+| 캡슐 | CircleShape | 배지 · 칩 · 작은 버튼 · 아이콘 버튼 · 로그인 제공자 버튼 · 검색 칸 · 토스트 |
+
+  버튼은 캡슐이 아닙니다(웹과 같다). Material 3 기본 shape가 이 표와 다른 컴포넌트는 공용 부품이 `shape`를 넘깁니다: `DropdownMenu`(기본 6)는 `DearbyDropdownMenu`가 12를, `OutlinedTextField`(기본 6)는 `DearbyTextField`가 12를, `Button`(기본 캡슐)은 `DearbyButton` · `DearbyOutlineButton`이 12 · 14를 줍니다.
+- 여백: `DearbySpacing`. 화면 좌우 여백 `gutter` 24, 섹션 카드 안쪽 `cardInset` 20, 줄 묶음 안 줄 `rowInset` 16. 목록 행은 누르는 영역(리플)이 화면 · 카드 폭 전체가 되도록 행이 스스로 좌우 여백을 가지며(`horizontalPadding`), 탭 루트의 TopAppBar 제목은 `titleInset`만큼 밀어 24에 맞춥니다. 뒤로 가기 · 동작 아이콘의 자리는 Material 3 TopAppBar 그대로입니다(아이콘 그림이 가장자리에서 16).
+- 카드와 떠 있는 컨트롤: `DearbyCard`는 바탕색 면(청록 덧칠 없음)에 라이트는 그림자(`dearbyControlShadow`, 웹 `shadow-control`에 가깝게 맞춘 높이 6dp · 그림자색 #14201F 45%. Android 그림자는 높이로만 정해져 웹과 똑같지는 않고, 그림자색이 먹지 않는 Android 9 미만은 높이 2dp), 다크는 그림자 없이 0.5dp 흰색 6% 선(`dearbyHairline`)입니다. 타일 · 바탕색 버튼 · 맞춤 대기열 카드도 같은 두 가지를 씁니다. 다크는 메뉴 · 대화상자 · 바텀 시트의 면이 바탕과 같은 색이라 같은 선을 두릅니다(`DearbyDropdownMenu` · `dearbyDialogOutline()` · `dearbySheetOutline()`).
+- 버튼: 채움 버튼은 `DearbyButton`(두 모드 모두 #007F80 + 흰 글자, 라이트에서만 청록빛 그림자, 꺼지면 흐리게), 덜 강조하는 버튼(다시 시도 등)은 `DearbyOutlineButton`(웹 `outline`: 테두리 선이 아니라 바탕색 면 + 그림자 · 다크 0.5dp 선, 본문색 글자)입니다. 기본 크기는 모서리 12 · 글자 15/600, 큰 것은 높이 52 · 모서리 14 · 글자 17/600입니다. 기본 높이는 웹(44)이 아니라 누르는 영역 하한인 48입니다. 글자만 있는 버튼(TextButton)과 대화상자 버튼은 Material 3 그대로입니다. 로그인 제공자 버튼만 캡슐입니다(아래 "로그인").
+- 입력 칸: 시트의 입력 칸은 `DearbyTextField`(Material 3 `OutlinedTextField`: 채움 없음, 모서리 12, 1dp 테두리색 선, 글자 17/400, 초점은 청록 2dp 선), 줄 묶음 안의 입력 칸은 면도 밑줄도 없는 `TextField`(`dearbyInlineTextFieldColors()`), 검색 칸은 캡슐 `OutlinedTextField`입니다. 쉬는 상태의 테두리(#D8D8DC)는 웹과 같은 값이라 바탕과의 대비가 3:1에 못 미칩니다: 칸은 라벨 · 자리 글자와 초점 선으로 알아봅니다.
+- 스위치: Material 3 스위치 모양을 그대로 둡니다(웹의 iOS식 초록 스위치는 플랫폼 표현이라 따르지 않는다). 켜짐은 청록 채움 트랙에 흰 손잡이, 꺼짐은 바탕색 트랙에 보조색 테두리와 손잡이입니다(`dearbySwitchColors()`).
+- 분할 전환: Material 3 `SegmentedButton` 그대로(고른 칸의 체크 표시 포함)이고 색만 맞춥니다(`dearbySegmentedButtonColors()`: 테두리색 선, 고른 칸은 민트 면).
+- 탭 막대: Material 3 `NavigationBar` 그대로이고 면은 바탕색에 위쪽 1dp 구분선, 안 고른 항목은 보조색, 고른 항목은 민트 알약 위 청록 아이콘과 청록 글자입니다(웹의 떠 있는 캡슐 탭 막대는 따르지 않는다).
+- 알림: `DearbySnackbarHost`. Material 3 Snackbar의 동작은 그대로이고 겉모양만 웹 토스트(캡슐, 흰 13/600 글자, 라이트 검정 85%, 다크 바탕색 + 흰색 15% 선)입니다. 폭은 Material 3대로 화면을 채웁니다(웹은 글자 폭).
+- 빈 상태: `DearbyEmptyState`는 웹 Empty대로 56dp 민트 원 안 청록 아이콘 → 제목 17/600 → 본문색 설명 → 버튼입니다. 자리 표시(불러오는 중)는 민트 면입니다(웹 Skeleton).
 
 ### 글꼴
 
@@ -318,6 +382,16 @@ App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기
 - 목록 → 상세 전환은 공유 요소 전환입니다(`SharedTransitionLayout`을 이동 그래프에 두고 행의 썸네일이 커버로, 제목이 제목으로 이어집니다. 길이 300ms). 실기기가 없어 화면 확인은 하지 못했습니다.
 - 뒤 이슈가 쓸 것: `entities/activity`(응답 모델 · `ActivityApi.page(status, page, size, programId)` · 한 건)와 `entities/program`(`Program` · `ProgramApi.get`, 조직 요약 · 상위 조직 사슬 · 활동 개수 포함)에 응답 모델과 공개 조회가 있습니다.
 - 만들지 않은 것: 맞춤 대기열, 내 활동 묶음과 행의 내 상태(서버 #104), 넓은 화면 두 칸, "발견에서 모두 보기", 소개 글(서버에 칸이 없음), 날짜 소제목 고정(sticky).
+
+## 발견
+
+발견 탭(`views/discover`)과 홈의 "지원할 수 있는 활동"은 서버의 발견 API([discover.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/discover.md))를 씁니다. 규칙은 계약(dearby-contracts `product/02-states-policies.md` "발견" · "홈의 오늘과 내 활동")입니다. 아래 "홈과 활동 상세"의 목록 설명 가운데 공개 목록(`GET /v1/activities`) 두 개를 받던 부분은 이 절로 바뀌었습니다.
+
+- **한 줄**: 시리즈(서버의 프로그램) 하나와 그 대표 회차입니다(`GET /v1/discover/activities`). 날짜 소제목이 없는 발견 · 검색 결과의 줄은 웹 `discoverRow`와 같은 규칙으로 남은 날을 씁니다(서울 시각 기준): 모집 중은 `모집 마감 D-8`(마감이 없으면 `모집 중`), 모집 예정은 `모집 시작 12월 1일 (화) D-15`(시작을 모르면 `모집 예정`), 24시간 이하로 남으면 `4시간 19분 후`. 홈 · 전체 목록 · 프로그램 화면은 웹 홈처럼 날짜 소제목 아래 줄에 시각만 씁니다(`모집 23:59 마감`).
+- **홈**: "지원할 수 있는 활동"은 모집 중(`recruitmentStatus=OPEN`)의 처음 다섯 줄과 `모두 보기`(전체 목록 화면 `views/openactivities`, 같은 목록을 이어 받음)입니다. "모집 예정인 활동" 묶음은 발견의 "곧 모집해요"와 겹쳐 뺐습니다. 맞춤 대기열 카드는 로그아웃 상태이거나 내 활동이 하나도 없을 때만 홈에 보입니다.
+- **발견 탭**: 위에서 아래로 검색 → 맞춤 대기열 카드(로그인한 회원만, 예시 데이터) → 분야로 찾기(`GET /v1/fields?recruiting=true`, 가로로 넘기는 칩 `DearbyChip`) → 곧 모집해요(`recruitmentStatus=UPCOMING`, 처음 다섯 줄과 `모두 보기`로 그 자리에서 펴기) → 조직(`GET /v1/discover/organizations`, 줄마다 `활동 n개`). 보여 줄 것이 없는 묶음은 그리지 않고, 하나도 없으면 "아직 모집 중이거나 모집 예정인 활동이 없어요" 한 줄입니다. 분야를 고르면 "곧 모집해요" 자리에 "{분야} 활동"(모집 중 먼저, 이어서 모집 예정, `?fieldId=`)이 오고 조직도 그 분야 것만 남습니다. 고른 칩을 다시 누르면 풉니다.
+- **검색**: 입력이 0.3초 멈추면 활동(`GET /v1/activities?q=`) · 시리즈(`/v1/programs?q=`) · 조직(`/v1/organizations?q=`)을 함께 찾아 묶음 대신 보여 줍니다. 모집이 끝난 활동은 지난 활동의 상태 줄로 그립니다. 없으면 "‘검색어’에 맞는 활동이나 조직이 없어요"입니다.
+- **열리면 알림**(`features/recruitmentalert`): "곧 모집해요"의 줄 아래와 모집 예정인 활동의 상세에 작은 단추가 있습니다. 걸지 않았으면 바탕색 면의 `열리면 알림`, 걸었으면 민트 면의 `알림 받는 중`이고 다시 누르면 풉니다(`PUT` · `DELETE /v1/recruitment-alerts/{id}`). 로그아웃 상태면 로그인 시트를 먼저 올리고 로그인하면 이어서 겁니다. 목록은 줄의 `recruitmentAlert`로, 상세는 `GET /v1/recruitment-alerts/{id}`로 처음 상태를 압니다.
 
 ## 프로그램과 조직 화면
 

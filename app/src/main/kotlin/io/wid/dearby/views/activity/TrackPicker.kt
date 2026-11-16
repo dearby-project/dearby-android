@@ -33,6 +33,7 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityTrack
 import io.wid.dearby.entities.activity.ActivityTrackGroup
 import io.wid.dearby.entities.activity.ui.trackGroupIcon
+import io.wid.dearby.shared.ui.DearbyDropdownMenu
 
 /**
  * 활동명 아래의 구분 표시와 드롭다운(시안 ③-c~③-e): 청록 15/600 글과 ⌄. 누르면 그 아래로 메뉴가 열리고
@@ -74,11 +75,9 @@ fun TrackPicker(
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
-        DropdownMenu(
+        DearbyDropdownMenu(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
-            shape = MaterialTheme.shapes.small,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             groups.forEachIndexed { index, group ->
                 if (index > 0) HorizontalDivider()
@@ -125,7 +124,7 @@ fun TrackPicker(
 @Composable
 private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     DropdownMenuItem(
-        text = { Text(label, style = MaterialTheme.typography.bodyLarge) },
+        text = { Text(label, style = MaterialTheme.typography.bodyMedium) },
         onClick = onClick,
         leadingIcon = { RadioButton(selected = selected, onClick = null) },
         modifier = Modifier.semantics {

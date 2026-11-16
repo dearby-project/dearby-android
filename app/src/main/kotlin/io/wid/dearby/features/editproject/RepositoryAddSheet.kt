@@ -25,9 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -70,10 +67,13 @@ import io.wid.dearby.entities.project.mergeRepositories
 import io.wid.dearby.entities.project.toGitHubFailure
 import io.wid.dearby.entities.project.ui.GitHubMark
 import io.wid.dearby.shared.lib.openExternal
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbySegmented
+import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
+import io.wid.dearby.shared.ui.dearbyCheckboxColors
 
 private const val MODE_PICK = "pick"
 private const val MODE_MANUAL = "manual"
@@ -207,18 +207,16 @@ private fun RepositoryAddContent(
         onDismiss = onDismiss,
     ) {
         if (showsPick) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(
-                    MODE_PICK to R.string.repo_mode_pick,
-                    MODE_MANUAL to R.string.repo_mode_manual,
-                ).forEachIndexed { index, (value, label) ->
-                    SegmentedButton(
-                        selected = mode == value,
-                        onClick = { chosenMode = value },
-                        shape = SegmentedButtonDefaults.itemShape(index, 2),
-                    ) { Text(stringResource(label)) }
-                }
-            }
+            DearbySegmented(
+                options = listOf(MODE_PICK, MODE_MANUAL),
+                selected = mode,
+                onSelect = { chosenMode = it },
+                label = {
+                    stringResource(
+                        if (it == MODE_PICK) R.string.repo_mode_pick else R.string.repo_mode_manual,
+                    )
+                },
+            )
         }
         if (mode == MODE_MANUAL) {
             ManualField(manualName, manualProblem, onManualNameChange)
@@ -254,7 +252,7 @@ private fun RepositoryAddContent(
 @Composable
 private fun ManualField(value: String, problem: Int?, onChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextField(
+        DearbyTextField(
             value = value,
             onValueChange = onChange,
             modifier = Modifier.fillMaxWidth(),
@@ -269,12 +267,11 @@ private fun ManualField(value: String, problem: Int?, onChange: (String) -> Unit
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Done,
             ),
-            colors = dearbyTextFieldColors(),
         )
         if (problem != null) {
             Text(
                 stringResource(problem),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
@@ -284,11 +281,10 @@ private fun ManualField(value: String, problem: Int?, onChange: (String) -> Unit
 
 @Composable
 private fun ConnectButton(working: Boolean, disabled: Boolean, onClick: () -> Unit) {
-    Button(
+    DearbyButton(
         onClick = onClick,
         enabled = !disabled,
         modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = TealFill, contentColor = OnTealFill),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -343,7 +339,7 @@ private fun ColumnScope.PickList(
     val loadingFirst = cat.loadingFirst || (!cat.isLoaded && cat.firstError == null)
 
     if (!loadingFirst && !(cat.firstError != null && items.isEmpty()) && items.isNotEmpty()) {
-        TextField(
+        DearbyTextField(
             value = query,
             onValueChange = onQuery,
             modifier = Modifier.fillMaxWidth(),
@@ -355,7 +351,6 @@ private fun ColumnScope.PickList(
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Search,
             ),
-            colors = dearbyTextFieldColors(),
         )
     }
     LazyColumn(
@@ -377,7 +372,7 @@ private fun ColumnScope.PickList(
                             cat.firstError.toGitHubFailure(GitHubStep.List),
                             GitHubStep.List,
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                     TextButton(onClick = onRetryFirst) {
@@ -389,7 +384,7 @@ private fun ColumnScope.PickList(
             items.isEmpty() -> item {
                 Text(
                     stringResource(R.string.repo_none),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
             }
@@ -418,7 +413,7 @@ private fun ColumnScope.PickList(
                     item {
                         Text(
                             stringResource(status),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 8.dp)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
@@ -439,7 +434,7 @@ private fun ColumnScope.PickList(
                     cat.moreError?.let {
                         Text(
                             describe(it.toGitHubFailure(GitHubStep.List), GitHubStep.List),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
@@ -493,9 +488,16 @@ private fun PickRow(
             role = Role.Checkbox,
             onValueChange = { onToggle() },
         ).semantics { if (added) stateDescription = details },
-        supportingContent = details.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
+        supportingContent = details.takeIf { it.isNotEmpty() }?.let {
+            { Text(it, style = MaterialTheme.typography.bodySmall) }
+        },
         leadingContent = {
-            Checkbox(checked = chosen || added, onCheckedChange = null, enabled = enabled)
+            Checkbox(
+                checked = chosen || added,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = dearbyCheckboxColors(),
+            )
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
@@ -544,7 +546,7 @@ private fun GrantSection(
                     },
                     it.items.size,
                 ),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )

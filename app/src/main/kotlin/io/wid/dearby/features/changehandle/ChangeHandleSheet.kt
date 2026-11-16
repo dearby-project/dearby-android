@@ -36,8 +36,11 @@ import io.wid.dearby.entities.profile.HandleCheck
 import io.wid.dearby.entities.profile.MyProfile
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.profile.ui.HandleField
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.dearbySheetOutline
 import kotlinx.coroutines.launch
 
 /**
@@ -102,9 +105,17 @@ private fun ChangeHandleContent(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = dearbySheetOutline(),
+    ) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            Modifier.fillMaxWidth().padding(
+                start = DearbySpacing.gutter,
+                end = DearbySpacing.gutter,
+                bottom = 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
@@ -121,21 +132,17 @@ private fun ChangeHandleContent(
             state.failure?.let {
                 Text(
                     it.ifEmpty { stringResource(R.string.change_handle_failed) },
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(
+                DearbyButton(
                     onClick = onSave,
                     enabled = handle != state.current && state.check == HandleCheck.Available &&
                         !state.busy,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = TealFill,
-                        contentColor = OnTealFill,
-                    ),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         stringResource(R.string.change_handle_submit),

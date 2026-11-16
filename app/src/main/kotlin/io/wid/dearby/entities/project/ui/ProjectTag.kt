@@ -38,7 +38,7 @@ fun ProjectTag(text: String, released: Boolean, modifier: Modifier = Modifier) {
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             maxLines = 1,
         )
     }

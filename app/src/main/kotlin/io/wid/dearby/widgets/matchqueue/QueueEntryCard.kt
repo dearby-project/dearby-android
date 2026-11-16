@@ -39,12 +39,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.matchqueue.QueueProgram
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.dearbyControlShadow
+import io.wid.dearby.shared.ui.dearbyHairline
+import io.wid.dearby.shared.ui.isDearbyDark
 
 private val LightGradient = Brush.linearGradient(listOf(Color(0xFFE3F3F2), Color(0xFFF4F8F8)))
-private val CardShape = RoundedCornerShape(20.dp)
-private val ThumbShape = RoundedCornerShape(6.dp)
 private val ThumbWidth = 34.dp
 private val ThumbHeight = 44.dp
 private val ThumbOverlap = 12.dp
@@ -69,24 +71,26 @@ fun QueueEntryCard(
     } else {
         stringResource(R.string.queue_card_sub_signed_out)
     }
-    val dark = isSystemInDarkTheme()
+    val dark = isDearbyDark()
+    val shape = MaterialTheme.shapes.large
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = CardShape,
-        // 라이트는 청록 그라데이션, 다크는 검은 바탕에 테두리(회색 채움을 쓰지 않는다)
+        modifier = modifier.fillMaxWidth()
+            .padding(horizontal = DearbySpacing.gutter, vertical = 8.dp)
+            .dearbyControlShadow(dark, shape),
+        shape = shape,
+        // 웹 QueueCard: 라이트는 민트 그라데이션(#E3F3F2 → #F4F8F8) + 그림자, 다크는 바탕색 카드에 0.5dp 선
         color = if (dark) {
             MaterialTheme.colorScheme.background
         } else {
             MaterialTheme.colorScheme.primaryContainer
         },
-        shadowElevation = 2.dp,
-        border = if (dark) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+        border = dearbyHairline(),
         onClick = if (signedIn) onOpen else onSignIn,
     ) {
         Row(
             Modifier
                 .then(if (dark) Modifier else Modifier.background(LightGradient))
-                .padding(horizontal = 16.dp, vertical = 18.dp)
+                .padding(horizontal = DearbySpacing.rowInset, vertical = 18.dp)
                 // 화면 읽기에는 카드 전체가 한 덩어리 버튼이다
                 .clearAndSetSemantics { contentDescription = "$title, $sub" },
             verticalAlignment = Alignment.CenterVertically,
@@ -134,6 +138,7 @@ fun QueueEntryCard(
 private fun CoverStack(covers: List<QueueProgram>) {
     val count = covers.size
     if (count == 0) return
+    val thumbShape = MaterialTheme.shapes.extraSmall
     Box(
         Modifier.width(ThumbWidth + (ThumbWidth - ThumbOverlap) * (count - 1)).height(ThumbHeight),
     ) {
@@ -145,8 +150,8 @@ private fun CoverStack(covers: List<QueueProgram>) {
                 modifier = Modifier
                     .offset(x = (ThumbWidth - ThumbOverlap) * index)
                     .size(ThumbWidth, ThumbHeight)
-                    .clip(ThumbShape)
-                    .border(2.dp, Color.White, ThumbShape),
+                    .clip(thumbShape)
+                    .border(2.dp, Color.White, thumbShape),
             )
         }
     }
@@ -155,15 +160,16 @@ private fun CoverStack(covers: List<QueueProgram>) {
 // 로그아웃 상태: 커버 자리의 청록 타일
 @Composable
 private fun SignInTile() {
+    val thumbShape = MaterialTheme.shapes.extraSmall
     Box(
         Modifier
             .size(ThumbWidth, ThumbHeight)
-            .clip(ThumbShape)
+            .clip(thumbShape)
             .background(TealFill)
             .border(
                 2.dp,
-                if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.08f) else Color.White,
-                ThumbShape,
+                if (isDearbyDark()) MaterialTheme.colorScheme.outlineVariant else Color.White,
+                thumbShape,
             ),
         contentAlignment = Alignment.Center,
     ) {

@@ -38,6 +38,7 @@ import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.shareLink
 import io.wid.dearby.shared.ui.DearbyListCard
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
 import io.wid.dearby.widgets.loadstate.DetailStatus
@@ -115,7 +116,12 @@ fun OrganizationScreen(
                 val programsLoaded = state.programs.phase == PagedFeed.Phase.Loaded
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        .padding(
+                            start = DearbySpacing.gutter,
+                            end = DearbySpacing.gutter,
+                            top = 8.dp,
+                            bottom = 24.dp,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     OrganizationHeadView(
@@ -148,7 +154,12 @@ private fun ProgramsCard(
     val title = stringResource(R.string.organization_section_programs)
     when (state.phase) {
         PagedFeed.Phase.Loading -> DearbyListCard(title) {
-            repeat(PLACEHOLDER_ROWS) { ActivityRowPlaceholder(announcesLoading = it == 0) }
+            repeat(PLACEHOLDER_ROWS) {
+                ActivityRowPlaceholder(
+                    announcesLoading = it == 0,
+                    horizontalPadding = DearbySpacing.cardInset,
+                )
+            }
         }
 
         PagedFeed.Phase.Failed -> DearbyListCard(title) {
@@ -202,11 +213,11 @@ private fun ChildrenCard(
     }
 }
 
-// 행 사이 구분선: 썸네일 아래에서 시작한다(16 + 64 + 12)
+// 행 사이 구분선: 썸네일 아래에서 시작한다(카드 안쪽 여백 + 64 + 12)
 @Composable
 private fun RowDivider() {
     HorizontalDivider(
-        Modifier.padding(start = 92.dp),
+        Modifier.padding(start = DearbySpacing.cardInset + 76.dp),
         color = MaterialTheme.colorScheme.outlineVariant,
     )
 }

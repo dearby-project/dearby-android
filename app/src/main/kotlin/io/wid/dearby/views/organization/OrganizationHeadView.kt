@@ -71,7 +71,7 @@ fun OrganizationHeadView(
                 )
                 Text(
                     it,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -103,7 +103,7 @@ private fun PathLine(organization: Organization, onOpenOrganization: (String) ->
         organization.ancestors.forEach { ancestor ->
             Text(
                 ancestor.name,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .clickable(
@@ -121,7 +121,7 @@ private fun PathLine(organization: Organization, onOpenOrganization: (String) ->
         }
         Text(
             organization.name,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
         )
     }

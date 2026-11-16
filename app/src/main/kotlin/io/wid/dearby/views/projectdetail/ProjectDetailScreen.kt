@@ -51,6 +51,8 @@ import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
+import io.wid.dearby.shared.ui.DearbySpacing
 import kotlinx.coroutines.launch
 
 /**
@@ -93,7 +95,7 @@ fun ProjectDetailScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { DearbySnackbarHost(snackbar) },
         // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
@@ -132,10 +134,15 @@ fun ProjectDetailScreen(
 private fun Detail(project: Project, onOpen: (String) -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            .padding(
+                start = DearbySpacing.gutter,
+                end = DearbySpacing.gutter,
+                top = 8.dp,
+                bottom = 24.dp,
+            ),
     ) {
         Column(
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            Modifier.padding(vertical = 8.dp)
                 .semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -146,7 +153,7 @@ private fun Detail(project: Project, onOpen: (String) -> Unit) {
             )
             Text(
                 period(project.from, project.to),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -197,7 +204,7 @@ private fun LinkRow(
                     Modifier
                 },
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = DearbySpacing.rowInset, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

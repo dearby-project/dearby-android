@@ -83,12 +83,15 @@ import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.lib.squareJpeg
+import io.wid.dearby.shared.ui.DearbyDropdownMenu
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbyValueRow
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.dearbyInlineTextFieldColors
 import io.wid.dearby.shared.ui.dearbySwitchColors
 
@@ -138,6 +141,7 @@ fun ProfileEditScreen(
             projectApi = projectApi,
             github = github,
             onNameChange = model::onNameChange,
+            onRealNameChange = model::onRealNameChange,
             onBioChange = model::onBioChange,
             onBioPublicChange = model::onBioPublicChange,
             onPhotoPicked = model::changePhoto,
@@ -228,6 +232,7 @@ private fun ProfileEditForm(
     projectApi: ProjectApi,
     github: GitHubController,
     onNameChange: (String) -> Unit,
+    onRealNameChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
     onPhotoPicked: (Uri) -> Unit,
@@ -276,7 +281,7 @@ private fun ProfileEditForm(
         onClose = ::requestClose,
         modifier = modifier,
         busy = busy,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { DearbySnackbarHost(snackbar) },
         action = {
             TextButton(onClick = onSave, enabled = state.canSave) {
                 Text(stringResource(R.string.profile_edit_done))
@@ -301,6 +306,7 @@ private fun ProfileEditForm(
                 jobSummary = profile.jobHeadline().orEmpty(),
                 enabled = !busy,
                 onNameChange = onNameChange,
+                onRealNameChange = onRealNameChange,
                 onBioChange = onBioChange,
                 onBioPublicChange = onBioPublicChange,
                 onOpenJob = onOpenJob,
@@ -339,6 +345,7 @@ private fun ProfileEditForm(
 
     if (confirmingClose) {
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { confirmingClose = false },
             title = { Text(stringResource(R.string.profile_edit_discard_title)) },
             confirmButton = {
@@ -358,6 +365,7 @@ private fun ProfileEditForm(
     state.photoFailure?.let { failure ->
         val retry = failure.canRetry
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = onPhotoFailureShown,
             title = { Text(stringResource(R.string.profile_edit_photo_change)) },
             text = { Text(photoFailureText(failure)) },
@@ -383,6 +391,7 @@ private fun ProfileEditForm(
 
     state.failure?.let { failure ->
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = onFailureShown,
             title = { Text(stringResource(R.string.profile_edit_save_failed)) },
             text = { Text(describe(failure)) },
@@ -450,7 +459,7 @@ private fun PhotoHeader(
                     onClick = { if (imageUrl != null) menuOpen = true else pick() },
                     enabled = changeEnabled,
                 ) { Text(stringResource(R.string.profile_edit_photo_change)) }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DearbyDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.profile_edit_photo_pick)) },
                         onClick = {
@@ -503,7 +512,7 @@ private fun HandleRow(handle: String, enabled: Boolean, onClick: () -> Unit) {
                 ) {
                     Text(
                         "@$handle",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Icon(
@@ -524,6 +533,7 @@ private fun BasicSection(
     jobSummary: String,
     enabled: Boolean,
     onNameChange: (String) -> Unit,
+    onRealNameChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
     onOpenJob: () -> Unit,
@@ -535,6 +545,26 @@ private fun BasicSection(
             onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.profile_edit_name)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next,
+            ),
+            colors = dearbyInlineTextFieldColors(),
+        )
+        DearbyGroupDivider()
+        // 실명은 본인만 본다. 명함에 담아 건넸을 때만 그 명함을 받은 사람에게 보인다(공개 스위치가 없다)
+        TextField(
+            value = draft.realName,
+            onValueChange = onRealNameChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.profile_edit_real_name)) },
+            supportingText = {
+                Text(
+                    stringResource(R.string.profile_edit_real_name_hint),
+                    Modifier.padding(bottom = 8.dp),
+                )
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,

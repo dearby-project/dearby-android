@@ -28,9 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -58,8 +55,12 @@ import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.ui.ProfileSummary
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.ui.ProjectRow
+import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySegmented
+import io.wid.dearby.shared.ui.DearbySnackbarHost
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberNow
@@ -107,7 +108,12 @@ fun ProfileScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { DearbyScreenTitle(stringResource(R.string.tab_profile)) },
+                title = {
+                    DearbyScreenTitle(
+                        stringResource(R.string.tab_profile),
+                        Modifier.padding(start = DearbySpacing.titleInset),
+                    )
+                },
                 actions = {
                     // 프로필이 있을 때만 수정할 수 있다. 설정은 늘 맨 오른쪽 같은 자리다
                     if (signedIn && profile is MyProfileState.Loaded) {
@@ -129,7 +135,7 @@ fun ProfileScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { DearbySnackbarHost(snackbar) },
         // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
@@ -155,7 +161,12 @@ fun ProfileScreen(
         }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(
+                start = DearbySpacing.gutter,
+                top = 8.dp,
+                end = DearbySpacing.gutter,
+                bottom = 24.dp,
+            ),
         ) {
             if (!signedIn) {
                 // 쓸 수 있는 제공자가 없으면(설정 값 없음 · 서버가 모두 꺼 둠) 버튼만 빈 시트를 열지 않게 숨긴다
@@ -205,20 +216,16 @@ private enum class ProfileTab(val label: Int) {
     Projects(R.string.projects_title),
 }
 
-// 분할 전환(시안 ㉗-a): Material 3 SegmentedButton. 선택은 화면을 떠났다 와도 남는다
+// 분할 전환(시안 ㉗-a, 웹 ToggleGroup 모양). 선택은 화면을 떠났다 와도 남는다
 @Composable
 private fun ProfileTabs(selected: ProfileTab, onSelect: (ProfileTab) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-        ProfileTab.entries.forEachIndexed { index, tab ->
-            SegmentedButton(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                shape = SegmentedButtonDefaults.itemShape(index, ProfileTab.entries.size),
-            ) {
-                Text(stringResource(tab.label))
-            }
-        }
-    }
+    DearbySegmented(
+        options = ProfileTab.entries,
+        selected = selected,
+        onSelect = onSelect,
+        label = { stringResource(it.label) },
+        modifier = Modifier.padding(top = 24.dp),
+    )
 }
 
 // 활동 탭: 참여 중(다음 일정이 가까운 순) → 지난 활동(끝난 날이 최근인 순), 서버 순서 그대로. 비어 있는 섹션은 제목도 숨기고
@@ -236,7 +243,7 @@ private fun LazyListScope.activitiesSection(
                 item(key = "activities-empty") {
                     Text(
                         stringResource(R.string.profile_activities_empty),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 16.dp),
                     )
@@ -306,7 +313,7 @@ private fun LazyListScope.projectsSection(
                 item {
                     Text(
                         stringResource(R.string.projects_empty),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 16.dp),
                     )
@@ -347,18 +354,17 @@ private fun Loading() {
 @Composable
 private fun Message(text: String, action: String, onAction: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
         PrimaryButton(action, onAction)
     }
 }
 
 @Composable
 private fun PrimaryButton(label: String, onClick: () -> Unit) {
-    Button(
+    DearbyButton(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(48.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = TealFill, contentColor = OnTealFill),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(label, style = MaterialTheme.typography.titleMedium)
+        Text(label)
     }
 }

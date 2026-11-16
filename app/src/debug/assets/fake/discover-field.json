@@ -1,0 +1,147 @@
+{
+  "items": [
+    {
+      "id": "86d00000-0000-4000-8000-000000000001",
+      "programId": "79c60000-0000-4000-8000-000000000001",
+      "name": "개발 부트캠프 14기",
+      "recruitment": {
+        "from": {
+          "date": "{{D-10}}"
+        },
+        "to": {
+          "date": "{{D+0}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": {
+        "name": "코엑스",
+        "short": "서울 강남"
+      },
+      "trackGroups": [],
+      "recruitmentStatus": "OPEN",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000001",
+        "name": "개발 부트캠프",
+        "kind": "BOOTCAMP",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000001",
+          "name": "디어바이",
+          "initial": "디",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000001",
+            "name": "개발"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": null
+    },
+    {
+      "id": "86d00000-0000-4000-8000-000000000002",
+      "programId": "79c60000-0000-4000-8000-000000000002",
+      "name": "테크 컨퍼런스 2026",
+      "recruitment": {
+        "from": {
+          "date": "{{D-5}}"
+        },
+        "to": {
+          "date": "{{D+3}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": {
+        "name": "코엑스",
+        "short": "서울 강남"
+      },
+      "trackGroups": [],
+      "recruitmentStatus": "OPEN",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000002",
+        "name": "테크 컨퍼런스",
+        "kind": "CONFERENCE",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000001",
+          "name": "디어바이",
+          "initial": "디",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000001",
+            "name": "개발"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": null
+    },
+    {
+      "id": "aaaa0000-0000-4000-8000-000000000002",
+      "programId": "79c60000-0000-4000-8000-000000000009",
+      "name": "모바일 앱 스터디 2기",
+      "recruitment": {
+        "from": {
+          "date": "{{D+2}}"
+        },
+        "to": {
+          "date": "{{D+15}}"
+        }
+      },
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "place": {
+        "name": "코엑스",
+        "short": "서울 강남"
+      },
+      "trackGroups": [],
+      "recruitmentStatus": "UPCOMING",
+      "program": {
+        "id": "79c60000-0000-4000-8000-000000000009",
+        "name": "모바일 앱 스터디",
+        "kind": "STUDY",
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000003",
+          "name": "서울 개발자 모임",
+          "initial": "서",
+          "ancestors": []
+        },
+        "tags": [
+          {
+            "id": "f1e10000-0000-4000-8000-000000000001",
+            "name": "개발"
+          }
+        ],
+        "activityCounts": {
+          "open": 1,
+          "upcoming": 1,
+          "closed": 2
+        }
+      },
+      "joinMode": "EXTERNAL",
+      "recruitmentAlert": false
+    }
+  ],
+  "nextCursor": null,
+  "totalCount": 3
+}

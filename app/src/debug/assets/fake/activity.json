@@ -1,0 +1,57 @@
+{
+  "id": "86d00000-0000-4000-8000-000000000001",
+  "programId": "79c60000-0000-4000-8000-000000000001",
+  "name": "테크 컨퍼런스 2026",
+  "recruitment": {
+    "from": {
+      "date": "2026-11-01"
+    },
+    "to": {
+      "date": "2026-12-10"
+    }
+  },
+  "period": {
+    "from": {
+      "date": "2026-12-20",
+      "time": "10:00"
+    },
+    "to": {
+      "date": "2026-12-20",
+      "time": "18:00"
+    }
+  },
+  "place": {
+    "name": "코엑스 그랜드볼룸",
+    "address": "서울 강남구 영동대로 513",
+    "short": "서울 강남"
+  },
+  "recruitmentStatus": "OPEN",
+  "program": {
+    "id": "79c60000-0000-4000-8000-000000000001",
+    "name": "테크 컨퍼런스",
+    "kind": "CONFERENCE",
+    "description": "만드는 사람들이 모이는 하루",
+    "organization": {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "디어바이",
+      "initial": "디",
+      "ancestors": []
+    }
+  },
+  "applyUrl": "https://example.com/apply",
+  "officialUrl": "https://example.com",
+  "eligibility": [
+    "만드는 일을 하는 누구나"
+  ],
+  "preferredEligibility": [
+    "발표 경험이 있는 분"
+  ],
+  "fee": "무료",
+  "benefits": [
+    "점심 제공",
+    "기념품"
+  ],
+  "schedules": [],
+  "trackGroups": [],
+  "joinMode": "EXTERNAL"
+}

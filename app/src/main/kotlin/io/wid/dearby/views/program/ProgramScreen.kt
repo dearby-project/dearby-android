@@ -49,6 +49,8 @@ import io.wid.dearby.shared.lib.shareLink
 import io.wid.dearby.shared.lib.webUrlOrNull
 import io.wid.dearby.shared.ui.DearbyCard
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.loadstate.DetailStatus
 import kotlinx.coroutines.launch
@@ -108,7 +110,7 @@ fun ProgramScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { DearbySnackbarHost(snackbar) },
         // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
@@ -123,7 +125,12 @@ fun ProgramScreen(
                 val now by rememberNow()
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        .padding(
+                            start = DearbySpacing.gutter,
+                            end = DearbySpacing.gutter,
+                            top = 8.dp,
+                            bottom = 24.dp,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     ProgramHeadView(program, onOpenOrganization)
@@ -158,7 +165,7 @@ private fun OfficialSiteCard(url: String, onOpen: () -> Unit) {
                     role = Role.Button,
                     onClick = onOpen,
                 )
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = DearbySpacing.cardInset, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -171,7 +178,7 @@ private fun OfficialSiteCard(url: String, onOpen: () -> Unit) {
                 Text(
                     it,
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -30,6 +30,16 @@ class ActivityApi(private val api: ApiClient) {
         return api.get("/v1/activities", query = query, authenticated = false)
     }
 
+    /**
+     * 이름 검색(서버 discover.md "검색"): 공개 프로그램의 활동 가운데 이름에 그 글자가 든 것의 첫 쪽.
+     * 모집 중 → 모집 예정 → 지난 활동 순이다. 100자를 넘으면 400이라 부르는 쪽이 자른다
+     */
+    suspend fun search(query: String): ActivityPage = api.get(
+        "/v1/activities",
+        query = mapOf("q" to query, "size" to PAGE_SIZE.toString()),
+        authenticated = false,
+    )
+
     /** 활동 한 건. 없으면 404, id가 UUID 모양이 아니면 400이다. 여기서는 모양이 틀리면 보내지 않는다 */
     suspend fun get(id: String): Activity {
         require(isUuid(id))

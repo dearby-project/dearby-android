@@ -64,9 +64,10 @@ import io.wid.dearby.shared.ui.DearbyAddRow
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
+import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.MonthPickerDialog
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
+import io.wid.dearby.shared.ui.dearbySwitchColors
 
 private const val ADDING_APP = "app"
 private const val ADDING_REPOSITORY = "repository"
@@ -186,7 +187,7 @@ private fun ProjectSheetContent(
         scrollContent = true,
         onDelete = onDelete,
     ) {
-        TextField(
+        DearbyTextField(
             value = draft.name,
             onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -196,7 +197,6 @@ private fun ProjectSheetContent(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,
             ),
-            colors = dearbyTextFieldColors(),
         )
         PeriodGroup(
             draft = draft,
@@ -287,7 +287,13 @@ private fun PeriodGroup(
                     role = Role.Switch,
                     onValueChange = onInProgress,
                 ),
-                trailingContent = { Switch(checked = inProgress, onCheckedChange = null) },
+                trailingContent = {
+                    Switch(
+                        checked = inProgress,
+                        onCheckedChange = null,
+                        colors = dearbySwitchColors(),
+                    )
+                },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
             draft.to?.let { to ->
@@ -298,7 +304,7 @@ private fun PeriodGroup(
         if (draft.isBackwards) {
             Text(
                 stringResource(R.string.project_period_backwards),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
@@ -325,7 +331,7 @@ private fun PeriodRow(title: String, value: YearMonth, onClick: () -> Unit) {
             ) {
                 Text(
                     value.label,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Icon(
@@ -426,7 +432,7 @@ private fun RepositoriesGroup(
         if (note != null) {
             Text(
                 note.first,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = if (note.second) {
                     MaterialTheme.colorScheme.error
                 } else {

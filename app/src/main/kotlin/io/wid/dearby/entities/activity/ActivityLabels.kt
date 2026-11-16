@@ -18,7 +18,20 @@ import java.time.temporal.ChronoUnit
 data class TrackLine(val id: String, val icon: String?, val name: String, val values: String)
 
 /** 날짜 소제목 하나와 그 아래 활동. 기준 날짜가 없는 활동은 소제목 없는 묶음([day]가 null)이다 */
-data class DayGroup(val day: LocalDate?, val items: List<ActivitySummary>)
+data class DayGroup(
+    val day: LocalDate?,
+    val items: List<ActivitySummary>,
+    /** 모집 예정 묶음인가(날짜가 시작 날짜다). 같은 날짜의 마감 묶음과 가른다 */
+    val upcoming: Boolean = false,
+)
+
+/** 목록 행의 일정 줄: 이름(`모집 마감`), 값(시작 날짜), 남은 날([left]) */
+data class RowSchedule(val label: String, val value: String? = null, val left: Countdown? = null) {
+    /** 화면 읽기: `모집 시작 12월 1일 (화), 시작까지 15일` */
+    val spoken: String
+        get() = listOfNotNull(listOfNotNull(label, value).joinToString(" "), left?.spoken)
+            .joinToString(", ")
+}
 
 /** 남은 시간 캡슐(상세 머리). [kind]가 마감인지 시작인지 */
 data class Countdown(val kind: Kind, val form: Form) {
@@ -90,7 +103,8 @@ object ActivityLabels {
     // 목록 행
 
     /**
-     * 행의 모집 줄 값(앞의 `모집`은 따로): 열린 활동은 `17:00 마감`, 모집 예정은 `00:00 시작`. 날짜는 소제목에 있어 시각만 쓴다.
+     * 날짜 소제목 아래 행의 모집 줄 값(앞의 `모집`은 따로, 웹 홈의 `feedRow`와 같다): 열린 활동은 `17:00 마감`,
+     * 모집 예정은 `00:00 시작`. 날짜는 소제목에 있어 시각만 쓴다.
      * 서버는 모르는 시각을 채우지 않지만 화면은 시각 없는 마감을 23:59로, 시각 없는 시작을 00:00으로 보여 준다
      */
     fun rowRecruitment(activity: ActivitySummary): String? = when (activity.recruitmentStatus) {
@@ -99,6 +113,38 @@ object ActivityLabels {
         }
 
         else -> activity.recruitment.to?.let { "${(it.time ?: EndOfDay).clockText()} 마감" }
+    }
+
+    /**
+     * 날짜 소제목이 없는 목록(발견 · 검색 결과)의 일정 줄(웹 `discoverRow`와 같은 규칙): 모집 중은 `모집 마감` + `D-8`(마감이 없으면 `모집 중`만),
+     * 모집 예정은 `모집 시작` + `D-15`(시작을 모르면 `모집 예정`만). 24시간 넘게 남으면 서울 날짜 차의 `D-6`,
+     * 24시간 이하면 `4시간 19분 후`, 1시간 미만이면 `35분 후`이고 이미 지났으면 남은 날을 쓰지 않는다.
+     * 시각이 없는 마감은 23:59, 시작은 00:00으로 본다. 모집 예정 줄에는 시작 날짜(`12월 1일 (화)`)를 함께 쓴다.
+     * 모집이 끝난 활동은 null이다
+     */
+    fun rowSchedule(activity: ActivitySummary, now: Instant): RowSchedule? {
+        val status = activity.recruitmentStatus
+        val left = countdown(status, activity.recruitment, now)?.takeIf {
+            it.form != Countdown.Form.Imminent && it.form != Countdown.Form.Started
+        }
+        return when (status) {
+            RecruitmentStatus.Upcoming -> activity.recruitment.from?.let { from ->
+                RowSchedule(
+                    "모집 시작",
+                    from.date.parenthesizedText(seoulToday(now)),
+                    left,
+                )
+            } ?: RowSchedule("모집 예정")
+
+            RecruitmentStatus.Open ->
+                if (activity.recruitment.to != null) {
+                    RowSchedule("모집 마감", null, left)
+                } else {
+                    RowSchedule("모집 중")
+                }
+
+            else -> null
+        }
     }
 
     /**
@@ -129,9 +175,13 @@ object ActivityLabels {
         }
 
     /** 행 하나를 화면 읽기로 읽는 글: 제목 → 모집 → 장소 → 구분 → 조직 · 프로그램 → 종류 */
-    fun rowSpoken(activity: ActivitySummary): String {
+    fun rowSpoken(activity: ActivitySummary, now: Instant, withDate: Boolean): String {
         val parts = mutableListOf(activity.name)
-        rowRecruitment(activity)?.let { parts += "$RECRUITMENT $it" }
+        if (withDate) {
+            rowSchedule(activity, now)?.let { parts += it.spoken }
+        } else {
+            rowRecruitment(activity)?.let { parts += "$RECRUITMENT $it" }
+        }
         rowPlace(activity)?.let { parts += "$PLACE $it" }
         rowTrackLines(activity).forEach { parts += "${it.name} ${it.values}" }
         parts += hostLine(activity.program)
@@ -149,19 +199,15 @@ object ActivityLabels {
      * 서버 순서를 지키며 같은 날짜끼리 한 묶음으로 모은다: 열린 활동은 마감 날짜, 모집 예정은 시작 날짜.
      * 쪽 사이에 활동이 옮겨 같은 날짜가 떨어져 와도 한 묶음이 되도록 이어 받은 전체 목록으로 묶는다
      */
-    fun groupByDay(items: List<ActivitySummary>, status: RecruitmentStatus): List<DayGroup> {
-        val groups = LinkedHashMap<LocalDate?, MutableList<ActivitySummary>>()
+    fun groupByDay(items: List<ActivitySummary>, status: RecruitmentStatus?): List<DayGroup> {
+        // 모집 중과 모집 예정을 이은 목록([status]가 null)은 줄의 상태를 따르고, 같은 날짜라도 마감과 시작은 따로 묶는다
+        val groups = LinkedHashMap<Pair<Boolean, LocalDate?>, MutableList<ActivitySummary>>()
         for (item in items) {
-            val moment = if (status ==
-                RecruitmentStatus.Upcoming
-            ) {
-                item.recruitment.from
-            } else {
-                item.recruitment.to
-            }
-            groups.getOrPut(moment?.date) { mutableListOf() } += item
+            val upcoming = (status ?: item.recruitmentStatus) == RecruitmentStatus.Upcoming
+            val moment = if (upcoming) item.recruitment.from else item.recruitment.to
+            groups.getOrPut(upcoming to moment?.date) { mutableListOf() } += item
         }
-        return groups.map { (day, list) -> DayGroup(day, list) }
+        return groups.map { (key, list) -> DayGroup(key.second, list, key.first) }
     }
 
     // 상세 머리

@@ -1,0 +1,113 @@
+{
+  "id": "3d06a2bf-0000-4000-8000-000000000001",
+  "metAt": "2026-11-16T16:17:56.567595+09:00",
+  "source": "QR",
+  "activity": {
+    "id": "86d00000-0000-4000-8000-000000000001",
+    "programId": "79c60000-0000-4000-8000-000000000001",
+    "name": "테크 컨퍼런스 2026",
+    "program": {
+      "id": "79c60000-0000-4000-8000-000000000001",
+      "name": "테크 컨퍼런스",
+      "kind": "CONFERENCE"
+    }
+  },
+  "memo": "해커톤 이야기를 나눔",
+  "profile": {
+    "handle": "harin",
+    "name": "하린",
+    "realName": "이하린",
+    "bio": "디자인 시스템을 만들어요.",
+    "employmentStatus": "EMPLOYED",
+    "currentJobs": [
+      {
+        "organization": {
+          "id": "08580000-0000-4000-8000-000000000001",
+          "name": "디어바이",
+          "initial": "디",
+          "ancestors": []
+        },
+        "job": {
+          "id": "c2410000-0000-4000-8000-000000000001",
+          "name": "Android",
+          "ancestors": []
+        },
+        "rank": {
+          "id": "e4a20000-0000-4000-8000-000000000001",
+          "name": "선임",
+          "ancestors": []
+        }
+      }
+    ],
+    "desiredJobs": [
+      {
+        "id": "fb6b0000-0000-4000-8000-000000000001",
+        "name": "PM",
+        "ancestors": []
+      }
+    ],
+    "jobSeeking": true,
+    "socialLinks": [
+      {
+        "type": "github",
+        "username": "harin"
+      },
+      {
+        "type": "linkedin",
+        "username": "harin-lee"
+      }
+    ],
+    "links": [
+      {
+        "url": "https://harin.design",
+        "title": "포트폴리오"
+      }
+    ],
+    "contacts": [
+      {
+        "type": "email",
+        "value": "harin@example.com",
+        "verified": true
+      },
+      {
+        "type": "phone",
+        "value": "010-9876-5432"
+      },
+      {
+        "type": "instagram",
+        "value": "harin.design"
+      },
+      {
+        "type": "discord",
+        "value": "harin",
+        "externalId": "175928847299117063"
+      }
+    ],
+    "participatingActivities": [
+      {
+        "activity": {
+          "id": "86d00000-0000-4000-8000-000000000001",
+          "programId": "79c60000-0000-4000-8000-000000000001",
+          "name": "테크 컨퍼런스 2026",
+          "program": {
+            "id": "79c60000-0000-4000-8000-000000000001",
+            "name": "테크 컨퍼런스",
+            "kind": "CONFERENCE"
+          }
+        },
+        "selfRecorded": true
+      }
+    ],
+    "pastActivities": [],
+    "projects": [
+      {
+        "id": "c9a10000-0000-4000-8000-000000000001",
+        "name": "모아",
+        "from": "2025-03",
+        "to": null,
+        "relatedApps": [],
+        "gitHubRepositories": []
+      }
+    ]
+  }
+}

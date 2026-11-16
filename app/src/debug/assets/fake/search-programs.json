@@ -1,0 +1,49 @@
+{
+  "items": [
+    {
+      "id": "79c60000-0000-4000-8000-000000000001",
+      "name": "개발 부트캠프",
+      "kind": "BOOTCAMP",
+      "organization": {
+        "id": "08580000-0000-4000-8000-000000000001",
+        "name": "디어바이",
+        "initial": "디",
+        "ancestors": []
+      },
+      "tags": [
+        {
+          "id": "f1e10000-0000-4000-8000-000000000001",
+          "name": "개발"
+        }
+      ],
+      "activityCounts": {
+        "open": 1,
+        "upcoming": 1,
+        "closed": 2
+      }
+    },
+    {
+      "id": "79c60000-0000-4000-8000-000000000008",
+      "name": "PM 부트캠프",
+      "kind": "BOOTCAMP",
+      "organization": {
+        "id": "08580000-0000-4000-8000-000000000002",
+        "name": "가나 재단",
+        "initial": "가",
+        "ancestors": []
+      },
+      "tags": [
+        {
+          "id": "f1e10000-0000-4000-8000-000000000005",
+          "name": "기획"
+        }
+      ],
+      "activityCounts": {
+        "open": 1,
+        "upcoming": 1,
+        "closed": 2
+      }
+    }
+  ],
+  "totalCount": 2
+}

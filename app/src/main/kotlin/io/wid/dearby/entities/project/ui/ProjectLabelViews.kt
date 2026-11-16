@@ -50,7 +50,7 @@ fun RelatedAppLabel(app: RelatedApp, modifier: Modifier = Modifier, iconSize: Dp
             )
             Text(
                 ProjectLabels.appKind(app),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -119,7 +119,7 @@ fun RepositoryLabel(
 private fun Caption(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

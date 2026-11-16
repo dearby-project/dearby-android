@@ -22,8 +22,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileLink
+import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
 
 /**
  * 직접 넣는 링크(개인 사이트 · 블로그) 한 개를 더하거나 고치는 시트: 주소 · 이름(선택) · 공개.
@@ -97,7 +97,7 @@ private fun ProfileLinkContent(
         deleteLabel = if (editing) stringResource(R.string.link_sheet_delete_of) else null,
         onDelete = onDelete,
     ) {
-        TextField(
+        DearbyTextField(
             value = url,
             onValueChange = onUrlChange,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -110,16 +110,14 @@ private fun ProfileLinkContent(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Next,
             ),
-            colors = dearbyTextFieldColors(),
         )
-        TextField(
+        DearbyTextField(
             value = title,
             onValueChange = onTitleChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.link_sheet_title)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            colors = dearbyTextFieldColors(),
         )
         PublicSwitchRow(
             checked = isPublic,

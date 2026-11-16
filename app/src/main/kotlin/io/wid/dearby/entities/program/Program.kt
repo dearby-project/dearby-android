@@ -59,6 +59,10 @@ data class Program(
     val latestActivityDate: String? = null,
 )
 
+/** 프로그램 이름 검색의 한 쪽(쓰는 칸만) */
+@Serializable
+data class ProgramSearchPage(val items: List<Program> = emptyList())
+
 /** 주최 이름: 조직, 없으면 직접 연 사용자. 둘 다 없으면 null */
 val Program.hostName: String?
     get() = (organization?.name ?: host?.name)?.takeIf { it.isNotBlank() }

@@ -1,0 +1,59 @@
+{
+  "items": [
+    {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "디어바이",
+      "initial": "디",
+      "ancestorNames": [],
+      "region": "서울 강남구",
+      "activityCount": 5,
+      "programCount": 2
+    },
+    {
+      "id": "08580000-0000-4000-8000-000000000002",
+      "name": "가나 재단",
+      "initial": "가",
+      "ancestorNames": [],
+      "region": null,
+      "activityCount": 4,
+      "programCount": 2
+    },
+    {
+      "id": "08580000-0000-4000-8000-000000000003",
+      "name": "서울 개발자 모임",
+      "initial": "서",
+      "ancestorNames": [],
+      "region": null,
+      "activityCount": 3,
+      "programCount": 1
+    },
+    {
+      "id": "08580000-0000-4000-8000-000000000004",
+      "name": "한빛 대학교 창업지원단",
+      "initial": "한",
+      "ancestorNames": [],
+      "region": null,
+      "activityCount": 2,
+      "programCount": 1
+    },
+    {
+      "id": "08580000-0000-4000-8000-000000000005",
+      "name": "오픈소스 연구회",
+      "initial": "오",
+      "ancestorNames": [],
+      "region": null,
+      "activityCount": 1,
+      "programCount": 1
+    },
+    {
+      "id": "08580000-0000-4000-8000-000000000006",
+      "name": "디자인 스튜디오 온",
+      "initial": "디",
+      "ancestorNames": [],
+      "region": null,
+      "activityCount": 1,
+      "programCount": 1
+    }
+  ],
+  "totalCount": 6
+}

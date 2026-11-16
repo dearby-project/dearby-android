@@ -3,6 +3,7 @@ package io.wid.dearby.features.editprofile
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +35,9 @@ internal fun PublicSwitchRow(
             role = Role.Switch,
             onValueChange = onCheckedChange,
         ),
-        supportingContent = note?.let { { Text(it) } },
+        supportingContent = note?.let {
+            { Text(it, style = MaterialTheme.typography.bodySmall) }
+        },
         trailingContent = {
             Switch(
                 checked = checked,

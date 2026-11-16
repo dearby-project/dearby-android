@@ -42,6 +42,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.matchqueue.QueueProgram
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbyButtonSize
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberReduceMotion
@@ -90,7 +93,7 @@ fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modi
                 )
                 Text(
                     stringResource(R.string.queue_intro_sub),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
@@ -99,20 +102,14 @@ fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modi
         // 진입 화면을 열면 처음 초점은 "첫 카드 보기"
         val startFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { startFocus.requestFocus() }
-        Button(
+        DearbyButton(
             onClick = onStart,
+            size = DearbyButtonSize.Large,
             modifier = Modifier.focusRequester(startFocus).align(
                 Alignment.BottomCenter,
-            ).fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp).height(52.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = TealFill,
-                contentColor = OnTealFill,
-            ),
+            ).fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 16.dp),
         ) {
-            Text(
-                stringResource(R.string.queue_intro_start),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Text(stringResource(R.string.queue_intro_start))
         }
     }
 }
@@ -126,7 +123,9 @@ private fun BoxScope.IntroCard(program: QueueProgram, n: Int, count: Int, reduce
         val delay = (count - 1 - n) * STAGGER_TOTAL_MILLIS / maxOf(count - 1, 1)
         rise.animateTo(1f, tween(RISE_MILLIS, delayMillis = delay))
     }
-    val shape = RoundedCornerShape(22.dp)
+    val shape = MaterialTheme.shapes.large
+    val logoShape = MaterialTheme.shapes.small
+    val logoTile = MaterialTheme.colorScheme.background
     Box(
         Modifier
             .align(Alignment.BottomCenter)
@@ -158,7 +157,7 @@ private fun BoxScope.IntroCard(program: QueueProgram, n: Int, count: Int, reduce
                 contentDescription = null,
                 modifier = Modifier.size(
                     64.dp,
-                ).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(10.dp),
+                ).clip(logoShape).background(logoTile).padding(10.dp),
             )
         }
     }

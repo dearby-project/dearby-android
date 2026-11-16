@@ -69,9 +69,25 @@ data class ProgramRoute(val programId: String)
 @Serializable
 data class OrganizationRoute(val organizationId: String)
 
+/** 지원할 수 있는 활동의 전체 목록(홈의 `모두 보기`). 탭 막대가 숨는다 */
+@Serializable
+data object OpenActivitiesRoute
+
 /** 내 활동 참여 이력(홈의 `내 활동 ›`). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
 @Serializable
 data object MyActivityHistoryRoute
+
+/** 받은 명함 상세(명함 탭의 받은 명함 줄 · 교환 직후). 탭 막대가 숨고 세션이 끝나면 닫힌다. [id]는 건넨 기록의 id다 */
+@Serializable
+data class ReceivedCardRoute(val id: String)
+
+/** 내 명함 관리(명함 탭 우상단 · 건넬 명함 고르기 시트). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
+@Serializable
+data object MyCardsRoute
+
+/** 명함 하나 만들기 · 고치기. [cardId]가 null이면 새 명함이다 */
+@Serializable
+data class CardEditRoute(val cardId: String? = null)
 
 /** 로그인한 사용자의 설정 계열 화면인가(프로필 수정 · 프로젝트 상세 포함). 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
 fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
@@ -80,7 +96,9 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
             hasRoute<PermissionsRoute>() || hasRoute<ThemeModeRoute>() ||
             hasRoute<ProfileEditRoute>() || hasRoute<JobRoute>() ||
             hasRoute<ProjectDetailRoute>() ||
-            hasRoute<MyActivityHistoryRoute>()
+            hasRoute<MyActivityHistoryRoute>() ||
+            hasRoute<ReceivedCardRoute>() || hasRoute<MyCardsRoute>() ||
+            hasRoute<CardEditRoute>()
         )
 
 val DearbyTab.route: Any

@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 명함 탭의 "찍기": 상대의 QR을 카메라로 읽는다(사진을 남기지 않는다). 카메라가 없는 기기에도 깔린다 -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
 
     <!-- 백업 규칙: 로그인 토큰을 둔 secure.xml을 백업 · 기기 이전에서 뺀다(API 31 이상 dataExtractionRules, 30 이하 fullBackupContent) -->
     <application
@@ -22,6 +27,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 앱 아이콘을 길게 누르면 나오는 "QR 교환" 바로가기(계약 "QR로 들어가는 길") -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <!-- dearby:// 주소. 어느 경로를 받는지는 app/navigation/DeepLink.kt가 정한다 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

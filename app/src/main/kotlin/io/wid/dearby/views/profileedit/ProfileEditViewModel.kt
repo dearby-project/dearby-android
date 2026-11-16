@@ -42,7 +42,13 @@ private const val BASELINE = "baseline"
  * 바로 저장한다
  */
 @Serializable
-data class Draft(val name: String, val bio: String, val bioPublic: Boolean) {
+data class Draft(
+    val name: String,
+    val bio: String,
+    val bioPublic: Boolean,
+    /** 실명(선택, 본인만 본다). 저장된 옛 초안에는 없어 기본값을 둔다 */
+    val realName: String = "",
+) {
     /** 앞뒤 공백을 지우고 값이 없는 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다 */
     fun normalized(): Draft {
         val trimmedBio = bio.trim()
@@ -50,6 +56,7 @@ data class Draft(val name: String, val bio: String, val bioPublic: Boolean) {
             name = name.trim(),
             bio = trimmedBio,
             bioPublic = bioPublic && trimmedBio.isNotEmpty(),
+            realName = realName.trim(),
         )
     }
 
@@ -58,6 +65,7 @@ data class Draft(val name: String, val bio: String, val bioPublic: Boolean) {
             name = profile.name,
             bio = profile.bio.orEmpty(),
             bioPublic = profile.bioPublic,
+            realName = profile.realName.orEmpty(),
         ).normalized()
     }
 }
@@ -153,6 +161,10 @@ class ProfileEditViewModel(
         it.copy(name = ProfileInput.line(text, ProfileLimits.NAME))
     }
 
+    fun onRealNameChange(text: String) = edit {
+        it.copy(realName = ProfileInput.line(text, ProfileLimits.NAME))
+    }
+
     fun onBioChange(text: String) = edit {
         val bio = ProfileInput.bio(text)
         it.copy(bio = bio, bioPublic = it.bioPublic && bio.isNotBlank())
@@ -177,6 +189,7 @@ class ProfileEditViewModel(
                 // 바꾼 칸만 보낸다: 건드리지 않은 칸을 다른 기기에서 바뀐 값 위에 덮어쓰지 않는다
                 val patch = ProfilePatch(
                     name = next.name.takeIf { it != base.name },
+                    realName = next.realName.takeIf { it != base.realName },
                     bio = next.bio.takeIf { it != base.bio },
                     bioPublic = next.bioPublic.takeIf { it != base.bioPublic },
                 )
