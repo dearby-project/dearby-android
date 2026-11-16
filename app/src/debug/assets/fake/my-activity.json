@@ -1,0 +1,117 @@
+{
+ "activityId": "86d00000-0000-4000-8000-000000000001",
+ "saveType": "APPLIED",
+ "trackIds": [],
+ "savedAt": "2026-11-10T12:35:34Z",
+ "status": "SELECTING",
+ "selectionStatus": "REMAINING",
+ "currentStageId": "5a000000-0000-4000-8000-000000000003",
+ "date": "{{D+3}}",
+ "resolved": {
+  "schedules": [
+   {
+    "id": "5a000000-0000-4000-8000-000000000001",
+    "phase": "SELECTION",
+    "title": "서류 발표",
+    "from": {
+     "date": "{{D-6}}"
+    },
+    "statusOptions": [
+     {
+      "id": "7c000000-0000-4000-8000-000000000001",
+      "kind": "PASSED",
+      "label": "합격"
+     },
+     {
+      "id": "7c000000-0000-4000-8000-000000000002",
+      "kind": "FAILED",
+      "label": "불합격"
+     }
+    ],
+    "record": {
+     "statusOptionId": "7c000000-0000-4000-8000-000000000001",
+     "kind": "PASSED",
+     "label": "합격",
+     "recordedAt": "2026-11-11T10:00:00Z"
+    }
+   },
+   {
+    "id": "5a000000-0000-4000-8000-000000000002",
+    "phase": "SELECTION",
+    "title": "코딩테스트",
+    "from": {
+     "date": "{{D-2}}",
+     "time": "14:00"
+    },
+    "to": {
+     "date": "{{D-2}}",
+     "time": "16:00"
+    },
+    "statusOptions": []
+   },
+   {
+    "id": "5a000000-0000-4000-8000-000000000003",
+    "phase": "SELECTION",
+    "title": "코딩테스트 발표",
+    "from": {
+     "date": "{{D+3}}"
+    },
+    "statusOptions": [
+     {
+      "id": "7c000000-0000-4000-8000-000000000003",
+      "kind": "PASSED",
+      "label": "합격"
+     },
+     {
+      "id": "7c000000-0000-4000-8000-000000000004",
+      "kind": "FAILED",
+      "label": "불합격"
+     }
+    ],
+    "record": null
+   }
+  ]
+ },
+ "approvalStatus": null,
+ "activity": {
+  "id": "86d00000-0000-4000-8000-000000000001",
+  "programId": "79c60000-0000-4000-8000-000000000001",
+  "name": "테크 컨퍼런스 2026",
+  "recruitment": {
+   "from": {
+    "date": "2026-11-01"
+   },
+   "to": {
+    "date": "2026-12-10"
+   }
+  },
+  "period": {
+   "from": {
+    "date": "2026-12-20",
+    "time": "10:00"
+   },
+   "to": {
+    "date": "2026-12-20",
+    "time": "18:00"
+   }
+  },
+  "place": {
+   "name": "코엑스 그랜드볼룸",
+   "address": "서울 강남구 영동대로 513",
+   "short": "서울 강남"
+  },
+  "recruitmentStatus": "OPEN",
+  "program": {
+   "id": "79c60000-0000-4000-8000-000000000001",
+   "name": "테크 컨퍼런스",
+   "kind": "CONFERENCE",
+   "description": "만드는 사람들이 모이는 하루",
+   "organization": {
+    "id": "08580000-0000-4000-8000-000000000001",
+    "name": "디어바이",
+    "initial": "디",
+    "ancestors": []
+   }
+  }
+ }
+}

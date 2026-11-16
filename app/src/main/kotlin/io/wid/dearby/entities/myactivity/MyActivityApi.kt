@@ -72,8 +72,26 @@ class MyActivityApi(private val api: ApiClient) {
         api.delete("/v1/my-activities/$activityId")
     }
 
+    /**
+     * 선발 단계에 내 결과를 남기거나 바꾼다(participation.md "PUT · DELETE /v1/stage-records/{scheduleId}"). 그 일정이 딸린 활동의
+     * 내 활동을 돌려준다. 지원함이 아니면 409 `NOT_APPLIED`, 고른 구분에 없는 일정이면 409 `STAGE_NOT_IN_MY_SCHEDULES`
+     */
+    suspend fun recordStage(scheduleId: String, statusOptionId: String): MyActivity {
+        require(isUuid(scheduleId))
+        return api.put("/v1/stage-records/$scheduleId", StageRecordBody(statusOptionId))
+    }
+
+    /** 남긴 결과를 지워 대기로 되돌린다(기록이 없어도 200). 내 활동을 돌려준다 */
+    suspend fun clearStage(scheduleId: String): MyActivity {
+        require(isUuid(scheduleId))
+        return api.decode(api.send("DELETE", "/v1/stage-records/$scheduleId"))
+    }
+
     companion object {
         const val PAGE_SIZE = 5
         const val HISTORY_PAGE_SIZE = 100
     }
 }
+
+@Serializable
+private data class StageRecordBody(val statusOptionId: String)

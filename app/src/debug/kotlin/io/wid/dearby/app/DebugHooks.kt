@@ -50,7 +50,7 @@ internal fun debugHttpClient(app: Application): OkHttpClient =
 class FakeModeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 시스템 알림 확인: --es notify activity|card|qr|guest 로 서버 푸시와 같은 data의 알림을 띄운다(모드는 바꾸지 않는다)
+        // 시스템 알림 확인: --es notify activity|card|qr|guest|stage 로 서버 푸시와 같은 data의 알림을 띄운다(모드는 바꾸지 않는다)
         intent.getStringExtra("notify")?.let {
             PushNotifications.show(this, sampleNotification(it))
             finish()
@@ -74,6 +74,15 @@ private fun sampleNotification(kind: String): Map<String, String> = when (kind) 
         "kind" to "GIVEN",
         "receivedCardId" to "3d06a2bf-0000-4000-8000-000000000001",
         "handle" to "haneul",
+    )
+
+    "stage" -> mapOf(
+        "type" to "STAGE_QUESTION",
+        "notificationId" to "a0000000-0000-4000-8000-0000000000a6",
+        "activityId" to "86d00000-0000-4000-8000-000000000001",
+        "scheduleId" to "5a000000-0000-4000-8000-000000000003",
+        "title" to "테크 컨퍼런스 2026 · 코딩테스트 발표일이에요",
+        "body" to "결과를 남겨 주세요",
     )
 
     "qr", "guest" -> mapOf(
@@ -120,6 +129,10 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
         val url = request.url
         val path = url.encodedPath
         val file = when {
+            // 선발 결과 기록: 남기면 마지막 발표에 합격이 붙은 기록, 지우면 처음 기록
+            path.startsWith("/v1/stage-records/") ->
+                if (request.method == "PUT") "my-activity-recorded" else "my-activity"
+
             request.method == "DELETE" -> ""
 
             path == "/v1/profiles/me" -> "profile"
@@ -147,6 +160,9 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
             path == "/v1/identities/me" -> "empty-list"
 
             path == "/v1/my-activities" -> "empty-list"
+
+            // 내 기록: 테크 컨퍼런스(86d0…)만 지원함으로 담겨 있다
+            path == "/v1/my-activities/86d00000-0000-4000-8000-000000000001" -> "my-activity"
 
             // 발견 목록: 모집 중은 두 쪽(둘째 쪽에 한 줄이 겹쳐 온다), 모집 예정은 한 쪽, 분야를 고르면 둘을 이은 것
             path == "/v1/discover/activities" -> when {

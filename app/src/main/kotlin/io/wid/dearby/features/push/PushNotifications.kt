@@ -22,6 +22,11 @@ object PushNotifications {
     const val ACTION_OPEN = "io.wid.dearby.action.OPEN_NOTIFICATION"
     const val EXTRA_DATA = "io.wid.dearby.extra.NOTIFICATION_DATA"
 
+    /** 선발 결과 묻기(`STAGE_QUESTION`)의 통과 · 탈락 행동. 앱의 받는 쪽(StageAnswerReceiver)이 같은 extra를 읽는다 */
+    const val ACTION_STAGE_ANSWER = "io.wid.dearby.action.STAGE_ANSWER"
+    const val EXTRA_KIND = "io.wid.dearby.extra.STAGE_KIND"
+    const val EXTRA_TAG = "io.wid.dearby.extra.NOTIFICATION_TAG"
+
     private enum class Channel(val id: String, val nameRes: Int, val descriptionRes: Int) {
         Recruitment(
             "recruitment",
@@ -36,6 +41,11 @@ object PushNotifications {
         "RECRUITMENT_OPENED", "NEW_RECRUITMENT", "RECRUITMENT_DEADLINE" -> Channel.Recruitment
         CARD_EXCHANGED -> Channel.Cards
         else -> Channel.Other
+    }
+
+    /** 행동 버튼으로 답한 알림을 걷는다 */
+    fun cancel(context: Context, tag: String) {
+        NotificationManagerCompat.from(context).cancel(tag, 0)
     }
 
     /** 앱이 시작할 때 채널을 만든다(설정 앱에서 채널별로 끌 수 있게 미리 보인다) */
@@ -73,7 +83,7 @@ object PushNotifications {
             open,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(context, channelOf(type).id)
+        val builder = NotificationCompat.Builder(context, channelOf(type).id)
             .setSmallIcon(R.drawable.ic_stat_dearby)
             .setColor(context.getColor(R.color.ic_launcher_background))
             .setContentTitle(title)
@@ -82,13 +92,39 @@ object PushNotifications {
             .setContentIntent(content)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-        manager.notify(key, 0, notification)
+        // 선발 결과 묻기: 통과 · 탈락을 알림에서 바로 남긴다(서버 notification.md "시스템 알림 행동 버튼", ㉖-e)
+        if (type == "STAGE_QUESTION" && data["scheduleId"] != null && data["activityId"] != null) {
+            listOf(
+                "PASSED" to R.string.push_action_passed,
+                "FAILED" to R.string.push_action_failed,
+            ).forEach { (kind, label) ->
+                val answer = Intent(ACTION_STAGE_ANSWER).setPackage(context.packageName)
+                    .putExtra(
+                        EXTRA_DATA,
+                        Bundle().apply {
+                            data.forEach { (k, v) -> putString(k, v) }
+                        },
+                    )
+                    .putExtra(EXTRA_KIND, kind)
+                    .putExtra(EXTRA_TAG, key)
+                builder.addAction(
+                    0,
+                    context.getString(label),
+                    PendingIntent.getBroadcast(
+                        context,
+                        (key + kind).hashCode(),
+                        answer,
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    ),
+                )
+            }
+        }
+        manager.notify(key, 0, builder.build())
     }
 
-    /** 누른 시스템 알림의 data. 이 앱이 만든 intent가 아니면 null */
+    /** 누른 시스템 알림(또는 그 행동 버튼)의 data. 이 앱이 만든 intent가 아니면 null */
     fun dataOf(intent: Intent?): Map<String, String>? {
-        if (intent?.action != ACTION_OPEN) return null
+        if (intent?.action != ACTION_OPEN && intent?.action != ACTION_STAGE_ANSWER) return null
         val bundle = runCatching { intent.getBundleExtra(EXTRA_DATA) }.getOrNull() ?: return null
         return bundle.keySet().mapNotNull { k -> bundle.getString(k)?.let { k to it } }.toMap()
     }
