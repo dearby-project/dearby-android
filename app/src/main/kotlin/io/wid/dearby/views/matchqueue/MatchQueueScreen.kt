@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -71,6 +72,8 @@ import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.cardFill
+import io.wid.dearby.shared.ui.isDearbyDark
 import io.wid.dearby.shared.ui.rememberReduceMotion
 import io.wid.dearby.widgets.matchqueue.QueueEnd
 import io.wid.dearby.widgets.matchqueue.QueueIntro
@@ -212,10 +215,7 @@ private fun CardStage(
             if (hasNext) {
                 Box(
                     Modifier.matchParentSize().padding(start = 12.dp, end = 12.dp, top = 14.dp)
-                        .background(
-                            MaterialTheme.colorScheme.background,
-                            MaterialTheme.shapes.large,
-                        )
+                        .background(cardFill(), MaterialTheme.shapes.large)
                         .border(
                             0.5.dp,
                             MaterialTheme.colorScheme.outlineVariant,
@@ -283,7 +283,8 @@ private fun TopRow(
         CloseButton(onClose, Modifier.focusRequester(closeFocus))
         Surface(
             shape = RoundedCornerShape(percent = 50),
-            color = MaterialTheme.colorScheme.background,
+            // 테두리 배지: 다크에서는 면을 올리지 않고 선만 둔다
+            color = if (isDearbyDark()) Color.Transparent else MaterialTheme.colorScheme.background,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Text(

@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -50,6 +51,7 @@ import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyValueRow
 import io.wid.dearby.shared.ui.EntrySheetFrame
+import io.wid.dearby.shared.ui.isDearbyDark
 
 /**
  * 현직업 한 건을 더하거나 고치는 시트(직업 시안 "현직업 시트"): 폼(조직 · 직무 줄) → 고르기 → 폼을 한 시트 안에서 본문만
@@ -254,7 +256,8 @@ private fun OrganizationRadioRow(
 private fun GroupBadge() {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.background,
+        // 테두리 배지는 면을 올리지 않는다: 다크에서는 놓인 면이 비치게 투명
+        color = if (isDearbyDark()) Color.Transparent else MaterialTheme.colorScheme.background,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Text(
