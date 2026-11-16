@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.wid.dearby.app.navigation.DeepLink
+import io.wid.dearby.features.push.PushNotifications
 
 class MainActivity : ComponentActivity() {
     // 아직 처리하지 않은 dearby:// 링크. 처리하면 비운다
@@ -39,11 +40,19 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         graph.signIn.onResume()
         graph.github.onResume()
+        // 설정 앱에서 알림 권한을 바꾸고 돌아왔으면 푸시 토큰을 맞춘다
+        graph.syncPushIfPermissionChanged()
     }
 
     // 로그인 · GitHub 콜백은 화면을 그리기 전에 바로 해당 흐름으로 넘기고(onResume보다 먼저), 나머지 링크는 DearbyApp이 처리한다.
     // 주소에 1회용 code가 있을 수 있어 로그에 남기지 않는다
     private fun receive(intent: Intent, linksToo: Boolean) {
+        // 시스템 알림을 눌러 들어왔다: data로 열 곳을 정한다. 다시 만들 때 또 열지 않게 action을 지운다
+        PushNotifications.dataOf(intent)?.let { data ->
+            setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
+            if (linksToo) pendingLink = DeepLink.fromNotification(data)
+            return
+        }
         val link = DeepLink.from(
             intent.data,
             runCatching { intent.getStringExtra(DeepLink.CLAIM_CODE_EXTRA) }.getOrNull(),

@@ -19,6 +19,9 @@ camerax = "1.6.2"
 zxing = "3.5.4"
 # 코어(vendor/dearby-core)의 생성된 Kotlin 코드가 JNA로 .so를 부른다
 jna = "5.17.0"
+# 푸시(FCM). google-services 플러그인은 app/google-services.json이 있을 때만 붙인다(README "푸시")
+firebaseBom = "35.1.0"
+googleServices = "4.5.0"
 ktlintGradle = "14.2.0"
 # 저장할 때 도는 Homebrew ktlint CLI와 같은 버전
 ktlint = "1.8.0"
@@ -46,9 +49,12 @@ androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", versi
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }

@@ -97,6 +97,14 @@ data object MyCardsRoute
 @Serializable
 data class CardEditRoute(val cardId: String? = null)
 
+/** 알림 목록(홈 머리의 종). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
+@Serializable
+data object NotificationsRoute
+
+/** 알림 설정(설정 › 환경설정 › 알림) */
+@Serializable
+data object NotificationSettingsRoute
+
 /** 로그인한 사용자의 설정 계열 화면인가(프로필 수정 · 프로젝트 상세 포함). 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
 fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
     (
@@ -106,7 +114,8 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
             hasRoute<ProjectDetailRoute>() ||
             hasRoute<MyActivityHistoryRoute>() ||
             hasRoute<ReceivedCardRoute>() || hasRoute<MyCardsRoute>() ||
-            hasRoute<CardEditRoute>()
+            hasRoute<CardEditRoute>() ||
+            hasRoute<NotificationsRoute>() || hasRoute<NotificationSettingsRoute>()
         )
 
 val DearbyTab.route: Any

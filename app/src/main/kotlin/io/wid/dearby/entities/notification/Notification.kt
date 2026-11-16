@@ -1,0 +1,96 @@
+package io.wid.dearby.entities.notification
+
+import io.wid.dearby.shared.lib.isUuid
+import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.OffsetDateTime
+
+/**
+ * 알림 기록 하나(서버 notification.md "알림 기록"): 보낸 때의 글이다. [message]는 늘 [subject]로 시작하고 화면은 그 길이만큼을 굵게
+ * 그린다. [readAt]이 null이면 안 읽음이다. [data]는 종류마다의 문자열 키 · 값(푸시 data에도 같은 키로 온다)
+ */
+@Serializable
+data class AppNotification(
+    val id: String,
+    val type: String,
+    val subject: String = "",
+    val message: String = "",
+    val iconUrl: String? = null,
+    val thumbnailUrl: String? = null,
+    val activityId: String? = null,
+    val data: Map<String, String> = emptyMap(),
+    val createdAt: String,
+    val readAt: String? = null,
+) {
+    val unread: Boolean get() = readAt == null
+
+    /** 보낸 시각. 모양이 틀리면 null(날짜 소제목 · 시각을 그리지 않는다) */
+    val sentAt: Instant? get() = runCatching {
+        OffsetDateTime.parse(createdAt).toInstant()
+    }.getOrNull()
+
+    /** 굵게 그릴 앞부분의 길이. [message]가 [subject]로 시작하지 않으면 0(굵은 부분 없이 그린다) */
+    val subjectLength: Int
+        get() = if (subject.isNotEmpty() && message.startsWith(subject)) subject.length else 0
+
+    val target: NotificationTarget get() = notificationTarget(type, activityId, data)
+}
+
+@Serializable
+internal data class NotificationPage(val items: List<AppNotification>, val totalCount: Int = 0)
+
+@Serializable
+internal data class UnreadCount(val unreadCount: Int = 0)
+
+/**
+ * 알림 설정(서버 notification.md "알림 설정(사용자)"). 바꾼 적이 없으면 모두 켜짐이다. 설정은 푸시만 켜고 끈다(꺼도 목록에는 남는다).
+ * [eventInProgress]는 행사 진행 중 표시를 기기마다 같게 두려고 서버가 저장만 하는 칸이다
+ */
+@Serializable
+data class NotificationSettings(
+    val newRecruitment: Boolean = true,
+    val stageQuestion: Boolean = true,
+    val eventInProgress: Boolean = true,
+)
+
+/** 알림을 누르면 열 곳. 목록 줄과 시스템 알림이 같은 규칙을 쓴다 */
+sealed interface NotificationTarget {
+    data class Activity(val id: String) : NotificationTarget
+
+    /** 받은 명함 상세(연락처 탭 위) */
+    data class ReceivedCard(val id: String) : NotificationTarget
+
+    /** QR 탭: 내 QR을 찍은 사람이 아직 명함을 주지 않았거나 가입하지 않은 사람이다(건넨 명함을 거둘 수 있다) */
+    data object Qr : NotificationTarget
+
+    /** 열 곳이 없다(시험 알림 · 활동이 없는 알림) */
+    data object None : NotificationTarget
+}
+
+/**
+ * 알림 종류 · 활동 · data로 열 곳을 정한다(서버 notification.md "종류"):
+ * - `CARD_EXCHANGED`: `receivedCardId`가 있으면 그 받은 명함(`GIVEN`과 옛 교환 알림은 늘 있다). `RECEIVED`인데 아직 받은 명함이
+ *   없거나 가입하지 않은 사람(`guest`)이면 QR 탭
+ * - 그 밖(`RECRUITMENT_OPENED` · 모르는 종류 포함): `activityId`가 있으면 그 활동 상세
+ *
+ * 푸시 data는 어느 앱이든 보낼 수 있는 값이 아니지만(우리 서버만 보낸다) id는 모양을 확인한 뒤에만 쓴다
+ */
+fun notificationTarget(
+    type: String,
+    activityId: String?,
+    data: Map<String, String>,
+): NotificationTarget {
+    if (type == CARD_EXCHANGED) {
+        val received = data["receivedCardId"]?.takeIf(::isUuid)
+        return when {
+            data["guest"] == "true" -> NotificationTarget.Qr
+            received != null -> NotificationTarget.ReceivedCard(received)
+            else -> NotificationTarget.Qr
+        }
+    }
+    val activity = activityId?.takeIf(::isUuid) ?: return NotificationTarget.None
+    return NotificationTarget.Activity(activity)
+}
+
+const val CARD_EXCHANGED = "CARD_EXCHANGED"
+const val RECRUITMENT_OPENED = "RECRUITMENT_OPENED"

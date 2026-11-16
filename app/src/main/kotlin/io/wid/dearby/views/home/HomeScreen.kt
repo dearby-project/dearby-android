@@ -14,11 +14,17 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -85,6 +91,8 @@ fun HomeScreen(
     onOpenAllActivities: () -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
+    unreadCount: Int = 0,
+    onOpenNotifications: (() -> Unit)? = null,
 ) {
     val openState by open.state.collectAsState()
     val mineState by mine.state.collectAsState()
@@ -150,6 +158,14 @@ fun HomeScreen(
                         stringResource(R.string.tab_home),
                         Modifier.padding(start = DearbySpacing.titleInset),
                     )
+                },
+                actions = {
+                    // 알림(로그인했을 때만): 종 아이콘에 안 읽은 수 배지(Material BadgedBox, 100개부터 99+)
+                    if (onOpenNotifications !=
+                        null
+                    ) {
+                        NotificationBell(unreadCount, onOpenNotifications)
+                    }
                 },
             )
         },
@@ -221,6 +237,26 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NotificationBell(unread: Int, onClick: () -> Unit) {
+    val label = if (unread > 0) {
+        stringResource(R.string.notifications_bell_unread, unread)
+    } else {
+        stringResource(R.string.notifications_title)
+    }
+    IconButton(onClick = onClick) {
+        BadgedBox(
+            badge = {
+                if (unread > 0) {
+                    Badge { Text(if (unread > 99) "99+" else unread.toString()) }
+                }
+            },
+        ) {
+            Icon(Icons.Outlined.Notifications, contentDescription = label)
         }
     }
 }

@@ -7,7 +7,12 @@ import android.content.res.AssetManager
 import android.os.Bundle
 import android.os.Process
 import androidx.core.content.edit
+import io.wid.dearby.features.push.PushNotifications
 import io.wid.dearby.shared.storage.SecureStorage
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -45,6 +50,12 @@ internal fun debugHttpClient(app: Application): OkHttpClient =
 class FakeModeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 시스템 알림 확인: --es notify activity|card|qr|guest 로 서버 푸시와 같은 data의 알림을 띄운다(모드는 바꾸지 않는다)
+        intent.getStringExtra("notify")?.let {
+            PushNotifications.show(this, sampleNotification(it))
+            finish()
+            return
+        }
         prefs(this).edit(commit = true) {
             putBoolean("on", intent.getBooleanExtra("on", true))
             putString("scenario", intent.getStringExtra("scenario"))
@@ -52,6 +63,35 @@ class FakeModeActivity : Activity() {
         finishAndRemoveTask()
         Process.killProcess(Process.myPid())
     }
+}
+
+private fun sampleNotification(kind: String): Map<String, String> = when (kind) {
+    "card" -> mapOf(
+        "type" to "CARD_EXCHANGED",
+        "notificationId" to "a0000000-0000-4000-8000-0000000000a2",
+        "title" to "김하늘님이 명함을 줬어요",
+        "body" to "받은 명함에서 볼 수 있어요",
+        "kind" to "GIVEN",
+        "receivedCardId" to "3d06a2bf-0000-4000-8000-000000000001",
+        "handle" to "haneul",
+    )
+
+    "qr", "guest" -> mapOf(
+        "type" to "CARD_EXCHANGED",
+        "notificationId" to "a0000000-0000-4000-8000-0000000000a3",
+        "title" to if (kind == "guest") "가입하지 않은 사람이 내 명함을 받았어요" else "이도윤님이 내 명함을 받았어요",
+        "body" to "",
+        "kind" to "RECEIVED",
+        "givenCardId" to "3d06a2bf-0000-4000-8000-000000000002",
+    ) + if (kind == "guest") mapOf("guest" to "true") else mapOf("handle" to "doyun")
+
+    else -> mapOf(
+        "type" to "RECRUITMENT_OPENED",
+        "notificationId" to "a0000000-0000-4000-8000-0000000000a1",
+        "activityId" to "aaaa0000-0000-4000-8000-000000000001",
+        "title" to "SSAFY 15기 모집이 시작됐어요",
+        "body" to "지금 지원할 수 있어요",
+    )
 }
 
 // 로그인 토큰 자리에만 가짜 값을 돌려주고 쓰지 않는다(진짜 저장소의 토큰을 건드리지 않는다)
@@ -83,6 +123,22 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
             request.method == "DELETE" -> ""
 
             path == "/v1/profiles/me" -> "profile"
+
+            // 알림: 목록 · 안 읽은 수 · 읽음(204) · 설정(PATCH는 보낸 칸을 덮어 돌려준다) · 기기 토큰
+            path == "/v1/notifications/me/unread-count" -> "unread-count"
+
+            path.startsWith("/v1/notifications") ->
+                if (request.method == "PATCH") "" else "notifications"
+
+            path == "/v1/notification-settings/me" -> {
+                if (request.method == "PATCH") {
+                    val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
+                    return ok(request, merged(read("notification-settings"), body))
+                }
+                "notification-settings"
+            }
+
+            path == "/v1/push-tokens" -> "push-token"
 
             path == "/v1/profiles/me/activities" -> "profile-activities"
 
@@ -186,6 +242,25 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
             .message("fake")
             .body((body ?: "").toResponseBody("application/json".toMediaType()))
             .build()
+    }
+
+    private fun ok(request: okhttp3.Request, body: String): Response = Response.Builder()
+        .request(request)
+        .protocol(Protocol.HTTP_1_1)
+        .code(200)
+        .message("fake")
+        .body(body.toResponseBody("application/json".toMediaType()))
+        .build()
+
+    // 고정 응답에 PATCH 본문의 칸을 덮는다(바꾼 설정이 그대로 돌아오게)
+    private fun merged(base: String, patch: String): String {
+        val json = Json
+        val patched = runCatching { json.parseToJsonElement(patch).jsonObject }.getOrNull()
+            ?: return base
+        val fields = json.parseToJsonElement(base).jsonObject + patched.filterValues {
+            it !is JsonNull
+        }
+        return JsonObject(fields).toString()
     }
 
     private fun problem(request: okhttp3.Request, status: Int, code: String): Response =

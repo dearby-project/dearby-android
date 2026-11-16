@@ -75,7 +75,7 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 
 | 파일 | 쓰는 곳 | 붙일 때 |
 | --- | --- | --- |
-| `google-services.json` | Firebase(푸시 등) | Google 서비스 Gradle 플러그인을 붙일 때 `app/`으로 옮깁니다 |
+| `google-services.json` | Firebase(푸시) | `app/google-services.json`으로 복사해 둡니다(`cp secrets/google-services.json app/`, 커밋하지 않음). 이 파일이 있을 때만 빌드가 Google 서비스 플러그인을 붙입니다(아래 "푸시와 알림") |
 | `android-upload.jks` | Google Play 업로드 키(출시 서명) | 출시 서명 설정에서 읽습니다 |
 | `signing.env` | 업로드 키의 경로 · 비밀번호 · 별칭 | 같은 곳 |
 | `mobile.env` | `GOOGLE_SERVER_CLIENT_ID`(Credential Manager Google 로그인에서 서버가 검증하는 웹 클라이언트) | 그 값을 빌드 설정 `DEARBY_GOOGLE_SERVER_CLIENT_ID`로 넣습니다(아래 "로그인") |
@@ -156,7 +156,7 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 - **바로가기**: 앱 아이콘을 길게 누르면 `QR 교환`이 나오고(`res/xml/shortcuts.xml`) `dearby://cards`로 QR 탭을 엽니다.
 - **홈의 빠른 단추**: `QR 교환`은 QR 탭이 생겨 뺐습니다. `오늘 시간표`는 시간표가 생기면 더합니다(오늘 일정이 없으면 단추 없음).
 - **가짜 데이터로 화면 보기(Debug만)**: 로그인 없이 로그인 뒤 화면을 보려면 `adb -s <에뮬레이터> shell am start -n io.wid.dearby/.app.FakeModeActivity --ez on true`로 켜고 앱을 다시 엽니다(끄기는 `--ez on false`). 내 QR이 찍힌 상태는 `--es scenario <이름>`: `redeemed`(처음 받는 사람) · `known`(전에 받은 사이) · `gave`(찍힌 뒤 명함을 줌) · `guest`(가입하지 않은 사람). 옮기기는 코드가 `fail…`이면 실패, `none…`이면 0장, 그 밖은 2장입니다. 켜면 로그인한 것처럼 시작하고 모든 서버 요청에 `app/src/debug/assets/fake`의 고정 응답을 돌려주며 서버로는 아무것도 보내지 않습니다. 코드는 `app/src/debug`에만 있고 Release에는 빈 구현(`app/src/release`)이 들어갑니다.
-- 아직 없는 것: 받은 명함 찾기 · 활동별 묶기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. `GET /v1/given-cards`의 모양은 `receiver`가 null · `guest: true`인 게스트 기록까지 읽게 해 두었다), 교환 알림(`CARD_EXCHANGED`)에서 열기, 연락처 앱으로 내보내기.
+- 아직 없는 것: 받은 명함 찾기 · 활동별 묶기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. `GET /v1/given-cards`의 모양은 `receiver`가 null · `guest: true`인 게스트 기록까지 읽게 해 두었다), 연락처 앱으로 내보내기. 교환 알림(`CARD_EXCHANGED`)을 누르면 여는 곳은 아래 "푸시와 알림"입니다.
 
 ## 설정
 
@@ -166,6 +166,7 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 | --- | --- | --- |
 | 설정(`views/settings/SettingsScreen`) | 사진 · 이름 카드(프로필이 있을 때만, 프로필 수정으로) → 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 ↗ · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 `Dearby 버전 (빌드)` · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries` |
 | 계정(`AccountSettingsScreen`) | 핸들(바꾸기 시트) → 연결된 로그인(연결 · 해제) → 계정 삭제(확인 대화상자) · 가입일 | `PATCH /v1/profiles/me`, `GET /v1/identities/me`, `POST /v1/identities/{google\|apple-web\|discord}`, `DELETE /v1/identities/{provider}`, `DELETE /v1/users/me` |
+| 알림(`NotificationSettingsScreen`) | 시스템 알림이 꺼져 있으면 맨 위 "알림이 꺼져 있어요" · `알림 켜기` → 모집 › 새 모집 알림 → 내 활동 › 선발 결과 묻기(스위치) | `GET` · `PATCH /v1/notification-settings/me` |
 | 권한(`PermissionsScreen`) | 캘린더 접근: 지금 상태, 누르면 앱 정보 설정 | 없음(`checkSelfPermission`으로 읽기만) |
 | 화면 모드(`ThemeModeScreen`) | 시스템 · 라이트 · 다크 라디오 줄 | 없음 |
 
@@ -177,7 +178,7 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 - 지원팀 문의 시트는 이메일(프로필 이메일 연락처로 미리 채움, 254자)과 내용(2000자)을 보냅니다. 쓴 것이 있으면 스와이프 · 바깥 · 뒤로 가기 · 취소가 한 번 묻습니다(`confirmValueChange`). 429는 "지금은 문의를 받지 못해요" 안내입니다.
 - 권한 줄은 앱이 `READ_CALENDAR`를 매니페스트에 선언했는지부터 봅니다. 선언하지 않았으면 "아직 묻지 않음"의 누를 수 없는 줄이고, 선언했으면 허용됨 · 허용 안 됨이며 누르면 앱 정보 설정으로 갑니다. 선언은 캘린더를 쓰는 기능(겹침 확인)이 하고 이 화면은 요청하지 않습니다.
 - 스토어 줄은 `https://play.google.com/store/apps/details?id=io.wid.dearby`를 엽니다. 약관 링크는 `DEARBY_WEB_ORIGIN`의 `/terms` · `/privacy` · `/licenses`입니다.
-- 아직 없는 것: 알림, 사용 통계 · 광고 데이터 공유, 차단한 사람.
+- 아직 없는 것: 사용 통계 · 광고 데이터 공유, 차단한 사람, 행사 진행 중 표시 스위치(서버 `eventInProgress`. 진행 중 알림이 생길 때 더한다).
 
 ## 프로필 수정
 
@@ -427,6 +428,19 @@ App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기
 - **발견 탭**: 위에서 아래로 검색 → 맞춤 대기열 카드(로그인한 회원만, 예시 데이터) → 분야로 찾기(`GET /v1/fields?recruiting=true`, 가로로 넘기는 칩 `DearbyChip`) → 곧 모집해요(`recruitmentStatus=UPCOMING`, 처음 다섯 줄과 `모두 보기`로 그 자리에서 펴기) → 조직(`GET /v1/discover/organizations`, 줄마다 `활동 n개`). 보여 줄 것이 없는 묶음은 그리지 않고, 하나도 없으면 "아직 모집 중이거나 모집 예정인 활동이 없어요" 한 줄입니다. 분야를 고르면 "곧 모집해요" 자리에 "{분야} 활동"(모집 중 먼저, 이어서 모집 예정, `?fieldId=`)이 오고 조직도 그 분야 것만 남습니다. 고른 칩을 다시 누르면 풉니다.
 - **검색**: 입력이 0.3초 멈추면 활동(`GET /v1/activities?q=`) · 시리즈(`/v1/programs?q=`) · 조직(`/v1/organizations?q=`)을 함께 찾아 묶음 대신 보여 줍니다. 모집이 끝난 활동은 지난 활동의 상태 줄로 그립니다. 없으면 "‘검색어’에 맞는 활동이나 조직이 없어요"입니다.
 - **열리면 알림**(`features/recruitmentalert`): "곧 모집해요"의 줄 아래에는 작은 단추로, 모집 예정인 활동의 상세에는 행동 줄의 타일로 있습니다(담기 타일 `내 활동에 추가` 뒤에 같은 부품 `DearbyTile`로 나란히, 폭을 똑같이 나눔). 걸지 않았으면 바탕색 면의 `열리면 알림`, 걸었으면 민트 면의 `알림 받는 중`이고(담은 상태의 타일과 같은 표현) 다시 누르면 풉니다(`PUT` · `DELETE /v1/recruitment-alerts/{id}`). 로그아웃 상태면 로그인 시트를 먼저 올리고 로그인하면 이어서 겁니다. 목록은 줄의 `recruitmentAlert`로, 상세는 `GET /v1/recruitment-alerts/{id}`로 처음 상태를 압니다.
+
+## 푸시와 알림
+
+서버의 [notification.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/notification.md)를 따릅니다. 푸시는 FCM이고 서버는 Android에 **data 메시지만** 보내 앱이 시스템 알림을 그립니다.
+
+- **빌드 연결**: `secrets/google-services.json`을 `app/`에 복사해 두면(`.gitignore`가 뺍니다) `app/build.gradle.kts`가 Google 서비스 플러그인(`com.google.gms.google-services`)을 붙이고, 없으면(CI · 새로 받은 저장소) 붙이지 않습니다. 그때 앱은 Firebase가 초기화되지 않아 토큰 올리기를 건너뜁니다(`PushRegistrar.available`). 의존성은 Firebase BOM + `firebase-messaging`입니다.
+- **토큰**(`features/push/PushRegistrar`): 로그인해 있고 시스템 알림이 허용돼 있으면 `POST /v1/push-tokens {token, platform: "ANDROID"}`로 올리고 돌려받은 `id`만 저장합니다(토큰 값은 저장 · 로그 안 함). 올리는 때: 앱 시작 · 로그인 · FCM 새 토큰(`onNewToken`) · 권한이 바뀌고 앱으로 돌아왔을 때. 알림 권한이 꺼져 있으면 올려 둔 토큰을 지웁니다(`DELETE /v1/push-tokens/{id}`). 로그아웃(`AppGraph.signOut`) · 탈퇴(`AppGraph.deleteAccount`)는 세션이 끝나기 전에 먼저 지웁니다(3초 안에 안 끝나면 그냥 로그아웃). 서버 푸시가 꺼져 있으면(503 `PROVIDER_DISABLED`) 조용히 넘어갑니다.
+- **권한**(Android 13+ `POST_NOTIFICATIONS`): 시작할 때 묻지 않고 알림이 필요한 동작 바로 뒤에 한 번 묻습니다: "열리면 알림"을 걸었을 때(`RecruitmentAlertController.alertSet` → `app/NotificationPermission`), 또는 알림 설정의 `알림 켜기`. 한 번 물은 뒤로는 시스템의 이 앱 알림 설정을 엽니다.
+- **시스템 알림**(`app/DearbyMessagingService` → `features/push/PushNotifications`): `data.title` · `data.body`로 그립니다. 채널은 `모집 알림`(열리면 알림 · 새 모집 · 마감) · `명함` · `그 밖의 알림`(시험 알림 `TEST` 포함)입니다. 작은 아이콘은 앱 캐릭터를 단색으로 줄인 `ic_stat_dearby`입니다. 누르면 MainActivity가 data를 받아 `PATCH /v1/notifications/{notificationId} {read: true}` 뒤 열 곳으로 갑니다.
+- **누르면 열 곳**(`entities/notification/notificationTarget`, 목록 줄과 시스템 알림이 같은 규칙): `CARD_EXCHANGED`는 `data.receivedCardId`가 있으면 받은 명함(연락처 탭 위, `GIVEN`과 옛 교환 알림은 늘 있음), `RECEIVED`인데 아직 받은 명함이 없거나 가입하지 않은 사람(`guest`)이면 QR 탭. 그 밖(`RECRUITMENT_OPENED` · 모르는 종류)은 `activityId`의 활동 상세, 없으면 읽음만 합니다. id는 UUID 모양만 받습니다.
+- **알림 목록**(`views/notifications`, 홈 머리 오른쪽 종 아이콘. 로그인했을 때만): 종에는 안 읽은 수 배지(Material `BadgedBox`, 100부터 `99+`, `GET /v1/notifications/me/unread-count`)가 붙고 홈에 올 때 · 푸시가 올 때 새로 받습니다. 목록은 `GET /v1/notifications/me` 20개씩(끝에서 이어 받기, id로 겹침 거르기), 보낸 날(서울)의 날짜 소제목 아래 줄마다 왼쪽 원형 그림(`iconUrl`, 없으면 `subject` 첫 글자) · `message`(앞의 `subject` 길이만큼 굵게) · 보낸 시각, 안 읽었으면 왼쪽 청록 점(화면 읽기는 "읽지 않음"을 먼저), 오른쪽 썸네일(있을 때만)입니다. 누른 줄만 읽음으로 하고(목록을 연다고 모두 읽지 않음) 앱 막대의 `모두 읽음`이 `PATCH /v1/notifications/me`입니다. 비면 "아직 알림이 없어요"(웹과 같음).
+- **가짜 데이터**: `notifications.json` · `unread-count.json` · `notification-settings.json`(PATCH는 보낸 칸을 덮어 돌려줌) · `push-token.json`. 시스템 알림은 `adb -s <에뮬레이터> shell am start -n io.wid.dearby/.app.FakeModeActivity --es notify activity|card|qr|guest`로 서버 푸시와 같은 data의 알림을 띄웁니다.
+- 만들지 않은 것: `STAGE_QUESTION`의 시스템 알림 행동 버튼(통과 · 탈락)과 행 안 버튼(서버에 보내는 곳이 아직 없음, #112), 푸시의 그림, 시험 알림 단추.
 
 ## 프로그램과 조직 화면
 
