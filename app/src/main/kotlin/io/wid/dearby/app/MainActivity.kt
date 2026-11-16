@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
     private fun receive(intent: Intent, linksToo: Boolean) {
         val link = DeepLink.from(intent.data)
         if (link is DeepLink.AppleSignIn || link is DeepLink.DiscordSignIn ||
-            link is DeepLink.GitHub
+            link is DeepLink.GitHub || link is DeepLink.Exchange
         ) {
             // 화면을 다시 만들 때 옛 콜백을 다시 꺼내 새로 시작한 로그인에 섞지 않게 주소를 비운다
             setIntent(Intent(intent).setData(null))

@@ -38,6 +38,24 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="dearby" />
             </intent-filter>
+            <!-- 앱 링크(Android App Links): 운영 웹 주소의 공유 링크와 명함 QR(/x#코드)을 앱이 연다. 웹의
+                 /.well-known/assetlinks.json에 이 앱의 서명 지문이 있어야 자동 인증된다(README "앱 링크").
+                 로그인 콜백(/auth/…) · /open · 설정 · 약관은 받지 않는다. 경로 → 화면은 DeepLink.kt가 정한다 -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="dearby.wid.io.kr" />
+                <data android:path="/x" />
+                <data android:path="/discover" />
+                <data android:path="/cards" />
+                <data android:pathPrefix="/cards/" />
+                <data android:pathPrefix="/activities/" />
+                <data android:pathPrefix="/programs/" />
+                <data android:pathPrefix="/organizations/" />
+                <data android:pathPrefix="/users/" />
+            </intent-filter>
             <!-- 디스코드 로그인이 돌아오는 주소 discord-<Client ID>:/authorize/callback(서버 auth.md). scheme은 빌드 설정 DEARBY_DISCORD_CLIENT_ID에서 온다 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
