@@ -74,7 +74,7 @@ data class QrUiState(
     val redeemed: Redeemed? = null,
 )
 
-enum class ExchangeFailure { InvalidCode, Self, NoProfile, RateLimited, Network, Generic }
+enum class ExchangeFailure { InvalidCode, Self, NoProfile, Blocked, RateLimited, Network, Generic }
 
 /**
  * 찍기: 읽은 코드로 바로 받는다(고르거나 확인하는 단계가 없다). [receiving]이면 받는 요청이 가는 중이라 카메라를 멈춘다.
@@ -275,8 +275,10 @@ class CardsViewModel(
             } catch (e: Exception) {
                 val failure = e.toExchangeFailure()
                 when (failure) {
-                    // 못 쓰는 코드 · 내 코드는 다시 보내도 같다. 프로필 없음 · 통신 끊김은 코드가 남아 다시 보낼 수 있다
-                    ExchangeFailure.InvalidCode, ExchangeFailure.Self -> failedCodes += code
+                    // 못 쓰는 코드 · 내 코드 · 차단한 사람의 코드는 다시 보내도 같다(카메라가 같은 QR을 계속 읽는다).
+                    // 프로필 없음 · 통신 끊김은 코드가 남아 다시 보낼 수 있다
+                    ExchangeFailure.InvalidCode, ExchangeFailure.Self, ExchangeFailure.Blocked ->
+                        failedCodes += code
 
                     ExchangeFailure.RateLimited -> blockedUntil = elapsed() + RATE_LIMIT_PAUSE
 
@@ -426,11 +428,20 @@ class CardsViewModel(
 
     private fun Exception.toExchangeFailure(): ExchangeFailure = when {
         this is IOException -> ExchangeFailure.Network
+
         this !is ApiException -> ExchangeFailure.Generic
+
         code == "CARD_EXCHANGE_CODE_INVALID" -> ExchangeFailure.InvalidCode
+
         code == "CARD_EXCHANGE_SELF" -> ExchangeFailure.Self
+
         code == "PROFILE_NOT_FOUND" -> ExchangeFailure.NoProfile
+
+        // 내가 차단한 사람의 코드(서버 block.md). 나를 차단한 사람의 코드는 못 쓰는 코드와 같은 400이다
+        code == "USER_BLOCKED" -> ExchangeFailure.Blocked
+
         status == 429 -> ExchangeFailure.RateLimited
+
         else -> ExchangeFailure.Generic
     }
 

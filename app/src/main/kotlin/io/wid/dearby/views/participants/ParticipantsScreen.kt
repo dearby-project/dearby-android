@@ -54,10 +54,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.entities.block.BlockStore
 import io.wid.dearby.entities.card.ui.CardPickerSheet
 import io.wid.dearby.entities.contactshare.Participant
 import io.wid.dearby.entities.profile.jobHeadline
 import io.wid.dearby.entities.profile.ui.Avatar
+import io.wid.dearby.features.block.BlockMenuItems
+import io.wid.dearby.features.block.BlockPrompt
+import io.wid.dearby.features.block.Person
+import io.wid.dearby.features.block.rememberBlockPrompt
 import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
 import io.wid.dearby.shared.ui.DearbyDropdownMenu
@@ -75,12 +80,14 @@ import kotlinx.coroutines.launch
  * 참가자 목록(계약 02 "참가자 목록에서 공유", 서버 contact-share.md): 맨 위 `목록에 나 보이기` 스위치(켜기 전에 "이미 받아 간 명함은
  * 거둘 수 있지만 사본이 남을 수 있어요"를 묻는다, 처음 들어와 꺼져 있으면 켤지 먼저 묻는다). 나도 켜야 목록이 보인다(서로 켠 사람끼리만).
  * 줄은 사진 · 닉네임 · @핸들(본인 기록이면 `본인이 기록함`). 이미 받은 사람은 줄을 누르면 받은 명함, 아니면 프로필.
- * 줄 오른쪽 `명함 주기`(명함 고르기 시트, 먼저 골라 둘 명함이 골라져 있다), 건넸으면 `명함 줌`과 메뉴(바꾸기 · 거두기)
+ * 줄 오른쪽 `명함 주기`(명함 고르기 시트, 먼저 골라 둘 명함이 골라져 있다), 건넸으면 `명함 줌`. 줄마다 메뉴(건넸으면 바꾸기 · 거두기, 그리고
+ * 차단하기: 차단하면 그 줄이 빠진다)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParticipantsScreen(
     model: ParticipantsViewModel,
+    blocks: BlockStore,
     onBack: () -> Unit,
     onOpenReceived: (String) -> Unit,
     onOpenProfile: (String) -> Unit,
@@ -105,6 +112,17 @@ fun ParticipantsScreen(
             snackbar.showSnackbar(text)
         }
     }
+    // 차단하면 그 줄을 뺀다(서버도 차단한 사이는 서로의 목록에서 뺀다)
+    val blockPrompt = rememberBlockPrompt(
+        blocks,
+        showMessage = { text ->
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(text)
+            }
+        },
+        onBlocked = model::removeBlocked,
+    )
     LaunchedEffect(state.askShow) {
         if (state.askShow) {
             model.askShown()
@@ -216,6 +234,7 @@ fun ParticipantsScreen(
                                     }
                                 },
                                 onRevoke = { revoking = participant },
+                                blockPrompt = blockPrompt,
                             )
                             HorizontalDivider(
                                 Modifier.padding(start = DearbySpacing.gutter + 56.dp),
@@ -334,6 +353,7 @@ private fun ParticipantRow(
     onOpen: () -> Unit,
     onGive: () -> Unit,
     onRevoke: () -> Unit,
+    blockPrompt: BlockPrompt,
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(
@@ -382,17 +402,19 @@ private fun ParticipantRow(
             }
         } else {
             DearbyBadge(stringResource(R.string.participants_gave), kind = DearbyBadgeKind.Mint)
-            Box {
-                IconButton(onClick = { menu = true }, enabled = !busy) {
-                    Icon(
-                        Icons.Outlined.MoreVert,
-                        contentDescription = stringResource(
-                            R.string.participants_more,
-                            participant.name,
-                        ),
-                    )
-                }
-                DearbyDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        }
+        Box {
+            IconButton(onClick = { menu = true }, enabled = !busy) {
+                Icon(
+                    Icons.Outlined.MoreVert,
+                    contentDescription = stringResource(
+                        R.string.participants_more,
+                        participant.name,
+                    ),
+                )
+            }
+            DearbyDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                if (participant.givenCardId != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.participants_change)) },
                         onClick = {
@@ -413,6 +435,11 @@ private fun ParticipantRow(
                         },
                     )
                 }
+                BlockMenuItems(
+                    blockPrompt,
+                    Person(participant.handle, participant.name),
+                    onDismissMenu = { menu = false },
+                )
             }
         }
     }
