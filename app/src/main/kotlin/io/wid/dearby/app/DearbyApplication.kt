@@ -11,6 +11,7 @@ import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.activity.ScheduleNotesStore
 import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.calendar.CalendarFeedApi
+import io.wid.dearby.entities.calendar.CalendarFileApi
 import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.contactshare.ContactShareApi
@@ -100,6 +101,9 @@ class AppGraph(app: Application) {
 
     // 캘린더 구독 주소(설정)
     val calendarFeeds = CalendarFeedApi(api)
+
+    // 캘린더 파일로 받기(활동 상세의 행동 타일)
+    val calendarFiles = CalendarFileApi(api)
 
     // 홈의 공개 활동 목록 둘과 활동 상세. 로그인과 관계없는 공개 조회라 로그아웃해도 비우지 않는다
     val activityApi = ActivityApi(api)

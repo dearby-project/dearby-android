@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider로 다른 앱에 건네는 파일 자리: 캘린더 파일(cache/calendar)만 -->
+<paths>
+    <cache-path name="calendar" path="calendar/" />
+</paths>

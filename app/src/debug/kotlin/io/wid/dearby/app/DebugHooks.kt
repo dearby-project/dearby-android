@@ -266,6 +266,19 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path == "/v1/timetables/me" -> "my-timetable"
 
+            // 캘린더 파일: 모집 예정(aaaa…)은 승인이 필요한 활동을 확정 전에 받은 것처럼 409 NOT_CONFIRMED, 그 밖은 고정 ics
+            path.endsWith("/calendar.ics") -> {
+                if (path.startsWith("/v1/activities/aaaa")) {
+                    return problem(request, 409, "NOT_CONFIRMED")
+                }
+                return ok(
+                    request,
+                    assets.open("fake/calendar.ics").bufferedReader().use {
+                        it.readText()
+                    },
+                )
+            }
+
             // 쉬는 날: 알고리즘 스터디(dddd…)만 있다(이번 주 하루, 다음 주 사흘)
             path.endsWith("/holidays") ->
                 if (path.startsWith("/v1/activities/dddd")) "holidays-study" else "holidays-empty"

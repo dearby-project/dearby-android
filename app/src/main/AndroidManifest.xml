@@ -20,6 +20,16 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Dearby">
+        <!-- 캘린더 파일(.ics)을 캘린더 앱 · 공유로 건넨다(활동 상세의 "파일로 받기"). 읽기 권한은 그 Intent에만 준다 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
         <!-- singleTask: 로그인 브라우저가 dearby:// 로 돌려보낼 때 새 화면을 쌓지 않고 열려 있는 이 화면의 onNewIntent로 받는다 -->
         <activity
             android:name=".app.MainActivity"

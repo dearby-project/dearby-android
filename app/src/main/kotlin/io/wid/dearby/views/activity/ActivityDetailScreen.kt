@@ -65,6 +65,7 @@ import io.wid.dearby.entities.activity.RelatingActivity
 import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.assignment.AssignmentApi
+import io.wid.dearby.entities.calendar.CalendarFileApi
 import io.wid.dearby.entities.contactshare.ContactShareApi
 import io.wid.dearby.entities.contactshare.MyContactShare
 import io.wid.dearby.entities.myactivity.MyActivityApi
@@ -127,6 +128,10 @@ fun ActivityDetailScreen(
         showMessage: (String) -> Unit,
         modifier: Modifier,
     ) -> Unit = { _, _, _ -> },
+    /** 행동 타일 "파일로 받기"의 ics 받기. null이면 타일이 없다 */
+    calendarFiles: CalendarFileApi? = null,
+    /** 행동 타일 "캘린더 구독"(설정 › 캘린더 구독). null이면 타일이 없다 */
+    onOpenCalendar: (() -> Unit)? = null,
 ) {
     val model = viewModel {
         ActivityDetailViewModel(
@@ -207,6 +212,8 @@ fun ActivityDetailScreen(
         onOpenActivity = onOpenActivity,
         onBack = onBack,
         upcomingExtra = upcomingExtra,
+        calendarFiles = calendarFiles,
+        onOpenCalendar = onOpenCalendar,
         modifier = modifier,
     )
 }
@@ -249,6 +256,8 @@ private fun ActivityDetailContent(
         showMessage: (String) -> Unit,
         modifier: Modifier,
     ) -> Unit,
+    calendarFiles: CalendarFileApi?,
+    onOpenCalendar: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -332,6 +341,12 @@ private fun ActivityDetailContent(
                         onOpenProgram = onOpenProgram,
                         onOpenActivity = onOpenActivity,
                         upcomingExtra = { id, tile -> upcomingExtra(id, showMessage, tile) },
+                        calendarTiles = calendarTiles(
+                            calendarFiles,
+                            onOpenCalendar,
+                            timeline,
+                            showMessage,
+                        ),
                     )
                 }
             }
@@ -378,6 +393,7 @@ private fun Content(
     onOpenProgram: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     upcomingExtra: @Composable (activityId: String, modifier: Modifier) -> Unit,
+    calendarTiles: List<@Composable (Activity, Modifier) -> Unit>,
 ) {
     val now by rememberNow()
     val today = seoulToday(now)
@@ -444,12 +460,14 @@ private fun Content(
                 confirmRemove = state.removeNeedsConfirm,
                 onSave = actions.save,
                 onRemove = actions.remove,
-                // 모집 예정이면 담기 뒤에 같은 타일로 "열리면 알림"을 둔다(계약 "열리면 알림")
-                trailing = if (activity.recruitmentStatus == RecruitmentStatus.Upcoming) {
-                    { tile -> upcomingExtra(activity.id, tile) }
-                } else {
-                    null
-                },
+                // 모집 예정이면 담기 뒤에 같은 타일로 "열리면 알림"(계약 "열리면 알림"), 이어서 "캘린더 구독" · "파일로 받기"
+                trailing = listOfNotNull<@Composable (Modifier) -> Unit>(
+                    if (activity.recruitmentStatus == RecruitmentStatus.Upcoming) {
+                        { tile -> upcomingExtra(activity.id, tile) }
+                    } else {
+                        null
+                    },
+                ) + calendarTiles.map { tile -> { modifier -> tile(activity, modifier) } },
             )
         }
         when (val detail = state.detail) {
@@ -634,3 +652,28 @@ private fun CtaButton(title: Int, onClick: () -> Unit) {
         Text(stringResource(title))
     }
 }
+
+// 행동 타일의 "캘린더 구독" · "파일로 받기"(같은 계층, 웹 행동 타일 줄의 차례). 파일은 확정되지 않은 방문자가 고른 트랙으로 받는다
+private fun calendarTiles(
+    files: CalendarFileApi?,
+    onOpenCalendar: (() -> Unit)?,
+    timeline: TimelineState,
+    showMessage: (String) -> Unit,
+): List<@Composable (Activity, Modifier) -> Unit> = listOfNotNull(
+    onOpenCalendar?.let { open ->
+        { _: Activity, modifier: Modifier -> CalendarSubscribeTile(open, modifier) }
+    },
+    files?.let { api ->
+        { activity: Activity, modifier: Modifier ->
+            CalendarFileTile(
+                activityId = activity.id,
+                activityName = activity.name,
+                trackIds = (timeline as? TimelineState.Loaded)?.timeline?.trackChoice?.trackIds
+                    .orEmpty(),
+                api = api,
+                showMessage = showMessage,
+                modifier = modifier,
+            )
+        }
+    },
+)
