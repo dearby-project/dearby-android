@@ -1,42 +1,24 @@
 package io.wid.dearby.views.home
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -49,37 +31,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.ActivityFeedStore
-import io.wid.dearby.entities.activity.ActivityLabels
-import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.DiscoverApi
-import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.shared.lib.seoulToday
-import io.wid.dearby.shared.ui.DearbyMintButton
-import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
-import io.wid.dearby.shared.ui.mintFill
 import io.wid.dearby.shared.ui.rememberNow
-import io.wid.dearby.widgets.activitylist.ActivityDayHeader
-import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
 import io.wid.dearby.widgets.activitylist.FeedEmptyLine
 import io.wid.dearby.widgets.activitylist.FeedFailure
@@ -92,7 +59,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
-import java.time.LocalDate
 
 private const val PLACEHOLDER_ROWS = 3
 
@@ -113,10 +79,7 @@ fun HomeScreen(
     mine: MyActivitiesStore,
     queue: MatchQueueStore,
     signedIn: Boolean,
-    /** 빠른 단추 `QR 교환`을 보일지: 로그인했고 프로필이 있을 때 */
-    canExchange: Boolean,
     onSignIn: () -> Unit,
-    onOpenQrExchange: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenMyActivities: () -> Unit,
     onOpenAllActivities: () -> Unit,
@@ -134,9 +97,9 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     val minePhaseLoaded = mineState.phase == ActivityFeedState.Phase.Loaded
     val showQueue = !signedIn || (minePhaseLoaded && mineState.items.isEmpty())
-    // 빠른 단추 · 대기열 카드는 프로필과 내 활동을 받은 뒤에 맨 위에 끼어든다. 목록은 보이던 첫 줄을 붙들어 끼어든 줄이 위로
+    // 대기열 카드는 내 활동을 받은 뒤에 맨 위에 끼어든다. 목록은 보이던 첫 줄을 붙들어 끼어든 줄이 위로
     // 가려지므로, 아직 맨 위 근처면 맨 위로 되돌린다(아래로 내려가 읽는 중이면 건드리지 않는다)
-    LaunchedEffect(canExchange, showQueue) {
+    LaunchedEffect(showQueue) {
         if (listState.firstVisibleItemIndex <= 2 && !listState.isScrollInProgress) {
             listState.scrollToItem(0)
         }
@@ -201,9 +164,8 @@ fun HomeScreen(
                     state = listState,
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    if (canExchange) {
-                        item(key = "quick") { QuickButtons(onOpenQrExchange) }
-                    }
+                    // 빠른 단추 `오늘 시간표`(계약 "홈의 오늘과 내 활동")는 시간표가 생기면 맨 위에 더한다. 오늘 일정이 없으면 단추도 없다.
+                    // `QR 교환`은 QR 탭이 탭 막대에 생겨 뺐다
                     // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보여 준다
                     // (로그아웃 상태 포함. 받는 중에는 깜빡이지 않게 그리지 않는다)
                     if (showQueue) {
@@ -321,28 +283,5 @@ private fun LazyListScope.mineSection(
                     ActivityRowPlaceholder(announcesLoading = index == 0)
                 }
             }
-    }
-}
-
-// 빠른 단추(계약 "홈의 오늘과 내 활동", 홈의 맨 위): `QR 교환`은 누르면 명함 탭의 내 QR로 간다.
-// `오늘 시간표`는 시간표가 생기면 이 줄 앞에 더한다
-@Composable
-private fun QuickButtons(onOpenQrExchange: () -> Unit) {
-    Row(Modifier.padding(horizontal = DearbySpacing.gutter, vertical = 4.dp)) {
-        DearbyMintButton(
-            onClick = onOpenQrExchange,
-            contentPadding = PaddingValues(start = 12.dp, end = 14.dp),
-        ) {
-            Icon(
-                Icons.Outlined.QrCode2,
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize),
-            )
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(
-                stringResource(R.string.home_qr_exchange),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
     }
 }

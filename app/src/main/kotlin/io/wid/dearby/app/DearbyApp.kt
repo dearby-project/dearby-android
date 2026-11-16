@@ -34,7 +34,7 @@ import androidx.navigation.toRoute
 import io.wid.dearby.app.navigation.AccountSettingsRoute
 import io.wid.dearby.app.navigation.ActivityDetailRoute
 import io.wid.dearby.app.navigation.CardEditRoute
-import io.wid.dearby.app.navigation.CardsRoute
+import io.wid.dearby.app.navigation.ContactsRoute
 import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.HomeRoute
@@ -49,6 +49,7 @@ import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
 import io.wid.dearby.app.navigation.ProgramRoute
 import io.wid.dearby.app.navigation.ProjectDetailRoute
+import io.wid.dearby.app.navigation.QrRoute
 import io.wid.dearby.app.navigation.ReceivedCardRoute
 import io.wid.dearby.app.navigation.SettingsRoute
 import io.wid.dearby.app.navigation.ThemeModeRoute
@@ -68,6 +69,7 @@ import io.wid.dearby.shared.ui.DearbyTheme
 import io.wid.dearby.shared.ui.LocalSharedVisibilityScope
 import io.wid.dearby.views.activity.ActivityDetailScreen
 import io.wid.dearby.views.cards.CardsScreen
+import io.wid.dearby.views.contacts.ContactsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.discover.DiscoverViewModel
 import io.wid.dearby.views.home.HomeScreen
@@ -164,12 +166,13 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     launchSingleTop = true
                 }
 
+                // QR 탭이 받고, 받으면 연락처 탭 위에 받은 명함 상세를 연다
                 is DeepLink.Exchange -> {
                     incomingExchange = link.code
-                    openTab(DearbyTab.Cards)
+                    openTab(DearbyTab.Qr)
                 }
 
-                // 로그인 · 프로필 만들기를 거쳐 옮긴다. 옮기기 시작하면(Moving) 아래에서 명함 탭으로 간다
+                // 로그인 · 프로필 만들기를 거쳐 옮긴다. 옮기기 시작하면(Moving) 아래에서 연락처 탭으로 간다
                 is DeepLink.Claim -> graph.guestClaim.start(link.code)
 
                 else -> Unit
@@ -177,13 +180,21 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
             if (link != null) onLinkHandled()
         }
 
-        // 받아 둔 명함을 옮기기 시작했다: 명함 탭의 첫 화면으로 가서 알린다(안쪽 화면에 있었으면 닫는다)
+        // 받아 둔 명함을 옮기기 시작했다: 연락처 탭의 첫 화면으로 가서 알린다(안쪽 화면에 있었으면 닫는다)
         val claimNotice by graph.guestClaim.notice.collectAsState()
         LaunchedEffect(claimNotice == ClaimNotice.Moving) {
             if (claimNotice == ClaimNotice.Moving) {
-                navController.openTab(DearbyTab.Cards)
-                navController.popBackStack<CardsRoute>(inclusive = false)
+                navController.openTab(DearbyTab.Contacts)
+                navController.popBackStack<ContactsRoute>(inclusive = false)
             }
+        }
+
+        // 받은 명함 상세는 연락처 탭 위에 연다(QR로 받은 직후 · 내 QR이 찍힌 알림에서도)
+        fun openReceived(id: String, justReceived: Boolean, from: NavBackStackEntry) {
+            if (from.lifecycle.currentState != Lifecycle.State.RESUMED) return
+            navController.openTab(DearbyTab.Contacts)
+            navController.popBackStack<ContactsRoute>(inclusive = false)
+            navController.navigate(ReceivedCardRoute(id, justReceived))
         }
 
         // 로그아웃 · 탈퇴로 세션이 끝나면 내 프로필 탭(설정 · 프로필 수정 화면 포함)에 있던 사용자를 홈으로 돌려보낸다.
@@ -191,8 +202,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         LaunchedEffect(signedIn) {
             val destination = navController.currentDestination
             val inProfileTab = destination.isSignedInOnly() ||
-                destination?.tab() == DearbyTab.Profile ||
-                destination?.tab() == DearbyTab.Cards
+                destination?.tab()?.needsSignIn == true
             if (!signedIn && inProfileTab) {
                 navController.popBackStack<HomeRoute>(inclusive = false)
             }
@@ -255,9 +265,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 mine = graph.myActivities,
                                 queue = graph.matchQueue,
                                 signedIn = signedIn,
-                                canExchange = signedIn && myProfile is MyProfileState.Loaded,
                                 onSignIn = graph.signIn::open,
-                                onOpenQrExchange = { navController.openTab(DearbyTab.Cards) },
                                 onOpenQueue = { navController.open(MatchQueueRoute, entry) },
                                 onOpenMyActivities = {
                                     navController.open(MyActivityHistoryRoute, entry)
@@ -387,7 +395,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             )
                         }
                     }
-                    composable<CardsRoute> { entry ->
+                    composable<QrRoute> { entry ->
                         // 명함은 프로필이 있어야 한다. 탭에 올 때마다 프로필이 있는지 묻는다(내 프로필 탭과 같다)
                         LaunchedEffect(signedIn) {
                             if (signedIn) graph.onboarding.refresh()
@@ -402,11 +410,28 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onCreateProfile = graph.onboarding::open,
                             onRetryProfile = graph.onboarding::refresh,
                             onOpenReceived = { id, justReceived ->
-                                navController.open(ReceivedCardRoute(id, justReceived), entry)
+                                openReceived(id, justReceived, entry)
                             },
                             onOpenMyCards = { navController.open(MyCardsRoute, entry) },
                             incomingCode = incomingExchange,
                             onIncomingCodeHandled = { incomingExchange = null },
+                        )
+                    }
+                    composable<ContactsRoute> { entry ->
+                        LaunchedEffect(signedIn) {
+                            if (signedIn) graph.onboarding.refresh()
+                        }
+                        ContactsScreen(
+                            cards = graph.cardApi,
+                            signedIn = signedIn,
+                            canSignIn = signInState.providers.isNotEmpty(),
+                            profile = myProfile,
+                            onSignIn = graph.signIn::open,
+                            onCreateProfile = graph.onboarding::open,
+                            onRetryProfile = graph.onboarding::refresh,
+                            onOpenReceived = { id ->
+                                navController.open(ReceivedCardRoute(id), entry)
+                            },
                             claimNotice = claimNotice,
                             onClaimNoticeShown = graph.guestClaim::noticeShown,
                         )
@@ -480,6 +505,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenActivity = { id ->
                                 navController.open(ActivityDetailRoute(id), entry)
                             },
+                            onOpenMyCards = { navController.open(MyCardsRoute, entry) },
                             onOpenSettings = {
                                 navController.navigate(SettingsRoute) {
                                     launchSingleTop =
@@ -623,4 +649,4 @@ private fun NavController.openTab(tab: DearbyTab) {
 }
 
 private val DearbyTab.needsSignIn: Boolean
-    get() = this == DearbyTab.Profile || this == DearbyTab.Cards
+    get() = this == DearbyTab.Profile || this == DearbyTab.Qr || this == DearbyTab.Contacts

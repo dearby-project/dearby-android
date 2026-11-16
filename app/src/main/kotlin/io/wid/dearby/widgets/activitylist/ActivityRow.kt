@@ -37,7 +37,9 @@ import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.DearbyThumbnailCenter
 import io.wid.dearby.shared.ui.dearbySharedBounds
+import io.wid.dearby.shared.ui.dearbyThumbnailCenter
 import io.wid.dearby.shared.ui.rememberNow
 
 internal val ThumbnailSize = 64.dp
@@ -88,18 +90,23 @@ fun ActivityRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
-                // 기본은 썸네일 폭(64dp)이고, 큰 글자에서는 종류 이름이 잘리지 않게 그만큼 넓어진다
-                Modifier.widthIn(min = ThumbnailSize, max = ThumbnailSize * 2),
+                // 기본은 썸네일 폭(64dp)이고, 큰 글자에서는 종류 이름이 잘리지 않게 그만큼 넓어진다.
+                // 썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춘다(종류 라벨은 썸네일 위에 붙어 간다)
+                Modifier.widthIn(min = ThumbnailSize, max = ThumbnailSize * 2)
+                    .alignBy(DearbyThumbnailCenter),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ProgramKindLabel(activity.program.kind)
                 ProgramThumbnail(
                     activity.program,
                     ThumbnailSize,
-                    Modifier.dearbySharedBounds("thumbnail:${activity.id}"),
+                    Modifier.dearbySharedBounds("thumbnail:${activity.id}").dearbyThumbnailCenter(),
                 )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(
+                Modifier.weight(1f).alignBy { it.measuredHeight / 2 },
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
                 Text(
                     ActivityLabels.hostLine(activity.program),
                     style = MaterialTheme.typography.bodySmall,
@@ -172,9 +179,14 @@ fun ActivityRowPlaceholder(
     ) {
         Box(
             Modifier.size(ThumbnailSize)
-                .background(fill, MaterialTheme.shapes.small),
+                .background(fill, MaterialTheme.shapes.small)
+                .dearbyThumbnailCenter()
+                .alignBy(DearbyThumbnailCenter),
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.weight(1f).alignBy { it.measuredHeight / 2 },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Bar(0.5f, 12.dp, fill)
             Bar(0.85f, 17.dp, fill)
             Bar(0.4f, 12.dp, fill)

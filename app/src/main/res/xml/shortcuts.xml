@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 앱 아이콘 길게 누르기의 바로가기. 명함 탭(dearby://cards)을 연다: 탭을 열면 내 QR이 먼저 나온다 -->
+<!-- 앱 아이콘 길게 누르기의 바로가기 "QR 교환". QR 탭(dearby://cards)을 연다: 탭을 열면 내 QR이 먼저 나온다 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
