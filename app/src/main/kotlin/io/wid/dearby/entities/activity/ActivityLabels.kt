@@ -103,13 +103,26 @@ object ActivityLabels {
     // 목록 행
 
     /**
-     * 행의 일정 줄(웹 `discoverRow`와 같은 규칙): 모집 중은 `모집 마감` + `D-8`(마감이 없으면 `모집 중`만),
+     * 날짜 소제목 아래 행의 모집 줄 값(앞의 `모집`은 따로, 웹 홈의 `feedRow`와 같다): 열린 활동은 `17:00 마감`,
+     * 모집 예정은 `00:00 시작`. 날짜는 소제목에 있어 시각만 쓴다.
+     * 서버는 모르는 시각을 채우지 않지만 화면은 시각 없는 마감을 23:59로, 시각 없는 시작을 00:00으로 보여 준다
+     */
+    fun rowRecruitment(activity: ActivitySummary): String? = when (activity.recruitmentStatus) {
+        RecruitmentStatus.Upcoming -> activity.recruitment.from?.let {
+            "${(it.time ?: StartOfDay).clockText()} 시작"
+        }
+
+        else -> activity.recruitment.to?.let { "${(it.time ?: EndOfDay).clockText()} 마감" }
+    }
+
+    /**
+     * 날짜 소제목이 없는 목록(발견 · 검색 결과)의 일정 줄(웹 `discoverRow`와 같은 규칙): 모집 중은 `모집 마감` + `D-8`(마감이 없으면 `모집 중`만),
      * 모집 예정은 `모집 시작` + `D-15`(시작을 모르면 `모집 예정`만). 24시간 넘게 남으면 서울 날짜 차의 `D-6`,
      * 24시간 이하면 `4시간 19분 후`, 1시간 미만이면 `35분 후`이고 이미 지났으면 남은 날을 쓰지 않는다.
-     * 시각이 없는 마감은 23:59, 시작은 00:00으로 본다. [withDate]면 모집 예정 줄에 시작 날짜(`12월 1일 (화)`)를 함께 쓴다
-     * (날짜 소제목이 없는 목록). 모집이 끝난 활동은 null이다
+     * 시각이 없는 마감은 23:59, 시작은 00:00으로 본다. 모집 예정 줄에는 시작 날짜(`12월 1일 (화)`)를 함께 쓴다.
+     * 모집이 끝난 활동은 null이다
      */
-    fun rowSchedule(activity: ActivitySummary, now: Instant, withDate: Boolean): RowSchedule? {
+    fun rowSchedule(activity: ActivitySummary, now: Instant): RowSchedule? {
         val status = activity.recruitmentStatus
         val left = countdown(status, activity.recruitment, now)?.takeIf {
             it.form != Countdown.Form.Imminent && it.form != Countdown.Form.Started
@@ -118,7 +131,7 @@ object ActivityLabels {
             RecruitmentStatus.Upcoming -> activity.recruitment.from?.let { from ->
                 RowSchedule(
                     "모집 시작",
-                    from.date.parenthesizedText(seoulToday(now)).takeIf { withDate },
+                    from.date.parenthesizedText(seoulToday(now)),
                     left,
                 )
             } ?: RowSchedule("모집 예정")
@@ -164,7 +177,11 @@ object ActivityLabels {
     /** 행 하나를 화면 읽기로 읽는 글: 제목 → 모집 → 장소 → 구분 → 조직 · 프로그램 → 종류 */
     fun rowSpoken(activity: ActivitySummary, now: Instant, withDate: Boolean): String {
         val parts = mutableListOf(activity.name)
-        rowSchedule(activity, now, withDate)?.let { parts += it.spoken }
+        if (withDate) {
+            rowSchedule(activity, now)?.let { parts += it.spoken }
+        } else {
+            rowRecruitment(activity)?.let { parts += "$RECRUITMENT $it" }
+        }
         rowPlace(activity)?.let { parts += "$PLACE $it" }
         rowTrackLines(activity).forEach { parts += "${it.name} ${it.values}" }
         parts += hostLine(activity.program)

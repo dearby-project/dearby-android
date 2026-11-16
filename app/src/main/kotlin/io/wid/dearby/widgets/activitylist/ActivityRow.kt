@@ -52,7 +52,8 @@ sealed interface ActivityRowStyle {
 
 /**
  * 활동 목록의 행 하나(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고, 글 열은 조직 · 프로그램 줄 → 활동 이름 →
- * 일정 줄 → 장소 줄 → 구분 줄(묶음마다 한 줄). 일정 줄은 남은 날을 쓴다(`모집 마감 D-8`, `모집 시작 D-15`).
+ * 모집 줄 → 장소 줄 → 구분 줄(묶음마다 한 줄). 날짜 소제목 아래에서는 모집 줄에 시각만 쓰고(`23:59 마감`),
+ * 소제목이 없는 목록([showDate])에서는 남은 날을 쓴다(`모집 마감 D-8`, `모집 시작 12월 1일 (화) D-15`).
  * 줄 전체가 하나의 버튼이고 화면 읽기에는 한 덩어리로 읽는다(제목 → 모집 → 장소 → 구분 → 조직 → 종류).
  * 내 활동 행은 상태 줄과 다음 일정이 더해져 [MyActivityRow]가 그린다.
  * 좌우 여백은 화면 여백이 기본이고, 카드 안에 놓을 때는 [horizontalPadding]에 카드 안쪽 여백을 준다(누르는 영역은 줄 폭 전체다)
@@ -64,7 +65,7 @@ fun ActivityRow(
     modifier: Modifier = Modifier,
     style: ActivityRowStyle = ActivityRowStyle.Recruiting,
     horizontalPadding: Dp = DearbySpacing.gutter,
-    /** 날짜 소제목이 없는 목록(발견 · 검색)이면 모집 예정 줄에 시작 날짜를 함께 쓴다 */
+    /** 날짜 소제목이 없는 목록(발견 · 검색)이면 모집 줄에 남은 날과 시작 날짜를 쓴다 */
     showDate: Boolean = false,
 ) {
     // 남은 날은 지금 시각에서 센다(분 단위 글이 따라가게 30초마다 다시 읽는다)
@@ -116,15 +117,27 @@ fun ActivityRow(
                 )
                 when (style) {
                     ActivityRowStyle.Recruiting -> {
-                        ActivityLabels.rowSchedule(activity, now, showDate)?.let {
-                            DearbyMetaLine(
-                                R.drawable.ic_meta_calendar,
-                                it.label,
-                                it.value.orEmpty(),
-                                // 큰 글자에서 시작 날짜가 잘리지 않게 줄바꿈한다
-                                wrap = true,
-                                trailing = it.left?.text,
-                            )
+                        if (showDate) {
+                            // 날짜 소제목이 없는 목록(발견 · 검색): 남은 날과 시작 날짜(웹 discoverRow)
+                            ActivityLabels.rowSchedule(activity, now)?.let {
+                                DearbyMetaLine(
+                                    R.drawable.ic_meta_calendar,
+                                    it.label,
+                                    it.value.orEmpty(),
+                                    // 큰 글자에서 시작 날짜가 잘리지 않게 줄바꿈한다
+                                    wrap = true,
+                                    trailing = it.left?.text,
+                                )
+                            }
+                        } else {
+                            // 날짜 소제목 아래(홈 · 전체 목록 · 프로그램 화면): 시각만 쓴다(웹 홈)
+                            ActivityLabels.rowRecruitment(activity)?.let {
+                                DearbyMetaLine(
+                                    R.drawable.ic_meta_calendar,
+                                    ActivityLabels.RECRUITMENT,
+                                    it,
+                                )
+                            }
                         }
                         ActivityLabels.rowPlace(activity)?.let {
                             DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
