@@ -33,6 +33,7 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySummary
+import io.wid.dearby.entities.activity.DayGroup
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.shared.ui.DearbyOutlineButton
@@ -98,6 +99,8 @@ fun LazyListScope.activityFeedItems(
     onSeeAll: () -> Unit = {},
     empty: (@Composable () -> Unit)? = null,
     below: (@Composable (ActivitySummary) -> Unit)? = null,
+    /** false면 날짜 소제목 없이 서버 순서대로 그리고 줄에 날짜를 쓴다(발견, 웹과 같다) */
+    dayHeaders: Boolean = true,
 ) {
     when (state.phase) {
         ActivityFeedState.Phase.Loaded -> {
@@ -107,7 +110,12 @@ fun LazyListScope.activityFeedItems(
                 return
             }
             val lastId = items.last().id
-            ActivityLabels.groupByDay(items, status).forEach { group ->
+            val groups = if (dayHeaders) {
+                ActivityLabels.groupByDay(items, status)
+            } else {
+                listOf(DayGroup(null, items))
+            }
+            groups.forEach { group ->
                 group.day?.let { day ->
                     item(key = "$keyPrefix-day-${group.upcoming}-$day") {
                         ActivityDayHeader(day, today())
@@ -122,7 +130,11 @@ fun LazyListScope.activityFeedItems(
                                 color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
-                        ActivityRow(activity, onClick = { onOpenActivity(activity.id) })
+                        ActivityRow(
+                            activity,
+                            onClick = { onOpenActivity(activity.id) },
+                            showDate = !dayHeaders,
+                        )
                         below?.invoke(activity)
                         // 목록 끝 행이 나타나면 다음 쪽을 이어 받는다
                         if (limit == null && activity.id == lastId) {

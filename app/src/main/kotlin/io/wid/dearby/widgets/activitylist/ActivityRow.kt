@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -36,6 +38,7 @@ import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.dearbySharedBounds
+import io.wid.dearby.shared.ui.rememberNow
 import java.time.LocalDate
 
 internal val ThumbnailSize = 64.dp
@@ -49,7 +52,7 @@ sealed interface ActivityRowStyle {
 
 /**
  * 활동 목록의 행 하나(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고, 글 열은 조직 · 프로그램 줄 → 활동 이름 →
- * 모집 줄 → 장소 줄 → 구분 줄(묶음마다 한 줄). 날짜는 소제목에 있어 모집 줄은 시각만 쓴다.
+ * 일정 줄 → 장소 줄 → 구분 줄(묶음마다 한 줄). 일정 줄은 남은 날을 쓴다(`모집 마감 D-8`, `모집 시작 D-15`).
  * 줄 전체가 하나의 버튼이고 화면 읽기에는 한 덩어리로 읽는다(제목 → 모집 → 장소 → 구분 → 조직 → 종류).
  * 내 활동 행은 상태 줄과 다음 일정이 더해져 [MyActivityRow]가 그린다.
  * 좌우 여백은 화면 여백이 기본이고, 카드 안에 놓을 때는 [horizontalPadding]에 카드 안쪽 여백을 준다(누르는 영역은 줄 폭 전체다)
@@ -61,9 +64,13 @@ fun ActivityRow(
     modifier: Modifier = Modifier,
     style: ActivityRowStyle = ActivityRowStyle.Recruiting,
     horizontalPadding: Dp = DearbySpacing.gutter,
+    /** 날짜 소제목이 없는 목록(발견 · 검색)이면 모집 예정 줄에 시작 날짜를 함께 쓴다 */
+    showDate: Boolean = false,
 ) {
+    // 남은 날은 지금 시각에서 센다(분 단위 글이 따라가게 30초마다 다시 읽는다)
+    val now by rememberNow()
     val spoken = when (style) {
-        ActivityRowStyle.Recruiting -> ActivityLabels.rowSpoken(activity)
+        ActivityRowStyle.Recruiting -> ActivityLabels.rowSpoken(activity, now, showDate)
         is ActivityRowStyle.Past -> PastActivityLabels.rowSpoken(activity, style.today)
     }
     Box(
@@ -81,7 +88,8 @@ fun ActivityRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
-                Modifier.width(ThumbnailSize),
+                // 기본은 썸네일 폭(64dp)이고, 큰 글자에서는 종류 이름이 잘리지 않게 그만큼 넓어진다
+                Modifier.widthIn(min = ThumbnailSize, max = ThumbnailSize * 2),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ProgramKindLabel(activity.program.kind)
@@ -108,11 +116,14 @@ fun ActivityRow(
                 )
                 when (style) {
                     ActivityRowStyle.Recruiting -> {
-                        ActivityLabels.rowRecruitment(activity)?.let {
+                        ActivityLabels.rowSchedule(activity, now, showDate)?.let {
                             DearbyMetaLine(
                                 R.drawable.ic_meta_calendar,
-                                ActivityLabels.RECRUITMENT,
-                                it,
+                                it.label,
+                                it.value.orEmpty(),
+                                // 큰 글자에서 시작 날짜가 잘리지 않게 줄바꿈한다
+                                wrap = true,
+                                trailing = it.left?.text,
                             )
                         }
                         ActivityLabels.rowPlace(activity)?.let {

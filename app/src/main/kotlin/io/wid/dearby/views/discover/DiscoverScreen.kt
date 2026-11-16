@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFeedState
-import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.activity.RecruitmentStatus
@@ -71,7 +71,6 @@ import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.rememberNow
-import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowStyle
 import io.wid.dearby.widgets.activitylist.FeedEmptyLine
@@ -246,7 +245,7 @@ fun DiscoverScreen(
                     activityFeedItems(
                         keyPrefix = "feed-${field?.id}",
                         state = feed,
-                        status = if (field == null) RecruitmentStatus.Upcoming else null,
+                        status = null,
                         today = { today },
                         onOpenActivity = onOpenActivity,
                         onRetry = model::retryFeed,
@@ -260,6 +259,7 @@ fun DiscoverScreen(
                         } else {
                             null
                         },
+                        dayHeaders = false,
                         below = { activity ->
                             AlertRow(
                                 activity = activity,
@@ -417,28 +417,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResults(
                 item(key = "s-a-title") {
                     FeedSectionTitle(stringResource(R.string.discover_search_activities))
                 }
-                // 행의 모집 줄은 시각만 쓰므로 모집 중 · 모집 예정인 활동은 날짜 소제목으로 묶는다(홈과 같다).
+                // 서버 순서 그대로(모집 중 → 모집 예정 → 지난 활동). 줄에 남은 날과 시작 날짜를 쓴다(웹과 같다).
                 // 모집이 끝난 활동은 지난 활동의 상태 줄로 그린다(검색은 끝난 활동도 찾는다)
-                val (closed, recruiting) = search.activities
-                    .partition { it.recruitmentStatus == RecruitmentStatus.Closed }
-                ActivityLabels.groupByDay(recruiting, null).forEach { group ->
-                    group.day?.let { day ->
-                        item(key = "s-a-day-${group.upcoming}-$day") {
-                            ActivityDayHeader(day, today())
-                        }
-                    }
-                    group.items.forEach { activity ->
-                        item(key = "s-a:${activity.id}") {
-                            ActivityRow(activity, onClick = { onOpenActivity(activity.id) })
-                        }
-                    }
-                }
-                closed.forEach { activity ->
+                search.activities.forEachIndexed { index, activity ->
                     item(key = "s-a:${activity.id}") {
+                        if (index > 0) {
+                            HorizontalDivider(
+                                Modifier.padding(start = DearbySpacing.gutter + 76.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
                         ActivityRow(
                             activity,
                             onClick = { onOpenActivity(activity.id) },
-                            style = ActivityRowStyle.Past(today()),
+                            style = if (activity.recruitmentStatus == RecruitmentStatus.Closed) {
+                                ActivityRowStyle.Past(today())
+                            } else {
+                                ActivityRowStyle.Recruiting
+                            },
+                            showDate = true,
                         )
                     }
                 }

@@ -15,7 +15,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 // 아이콘 + 굵은 이름 + 값 한 줄(시안 `meta`). 이름이 없으면 값만 둔다. 값은 [wrap]이면 여러 줄로 이어지고 아니면 한 줄 말줄임이다.
-// [emphasized]는 값을 청록 굵은 글자로 쓴다(내 활동 행의 D-day, 시안 `dday`)
+// [emphasized]는 값을 청록 굵은 글자로 쓴다(내 활동 행의 D-day, 시안 `dday`). [trailing]은 값 뒤에 붙는 청록 굵은 글자다
+// (모집 줄의 `D-8`, 웹 MetaLine의 dday). 값이 비면 이름 뒤에 바로 온다
 @Composable
 fun DearbyMetaLine(
     icon: Int,
@@ -23,6 +24,7 @@ fun DearbyMetaLine(
     value: String,
     wrap: Boolean = false,
     emphasized: Boolean = false,
+    trailing: String? = null,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(
@@ -40,18 +42,30 @@ fun DearbyMetaLine(
                 maxLines = 1,
             )
         }
-        Text(
-            value,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = if (emphasized) FontWeight.Bold else null,
-            color = if (emphasized) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            maxLines = if (wrap) Int.MAX_VALUE else 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (value.isNotEmpty()) {
+            Text(
+                value,
+                // 뒷글이 있으면 값은 제 폭만 차지하고 뒷글이 바로 뒤따른다
+                modifier = Modifier.weight(1f, fill = trailing == null),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = if (emphasized) FontWeight.Bold else null,
+                color = if (emphasized) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = if (wrap) Int.MAX_VALUE else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (trailing != null) {
+            Text(
+                trailing,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+        }
     }
 }

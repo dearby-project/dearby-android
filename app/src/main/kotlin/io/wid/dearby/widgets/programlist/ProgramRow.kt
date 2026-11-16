@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +64,8 @@ fun ProgramRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
-                Modifier.width(ThumbnailSize),
+                // 기본은 썸네일 폭(64dp)이고, 큰 글자에서는 종류 이름이 잘리지 않게 그만큼 넓어진다
+                Modifier.widthIn(min = ThumbnailSize, max = ThumbnailSize * 2),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ProgramKindLabel(program.kind)
