@@ -42,7 +42,8 @@ import io.wid.dearby.entities.project.ui.RelatedAppLabel
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
-import io.wid.dearby.shared.ui.dearbyControlShadow
+import io.wid.dearby.shared.ui.cardFill
+import io.wid.dearby.shared.ui.dearbyCardShadow
 import io.wid.dearby.shared.ui.dearbyHairline
 import io.wid.dearby.shared.ui.isDearbyDark
 
@@ -178,9 +179,9 @@ private fun Found(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // 줄 묶음과 같은 면: 외곽선 대신 그림자(다크는 0.5dp 선)
         Surface(
-            modifier = Modifier.dearbyControlShadow(isDearbyDark(), MaterialTheme.shapes.small),
+            modifier = Modifier.dearbyCardShadow(isDearbyDark(), MaterialTheme.shapes.small),
             shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.background,
+            color = cardFill(),
             border = dearbyHairline(),
         ) {
             RelatedAppLabel(

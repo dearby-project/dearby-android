@@ -15,7 +15,27 @@ import androidx.compose.ui.graphics.Color
 val TealFill = Color(0xFF007F80)
 val OnTealFill = Color.White
 
-/** 다크에서 그림자 대신 두르는 0.5dp 선(웹 다크 `shadow-control`: 흰색 6%) */
+// 다크는 그림자가 보이지 않아 밝기로 높이를 나타낸다(2026-11-16 사용자 결정, 웹 styles.css `.dk`):
+// 바탕 #0F1112 → 카드 #171A1B → 조작 면 · 떠 있는 면(메뉴 · 스낵바) #1F2325. 라이트는 셋 다 바탕색(흰색)이고 그림자로 띄운다
+private val CardFillDark = Color(0xFF171A1B)
+private val ControlFillDark = Color(0xFF1F2325)
+
+/** 카드 면(웹 `card`): 섹션 카드 · 줄 묶음처럼 누르지 않는 면. 라이트는 바탕색, 다크는 한 단계 밝은 #171A1B */
+@Composable
+fun cardFill(): Color = if (isDearbyDark()) CardFillDark else MaterialTheme.colorScheme.background
+
+/**
+ * 조작 면(웹 `control`): 바탕색 버튼 · 타일처럼 누를 수 있는 중립 면과, 메뉴 · 스낵바처럼 떠 있는 면(웹 `popover` · `toast`).
+ * 라이트는 바탕색, 다크는 두 단계 밝은 #1F2325
+ */
+@Composable
+fun controlFill(): Color =
+    if (isDearbyDark()) ControlFillDark else MaterialTheme.colorScheme.background
+
+/** 다크 조작 면의 위쪽 안쪽 1dp 밝은 선(웹 다크 `shadow-control`의 `inset 0 1px 0`: 흰색 8%) */
+internal val DarkTopLine = Color.White.copy(alpha = 0.08f)
+
+/** 다크에서 그림자 대신 두르는 0.5dp 선(웹 다크 `shadow-control` · `shadow-card`: 흰색 6%) */
 internal val DarkHairline = Color.White.copy(alpha = 0.06f)
 
 /** 라이트에서 그림자와 함께 두르는 0.5dp 선(웹 `shadow-control`의 둘째 층: 검정 3%) */

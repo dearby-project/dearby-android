@@ -42,7 +42,8 @@ import io.wid.dearby.entities.matchqueue.QueueProgram
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
-import io.wid.dearby.shared.ui.dearbyControlShadow
+import io.wid.dearby.shared.ui.cardFill
+import io.wid.dearby.shared.ui.dearbyCardShadow
 import io.wid.dearby.shared.ui.dearbyHairline
 import io.wid.dearby.shared.ui.isDearbyDark
 
@@ -76,11 +77,11 @@ fun QueueEntryCard(
     Surface(
         modifier = modifier.fillMaxWidth()
             .padding(horizontal = DearbySpacing.gutter, vertical = 8.dp)
-            .dearbyControlShadow(dark, shape),
+            .dearbyCardShadow(dark, shape),
         shape = shape,
-        // 웹 QueueCard: 라이트는 민트 그라데이션(#E3F3F2 → #F4F8F8) + 그림자, 다크는 바탕색 카드에 0.5dp 선
+        // 웹 QueueCard: 라이트는 민트 그라데이션(#E3F3F2 → #F4F8F8) + 그림자, 다크는 카드 면(#171A1B)에 0.5dp 선
         color = if (dark) {
-            MaterialTheme.colorScheme.background
+            cardFill()
         } else {
             MaterialTheme.colorScheme.primaryContainer
         },

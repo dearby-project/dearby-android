@@ -16,9 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-// 웹 토스트(sonner.tsx): 라이트는 검정 85% 캡슐, 다크는 바탕과 같은 #0F1112에 흰색 15% 선. 행동 글자는 밝은 청록
+// 웹 토스트(sonner.tsx): 라이트는 검정 85% 캡슐, 다크는 떠 있는 면 #1F2325에 흰색 15% 선(바탕색이면 카드 위에서 구멍처럼 어둡다). 행동 글자는 밝은 청록
 private val ToastLight = Color.Black.copy(alpha = 0.85f)
-private val ToastDark = Color(0xFF0F1112)
+private val ToastDark = Color(0xFF1F2325)
 private val ToastDarkBorder = Color.White.copy(alpha = 0.15f)
 private val ToastAction = Color(0xFF5FD4D2)
 

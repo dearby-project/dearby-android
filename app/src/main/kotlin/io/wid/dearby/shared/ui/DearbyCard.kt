@@ -10,8 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
@@ -57,14 +59,37 @@ private fun Modifier.softShadow(
 }
 
 /**
- * 떠 있는 카드 · 컨트롤의 그림자(웹 `shadow-control`). 다크는 그림자가 없다([dearbyHairline]만 두른다).
- * 면의 구분은 진한 외곽선이 아니라 이 그림자로 한다(AGENTS.md "디자인"). [fill]은 그 면의 색이다
+ * 조작 면(누를 수 있는 면: 바탕색 버튼 · 민트 버튼 · 타일)의 경계(웹 `shadow-control`). 라이트는 흐린 그림자,
+ * 다크는 그림자 대신 위쪽 안쪽 1dp 밝은 선이다(바깥 0.5dp 선은 [dearbyHairline]을 함께 두른다).
+ * 면의 구분은 진한 외곽선이 아니라 이것으로 한다(AGENTS.md "디자인"). [fill]은 그 면의 색이다
  */
 fun Modifier.dearbyControlShadow(
     dark: Boolean,
     shape: Shape,
     fill: Color = Color.White,
-): Modifier = if (dark) this else softShadow(shape, ControlShadow, 14.dp, 2.dp, fill)
+): Modifier = if (dark) topLine(shape) else softShadow(shape, ControlShadow, 14.dp, 2.dp, fill)
+
+/**
+ * 카드 면(누르지 않는 면: 섹션 카드 · 줄 묶음)의 경계(웹 `shadow-card`). 라이트는 조작 면과 같은 흐린 그림자,
+ * 다크는 아무것도 그리지 않는다(바깥 0.5dp 선 [dearbyHairline]만 두른다)
+ */
+fun Modifier.dearbyCardShadow(dark: Boolean, shape: Shape, fill: Color = Color.White): Modifier =
+    if (dark) this else softShadow(shape, ControlShadow, 14.dp, 2.dp, fill)
+
+// 면 위쪽 가장자리를 따라 안쪽으로 1dp의 밝은 선을 그린다(CSS `inset 0 1px 0`): 면의 모양에서 1dp 아래로 민 모양을 뺀 초승달
+private fun Modifier.topLine(shape: Shape): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val whole = Path().apply { addOutline(outline) }
+    val lowered = Path().apply {
+        addOutline(outline)
+        translate(Offset(0f, 1.dp.toPx()))
+    }
+    val line = Path.combine(PathOperation.Difference, whole, lowered)
+    onDrawWithContent {
+        drawContent()
+        drawPath(line, DarkTopLine)
+    }
+}
 
 /** 청록 채움 버튼의 그림자(웹 `shadow-primary`). 다크는 그림자가 없다 */
 fun Modifier.dearbyPrimaryShadow(dark: Boolean, shape: Shape): Modifier =
@@ -76,16 +101,17 @@ fun dearbyHairline(): BorderStroke =
     BorderStroke(0.5.dp, if (isDearbyDark()) DarkHairline else LightHairline)
 
 /**
- * 섹션 카드(웹 Card): 모서리 16, 면은 바탕색. 라이트는 그림자로, 다크는 0.5dp 흰색 6% 선으로 경계를 낸다.
- * 청록 덧칠(tonal elevation)이 없는 순수한 바탕색이다
+ * 섹션 카드(웹 Card): 모서리 16. 라이트는 바탕색 면에 그림자, 다크는 한 단계 밝은 카드 면(#171A1B)에 0.5dp 흰색 6% 선이다.
+ * 청록 덧칠(tonal elevation)은 없다
  */
 @Composable
 fun DearbyCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = MaterialTheme.shapes.medium
+    val fill = cardFill()
     Surface(
-        modifier = modifier.dearbyControlShadow(isDearbyDark(), shape),
+        modifier = modifier.dearbyCardShadow(isDearbyDark(), shape, fill),
         shape = shape,
-        color = MaterialTheme.colorScheme.background,
+        color = fill,
         border = dearbyHairline(),
     ) {
         Column(content = content)

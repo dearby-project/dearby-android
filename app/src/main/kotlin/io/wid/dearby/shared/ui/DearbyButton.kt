@@ -75,7 +75,8 @@ fun DearbyButton(
 }
 
 /**
- * 바탕색 버튼(웹 Button `outline`): 테두리 색 선이 아니라 바탕색 면에 그림자(라이트) · 0.5dp 선(다크)이고 글자는 본문색이다.
+ * 바탕색 버튼(웹 Button `outline`): 테두리 색 선이 아니라 조작 면에 그림자(라이트) · 밝은 면과 위쪽 밝은 선 + 0.5dp 선(다크)이고
+ * 글자는 본문색이다.
  * 다시 시도처럼 덜 강조하는 동작에 쓴다
  */
 @Composable
@@ -88,16 +89,18 @@ fun DearbyOutlineButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    // 조작 면: 라이트는 바탕색, 다크는 두 단계 밝은 면(#1F2325)이라 카드 위에서도 윤곽이 보인다
+    val fill = controlFill()
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = size.height)
-            .dearbyControlShadow(isDearbyDark(), size.shape, colors.background),
+            .dearbyControlShadow(isDearbyDark(), size.shape, fill),
         enabled = enabled,
         shape = size.shape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.background,
+            containerColor = fill,
             contentColor = colors.onSurface,
-            disabledContainerColor = colors.background,
+            disabledContainerColor = fill,
             disabledContentColor = colors.onSurface.copy(alpha = 0.38f),
         ),
         border = dearbyHairline(),
@@ -135,7 +138,7 @@ fun DearbyMintButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val fill = if (mint) mintFill() else colors.background
+    val fill = if (mint) mintFill() else controlFill()
     val contentColor = if (mint) colors.onPrimaryContainer else colors.onSurface
     // 보이는 면은 36dp이고 누르는 영역만 48dp로 넓힌다(그림자가 넓힌 영역이 아니라 면에 맞게 면 쪽에 건다)
     Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {

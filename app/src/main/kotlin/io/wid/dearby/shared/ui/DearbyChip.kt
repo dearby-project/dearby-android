@@ -40,7 +40,14 @@ fun DearbyChip(
             Modifier
                 .heightIn(min = 40.dp)
                 .clip(CircleShape)
-                .background(if (selected) mintFill() else colors.background)
+                // 안 고른 칩은 선만 있고 면을 올리지 않는다: 다크에서는 놓인 면이 비치게 투명
+                .background(
+                    when {
+                        selected -> mintFill()
+                        isDearbyDark() -> Color.Transparent
+                        else -> colors.background
+                    },
+                )
                 .border(
                     if (selected) 2.dp else 1.dp,
                     if (selected) colors.primary else outline,
