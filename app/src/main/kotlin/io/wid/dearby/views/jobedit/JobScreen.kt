@@ -74,10 +74,12 @@ import io.wid.dearby.features.editprofile.DesiredJobsSheet
 import io.wid.dearby.features.editprofile.PublicSwitchRow
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.shared.ui.DearbyAddRow
+import io.wid.dearby.shared.ui.DearbyDropdownMenu
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.dearbySwitchColors
 
 private const val SHEET_NEW_JOB = "job-new"
@@ -159,6 +161,7 @@ fun JobScreen(
 
     state.failure?.let { failure ->
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = model::failureShown,
             title = { Text(stringResource(R.string.profile_edit_save_failed)) },
             text = { Text(describe(failure)) },
@@ -211,7 +214,14 @@ private fun JobContent(
                         Text(job.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     supportingContent = job.ancestors.lastOrNull()?.let { parent ->
-                        { Text(parent.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        {
+                            Text(
+                                parent.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 )
@@ -305,22 +315,21 @@ private fun StatusRow(
                 ) {
                     Text(
                         status?.label ?: stringResource(R.string.job_status_none),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Icon(
                         Icons.Filled.ArrowDropDown,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.outline,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
-        DropdownMenu(
+        DearbyDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = MaterialTheme.shapes.small,
         ) {
             EmploymentStatus.entries.forEach { next ->
                 DropdownMenuItem(
@@ -349,6 +358,7 @@ private fun StatusRow(
     }
     if (confirmingUnemployed) {
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { confirmingUnemployed = false },
             title = { Text(stringResource(R.string.job_status_unemployed_title)) },
             text = { Text(stringResource(R.string.job_status_unemployed_message, jobCount)) },
@@ -409,13 +419,20 @@ private fun JobRow(job: CurrentJob, enabled: Boolean, onClick: () -> Unit) {
             onClick = onClick,
         ),
         supportingContent = job.detail()?.let {
-            { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         trailingContent = {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),

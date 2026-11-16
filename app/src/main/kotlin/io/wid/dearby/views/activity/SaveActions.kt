@@ -27,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,7 +47,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.myactivity.SaveType
+import io.wid.dearby.shared.ui.DearbyDropdownMenu
+import io.wid.dearby.shared.ui.dearbyControlShadow
+import io.wid.dearby.shared.ui.dearbyDialogOutline
+import io.wid.dearby.shared.ui.dearbyHairline
 import io.wid.dearby.shared.ui.isDearbyDark
+import io.wid.dearby.shared.ui.mintFill
 
 /**
  * 머리 아래 행동 줄(시안 ③ ④ `acts3`): "내 활동에 추가" 한 칸을 가로로 꽉 채운다(캘린더 연동 칸은 캘린더 차례에 붙인다, 조율 세션 결정).
@@ -76,11 +82,9 @@ fun SaveActions(
         }
         // 신청으로 담긴 기록은 누를 수 없다(iOS와 같이 흐리게)
         Tile(icon, label, on = saved != null, enabled = enabled && !locked) { open = true }
-        DropdownMenu(
+        DearbyDropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
-            shape = MaterialTheme.shapes.small,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             val pick: (SaveType) -> Unit = { type ->
                 open = false
@@ -119,6 +123,7 @@ fun SaveActions(
     }
     if (confirming) {
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { confirming = false },
             title = { Text(stringResource(R.string.activity_remove_title)) },
             text = { Text(stringResource(R.string.activity_remove_records)) },
@@ -142,7 +147,7 @@ fun SaveActions(
     }
 }
 
-// 타일: 아이콘 위 · 글 아래(시안 `ab`, 66 높이 · 모서리 16 · 그림자). 담은 상태([on])는 민트 면에 청록 글.
+// 타일(웹 Button `tile`): 아이콘 위 · 글 아래, 66 높이 · 모서리 16 · 그림자(다크는 0.5dp 선). 담은 상태([on])는 민트 면에 청록 글.
 // 화면 읽기에는 "내 활동에 담는 방식 고르기" 버튼으로 읽힌다. [enabled]가 false면(받거나 저장하는 중, 신청 기록) 흐리게 막는다
 @Composable
 private fun Tile(
@@ -152,19 +157,18 @@ private fun Tile(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val dark = isDearbyDark()
     val shape = MaterialTheme.shapes.medium
     val colors = MaterialTheme.colorScheme
     val alpha = if (enabled) 1f else 0.38f
-    ElevatedCard(
+    Surface(
         modifier = Modifier.fillMaxWidth().height(66.dp)
-            .then(if (dark) Modifier.border(0.5.dp, DarkTileBorder, shape) else Modifier),
+            .dearbyControlShadow(isDearbyDark(), shape),
         shape = shape,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = if (on) colors.primaryContainer else colors.surfaceContainerHigh,
-            contentColor = (if (on) colors.primary else colors.onSurface).copy(alpha = alpha),
-        ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (dark) 0.dp else 1.dp),
+        // 담은 상태는 민트 채움 컨트롤(다크는 불투명 민트) + 민트 위 청록 글자
+        color = if (on) mintFill() else colors.background,
+        contentColor = (if (on) colors.onPrimaryContainer else colors.onSurface)
+            .copy(alpha = alpha),
+        border = dearbyHairline(),
     ) {
         Column(
             Modifier.fillMaxSize().clickable(
@@ -188,8 +192,6 @@ private fun Tile(
     }
 }
 
-private val DarkTileBorder = Color.White.copy(alpha = 0.06f)
-
 // 메뉴 한 줄: 아이콘 · 이름 · 오른쪽 보조 글(시안 `menu a small`), 지금 방식이면 체크
 @Composable
 private fun Choice(
@@ -212,7 +214,7 @@ private fun Choice(
             ) {
                 Text(
                     stringResource(hint),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (selected) {

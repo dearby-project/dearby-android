@@ -48,6 +48,7 @@ import io.wid.dearby.features.changehandle.ChangeHandleSheet
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 
 /** 알림창에 보일 제목과 문장 */
 private data class Notice(val title: String, val message: String)
@@ -201,7 +202,7 @@ private fun AccountSettingsContent(
             if (joined != null) {
                 Text(
                     stringResource(R.string.account_joined, joined),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
@@ -221,6 +222,7 @@ private fun AccountSettingsContent(
     unlinking?.let { provider ->
         val name = provider.label()
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { unlinking = null },
             title = { Text(stringResource(R.string.account_unlink_of_title, name)) },
             text = { Text(stringResource(R.string.account_unlink_message, name)) },
@@ -245,6 +247,7 @@ private fun AccountSettingsContent(
             ""
         }
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { confirmingDelete = false },
             title = { Text(stringResource(R.string.account_delete)) },
             text = { Text(stringResource(R.string.account_delete_message) + note) },
@@ -269,6 +272,7 @@ private fun AccountSettingsContent(
 
     shown?.let {
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = {
                 onNoticeShown()
                 onLinkErrorShown()
@@ -341,7 +345,7 @@ private fun LoginRows(
                 .joinToString(" · ")
             ListItem(
                 headlineContent = { Text(name, style = MaterialTheme.typography.bodyLarge) },
-                supportingContent = { Text(detail, style = MaterialTheme.typography.bodyMedium) },
+                supportingContent = { Text(detail, style = MaterialTheme.typography.bodySmall) },
                 leadingContent = {
                     Icon(
                         Icons.Outlined.CheckCircle,

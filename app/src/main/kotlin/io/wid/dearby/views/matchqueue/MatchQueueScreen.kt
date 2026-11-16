@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,6 +64,11 @@ import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.matchqueue.QueueProgram
 import io.wid.dearby.entities.matchqueue.QueueSignal
 import io.wid.dearby.entities.matchqueue.QueueStage
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbyButtonSize
+import io.wid.dearby.shared.ui.DearbyDropdownMenu
+import io.wid.dearby.shared.ui.DearbyOutlineButton
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.rememberReduceMotion
@@ -206,11 +212,14 @@ private fun CardStage(
             if (hasNext) {
                 Box(
                     Modifier.matchParentSize().padding(start = 12.dp, end = 12.dp, top = 14.dp)
-                        .background(MaterialTheme.colorScheme.background, RoundedCornerShape(24.dp))
+                        .background(
+                            MaterialTheme.colorScheme.background,
+                            MaterialTheme.shapes.large,
+                        )
                         .border(
                             0.5.dp,
                             MaterialTheme.colorScheme.outlineVariant,
-                            RoundedCornerShape(24.dp),
+                            MaterialTheme.shapes.large,
                         ),
                 )
             }
@@ -295,7 +304,7 @@ private fun TopRow(
                     contentDescription = stringResource(R.string.queue_more),
                 )
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DearbyDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.queue_menu_dismiss)) },
                     onClick = {
@@ -340,34 +349,25 @@ private fun ActionRow(
     onHome: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter).padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (ended) {
-            OutlinedButton(onClick = onRefill, modifier = Modifier.weight(1f).height(52.dp)) {
-                Text(stringResource(R.string.queue_refill))
-            }
+            QuietAction(R.string.queue_refill, null, onRefill, Modifier.weight(1f))
             FilledAction(R.string.queue_home, null, onHome, Modifier.weight(1f))
         } else {
-            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(52.dp)) {
-                Icon(
-                    Icons.Outlined.Close,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    stringResource(R.string.queue_dismiss),
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-            }
-            OutlinedButton(onClick = onSkip, modifier = Modifier.weight(1f).height(52.dp)) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(stringResource(R.string.queue_skip), modifier = Modifier.padding(start = 4.dp))
-            }
+            QuietAction(
+                R.string.queue_dismiss,
+                Icons.Outlined.Close,
+                onDismiss,
+                Modifier.weight(1f),
+            )
+            QuietAction(
+                R.string.queue_skip,
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                onSkip,
+                Modifier.weight(1f),
+            )
             FilledAction(
                 R.string.queue_follow,
                 Icons.Outlined.AddCircleOutline,
@@ -378,25 +378,36 @@ private fun ActionRow(
     }
 }
 
+// 세 칸이 한 줄에 놓여 좁다: 높이 52 · 모서리 14(큰 버튼)에 글자는 컨트롤 라벨 13/600, 좌우 안쪽 여백은 8로 줄인다
+private val ActionPadding = PaddingValues(horizontal = 8.dp)
+
+@Composable
+private fun QuietAction(label: Int, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier) {
+    DearbyOutlineButton(
+        onClick = onClick,
+        modifier = modifier,
+        size = DearbyButtonSize.Large,
+        contentPadding = ActionPadding,
+    ) { ActionLabel(label, icon) }
+}
+
 @Composable
 private fun FilledAction(label: Int, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier) {
-    Button(
+    DearbyButton(
         onClick = onClick,
-        modifier = modifier.height(52.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = TealFill, contentColor = OnTealFill),
-    ) {
-        icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp)) }
-        Text(
-            stringResource(label),
-            modifier = Modifier.padding(
-                start = if (icon !=
-                    null
-                ) {
-                    4.dp
-                } else {
-                    0.dp
-                },
-            ),
-        )
-    }
+        modifier = modifier,
+        size = DearbyButtonSize.Large,
+        contentPadding = ActionPadding,
+    ) { ActionLabel(label, icon) }
+}
+
+@Composable
+private fun ActionLabel(label: Int, icon: ImageVector?) {
+    icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp)) }
+    Text(
+        stringResource(label),
+        modifier = Modifier.padding(start = if (icon != null) 4.dp else 0.dp),
+        style = MaterialTheme.typography.labelLarge,
+        maxLines = 1,
+    )
 }

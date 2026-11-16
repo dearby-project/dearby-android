@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
+import io.wid.dearby.shared.ui.DearbySpacing
 
 /**
  * 설정 계열 안쪽 화면의 틀: 뒤로 가는 앱 막대, 세로 스크롤, 진행 중([busy])이면 막대 아래 진행 표시.
@@ -80,11 +82,11 @@ internal fun SettingsPage(
                 }
             }
         },
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { DearbySnackbarHost(it) } },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = DearbySpacing.gutter, vertical = 8.dp),
             content = content,
         )
     }
@@ -144,7 +146,7 @@ internal fun SettingsRow(
                     if (value != null) {
                         Text(
                             value,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

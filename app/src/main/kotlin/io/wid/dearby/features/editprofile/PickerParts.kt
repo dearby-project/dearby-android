@@ -23,6 +23,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.dearbyCheckboxColors
 
 // 직업 시안의 고르기 쪽(조직 · 직무 · 직급 · 희망 직무)이 함께 쓰는 부품: 뒤로 + 제목, 알약 검색 칸, 흰 바탕 + 선 카드 안의 라디오 줄.
 // 시트 안에서 본문만 갈아끼우므로 시트 높이가 쪽마다 널뛰지 않게 본문 높이를 화면에서 정한다
@@ -129,7 +132,7 @@ internal fun RadioRow(
             role = Role.RadioButton,
             onClick = onSelect,
         ),
-        supportingContent = supporting,
+        supportingContent = supporting?.let(::captionSlot),
         leadingContent = leading,
         trailingContent = { RadioButton(selected = selected, onClick = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -154,12 +157,22 @@ internal fun CheckRow(
             role = Role.Checkbox,
             onValueChange = { onToggle() },
         ),
-        supportingContent = supporting,
+        supportingContent = supporting?.let(::captionSlot),
         trailingContent = {
-            Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = dearbyCheckboxColors(),
+            )
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
+}
+
+// 줄의 보조 글은 보조 13(웹 ItemDescription). ListItem 기본 칸(bodyMedium)은 본문 15라 글자 크기를 바꿔 넘긴다
+private fun captionSlot(content: @Composable () -> Unit): @Composable () -> Unit = {
+    ProvideTextStyle(MaterialTheme.typography.bodySmall, content)
 }
 
 @Composable
@@ -172,10 +185,13 @@ internal fun PickerLoading() {
 
 @Composable
 internal fun PickerLoadFailed(onRetry: () -> Unit) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        Modifier.padding(DearbySpacing.rowInset),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Text(
             stringResource(R.string.job_picker_failed),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
         TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }

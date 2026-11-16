@@ -66,7 +66,7 @@ fun ProjectRow(
         supportingContent = {
             Text(
                 period(project.from, project.to),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
@@ -101,7 +101,7 @@ private fun Repositories(count: Int) {
         )
         Text(
             count.toString(),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.clearAndSetSemantics {},
         )

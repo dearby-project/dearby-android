@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 
 /**
  * 연 · 월 고르기. Material 3에는 월만 고르는 부품이 없어(DatePicker는 날짜까지) 연 이동 + 4x3 월 단추 격자로 짠다.
@@ -52,6 +53,7 @@ fun MonthPickerDialog(
 ) {
     var shown by rememberSaveable { mutableIntStateOf(year.coerceIn(years)) }
     AlertDialog(
+        modifier = dearbyDialogOutline(),
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -103,6 +105,7 @@ fun MonthPickerDialog(
                                 Button(
                                     onClick = { onPick(shown, m) },
                                     modifier = modifier,
+                                    shape = MaterialTheme.shapes.small,
                                     contentPadding = PaddingValues(0.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = TealFill,
@@ -113,6 +116,7 @@ fun MonthPickerDialog(
                                 TextButton(
                                     onClick = { onPick(shown, m) },
                                     modifier = modifier,
+                                    shape = MaterialTheme.shapes.small,
                                     contentPadding = PaddingValues(0.dp),
                                 ) { Text(stringResource(R.string.month_label, m)) }
                             }

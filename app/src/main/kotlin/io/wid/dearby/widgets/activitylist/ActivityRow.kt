@@ -34,6 +34,7 @@ import io.wid.dearby.entities.activity.ui.trackGroupIcon
 import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.ui.DearbyMetaLine
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.dearbySharedBounds
 import java.time.LocalDate
 
@@ -50,7 +51,8 @@ sealed interface ActivityRowStyle {
  * 활동 목록의 행 하나(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고, 글 열은 조직 · 프로그램 줄 → 활동 이름 →
  * 모집 줄 → 장소 줄 → 구분 줄(묶음마다 한 줄). 날짜는 소제목에 있어 모집 줄은 시각만 쓴다.
  * 줄 전체가 하나의 버튼이고 화면 읽기에는 한 덩어리로 읽는다(제목 → 모집 → 장소 → 구분 → 조직 → 종류).
- * 내 활동 행은 상태 줄과 다음 일정이 더해져 [MyActivityRow]가 그린다
+ * 내 활동 행은 상태 줄과 다음 일정이 더해져 [MyActivityRow]가 그린다.
+ * 좌우 여백은 화면 여백이 기본이고, 카드 안에 놓을 때는 [horizontalPadding]에 카드 안쪽 여백을 준다(누르는 영역은 줄 폭 전체다)
  */
 @Composable
 fun ActivityRow(
@@ -58,6 +60,7 @@ fun ActivityRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: ActivityRowStyle = ActivityRowStyle.Recruiting,
+    horizontalPadding: Dp = DearbySpacing.gutter,
 ) {
     val spoken = when (style) {
         ActivityRowStyle.Recruiting -> ActivityLabels.rowSpoken(activity)
@@ -71,7 +74,7 @@ fun ActivityRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = horizontalPadding, vertical = 10.dp),
     ) {
         Row(
             Modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -91,7 +94,7 @@ fun ActivityRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     ActivityLabels.hostLine(activity.program),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -135,13 +138,18 @@ fun ActivityRow(
  * [announcesLoading]인 행 하나만 "불러오는 중"을 알린다(여러 행이 되풀이해 읽지 않게)
  */
 @Composable
-fun ActivityRowPlaceholder(announcesLoading: Boolean, modifier: Modifier = Modifier) {
+fun ActivityRowPlaceholder(
+    announcesLoading: Boolean,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = DearbySpacing.gutter,
+) {
     val loading = stringResource(R.string.loading)
-    val fill = MaterialTheme.colorScheme.surfaceContainer
+    // 자리 표시는 민트(웹 Skeleton `bg-accent`). 회색 채움을 쓰지 않는다
+    val fill = MaterialTheme.colorScheme.primaryContainer
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = horizontalPadding, vertical = 10.dp)
             .clearAndSetSemantics { if (announcesLoading) contentDescription = loading },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

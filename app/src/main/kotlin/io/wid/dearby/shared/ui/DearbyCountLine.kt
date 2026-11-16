@@ -32,7 +32,7 @@ fun DearbyCountLine(counts: List<DearbyCount>, modifier: Modifier = Modifier) {
                     }
                     append(" ${item.label}")
                 },
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

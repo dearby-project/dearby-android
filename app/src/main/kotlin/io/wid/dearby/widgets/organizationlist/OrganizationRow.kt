@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.ui.OrganizationThumbnail
+import io.wid.dearby.shared.ui.DearbySpacing
 
 /**
  * 하위 조직 행(시안 ⑦): 64dp 로고 또는 첫 글자 썸네일 + 이름. 같은 이름의 조직을 가르도록 지역(`경기 수원시`)이 있으면 이름 아래 한 줄에 둔다.
@@ -41,7 +42,7 @@ fun OrganizationRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = DearbySpacing.cardInset, vertical = 10.dp)
             .clearAndSetSemantics { contentDescription = spoken },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -57,7 +58,7 @@ fun OrganizationRow(
             if (region != null) {
                 Text(
                     region,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

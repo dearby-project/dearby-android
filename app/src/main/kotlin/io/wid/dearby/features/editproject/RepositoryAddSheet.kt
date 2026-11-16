@@ -70,10 +70,13 @@ import io.wid.dearby.entities.project.mergeRepositories
 import io.wid.dearby.entities.project.toGitHubFailure
 import io.wid.dearby.entities.project.ui.GitHubMark
 import io.wid.dearby.shared.lib.openExternal
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
+import io.wid.dearby.shared.ui.dearbyCheckboxColors
+import io.wid.dearby.shared.ui.dearbySegmentedButtonColors
 
 private const val MODE_PICK = "pick"
 private const val MODE_MANUAL = "manual"
@@ -216,6 +219,7 @@ private fun RepositoryAddContent(
                         selected = mode == value,
                         onClick = { chosenMode = value },
                         shape = SegmentedButtonDefaults.itemShape(index, 2),
+                        colors = dearbySegmentedButtonColors(),
                     ) { Text(stringResource(label)) }
                 }
             }
@@ -254,7 +258,7 @@ private fun RepositoryAddContent(
 @Composable
 private fun ManualField(value: String, problem: Int?, onChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextField(
+        DearbyTextField(
             value = value,
             onValueChange = onChange,
             modifier = Modifier.fillMaxWidth(),
@@ -269,12 +273,11 @@ private fun ManualField(value: String, problem: Int?, onChange: (String) -> Unit
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Done,
             ),
-            colors = dearbyTextFieldColors(),
         )
         if (problem != null) {
             Text(
                 stringResource(problem),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
@@ -284,11 +287,10 @@ private fun ManualField(value: String, problem: Int?, onChange: (String) -> Unit
 
 @Composable
 private fun ConnectButton(working: Boolean, disabled: Boolean, onClick: () -> Unit) {
-    Button(
+    DearbyButton(
         onClick = onClick,
         enabled = !disabled,
         modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = TealFill, contentColor = OnTealFill),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -343,7 +345,7 @@ private fun ColumnScope.PickList(
     val loadingFirst = cat.loadingFirst || (!cat.isLoaded && cat.firstError == null)
 
     if (!loadingFirst && !(cat.firstError != null && items.isEmpty()) && items.isNotEmpty()) {
-        TextField(
+        DearbyTextField(
             value = query,
             onValueChange = onQuery,
             modifier = Modifier.fillMaxWidth(),
@@ -355,7 +357,6 @@ private fun ColumnScope.PickList(
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Search,
             ),
-            colors = dearbyTextFieldColors(),
         )
     }
     LazyColumn(
@@ -377,7 +378,7 @@ private fun ColumnScope.PickList(
                             cat.firstError.toGitHubFailure(GitHubStep.List),
                             GitHubStep.List,
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                     TextButton(onClick = onRetryFirst) {
@@ -389,7 +390,7 @@ private fun ColumnScope.PickList(
             items.isEmpty() -> item {
                 Text(
                     stringResource(R.string.repo_none),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
             }
@@ -418,7 +419,7 @@ private fun ColumnScope.PickList(
                     item {
                         Text(
                             stringResource(status),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 8.dp)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
@@ -439,7 +440,7 @@ private fun ColumnScope.PickList(
                     cat.moreError?.let {
                         Text(
                             describe(it.toGitHubFailure(GitHubStep.List), GitHubStep.List),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
@@ -493,9 +494,16 @@ private fun PickRow(
             role = Role.Checkbox,
             onValueChange = { onToggle() },
         ).semantics { if (added) stateDescription = details },
-        supportingContent = details.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
+        supportingContent = details.takeIf { it.isNotEmpty() }?.let {
+            { Text(it, style = MaterialTheme.typography.bodySmall) }
+        },
         leadingContent = {
-            Checkbox(checked = chosen || added, onCheckedChange = null, enabled = enabled)
+            Checkbox(
+                checked = chosen || added,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = dearbyCheckboxColors(),
+            )
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
@@ -544,7 +552,7 @@ private fun GrantSection(
                     },
                     it.items.size,
                 ),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )

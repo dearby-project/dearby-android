@@ -12,7 +12,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** 행 목록을 담는 섹션 카드(시안 `sect`): 제목(15/600) 아래에 행이 이어진다. 행은 스스로 좌우 16dp 안쪽 여백을 가진다 */
+/** 행 목록을 담는 섹션 카드(시안 `sect`): 제목(15/600) 아래에 행이 이어진다. 행은 스스로 좌우 안쪽 여백(DearbySpacing.cardInset)을 가진다 */
 @Composable
 fun DearbyListCard(
     title: String,
@@ -24,7 +24,9 @@ fun DearbyListCard(
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
+                modifier = Modifier.padding(horizontal = DearbySpacing.cardInset).semantics {
+                    heading()
+                },
             )
             content()
         }

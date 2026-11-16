@@ -45,7 +45,12 @@ fun BoxScope.DearbyFloatingBar(
                 ),
             )
             .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = FloatingBarFade, bottom = 12.dp),
+            .padding(
+                start = DearbySpacing.gutter,
+                end = DearbySpacing.gutter,
+                top = FloatingBarFade,
+                bottom = 12.dp,
+            ),
         content = content,
     )
 }

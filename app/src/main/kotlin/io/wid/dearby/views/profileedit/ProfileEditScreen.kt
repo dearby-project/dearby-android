@@ -83,12 +83,15 @@ import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.lib.squareJpeg
+import io.wid.dearby.shared.ui.DearbyDropdownMenu
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbyValueRow
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.dearbyInlineTextFieldColors
 import io.wid.dearby.shared.ui.dearbySwitchColors
 
@@ -276,7 +279,7 @@ private fun ProfileEditForm(
         onClose = ::requestClose,
         modifier = modifier,
         busy = busy,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { DearbySnackbarHost(snackbar) },
         action = {
             TextButton(onClick = onSave, enabled = state.canSave) {
                 Text(stringResource(R.string.profile_edit_done))
@@ -339,6 +342,7 @@ private fun ProfileEditForm(
 
     if (confirmingClose) {
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { confirmingClose = false },
             title = { Text(stringResource(R.string.profile_edit_discard_title)) },
             confirmButton = {
@@ -358,6 +362,7 @@ private fun ProfileEditForm(
     state.photoFailure?.let { failure ->
         val retry = failure.canRetry
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = onPhotoFailureShown,
             title = { Text(stringResource(R.string.profile_edit_photo_change)) },
             text = { Text(photoFailureText(failure)) },
@@ -383,6 +388,7 @@ private fun ProfileEditForm(
 
     state.failure?.let { failure ->
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = onFailureShown,
             title = { Text(stringResource(R.string.profile_edit_save_failed)) },
             text = { Text(describe(failure)) },
@@ -450,7 +456,7 @@ private fun PhotoHeader(
                     onClick = { if (imageUrl != null) menuOpen = true else pick() },
                     enabled = changeEnabled,
                 ) { Text(stringResource(R.string.profile_edit_photo_change)) }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DearbyDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.profile_edit_photo_pick)) },
                         onClick = {
@@ -503,7 +509,7 @@ private fun HandleRow(handle: String, enabled: Boolean, onClick: () -> Unit) {
                 ) {
                     Text(
                         "@$handle",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Icon(

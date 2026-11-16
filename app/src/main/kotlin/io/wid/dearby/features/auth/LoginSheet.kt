@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.dearbySheetOutline
 import io.wid.dearby.shared.ui.isDearbyDark
 
 /**
@@ -54,9 +56,17 @@ fun LoginSheet(controller: SignInController) {
         }
     }
 
-    ModalBottomSheet(onDismissRequest = controller::dismissed, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = controller::dismissed,
+        sheetState = sheetState,
+        modifier = dearbySheetOutline(),
+    ) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            Modifier.fillMaxWidth().padding(
+                start = DearbySpacing.gutter,
+                end = DearbySpacing.gutter,
+                bottom = 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -75,7 +85,7 @@ fun LoginSheet(controller: SignInController) {
             state.error?.let { error ->
                 Text(
                     error.message(),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),

@@ -24,7 +24,7 @@ import io.wid.dearby.entities.myactivity.TrackState
 
 /**
  * 진행 트랙(시안 `trk`): 칸마다 높이 6 막대와 그 아래 이름 11. 지난 칸은 청록 채움, 지금 칸은 바탕색에 청록 테두리(이름은 굵게),
- * 남은 칸은 비활성 회색이다. 창 뒤에 칸이 더 있으면 막대 끝에 `+N`. 꾸밈이라 화면 읽기는 행의 읽기 글이 맡는다
+ * 남은 칸은 민트다(웹 ProgressTrack. 회색 채움 없음). 창 뒤에 칸이 더 있으면 막대 끝에 `+N`. 꾸밈이라 화면 읽기는 행의 읽기 글이 맡는다
  */
 @Composable
 fun ProgressTrackView(track: ProgressTrack, modifier: Modifier = Modifier) {
@@ -83,7 +83,7 @@ private fun Bar(state: TrackState) {
             TrackState.Current -> modifier.background(colors.background, shape)
                 .border(BorderStroke(1.5.dp, colors.primary), shape)
 
-            TrackState.Upcoming -> modifier.background(colors.surfaceContainer, shape)
+            TrackState.Upcoming -> modifier.background(colors.primaryContainer, shape)
         },
     )
 }

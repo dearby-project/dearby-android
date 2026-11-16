@@ -18,6 +18,7 @@ import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.program.ActivityCounts
 import io.wid.dearby.shared.lib.PagedFeed
 import io.wid.dearby.shared.ui.DearbyListCard
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
@@ -46,7 +47,12 @@ fun ProgramActivityGroups(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         when (state.phase) {
             PagedFeed.Phase.Loading -> DearbyListCard(stringResource(firstGroupTitle(counts))) {
-                repeat(PLACEHOLDER_ROWS) { ActivityRowPlaceholder(announcesLoading = it == 0) }
+                repeat(PLACEHOLDER_ROWS) {
+                    ActivityRowPlaceholder(
+                        announcesLoading = it == 0,
+                        horizontalPadding = DearbySpacing.cardInset,
+                    )
+                }
             }
 
             PagedFeed.Phase.Failed -> DearbyListCard(stringResource(firstGroupTitle(counts))) {
@@ -108,15 +114,22 @@ private fun Group(
     if (days.isEmpty()) return
     DearbyListCard(stringResource(title)) {
         days.forEach { group ->
-            group.day?.let { ActivityDayHeader(it, today) }
+            group.day?.let {
+                ActivityDayHeader(it, today, horizontalPadding = DearbySpacing.cardInset)
+            }
             group.items.forEachIndexed { index, activity ->
                 if (index > 0) {
                     HorizontalDivider(
-                        Modifier.padding(start = 92.dp),
+                        Modifier.padding(start = DearbySpacing.cardInset + 76.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }
-                ActivityRow(activity, onClick = { onOpenActivity(activity.id) }, style = style)
+                ActivityRow(
+                    activity,
+                    onClick = { onOpenActivity(activity.id) },
+                    style = style,
+                    horizontalPadding = DearbySpacing.cardInset,
+                )
             }
         }
     }

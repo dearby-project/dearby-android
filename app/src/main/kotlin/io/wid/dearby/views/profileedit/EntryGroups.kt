@@ -45,6 +45,7 @@ import io.wid.dearby.features.editprofile.EntryIcon
 import io.wid.dearby.features.editprofile.ProfileEntrySheet
 import io.wid.dearby.features.editprofile.ProfileLinkSheet
 import io.wid.dearby.features.editprofile.verificationLabel
+import io.wid.dearby.shared.ui.DearbyDropdownMenu
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
@@ -175,7 +176,14 @@ private fun EntryRow(
             )
             .semantics { stateDescription = state },
         supportingContent = supporting?.let {
-            { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         leadingContent = icon,
         trailingContent = if (isPublic && status == null) {
@@ -189,7 +197,7 @@ private fun EntryRow(
                     if (status != null) {
                         Text(
                             status,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -237,10 +245,9 @@ private fun AddKindRow(
         AddRow(title, enabled) {
             if (kinds.size == 1) onPick(kinds.first()) else expanded = true
         }
-        DropdownMenu(
+        DearbyDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = MaterialTheme.shapes.small,
         ) {
             kinds.forEach { kind ->
                 DropdownMenuItem(

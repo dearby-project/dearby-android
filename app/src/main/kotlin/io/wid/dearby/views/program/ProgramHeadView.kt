@@ -50,6 +50,7 @@ import io.wid.dearby.entities.program.ui.brandTint
 import io.wid.dearby.entities.program.ui.programKindIcon
 import io.wid.dearby.shared.ui.DearbyBannerHead
 import io.wid.dearby.shared.ui.DearbyCountLine
+import io.wid.dearby.shared.ui.DearbyDropdownMenu
 
 /**
  * 프로그램 화면의 머리(시안 ⑤ ⑥): 배너(커버, 없으면 브랜드 색)와 배너에 걸친 로고 → 이름 → 조직 줄 → 종류 줄 → 태그 칩 → 개수 줄.
@@ -86,7 +87,7 @@ fun ProgramHeadView(
                 )
                 Text(
                     label,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -139,11 +140,9 @@ private fun ParentMenuLine(organization: Organization, onOpenOrganization: (Stri
             Modifier.clickable(role = Role.Button) { expanded = true }
                 .clearAndSetSemantics { contentDescription = description },
         )
-        // M3 기본 면(surfaceContainer)은 라이트에서 회색이라 흰 면으로 바꾼다
-        DropdownMenu(
+        DearbyDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             (listOf(organization) + organization.ancestors.asReversed()).forEachIndexed {
                     index,
@@ -161,7 +160,7 @@ private fun ParentMenuLine(organization: Organization, onOpenOrganization: (Stri
                                     R.string.program_organization_parent_role
                                 },
                             ),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
@@ -190,7 +189,7 @@ private fun LineLabel(name: String, chevron: ImageVector?, modifier: Modifier) {
         )
         Text(
             name,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

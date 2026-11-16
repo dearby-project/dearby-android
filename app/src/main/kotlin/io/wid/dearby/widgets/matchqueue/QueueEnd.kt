@@ -41,7 +41,7 @@ fun QueueEnd(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-            val shape = RoundedCornerShape(22.dp)
+            val shape = MaterialTheme.shapes.large
             val card = Modifier.size(112.dp, 148.dp)
             // 자리를 옮기고 기울인 뒤에 모양을 자른다(자르기를 먼저 하면 가운데에서 기울지 않은 채 잘린다)
             Box(
@@ -73,7 +73,7 @@ fun QueueEnd(modifier: Modifier = Modifier) {
         )
         Text(
             stringResource(R.string.queue_end_sub),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )

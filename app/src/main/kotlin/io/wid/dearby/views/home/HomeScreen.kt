@@ -65,7 +65,10 @@ import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.shared.lib.seoulToday
+import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
+import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import io.wid.dearby.widgets.activitylist.ActivityRow
@@ -167,10 +170,15 @@ fun HomeScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { DearbyScreenTitle(stringResource(R.string.tab_home)) },
+                title = {
+                    DearbyScreenTitle(
+                        stringResource(R.string.tab_home),
+                        Modifier.padding(start = DearbySpacing.titleInset),
+                    )
+                },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { DearbySnackbarHost(snackbar) },
         // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
@@ -272,7 +280,7 @@ private fun LazyListScope.mineSection(
                     item(key = "m:${item.activityId}") {
                         if (index > 0) {
                             HorizontalDivider(
-                                Modifier.padding(start = 92.dp),
+                                Modifier.padding(start = DearbySpacing.gutter + 76.dp),
                                 color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
@@ -322,7 +330,7 @@ private fun LazyListScope.feedSection(
                 itemsIndexedKeyed(group.items, keyPrefix) { index, activity ->
                     if (index > 0) {
                         HorizontalDivider(
-                            Modifier.padding(start = 92.dp),
+                            Modifier.padding(start = DearbySpacing.gutter + 76.dp),
                             color = MaterialTheme.colorScheme.outlineVariant,
                         )
                     }
@@ -373,7 +381,12 @@ private fun LazyListScope.itemsIndexedKeyed(
 private fun SectionTitle(title: Int, sub: Int?, onClick: (() -> Unit)? = null) {
     val tap = onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
     Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().padding(
+            start = DearbySpacing.gutter,
+            end = DearbySpacing.gutter,
+            top = 16.dp,
+            bottom = 4.dp,
+        ),
     ) {
         Row(tap, verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -392,7 +405,7 @@ private fun SectionTitle(title: Int, sub: Int?, onClick: (() -> Unit)? = null) {
         if (sub != null) {
             Text(
                 stringResource(sub),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -415,17 +428,17 @@ private fun MoreLoading() {
 @Composable
 private fun Failure(message: String, onRetry: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             message,
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        DearbyOutlineButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
     }
 }
 
@@ -433,14 +446,14 @@ private fun Failure(message: String, onRetry: () -> Unit) {
 @Composable
 private fun EmptyLine(icon: ImageVector, message: String) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         EmptyIcon(icon)
         Text(
             message,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )

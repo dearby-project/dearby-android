@@ -68,7 +68,7 @@ fun ActivityHeadView(
                     )
                     Text(
                         label,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -76,7 +76,7 @@ fun ActivityHeadView(
             // 조직 · 프로그램 줄: 누르면 프로그램 화면(시안 설명 글)
             Text(
                 ActivityLabels.hostLine(head.program),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = onOpenProgram?.let {
                     Modifier.clickable(
@@ -129,7 +129,7 @@ private fun Badges(head: ActivityHead, now: Instant) {
                 Text(
                     countdown.text,
                     style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         .semantics { contentDescription = countdown.spoken },
                 )
             }
@@ -142,7 +142,7 @@ private fun Badges(head: ActivityHead, now: Instant) {
             Text(
                 badge,
                 style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
     }
@@ -162,13 +162,13 @@ private fun HeadLine(icon: Int, label: String, value: String) {
         )
         Text(
             label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
             value,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

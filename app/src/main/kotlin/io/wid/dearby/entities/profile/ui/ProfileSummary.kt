@@ -2,6 +2,7 @@ package io.wid.dearby.entities.profile.ui
 
 import android.content.ClipData
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,14 +77,14 @@ fun ProfileSummary(
                 )
                 Text(
                     "@${profile.handle}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp),
                 )
                 profile.jobHeadline()?.let {
                     Text(
                         it,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
@@ -94,7 +95,7 @@ fun ProfileSummary(
         profile.bio?.let {
             Text(
                 it,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 14.dp),
@@ -126,7 +127,7 @@ private fun Joined(label: String) {
         )
         Text(
             label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -146,7 +147,7 @@ private fun LinkRow(group: LinkGroup, items: List<LinkItem>, showMessage: (Strin
     }
     Text(
         stringResource(label),
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 16.dp).semantics { heading() },
     )
@@ -155,9 +156,11 @@ private fun LinkRow(group: LinkGroup, items: List<LinkItem>, showMessage: (Strin
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items.forEach { item ->
-            OutlinedIconButton(onClick = {
-                if (!context.openExternal(item.href)) showMessage(openFailed)
-            }) {
+            OutlinedIconButton(
+                onClick = { if (!context.openExternal(item.href)) showMessage(openFailed) },
+                // 테두리는 테두리색(웹 SocialLinks `border-border`). 버튼은 로고로 알아본다
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
                 // 서비스 로고는 회사 지침대로 검정(라이트) · 흰색(다크)만 쓴다. 링크 아이콘은 글자색을 따른다
                 Icon(
                     painterResource(item.kind?.logo() ?: R.drawable.ic_arrow_outward),

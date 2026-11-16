@@ -29,6 +29,7 @@ import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.ui.DearbyMetaLine
+import io.wid.dearby.shared.ui.DearbySpacing
 import java.time.LocalDate
 
 private val ThumbnailSize = 64.dp
@@ -55,7 +56,7 @@ fun ProgramRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = DearbySpacing.cardInset, vertical = 10.dp),
     ) {
         Row(
             Modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -76,7 +77,7 @@ fun ProgramRow(
                     Text(
                         program.hostName.orEmpty(),
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -106,6 +107,6 @@ private fun OpenBadge(count: Int) {
         modifier = Modifier
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
     )
 }

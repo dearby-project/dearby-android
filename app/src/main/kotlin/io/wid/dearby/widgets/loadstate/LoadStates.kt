@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFailure
@@ -29,6 +30,8 @@ import io.wid.dearby.entities.activity.toActivityFailure
 import io.wid.dearby.shared.lib.DetailState
 import io.wid.dearby.shared.lib.PagedFeed
 import io.wid.dearby.shared.ui.DearbyEmptyState
+import io.wid.dearby.shared.ui.DearbyOutlineButton
+import io.wid.dearby.shared.ui.DearbySpacing
 
 /** 불러오지 못한 까닭의 문구: 연결 · 요청 과다는 공통 문구, 그 밖에는 화면이 정한 [generic] */
 @StringRes
@@ -45,20 +48,21 @@ fun LoadFailureRow(
     @StringRes generic: Int,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    horizontalPadding: Dp = DearbySpacing.cardInset,
 ) {
     val res = (error?.toActivityFailure() ?: ActivityFailure.Generic).messageRes(generic)
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             stringResource(res),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        DearbyOutlineButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
     }
 }
 

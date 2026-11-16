@@ -36,6 +36,7 @@ import io.wid.dearby.entities.matchqueue.QueueActivity
 import io.wid.dearby.entities.matchqueue.QueueProgram
 import io.wid.dearby.entities.matchqueue.QueueSample
 import io.wid.dearby.entities.program.ProgramKind
+import io.wid.dearby.shared.ui.dearbySheetOutline
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -54,6 +55,7 @@ fun QueueProgramSheet(program: QueueProgram, onDismiss: () -> Unit) {
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = dearbySheetOutline(),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
         Column(
@@ -70,13 +72,13 @@ fun QueueProgramSheet(program: QueueProgram, onDismiss: () -> Unit) {
             )
             Text(
                 "${ProgramKind.label(program.kind).orEmpty()} · ${program.organization}",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (program.desc.isNotEmpty()) {
                 Text(
                     program.desc,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
             val chips = program.tags.map { it.text } + program.fields
@@ -95,7 +97,7 @@ fun QueueProgramSheet(program: QueueProgram, onDismiss: () -> Unit) {
                     program.counts[1],
                     program.counts[2],
                 ),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (open.isNotEmpty()) {
@@ -119,7 +121,9 @@ fun QueueProgramSheet(program: QueueProgram, onDismiss: () -> Unit) {
 
 @Composable
 private fun Banner(program: QueueProgram) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = MaterialTheme.shapes.large
+    val logoShape = MaterialTheme.shapes.small
+    val logoTile = MaterialTheme.colorScheme.background
     Box(
         Modifier.fillMaxWidth().height(
             160.dp,
@@ -139,7 +143,7 @@ private fun Banner(program: QueueProgram) {
                 contentDescription = null,
                 modifier = Modifier.size(
                     76.dp,
-                ).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(10.dp),
+                ).clip(logoShape).background(logoTile).padding(10.dp),
             )
         }
     }
@@ -165,7 +169,9 @@ private fun ActivityLine(activity: QueueActivity) {
         Modifier.fillMaxWidth().padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val shape = RoundedCornerShape(12.dp)
+        val shape = MaterialTheme.shapes.small
+        val logoShape = MaterialTheme.shapes.extraSmall
+        val logoTile = MaterialTheme.colorScheme.background
         Box(
             Modifier.size(64.dp).clip(shape).background(Color(activity.color ?: 0xFF007F80)),
             contentAlignment = Alignment.Center,
@@ -183,7 +189,7 @@ private fun ActivityLine(activity: QueueActivity) {
                     contentDescription = null,
                     modifier = Modifier.size(
                         36.dp,
-                    ).clip(RoundedCornerShape(10.dp)).background(Color.White).padding(4.dp),
+                    ).clip(logoShape).background(logoTile).padding(4.dp),
                 )
             }
         }

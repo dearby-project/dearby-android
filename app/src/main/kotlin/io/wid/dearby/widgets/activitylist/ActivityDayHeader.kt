@@ -13,9 +13,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.shared.lib.dayText
 import io.wid.dearby.shared.lib.weekdayText
+import io.wid.dearby.shared.ui.DearbySpacing
 import java.time.LocalDate
 
 /**
@@ -29,11 +31,18 @@ fun ActivityDayHeader(
     modifier: Modifier = Modifier,
     trailing: String? = null,
     trailingSpoken: String? = trailing,
+    horizontalPadding: Dp = DearbySpacing.gutter,
 ) {
     val spoken = listOfNotNull(day.dayText(today), day.weekdayText(), trailingSpoken)
         .joinToString(" ")
     Row(
-        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 2.dp)
+        modifier.fillMaxWidth()
+            .padding(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = 18.dp,
+                bottom = 2.dp,
+            )
             .semantics(mergeDescendants = true) {
                 heading()
                 contentDescription = spoken
@@ -44,7 +53,7 @@ fun ActivityDayHeader(
         Text(day.dayText(today), style = MaterialTheme.typography.titleLarge)
         Text(
             day.weekdayText(),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (trailing != null) {

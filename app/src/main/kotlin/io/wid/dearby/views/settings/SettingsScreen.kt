@@ -51,6 +51,7 @@ import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.ThemeMode
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 import kotlinx.coroutines.launch
 
 // Play 스토어의 이 앱 페이지. Play 스토어가 있는 기기에서는 https 주소도 스토어 앱이 받는다
@@ -174,6 +175,7 @@ fun SettingsScreen(
 
     if (confirmingSignOut) {
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { confirmingSignOut = false },
             title = { Text(stringResource(R.string.sign_out)) },
             text = { Text(stringResource(R.string.settings_sign_out_message)) },
@@ -206,7 +208,7 @@ private fun ProfileCard(profile: MyProfile, onClick: () -> Unit) {
         },
         modifier = Modifier.clickableRow(enabled = true, onClick = onClick),
         supportingContent = {
-            Text("@${profile.handle}", style = MaterialTheme.typography.bodyMedium)
+            Text("@${profile.handle}", style = MaterialTheme.typography.bodySmall)
         },
         leadingContent = {
             Avatar(
@@ -247,7 +249,7 @@ private fun Footer(open: (String) -> Unit) {
                 BuildConfig.VERSION_NAME,
                 BuildConfig.VERSION_CODE,
             ),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(
@@ -258,7 +260,7 @@ private fun Footer(open: (String) -> Unit) {
                 if (index > 0) {
                     Text(
                         "·",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
@@ -273,7 +275,7 @@ private fun Footer(open: (String) -> Unit) {
                 ) {
                     Text(
                         title,
-                        style = MaterialTheme.typography.bodyMedium.copy(
+                        style = MaterialTheme.typography.bodySmall.copy(
                             textDecoration = TextDecoration.Underline,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

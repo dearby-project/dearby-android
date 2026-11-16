@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면은 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을 따릅니다. 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면의 구조는 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을, 겉모양(색 · 글자 · 모서리 · 여백 · 부품의 생김새)은 웹 [디자인 시스템](https://github.com/fixabley/dearby-design-system)을 따릅니다(아래 "테마"). 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면까지 있습니다.
 
 ## 실행
 
@@ -88,7 +88,8 @@ app/src/main/kotlin/io/wid/dearby/
     program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건 · 조직별 목록) · ProgramLabels(개수 줄 · 최근 활동 글) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramKindLabel · ProgramColors)
     organization/ Organization(응답 모양. 목록 항목은 상위 사슬이 빈 같은 모양) · OrganizationApi(한 건 · 하위 조직) · OrganizationLogo(썸네일 후보 순서) · ui/OrganizationThumbnail
   shared/
-    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbyCard · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode · DearbyTextField
+    ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbySpacing(여백 토큰) · DearbyCard(카드 · 그림자 · 가는 선) · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode
+              · DearbyButton(채움 · 바탕색 버튼, 체크 칸 · 분할 전환 색) · DearbyTextField(입력 칸) · DearbySwitch · DearbySnackbar(토스트 모양 SnackbarHost) · DearbyPopup(메뉴 · 대화상자 · 시트의 다크 선)
               · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
               · LogoTile(로고 후보 타일) · BrandColor · DearbyBannerHead(배너 + 걸친 로고) · DearbyCountLine · DearbyListCard · DearbyMetaLine
     lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · SquareImage(고른 그림을 정사각 JPEG로 줄이기) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · DetailState(상세 한 건 상태) · Share(웹 주소 · 공유 시트)
@@ -114,7 +115,7 @@ app/src/main/kotlin/io/wid/dearby/
 
 ## 설정
 
-내 프로필 탭 우상단 톱니(`Icons.Outlined.Settings`, 로그인했을 때만)로 엽니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 라우트는 `SettingsRoute` · `AccountSettingsRoute` · `PermissionsRoute` · `ThemeModeRoute`로 탭 루트가 아니라 탭 막대가 숨습니다. 줄은 Material 3 `ListItem`을 시안의 inset 그룹처럼 둥근 면(surfaceContainer)에 모았고, 누름은 기본 리플입니다.
+내 프로필 탭 우상단 톱니(`Icons.Outlined.Settings`, 로그인했을 때만)로 엽니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 라우트는 `SettingsRoute` · `AccountSettingsRoute` · `PermissionsRoute` · `ThemeModeRoute`로 탭 루트가 아니라 탭 막대가 숨습니다. 줄은 Material 3 `ListItem`을 바탕색에 1dp 선을 두른 모서리 12의 묶음(`DearbyGroup`, 웹 ItemGroup)에 모았고, 누름은 기본 리플입니다.
 
 | 화면 | 줄 | API |
 | --- | --- | --- |
@@ -178,12 +179,51 @@ app/src/main/kotlin/io/wid/dearby/
 
 ## 테마
 
-기본은 시스템 설정을 따라 라이트 · 다크를 고르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다(`ThemeModeStore`, 이 기기 SharedPreferences. `DearbyTheme(mode)`가 정하고 `isDearbyDark()`로 내려 보내므로 화면은 `isSystemInDarkTheme()`를 직접 부르지 않습니다. 상태 표시줄 · 내비게이션 막대 아이콘 밝기는 `SystemBarsEffect`가 다시 정하고, 리소스 한정자 `-night`는 시스템만 따르므로 쓰지 않습니다. 앱이 뜨기 전 창 배경(`themes.xml`)만 아직 시스템을 따라 시스템과 다른 모드로 고정했다면 첫 프레임 전 한순간 어긋날 수 있습니다). 브랜드 청록을 쓰므로 동적 색(Material You)은 쓰지 않습니다. 값의 근거는 시안 설명 글의 "다크 모드" 노트(색 역할 표)와 "글자 계층 · 여백 · 배지와 모서리" 노트입니다.
+기본은 시스템 설정을 따라 라이트 · 다크를 고르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다(`ThemeModeStore`, 이 기기 SharedPreferences. `DearbyTheme(mode)`가 정하고 `isDearbyDark()`로 내려 보내므로 화면은 `isSystemInDarkTheme()`를 직접 부르지 않습니다. 상태 표시줄 · 내비게이션 막대 아이콘 밝기는 `SystemBarsEffect`가 다시 정하고, 리소스 한정자 `-night`는 시스템만 따르므로 쓰지 않습니다. 앱이 뜨기 전 창 배경(`themes.xml`)만 아직 시스템을 따라 시스템과 다른 모드로 고정했다면 첫 프레임 전 한순간 어긋날 수 있습니다). 브랜드 청록을 쓰므로 동적 색(Material You)은 쓰지 않습니다. 겉모양 값의 원천은 웹 디자인 시스템입니다(`dearby-design-system`의 `src/styles.css` 토큰과 `src/components`, 2026-11-16 사용자 결정: 웹 · iOS · Android의 겉모양을 같게 맞춘다). 탭 막대 · 화면 이동 · 애니메이션과 시스템 동작(리플, 예측형 뒤로 가기, edge to edge, 시트 · 대화상자 · 메뉴의 동작)은 Android 관례 그대로이고, Material 3 컴포넌트에 색 · 모서리만 입힙니다.
 
-- 색: `DearbyColors.kt`가 표를 그대로 옮긴 `lightColorScheme` · `darkColorScheme`입니다. 바탕 = background · surface, 면(시트 · 입력 · 검색) = surfaceContainer, 카드 = surfaceContainerHigh, 글자 = onSurface, 보조 글자 = onSurfaceVariant, 구분선 = outlineVariant, 청록 글자 · 아이콘 · 테두리 = primary, 민트 바탕 = primaryContainer(NavigationBar의 선택 알약은 secondaryContainer도 같은 값), 호박 = tertiary, 빨강 = error, 로고 상자 = surfaceContainerHighest. 청록 채움 면(CTA · D-day 배지 · 선택 칩)은 두 모드 모두 `TealFill`(#007F80)에 흰 글자(`OnTealFill`)입니다. 표대로 `surfaceContainerHighest`는 로고 상자(라이트 흰색)라서, 이 칸을 기본으로 쓰는 채움 `TextField`는 입력창을 만들 때 `colors`로 `surfaceContainer`(면)를 넘깁니다. 다크에서 primary(#2FB3B4) 위 흰 글자는 대비가 모자라 Material 3 기본 채움 버튼이 아니라 이 상수를 `containerColor`로 넘겨 씁니다.
-- 글자: `DearbyTypography.kt`. Pretendard만, 열 가지 계층을 Material 3 열다섯 칸에 겹쳐 놓았고(대응표는 파일의 KDoc) 새 크기를 만들지 않습니다. 한국어는 단어 중간에서 줄을 바꾸지 않도록 `LineBreak.WordBreak.Phrase`를 모든 칸에 줍니다(한 곳 `KoreanLineBreak`). 이 설정은 Android 13(API 33) 이상에서만 효과가 있고, 한국어에서 시안이 바라는 어절 단위 줄바꿈이 되는지는 실기기에서 아직 확인하지 못했습니다.
-- 모서리: `DearbyShapes.kt`. extraSmall 6(작은 마크) · small 12(썸네일 · 버튼 · 메뉴) · medium 16(상세 섹션 카드) · large 20(커버 · 배너 · 카드) · extraLarge 24(바텀 시트). 버튼과 배지는 캡슐입니다. Material 3 기본 shape가 이 표와 다른 컴포넌트는 `shape`를 직접 넘깁니다: `DropdownMenu`는 extraSmall(6)을 쓰므로 `MaterialTheme.shapes.small`(12)을, 칩은 small(12)을 쓰지만 시안은 캡슐입니다.
-- 카드: `DearbyCard`. 라이트는 `ElevatedCard` elevation 1dp, 다크는 그림자 대신 0.5dp 흰색 6% 테두리입니다.
+- 색: `DearbyColors.kt`의 `lightColorScheme` · `darkColorScheme`. 웹은 회색 채움을 쓰지 않으므로(`muted` = 바탕) 면 칸은 모두 바탕색이고 회색으로 풀리는 칸이 없습니다.
+
+| 웹 토큰 | 라이트 | 다크 | Material 3 칸 · 상수 |
+| --- | --- | --- | --- |
+| background · card · popover · muted · input | #FFFFFF | #0F1112 | background · surface · surfaceVariant · surfaceDim · surfaceBright · surfaceContainerLowest~Highest(시트 · 대화상자 · 메뉴 · 탭 막대 · 카드가 모두 이 값) · surfaceTint(높이에 따른 청록 덧칠을 끈다) · tertiaryContainer |
+| foreground | #111113 | #F2F4F5 | onBackground · onSurface · inverseSurface |
+| muted-foreground | #6E6E73 | #9AA3A8 | onSurfaceVariant(보조 글자 · 안 고른 탭 · 꺾쇠 · 꺼진 스위치의 테두리) |
+| border | #D8D8DC | 흰색 8% | outline · outlineVariant(구분선 · 줄 묶음 · 입력 칸 · 분할 전환 · 소셜 링크 버튼의 테두리) |
+| accent-foreground(바탕 · 카드 위 청록 글자) | #007F80 | #2FB3B4 | primary · secondary(글자 · 아이콘 · 초점 선 · 진행 표시) |
+| primary(청록 채움 면) + primary-foreground | #007F80 + #FFFFFF | 같음 | 상수 `TealFill` · `OnTealFill`(`DearbyButton` · D-day 배지 · 켜진 스위치 · 체크 칸 · 고른 날짜). colorScheme 칸이 아니다 |
+| accent · secondary · segment-thumb(민트 면) | #E2F1F0 | 청록 16% | primaryContainer · secondaryContainer(배지 · 칩 · 탭 알약 · 분할 전환의 고른 칸 · 자리 표시 · 진행 트랙의 남은 칸) |
+| mint(민트 채움 컨트롤) | #E2F1F0 | #142B2C(불투명) | `mintFill()`(담은 상태의 "내 활동에 추가" 타일) |
+| mint-foreground(민트 위 청록 글자) | #007172 | #2FB3B4 | onPrimaryContainer · onSecondaryContainer |
+| destructive | #D93025 | #FF6B5F | error · onErrorContainer. errorContainer는 빨강 10%(웹 Badge destructive) |
+| amber(상태 캡션 글자만) | #9A5B00 | #F0B44C | tertiary · onTertiaryContainer |
+| shadow-control의 선 | 검정 3% | 흰색 6% | `dearbyHairline()`(카드 · 떠 있는 컨트롤의 0.5dp 선). 다크의 메뉴 · 대화상자 · 시트도 같은 흰색 6% |
+| toast · toast-action | 검정 85% · #5FD4D2 | #0F1112 + 흰색 15% 선 | `DearbySnackbarHost` 안의 상수 |
+
+  - `primary`는 청록 "글자" 칸입니다. 웹 `primary`(#007F80)는 두 모드 모두 채움 면의 색이고 다크 바탕에서 글자로 쓰면 대비가 3.92:1이라, 채움 면은 `TealFill`을 직접 넘기는 공용 부품(`DearbyButton` · `dearbySwitchColors()` · `dearbyCheckboxColors()`)으로만 그립니다. Material 3 기본 채움이 남아 있는 곳(다크의 primary 면)은 `onPrimary`가 바탕색이라 읽히기는 합니다. 라디오 버튼은 채움이 아니라 고리라 기본 색(primary)을 그대로 씁니다.
+  - 토큰에 없어 쓰지 않는 값: 웹 `success`(#34C759) · `switch-off`(웹의 iOS식 스위치용. 아래 "스위치"), 호박 채움 면(전에 임의로 정했던 값을 뺐다).
+- 글자: `DearbyTypography.kt`. Pretendard만, 웹의 아홉 계층(크기 · 줄 높이 배율 · 굵기)을 Material 3 열다섯 칸에 겹쳐 놓았고 새 크기를 만들지 않습니다: 화면 제목 26/700 = headlineLarge, 섹션 22/700 = headlineMedium, 소제목 · 고정 CTA 17/600 = titleLarge, 행 안 제목 · 기본 버튼 15/600 = titleMedium, 입력 · 목록 행 17/400 = bodyLarge(TextField 입력 글자와 ListItem 제목의 Material 3 기본 칸), 본문 15/400 = bodyMedium, 보조 13/400 = bodySmall, 컨트롤 13/600 = labelLarge, 배지 12/700 = labelMedium, 마이크로 11/400 = labelSmall(대응표는 파일의 KDoc). ListItem의 보조 글 기본 칸(bodyMedium)은 본문 15라 보조 글에는 bodySmall을 직접 줍니다. 배너 큰 이름 34/800은 쓰는 화면이 없어 두지 않았습니다. 한국어는 단어 중간에서 줄을 바꾸지 않도록 `LineBreak.WordBreak.Phrase`를 모든 칸에 줍니다(한 곳 `KoreanLineBreak`). 이 설정은 Android 13(API 33) 이상에서만 효과가 있고, 한국어에서 어절 단위 줄바꿈이 되는지는 실기기에서 아직 확인하지 못했습니다.
+- 모서리: `DearbyShapes.kt`와 그 값을 쓰는 곳.
+
+| 값 | Material 3 칸 | 쓰는 곳 |
+| --- | --- | --- |
+| 6 | extraSmall | 작은 마크 · 작은 로고 상자 · 맞춤 대기열 카드의 커버 썸네일 |
+| 12 | small | 썸네일 · 기본 버튼(`DearbyButtonSize.Default`) · 메뉴 · 줄 묶음(`DearbyGroup`) · 입력 칸(`DearbyTextField`) |
+| 14 | (칸 없음) | 큰 버튼(`DearbyButtonSize.Large`, 높이 52의 고정 CTA · 시트의 저장)과 그 옆 정사각 아이콘 버튼 |
+| 16 | medium | 섹션 카드(`DearbyCard`) · "내 활동에 추가" 타일 |
+| 20 | large | 커버 · 배너 · 맞춤 대기열 카드 |
+| 24 | extraLarge | 바텀 시트 위쪽 · 대화상자 |
+| 캡슐 | CircleShape | 배지 · 칩 · 작은 버튼 · 아이콘 버튼 · 로그인 제공자 버튼 · 검색 칸 · 토스트 |
+
+  버튼은 캡슐이 아닙니다(웹과 같다). Material 3 기본 shape가 이 표와 다른 컴포넌트는 공용 부품이 `shape`를 넘깁니다: `DropdownMenu`(기본 6)는 `DearbyDropdownMenu`가 12를, `OutlinedTextField`(기본 6)는 `DearbyTextField`가 12를, `Button`(기본 캡슐)은 `DearbyButton` · `DearbyOutlineButton`이 12 · 14를 줍니다.
+- 여백: `DearbySpacing`. 화면 좌우 여백 `gutter` 24, 섹션 카드 안쪽 `cardInset` 20, 줄 묶음 안 줄 `rowInset` 16. 목록 행은 누르는 영역(리플)이 화면 · 카드 폭 전체가 되도록 행이 스스로 좌우 여백을 가지며(`horizontalPadding`), 탭 루트의 TopAppBar 제목은 `titleInset`만큼 밀어 24에 맞춥니다. 뒤로 가기 · 동작 아이콘의 자리는 Material 3 TopAppBar 그대로입니다(아이콘 그림이 가장자리에서 16).
+- 카드와 떠 있는 컨트롤: `DearbyCard`는 바탕색 면(청록 덧칠 없음)에 라이트는 그림자(`dearbyControlShadow`, 웹 `shadow-control`에 가깝게 맞춘 높이 6dp · 그림자색 #14201F 45%. Android 그림자는 높이로만 정해져 웹과 똑같지는 않고, 그림자색이 먹지 않는 Android 9 미만은 높이 2dp), 다크는 그림자 없이 0.5dp 흰색 6% 선(`dearbyHairline`)입니다. 타일 · 바탕색 버튼 · 맞춤 대기열 카드도 같은 두 가지를 씁니다. 다크는 메뉴 · 대화상자 · 바텀 시트의 면이 바탕과 같은 색이라 같은 선을 두릅니다(`DearbyDropdownMenu` · `dearbyDialogOutline()` · `dearbySheetOutline()`).
+- 버튼: 채움 버튼은 `DearbyButton`(두 모드 모두 #007F80 + 흰 글자, 라이트에서만 청록빛 그림자, 꺼지면 흐리게), 덜 강조하는 버튼(다시 시도 등)은 `DearbyOutlineButton`(웹 `outline`: 테두리 선이 아니라 바탕색 면 + 그림자 · 다크 0.5dp 선, 본문색 글자)입니다. 기본 크기는 모서리 12 · 글자 15/600, 큰 것은 높이 52 · 모서리 14 · 글자 17/600입니다. 기본 높이는 웹(44)이 아니라 누르는 영역 하한인 48입니다. 글자만 있는 버튼(TextButton)과 대화상자 버튼은 Material 3 그대로입니다. 로그인 제공자 버튼만 캡슐입니다(아래 "로그인").
+- 입력 칸: 시트의 입력 칸은 `DearbyTextField`(Material 3 `OutlinedTextField`: 채움 없음, 모서리 12, 1dp 테두리색 선, 글자 17/400, 초점은 청록 2dp 선), 줄 묶음 안의 입력 칸은 면도 밑줄도 없는 `TextField`(`dearbyInlineTextFieldColors()`), 검색 칸은 캡슐 `OutlinedTextField`입니다. 쉬는 상태의 테두리(#D8D8DC)는 웹과 같은 값이라 바탕과의 대비가 3:1에 못 미칩니다: 칸은 라벨 · 자리 글자와 초점 선으로 알아봅니다.
+- 스위치: Material 3 스위치 모양을 그대로 둡니다(웹의 iOS식 초록 스위치는 플랫폼 표현이라 따르지 않는다). 켜짐은 청록 채움 트랙에 흰 손잡이, 꺼짐은 바탕색 트랙에 보조색 테두리와 손잡이입니다(`dearbySwitchColors()`).
+- 분할 전환: Material 3 `SegmentedButton` 그대로(고른 칸의 체크 표시 포함)이고 색만 맞춥니다(`dearbySegmentedButtonColors()`: 테두리색 선, 고른 칸은 민트 면).
+- 탭 막대: Material 3 `NavigationBar` 그대로이고 면은 바탕색에 위쪽 1dp 구분선, 안 고른 항목은 보조색, 고른 항목은 민트 알약 위 청록 아이콘과 청록 글자입니다(웹의 떠 있는 캡슐 탭 막대는 따르지 않는다).
+- 알림: `DearbySnackbarHost`. Material 3 Snackbar의 동작은 그대로이고 겉모양만 웹 토스트(캡슐, 흰 13/600 글자, 라이트 검정 85%, 다크 바탕색 + 흰색 15% 선)입니다. 폭은 Material 3대로 화면을 채웁니다(웹은 글자 폭).
+- 빈 상태: `DearbyEmptyState`는 웹 Empty대로 56dp 민트 원 안 청록 아이콘 → 제목 17/600 → 본문색 설명 → 버튼입니다. 자리 표시(불러오는 중)는 민트 면입니다(웹 Skeleton).
 
 ### 글꼴
 

@@ -34,7 +34,7 @@ fun DearbyMetaLine(
         if (label != null) {
             Text(
                 label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -43,7 +43,7 @@ fun DearbyMetaLine(
         Text(
             value,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             fontWeight = if (emphasized) FontWeight.Bold else null,
             color = if (emphasized) {
                 MaterialTheme.colorScheme.primary

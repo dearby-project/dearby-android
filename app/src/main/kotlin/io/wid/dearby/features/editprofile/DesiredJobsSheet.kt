@@ -75,7 +75,7 @@ fun DesiredJobsSheet(
                         if (rows.rows.isEmpty()) {
                             Text(
                                 stringResource(R.string.job_job_none),
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(16.dp),
                             )
                         } else {

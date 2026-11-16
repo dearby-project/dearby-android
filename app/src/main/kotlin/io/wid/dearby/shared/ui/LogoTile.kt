@@ -33,7 +33,7 @@ private const val NO_DISK_CACHE_PREFIX = "https://cdn.brandfetch.io/"
 
 /**
  * 정사각 로고 타일. [logoUrls]를 앞에서부터 차례로 받아 보고(앞의 것이 실패하면 다음 후보), 받는 동안과 모두 실패했을 때는
- * [tint] 바탕(없으면 청록)에 [initial] 첫 글자를 보인다. 로고는 면 색 상자에 담아 어두운 바탕에서도 떠 보이게 한다.
+ * [tint] 바탕(없으면 청록)에 [initial] 첫 글자를 보인다. 로고는 바탕색 상자에 담는다(웹 Thumbnail: 라이트 흰색, 다크 바탕색).
  * 이미지는 `https`일 때만 부르고 세션 토큰은 싣지 않는다(Coil 기본 클라이언트). 누를 수 없고 화면 읽기에서는 숨긴다(이름은 곁의 글이 말한다)
  */
 @Composable
@@ -77,7 +77,7 @@ fun LogoTile(
                 modifier = Modifier.fillMaxSize()
                     .then(
                         if (loaded) {
-                            Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            Modifier.background(MaterialTheme.colorScheme.background)
                         } else {
                             Modifier
                         },

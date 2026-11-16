@@ -39,9 +39,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
+import io.wid.dearby.shared.ui.DearbyButton
+import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
-import io.wid.dearby.shared.ui.dearbyTextFieldColors
+import io.wid.dearby.shared.ui.dearbyDialogOutline
+import io.wid.dearby.shared.ui.dearbySheetOutline
 import kotlinx.coroutines.launch
 
 /**
@@ -137,16 +141,24 @@ private fun InquiryContent(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = dearbySheetOutline(),
+    ) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            Modifier.fillMaxWidth().padding(
+                start = DearbySpacing.gutter,
+                end = DearbySpacing.gutter,
+                bottom = 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 stringResource(R.string.settings_inquiry),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            TextField(
+            DearbyTextField(
                 value = email,
                 onValueChange = onEmailChange,
                 modifier = Modifier.fillMaxWidth(),
@@ -157,14 +169,12 @@ private fun InquiryContent(
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Next,
                 ),
-                colors = dearbyTextFieldColors(),
             )
-            TextField(
+            DearbyTextField(
                 value = content,
                 onValueChange = onContentChange,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
                 label = { Text(stringResource(R.string.inquiry_content)) },
-                colors = dearbyTextFieldColors(),
             )
             val message = when (val p = state.problem) {
                 null -> null
@@ -176,21 +186,17 @@ private fun InquiryContent(
             if (message != null) {
                 Text(
                     message,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(
+                DearbyButton(
                     onClick = onSend,
                     enabled = trimmedEmail.isNotEmpty() && trimmedContent.isNotEmpty() &&
                         !state.sending && !state.sent,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = TealFill,
-                        contentColor = OnTealFill,
-                    ),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     if (state.sending) {
                         CircularProgressIndicator(
@@ -218,6 +224,7 @@ private fun InquiryContent(
 
     if (confirmingClose) {
         AlertDialog(
+            modifier = dearbyDialogOutline(),
             onDismissRequest = { confirmingClose = false },
             title = { Text(stringResource(R.string.inquiry_discard_title)) },
             confirmButton = {
