@@ -6,6 +6,7 @@ import io.wid.dearby.entities.activity.ActivityRange
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.ScheduleStatusOption
+import io.wid.dearby.shared.lib.SeoulZone
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -137,7 +138,21 @@ data class MyActivity(
     val resolved: MyActivityResolved = MyActivityResolved(),
     val approvalStatus: ApprovalStatus? = null,
     val activity: ActivitySummary,
+    /** 수료(participation.md "수료"). 참가자가 아니거나 수료가 아니면 null */
+    val completion: Completion? = null,
 )
+
+/** 수료 표시: 호스트가 표시했거나(`HOST`) 수집한 활동에서 본인이 남겼다(`SELF`, 화면은 "본인이 기록함") */
+@Serializable
+data class Completion(val completedAt: String, val recordedBy: String = "HOST") {
+    val selfRecorded: Boolean get() = recordedBy == "SELF"
+
+    /** 수료한 날(서울). 모양이 틀리면 null */
+    val date: LocalDate?
+        get() = runCatching {
+            java.time.OffsetDateTime.parse(completedAt).atZoneSameInstant(SeoulZone).toLocalDate()
+        }.getOrNull()
+}
 
 /** `GET /v1/my-activities`의 한 쪽. [totalCount]는 쪽과 관계없는 조건에 맞는 수다 */
 @Serializable

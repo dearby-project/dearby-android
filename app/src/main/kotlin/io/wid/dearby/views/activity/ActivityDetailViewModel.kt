@@ -17,10 +17,12 @@ import io.wid.dearby.entities.activity.PendingChoices
 import io.wid.dearby.entities.activity.ResolvedActivity
 import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.ScheduleRow
+import io.wid.dearby.entities.myactivity.Completion
 import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.MyActivitySchedule
 import io.wid.dearby.entities.myactivity.SaveType
+import io.wid.dearby.entities.myactivity.SelectionStatus
 import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.profile.toSaveFailure
 import io.wid.dearby.entities.session.SessionState
@@ -52,6 +54,9 @@ data class ActivityChoicesView(
     /** 머리의 구분 표시 `서울 · 트랙을 선택해주세요` */
     val pickerText: String,
 )
+
+/** 수료 묶음의 값. [canRecord]면 수집한 활동의 참가자라 본인이 남기거나 지울 수 있다 */
+data class CompletionView(val completion: Completion?, val canRecord: Boolean)
 
 /** 담기 · 바꾸기 · 빼기의 결과 알림 */
 sealed interface SaveMessage {
@@ -92,6 +97,8 @@ data class ActivityDetailUiState(
      * 앱 참여 신청이거나 지원함이 아니면 비어 있다
      */
     val stageRecords: List<MyActivitySchedule> = emptyList(),
+    /** 수료 묶음(participation.md "수료"). 수료도 아니고 본인이 남길 수도 없으면 null */
+    val completion: CompletionView? = null,
 ) {
     val activity: Activity? get() = (detail as? ActivityDetailState.Loaded)?.activity
 }
@@ -366,6 +373,7 @@ class ActivityDetailViewModel(
             askTracks = local.askTracks,
             saveMessage = local.saveMessage,
             stageRecords = recordableStages(activity, local.record),
+            completion = completionView(activity, local.record),
         )
     }
 
@@ -395,6 +403,30 @@ class ActivityDetailViewModel(
             } catch (e: Exception) {
                 if (signedInUser() != user) return@launch
                 local.update { it.copy(saveMessage = SaveMessage.StageFailed(stageFailureText(e))) }
+            } finally {
+                local.update { it.copy(writes = it.writes - 1) }
+            }
+        }
+    }
+
+    /** 수집한 활동에서 본인이 수료를 남기거나([on]) 지운다. 서버가 돌려준 내 활동으로 바꾼다 */
+    fun recordCompletion(on: Boolean) {
+        viewModelScope.launch {
+            val user = signedInUser() ?: return@launch
+            local.update { it.copy(writes = it.writes + 1) }
+            try {
+                val record = withContext(NonCancellable) {
+                    io.withLock { myActivities.setCompletion(activityId, on) }
+                }
+                if (signedInUser() != user) return@launch
+                local.update { it.copy(record = record) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (signedInUser() != user) return@launch
+                local.update {
+                    it.copy(saveMessage = SaveMessage.StageFailed(completionFailureText(e)))
+                }
             } finally {
                 local.update { it.copy(writes = it.writes - 1) }
             }
@@ -438,4 +470,32 @@ private fun stageFailureText(error: Exception): Int = when {
     error is ApiException && error.status == 404 -> R.string.stage_record_failed_not_found
 
     else -> R.string.stage_record_failed
+}
+
+// 수료 묶음: 수료가 있으면(호스트 · 본인) 보이고, 수집한 활동을 지원함에 담은 참가자(선발을 모두 지남)이고 이벤트가 아니면 본인이 남긴다
+private fun completionView(activity: Activity?, record: MyActivity?): CompletionView? {
+    if (activity == null || record == null || record.saveType != SaveType.Applied) return null
+    val canRecord =
+        (activity.joinMode == JoinMode.External || activity.joinMode == JoinMode.Unknown) &&
+            record.approvalStatus == null &&
+            record.selectionStatus == SelectionStatus.Done &&
+            activity.program.mode != "EVENT"
+    if (record.completion == null && !canRecord) return null
+    return CompletionView(record.completion, canRecord)
+}
+
+@StringRes
+private fun completionFailureText(error: Exception): Int = when {
+    error is IOException -> R.string.stage_record_failed_network
+
+    error is ApiException && error.code == "NOT_PARTICIPANT" ->
+        R.string.completion_failed_not_participant
+
+    error is ApiException && error.code == "NOT_PROGRAM" -> R.string.completion_failed_event
+
+    error is ApiException && error.code == "APP_JOIN_ACTIVITY" -> R.string.completion_failed_host
+
+    error is ApiException && error.status == 404 -> R.string.stage_record_failed_not_found
+
+    else -> R.string.completion_failed
 }

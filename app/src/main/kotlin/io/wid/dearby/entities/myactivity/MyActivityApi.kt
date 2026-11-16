@@ -87,6 +87,16 @@ class MyActivityApi(private val api: ApiClient) {
         return api.decode(api.send("DELETE", "/v1/stage-records/$scheduleId"))
     }
 
+    /**
+     * 수집한 활동(`EXTERNAL`)에서 본인이 수료를 남기거나([on]) 지운다(participation.md "수료"). 내 활동을 돌려준다.
+     * 참가자가 아니면 409 `NOT_PARTICIPANT`, 이벤트면 `NOT_PROGRAM`, 앱 참여 활동이면 `APP_JOIN_ACTIVITY`
+     */
+    suspend fun setCompletion(activityId: String, on: Boolean): MyActivity {
+        require(isUuid(activityId))
+        val path = "/v1/my-activities/$activityId/completion"
+        return api.decode(api.send(if (on) "PUT" else "DELETE", path))
+    }
+
     companion object {
         const val PAGE_SIZE = 5
         const val HISTORY_PAGE_SIZE = 100

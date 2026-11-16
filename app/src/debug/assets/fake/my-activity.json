@@ -3,8 +3,8 @@
  "saveType": "APPLIED",
  "trackIds": [],
  "savedAt": "2026-11-10T12:35:34Z",
- "status": "SELECTING",
- "selectionStatus": "REMAINING",
+ "status": "PARTICIPATING",
+ "selectionStatus": "DONE",
  "currentStageId": "5a000000-0000-4000-8000-000000000003",
  "date": "{{D+3}}",
  "resolved": {

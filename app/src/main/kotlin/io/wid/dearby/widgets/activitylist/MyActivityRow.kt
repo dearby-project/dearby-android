@@ -34,6 +34,7 @@ import io.wid.dearby.entities.myactivity.ui.StatusGlyph
 import io.wid.dearby.entities.myactivity.ui.myActivityStatusColor
 import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
+import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyThumbnailCenter
@@ -139,6 +140,10 @@ fun MyActivityRow(
                 }
                 MyActivityLabels.placeLine(item)?.let {
                     DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
+                }
+                // 수료(본인 기록이면 `본인이 기록함`)
+                MyActivityLabels.completionValue(item, seoulToday(now.value))?.let {
+                    DearbyMetaLine(R.drawable.ic_meta_seal, MyActivityLabels.COMPLETION, it)
                 }
                 MyActivityLabels.trackLines(item).forEach {
                     DearbyMetaLine(trackGroupIcon(it.icon), it.name, it.values, wrap = true)
