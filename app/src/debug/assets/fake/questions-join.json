@@ -1,0 +1,53 @@
+{
+  "questions": [
+    {
+      "id": "e9000000-0000-4000-8000-000000000001",
+      "kind": "SHORT_TEXT",
+      "title": "실명",
+      "description": "수료증에 들어갈 이름이에요",
+      "required": true,
+      "options": []
+    },
+    {
+      "id": "e9000000-0000-4000-8000-000000000002",
+      "kind": "SINGLE_CHOICE",
+      "title": "참여할 수 있는 요일",
+      "description": null,
+      "required": true,
+      "options": [
+        "평일",
+        "주말",
+        "둘 다"
+      ]
+    },
+    {
+      "id": "e9000000-0000-4000-8000-000000000003",
+      "kind": "MULTIPLE_CHOICE",
+      "title": "관심 분야",
+      "description": null,
+      "required": false,
+      "options": [
+        "앱",
+        "백엔드",
+        "데이터"
+      ]
+    },
+    {
+      "id": "e9000000-0000-4000-8000-000000000004",
+      "kind": "LINK",
+      "title": "포트폴리오",
+      "description": null,
+      "required": false,
+      "options": []
+    },
+    {
+      "id": "e9000000-0000-4000-8000-000000000005",
+      "kind": "LONG_TEXT",
+      "title": "지원 동기",
+      "description": null,
+      "required": false,
+      "options": []
+    }
+  ],
+  "locked": true
+}

@@ -494,6 +494,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 },
                                 onBack = { navController.back(entry) },
                                 calendarFiles = graph.calendarFiles,
+                                applications = graph.applications,
                                 // 로그인하지 않았으면 로그인 뒤 캘린더 구독으로(웹과 같다)
                                 onOpenCalendar = {
                                     scope.launch {

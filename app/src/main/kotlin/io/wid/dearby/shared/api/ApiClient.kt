@@ -138,7 +138,13 @@ class ApiClient(
     // 본문이 JSON이 아니면(프록시 오류 페이지) 상태만 담는다
     private fun problemOf(status: Int, text: String): ApiException {
         val problem = runCatching { json.decodeFromString<ProblemDetail>(text) }.getOrNull()
-        return ApiException(status, problem?.code, problem?.detail)
+        return ApiException(
+            status,
+            problem?.code,
+            problem?.detail,
+            problem?.trackId,
+            problem?.trackName,
+        )
     }
 
     private fun String.requiresBody() = this == "POST" || this == "PUT" || this == "PATCH"

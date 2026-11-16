@@ -17,6 +17,7 @@ import io.wid.dearby.entities.activity.PendingChoices
 import io.wid.dearby.entities.activity.ResolvedActivity
 import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.ScheduleRow
+import io.wid.dearby.entities.myactivity.ApprovalStatus
 import io.wid.dearby.entities.myactivity.Completion
 import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityApi
@@ -64,6 +65,9 @@ sealed interface SaveMessage {
 
     data object Removed : SaveMessage
 
+    /** 앱 참여 신청을 취소했다 */
+    data object ApplicationCancelled : SaveMessage
+
     /** 선발 결과를 남기지 못했다(문구는 iOS와 같다) */
     data class StageFailed(@StringRes val text: Int) : SaveMessage
 
@@ -99,6 +103,13 @@ data class ActivityDetailUiState(
     val stageRecords: List<MyActivitySchedule> = emptyList(),
     /** 수료 묶음(participation.md "수료"). 수료도 아니고 본인이 남길 수도 없으면 null */
     val completion: CompletionView? = null,
+    /** 내 기록(앱 참여 신청의 상태와 고른 트랙). 로그아웃이거나 담지 않았으면 null */
+    val record: MyActivity? = null,
+    /**
+     * 고를 수 없게 잠근 구분: 확정된 참가자에게 "다른 트랙의 일정 가리기"가 켜진 구분(계약 02 "켜면 확정된 참가자에게는 공통인 것과 자기 트랙의
+     * 것만 보입니다"). 서버도 다른 트랙을 주지 않는다
+     */
+    val lockedGroupIds: Set<String> = emptySet(),
 ) {
     val activity: Activity? get() = (detail as? ActivityDetailState.Loaded)?.activity
 }
@@ -189,6 +200,7 @@ class ActivityDetailViewModel(
         val activity =
             (details.states.value[activityId] as? ActivityDetailState.Loaded)?.activity ?: return
         val group = activity.trackGroups.firstOrNull { it.id == groupId } ?: return
+        if (group.id in lockedGroups(activity, local.value.record)) return
         val track = group.tracks.firstOrNull { it.id == trackId } ?: return
         val before = trackIds.value
         val others = before.filterNot { id -> group.tracks.any { it.id == id } }
@@ -206,7 +218,14 @@ class ActivityDetailViewModel(
     /** 모든 묶음을 고르지 않은 것으로 되돌린다(시안 "선택 안 함") */
     fun clearChoices() {
         if (trackIds.value.isEmpty()) return
-        handle[TRACK_IDS] = arrayListOf<String>()
+        // 잠근 구분(확정된 참가자의 가리기)의 내 트랙은 남긴다
+        val activity = loadedActivity()
+        val locked = lockedGroups(activity, local.value.record)
+        val kept = activity?.trackGroups.orEmpty().filter { it.id in locked }
+            .flatMap { g -> g.tracks.map { it.id } }
+            .let { ids -> trackIds.value.filter { it in ids } }
+        if (kept == trackIds.value) return
+        handle[TRACK_IDS] = ArrayList(kept)
         saveTracks()
     }
 
@@ -245,6 +264,23 @@ class ActivityDetailViewModel(
     }
 
     fun tracksAsked() = local.update { it.copy(askTracks = false) }
+
+    /** 앱 참여 신청이 끝났다(신청 응답의 내 활동): 기록과 고른 트랙을 바꾼다 */
+    fun applied(record: MyActivity) {
+        if (signedInUser() == null) return
+        local.update { it.copy(record = record) }
+        handle[TRACK_IDS] = ArrayList(record.trackIds)
+    }
+
+    /** 앱 참여 신청을 취소한다(`DELETE /v1/my-activities/{id}`, 낸 답도 지워진다) */
+    fun cancelApplication() {
+        viewModelScope.launch {
+            send {
+                myActivities.delete(activityId)
+                null to SaveMessage.ApplicationCancelled
+            }
+        }
+    }
 
     /** 내 활동에서 뺀다(고른 구분과 단계 기록도 서버에서 지워진다). 화면의 구분은 그대로 둔다 */
     fun remove() {
@@ -294,7 +330,9 @@ class ActivityDetailViewModel(
         viewModelScope.launch {
             send(revertTracks = true) {
                 val record = local.value.record
+                // 앱 참여 신청의 트랙은 신청 시트로만 바꾼다(트랙 정원 · 모집 마감을 서버가 거기서 본다)
                 if (record == null || record.saveType == SaveType.Unknown ||
+                    record.approvalStatus != null ||
                     record.trackIds == trackIds.value
                 ) {
                     return@send record to null
@@ -374,6 +412,8 @@ class ActivityDetailViewModel(
             saveMessage = local.saveMessage,
             stageRecords = recordableStages(activity, local.record),
             completion = completionView(activity, local.record),
+            record = local.record,
+            lockedGroupIds = lockedGroups(activity, local.record),
         )
     }
 
@@ -437,6 +477,14 @@ class ActivityDetailViewModel(
         const val TRACK_IDS = "trackIds"
         val JOIN_MODE_CHANGED = setOf("USE_APPLICATION", "ACTIVITY_CHANGED")
     }
+}
+
+// 확정된 참가자이고 가리기가 켜진 구분 가운데 내 트랙이 있는 것
+private fun lockedGroups(activity: Activity?, record: MyActivity?): Set<String> {
+    if (activity == null || record?.approvalStatus != ApprovalStatus.Approved) return emptySet()
+    return activity.trackGroups.filter { group ->
+        group.hideOtherTracks && group.tracks.any { it.id in record.trackIds }
+    }.map { it.id }.toSet()
 }
 
 // 결과를 남길 수 있는 선발 일정: 지원함에 담은 외부 활동(앱 참여 신청이 아님)에서 합격이나 불합격 선택지가 있는 것

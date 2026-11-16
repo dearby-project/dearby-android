@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -64,10 +66,13 @@ import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.RelatingActivity
 import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.application.ApplicationApi
 import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.calendar.CalendarFileApi
 import io.wid.dearby.entities.contactshare.ContactShareApi
 import io.wid.dearby.entities.contactshare.MyContactShare
+import io.wid.dearby.entities.myactivity.ApprovalStatus
+import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.SaveType
 import io.wid.dearby.entities.profile.ProfileSaveFailure
@@ -88,6 +93,7 @@ import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.rememberNow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -132,6 +138,8 @@ fun ActivityDetailScreen(
     calendarFiles: CalendarFileApi? = null,
     /** 행동 타일 "캘린더 구독"(설정 › 캘린더 구독). null이면 타일이 없다 */
     onOpenCalendar: (() -> Unit)? = null,
+    /** 앱 참여 신청(앱에서 신청받는 활동의 참여 막대). null이면 막대가 없다 */
+    applications: ApplicationApi? = null,
 ) {
     val model = viewModel {
         ActivityDetailViewModel(
@@ -175,7 +183,23 @@ fun ActivityDetailScreen(
     // 챕터와 과제(과제는 확정된 참가자만)
     val curriculumModel = viewModel { CurriculumViewModel(activityId, assignmentApi, session) }
     val curriculum by curriculumModel.state.collectAsState()
+    val applicationModel = applications?.let { api ->
+        viewModel { ApplicationViewModel(activityId, api) }
+    }
     ActivityDetailContent(
+        application = applicationModel?.let {
+            JoinActions(
+                model = it,
+                requireSignIn = requireSignIn,
+                onRecord = { record ->
+                    model.applied(record)
+                    timelineModel.refresh()
+                    curriculumModel.refresh()
+                },
+                onCancel = model::cancelApplication,
+                onReload = model::refresh,
+            )
+        },
         state = state,
         curriculum = curriculum,
         curriculumModel = curriculumModel,
@@ -218,6 +242,15 @@ fun ActivityDetailScreen(
     )
 }
 
+// 앱 참여 신청의 동작. 신청 응답(내 활동)은 [onRecord]로 상세에 넘긴다
+private class JoinActions(
+    val model: ApplicationViewModel,
+    val requireSignIn: suspend () -> Boolean,
+    val onRecord: (MyActivity) -> Unit,
+    val onCancel: () -> Unit,
+    val onReload: () -> Unit,
+)
+
 // 화면의 사용자 동작(상태 올리기). 진입 Composable이 ViewModel의 함수로 채운다
 private class DetailActions(
     val refresh: () -> Unit,
@@ -235,6 +268,7 @@ private class DetailActions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActivityDetailContent(
+    application: JoinActions?,
     state: ActivityDetailUiState,
     curriculum: CurriculumState,
     curriculumModel: CurriculumViewModel,
@@ -289,9 +323,27 @@ private fun ActivityDetailContent(
             actions.saveMessageShown()
         }
     }
-    val cta = state.activity?.let(::callToAction)
+    val joinBar = application?.takeIf { state.activity?.joinsInApp() == true }
+    val cta = state.activity?.takeIf { joinBar == null }?.let(::callToAction)
+    val barShown = cta != null || joinBar != null
     var barHeight by remember { mutableStateOf(0.dp) }
-    val reserve = if (cta != null) barHeight else 0.dp
+    val reserve = if (barShown) barHeight else 0.dp
+    val applicationState = joinBar?.model?.state?.collectAsState()?.value
+    var confirmingCancel by rememberSaveable { mutableStateOf(false) }
+    if (joinBar != null) {
+        LaunchedEffect(joinBar.model) { joinBar.model.prefetchQuestions() }
+        val doneText = applicationState?.done?.let { stringResource(applicationDoneText(it)) }
+        LaunchedEffect(doneText) {
+            if (doneText != null) {
+                showMessage(doneText)
+                joinBar.model.doneShown()
+            }
+        }
+        // 그 사이 모집이 바뀌었으면 활동을 다시 받는다(웹과 같다)
+        LaunchedEffect(applicationState?.error) {
+            if (applicationState?.error == R.string.apply_not_open) joinBar.onReload()
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -355,13 +407,96 @@ private fun ActivityDetailContent(
                     CtaButton(cta.title) { openLink(cta.url) }
                 }
             }
+            val joinActivity = state.activity
+            if (joinBar != null && joinActivity != null && applicationState != null) {
+                DearbyFloatingBar(onHeightChanged = { barHeight = it }) {
+                    JoinBar(
+                        activity = joinActivity,
+                        record = state.record,
+                        busy = state.saveBusy || applicationState.sending,
+                        hasQuestions = applicationState.questions.orEmpty().isNotEmpty(),
+                        onApply = {
+                            scope.launch {
+                                // 로그인을 거쳐 왔으면 기록이 오기를 기다리지 않고 연다(신청은 서버가 다시 본다)
+                                if (joinBar.requireSignIn()) {
+                                    joinBar.model.open(
+                                        ApplicationMode.Apply,
+                                        joinActivity,
+                                        state.record,
+                                    )
+                                }
+                            }
+                        },
+                        onChangeTracks = {
+                            joinBar.model.open(ApplicationMode.Tracks, joinActivity, state.record)
+                        },
+                        onOpenMine = joinBar.model::openMine,
+                        onCancel = { confirmingCancel = true },
+                    )
+                }
+                ApplicationSheet(
+                    activity = joinActivity,
+                    state = applicationState,
+                    onChooseTrack = joinBar.model::chooseTrack,
+                    onText = joinBar.model::onText,
+                    onChoice = joinBar.model::onChoice,
+                    onRetryQuestions = joinBar.model::retryQuestions,
+                    onSubmit = { joinBar.model.submit(joinActivity, joinBar.onRecord) },
+                    onDismiss = joinBar.model::close,
+                )
+                if (applicationState.mineOpen) {
+                    MyApplicationSheet(
+                        mine = applicationState.mine,
+                        failed = applicationState.mineFailed,
+                        canEdit = state.record?.approvalStatus == ApprovalStatus.Pending &&
+                            joinActivity.recruitmentStatus == RecruitmentStatus.Open,
+                        onEdit = {
+                            joinBar.model.closeMine()
+                            joinBar.model.open(ApplicationMode.Answers, joinActivity, state.record)
+                        },
+                        onDismiss = joinBar.model::closeMine,
+                    )
+                }
+                if (confirmingCancel) {
+                    val approved = state.record?.approvalStatus == ApprovalStatus.Approved
+                    val cancelTitle = if (approved) {
+                        R.string.apply_cancel_approved_title
+                    } else {
+                        R.string.apply_cancel_title
+                    }
+                    val cancelLabel =
+                        if (approved) R.string.apply_cancel_approved else R.string.apply_cancel
+                    AlertDialog(
+                        modifier = dearbyDialogOutline(),
+                        onDismissRequest = { confirmingCancel = false },
+                        title = {
+                            Text(stringResource(cancelTitle))
+                        },
+                        text = { Text(stringResource(R.string.apply_cancel_message)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                confirmingCancel = false
+                                joinBar.onCancel()
+                            }) {
+                                Text(
+                                    stringResource(cancelLabel),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { confirmingCancel = false }) {
+                                Text(stringResource(R.string.apply_keep))
+                            }
+                        },
+                    )
+                }
+            }
             DearbySnackbarHost(
                 snackbar,
                 // 막대가 있으면 그 위(막대 높이에 제스처 막대 자리가 들어 있다), 없으면 제스처 막대 위
                 Modifier.align(Alignment.BottomCenter).then(
-                    if (cta !=
-                        null
-                    ) {
+                    if (barShown) {
                         Modifier.padding(bottom = barHeight)
                     } else {
                         Modifier.navigationBarsPadding()
@@ -445,6 +580,7 @@ private fun Content(
                         onChoose = actions.choose,
                         onClear = actions.clearChoices,
                         requester = picker,
+                        lockedGroupIds = state.lockedGroupIds,
                     )
                 }
             }
@@ -622,9 +758,18 @@ private fun saveMessageText(
 
     SaveMessage.Removed -> stringResource(R.string.activity_removed)
 
+    SaveMessage.ApplicationCancelled -> stringResource(R.string.apply_cancelled)
+
     is SaveMessage.Failed -> failureText(message.failure)
 
     is SaveMessage.StageFailed -> stringResource(message.text)
+}
+
+private fun applicationDoneText(done: ApplicationDone): Int = when (done) {
+    ApplicationDone.Applied -> R.string.apply_done_pending
+    ApplicationDone.Confirmed -> R.string.apply_done_confirmed
+    ApplicationDone.TracksChanged -> R.string.apply_done_tracks
+    ApplicationDone.AnswersChanged -> R.string.apply_done_answers
 }
 
 private class CallToAction(val title: Int, val url: String)

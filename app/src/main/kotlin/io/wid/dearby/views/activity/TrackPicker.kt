@@ -51,6 +51,8 @@ fun TrackPicker(
     onClear: () -> Unit,
     requester: BringIntoViewRequester,
     modifier: Modifier = Modifier,
+    /** 고를 수 없는 구분(확정된 참가자에게 가리기가 켜진 구분). 고른 항목만 보이고 나머지는 흐리게 막는다 */
+    lockedGroupIds: Set<String> = emptySet(),
 ) {
     Box(modifier.bringIntoViewRequester(requester)) {
         Row(
@@ -99,8 +101,10 @@ fun TrackPicker(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                val locked = group.id in lockedGroupIds
                 group.tracks.forEach { track ->
-                    Choice(track.name, selected = chosen[index]?.id == track.id) {
+                    val selected = chosen[index]?.id == track.id
+                    Choice(track.name, selected = selected, enabled = !locked || selected) {
                         onChoose(group.id, track.id)
                         // 이 묶음까지 모든 묶음이 골라졌으면 닫는다
                         val done = groups.indices.all { it == index || chosen[it] != null }
@@ -122,11 +126,17 @@ fun TrackPicker(
 
 // 라디오 한 줄. 화면 읽기에는 라디오 버튼과 골랐는지로 읽힌다
 @Composable
-private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun Choice(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     DropdownMenuItem(
         text = { Text(label, style = MaterialTheme.typography.bodyMedium) },
         onClick = onClick,
-        leadingIcon = { RadioButton(selected = selected, onClick = null) },
+        enabled = enabled,
+        leadingIcon = { RadioButton(selected = selected, onClick = null, enabled = enabled) },
         modifier = Modifier.semantics {
             role = Role.RadioButton
             this.selected = selected

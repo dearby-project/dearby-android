@@ -321,7 +321,14 @@ data class ActivityTrackGroup<T>(
     val name: String,
     val icon: String? = null,
     val tracks: List<T>,
+    /** 참가자의 항목을 정하는 방식: `PICK`(골라 담기) · `APPLY`(지원할 때 고름) · `ASSIGN`(호스트가 배정). 빼면 `APPLY` */
+    val mode: String = TRACK_MODE_APPLY,
+    /** 다른 트랙의 일정 가리기(V71): 켜면 확정된 참가자에게는 공통과 자기 트랙의 것만 온다. 목록 요약에는 없다 */
+    val hideOtherTracks: Boolean = false,
 )
+
+/** 지원자가 지원하면서 트랙 하나를 고르는 구분(activity.md "구분의 방식") */
+const val TRACK_MODE_APPLY = "APPLY"
 
 /** 목록 행의 구분 항목: 이름과 그 항목이 덮어쓴 장소(덮어쓰지 않으면 null)만 */
 @Serializable
@@ -347,6 +354,10 @@ data class ActivityTrack(
     val id: String,
     val name: String,
     val overrides: ActivityTrackOverrides = ActivityTrackOverrides(),
+    /** 트랙별 정원(V71, "지원할 때 고름" 구분의 항목만). 없으면 null. 확정된 수는 공개 응답에 없다 */
+    val capacity: Int? = null,
+    /** 정원이 찼는지(활동 한 건에만, 서버 #277). 찼으면 신청할 때 고를 수 없다(그래도 서버가 409 `TRACK_FULL`로 지킨다) */
+    val full: Boolean? = null,
 )
 
 // 활동
