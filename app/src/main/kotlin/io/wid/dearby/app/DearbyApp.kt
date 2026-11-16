@@ -406,7 +406,8 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         )
                     }
                     composable<ActivityDetailRoute> { entry ->
-                        val id = entry.toRoute<ActivityDetailRoute>().activityId
+                        val detailRoute = entry.toRoute<ActivityDetailRoute>()
+                        val id = detailRoute.activityId
                         // 목록에서 열었으면 가진 요약으로 머리를 먼저 그린다
                         val summary =
                             graph.openActivities.find(id) ?: graph.upcomingActivities.find(id)
@@ -421,6 +422,8 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 activityApi = graph.activityApi,
                                 rememberedTracks = graph.rememberedTracks,
                                 timetableApi = graph.timetableApi,
+                                assignmentApi = graph.assignmentApi,
+                                initialAssignmentId = detailRoute.assignmentId,
                                 onOpenTimetable = { choose ->
                                     navController.open(
                                         TimetableRoute(id, if (choose) "ALL" else null),
@@ -756,7 +759,8 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
 // 알림 목록의 줄을 눌렀다: 활동 상세는 목록 위에 쌓고(뒤로 가면 목록), 받은 명함은 연락처 탭 위에, QR은 QR 탭 첫 화면으로
 private fun openNotificationTarget(navController: NavController, target: NotificationTarget) {
     when (target) {
-        is NotificationTarget.Activity -> navController.navigate(ActivityDetailRoute(target.id))
+        is NotificationTarget.Activity ->
+            navController.navigate(ActivityDetailRoute(target.id, target.assignmentId))
 
         is NotificationTarget.ReceivedCard -> {
             navController.openTab(DearbyTab.Contacts)

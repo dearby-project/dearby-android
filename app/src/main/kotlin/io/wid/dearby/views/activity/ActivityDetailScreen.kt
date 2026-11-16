@@ -61,6 +61,7 @@ import io.wid.dearby.entities.activity.JoinMode
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.SaveType
 import io.wid.dearby.entities.profile.ProfileSaveFailure
@@ -103,6 +104,8 @@ fun ActivityDetailScreen(
     activityApi: ActivityApi,
     rememberedTracks: RememberedTracks,
     timetableApi: TimetableApi,
+    assignmentApi: AssignmentApi,
+    initialAssignmentId: String?,
     onOpenTimetable: (choose: Boolean) -> Unit,
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
@@ -139,8 +142,14 @@ fun ActivityDetailScreen(
     val timetable by produceState<Timetable?>(null, activityId, signedIn) {
         value = runCatching { timetableApi.timetable(activityId) }.getOrNull()
     }
+    // 챕터와 과제(과제는 확정된 참가자만)
+    val curriculumModel = viewModel { CurriculumViewModel(activityId, assignmentApi, session) }
+    val curriculum by curriculumModel.state.collectAsState()
     ActivityDetailContent(
         state = state,
+        curriculum = curriculum,
+        curriculumModel = curriculumModel,
+        initialAssignmentId = initialAssignmentId,
         timetable = timetable,
         onOpenTimetable = onOpenTimetable,
         timeline = timeline,
@@ -150,6 +159,7 @@ fun ActivityDetailScreen(
                 refresh = {
                     model.refresh()
                     timelineModel.refresh()
+                    curriculumModel.refresh()
                 },
                 choose = model::choose,
                 clearChoices = model::clearChoices,
@@ -189,6 +199,9 @@ private class DetailActions(
 @Composable
 private fun ActivityDetailContent(
     state: ActivityDetailUiState,
+    curriculum: CurriculumState,
+    curriculumModel: CurriculumViewModel,
+    initialAssignmentId: String?,
     timetable: Timetable?,
     onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
@@ -266,6 +279,9 @@ private fun ActivityDetailContent(
                 PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = actions.refresh) {
                     Content(
                         state = state,
+                        curriculum = curriculum,
+                        curriculumModel = curriculumModel,
+                        initialAssignmentId = initialAssignmentId,
                         timetable = timetable,
                         onOpenTimetable = onOpenTimetable,
                         timeline = timeline,
@@ -304,6 +320,9 @@ private fun ActivityDetailContent(
 @Composable
 private fun Content(
     state: ActivityDetailUiState,
+    curriculum: CurriculumState,
+    curriculumModel: CurriculumViewModel,
+    initialAssignmentId: String?,
     timetable: Timetable?,
     onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
@@ -320,6 +339,8 @@ private fun Content(
     val scope = rememberCoroutineScope()
     var pickerOpen by remember { mutableStateOf(false) }
     var trackSheetOpen by rememberSaveable { mutableStateOf(false) }
+    // 과제 알림으로 열었으면 그 과제 시트를 띄운다(과제를 받은 뒤에, 한 번)
+    var openAssignmentId by rememberSaveable { mutableStateOf(initialAssignmentId) }
     val picker = remember { BringIntoViewRequester() }
     // 카드의 "선택하기"는 머리의 구분 표시를 화면에 보이게 한 뒤 그 아래로 메뉴를 연다(시안 ③-h)
     val openPicker: () -> Unit = {
@@ -417,6 +438,13 @@ private fun Content(
                             TimelineState.Unavailable -> null
                         },
                         afterSchedule = {
+                            CurriculumCard(
+                                state = curriculum,
+                                schedules = detail.activity.schedules,
+                                today = today,
+                                now = now,
+                                onOpen = { openAssignmentId = it.id },
+                            )
                             timetable?.let { TimetableSummaryCard(it, onOpenTimetable) }
                             if (state.stageRecords.isNotEmpty()) {
                                 StageRecordCard(
@@ -435,6 +463,28 @@ private fun Content(
                                 )
                             }
                         },
+                    )
+                }
+                val assignment = openAssignmentId?.let { id ->
+                    curriculum.assignments.firstOrNull {
+                        it.id ==
+                            id
+                    }
+                }
+                if (assignment != null) {
+                    AssignmentSheet(
+                        assignment = assignment,
+                        chapterName = curriculum.chapters.firstOrNull {
+                            it.id ==
+                                assignment.chapterId
+                        }?.name,
+                        sending = curriculum.sending,
+                        today = today,
+                        now = now,
+                        onSend = { links, memo, withdraw ->
+                            curriculumModel.send(assignment.id, links, memo, withdraw)
+                        },
+                        onDismiss = { openAssignmentId = null },
                     )
                 }
                 val loaded = timeline as? TimelineState.Loaded
