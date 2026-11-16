@@ -698,6 +698,8 @@ private fun openNotificationTarget(navController: NavController, target: Notific
             navController.navigate(ReceivedCardRoute(target.id))
         }
 
+        is NotificationTarget.Profile -> navController.navigate(UserProfileRoute(target.handle))
+
         NotificationTarget.Qr -> {
             navController.openTab(DearbyTab.Qr)
             navController.popBackStack<QrRoute>(inclusive = false)
