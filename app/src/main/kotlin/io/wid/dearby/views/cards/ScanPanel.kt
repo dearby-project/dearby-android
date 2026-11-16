@@ -11,24 +11,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -47,25 +39,22 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.wid.dearby.R
-import io.wid.dearby.entities.card.Card
 import io.wid.dearby.features.cardexchange.QrScanner
 import io.wid.dearby.shared.lib.openAppSettings
-import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyCard
 import io.wid.dearby.shared.ui.DearbyEmptyState
-import io.wid.dearby.shared.ui.DearbyGroup
-import io.wid.dearby.shared.ui.DearbySpacing
-import io.wid.dearby.shared.ui.DearbyValueRow
-import io.wid.dearby.shared.ui.dearbySheetOutline
 
 /**
- * 찍기: 카메라로 상대의 QR을 읽는다. 카메라 권한은 여기에 처음 들어올 때 한 번 묻는다. 거절했으면 까닭과 함께 다시 묻기
- * (시스템이 더는 묻지 않으면 앱 설정 열기)를 보이고, 내 QR을 보여 주는 길이 있다는 것을 알린다.
- * [scanning]이 false면 카메라를 놓는다(탭이 가려졌거나 교환 시트가 떠 있다)
+ * 찍기: 카메라로 상대의 QR을 읽으면 고르거나 확인하는 단계 없이 바로 그 사람의 명함을 받는다(내 명함은 건네지지 않는다).
+ * 카메라 권한은 여기에 처음 들어올 때 한 번 묻는다. 거절했으면 까닭과 함께 다시 묻기(시스템이 더는 묻지 않으면 앱 설정 열기)를 보인다.
+ * [scanning]이 false면 카메라를 놓는다(탭이 가려졌거나 받는 요청이 가는 중). 카메라 아래 글은 받는 중이면 "명함을 받고 있어요",
+ * 받지 못했으면 그 까닭([failure]), 아니면 안내다
  */
 @Composable
 internal fun ScanPanel(
     scanning: Boolean,
+    receiving: Boolean,
+    failure: ExchangeFailure?,
     onScanned: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,6 +93,8 @@ internal fun ScanPanel(
                         actionLabel = stringResource(R.string.retry),
                         onAction = { unavailable = false },
                     )
+
+                    granted && receiving -> CircularProgressIndicator()
 
                     granted && scanning -> {
                         val description = stringResource(R.string.scan_camera_description)
@@ -156,100 +147,33 @@ internal fun ScanPanel(
         // 거절했을 때는 카드 안의 안내가 같은 말을 한다
         if (granted) {
             Text(
-                stringResource(R.string.scan_intro),
+                stringResource(
+                    when {
+                        receiving -> R.string.scan_receiving
+                        failure != null -> failure.message()
+                        else -> R.string.scan_intro
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (failure != null && !receiving) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }
 }
 
-/**
- * QR을 읽은 뒤의 교환 시트(계약 "찍은 사람에게도 건넬 명함이 골라진 채로 나오고, 교환 한 번으로 끝납니다"):
- * 건넬 명함 한 줄(눌러서 바꾸기)과 "교환". 교환하는 동안은 내려가지 않는다
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ExchangeSheet(
-    card: Card?,
-    busy: Boolean,
-    failure: ExchangeFailure?,
-    onPickCard: () -> Unit,
-    onExchange: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val busyNow by rememberUpdatedState(busy)
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { !(it == SheetValue.Hidden && busyNow) },
-    )
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        modifier = dearbySheetOutline(),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(
-                start = DearbySpacing.gutter,
-                end = DearbySpacing.gutter,
-                bottom = 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(R.string.exchange_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    stringResource(R.string.exchange_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            DearbyGroup {
-                DearbyValueRow(
-                    label = stringResource(R.string.cards_pick_title),
-                    value = card?.name.orEmpty(),
-                    onClick = onPickCard,
-                    enabled = card != null && !busy,
-                )
-            }
-            if (failure != null) {
-                Text(
-                    stringResource(
-                        when (failure) {
-                            ExchangeFailure.InvalidCode -> R.string.exchange_invalid
-                            ExchangeFailure.Self -> R.string.exchange_self
-                            ExchangeFailure.RateLimited -> R.string.exchange_rate_limited
-                            ExchangeFailure.Network -> R.string.failure_network
-                            ExchangeFailure.Generic -> R.string.exchange_failed
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                DearbyButton(
-                    onClick = onExchange,
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.exchange_submit))
-                }
-                TextButton(
-                    onClick = onDismiss,
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        }
-    }
+/** 받지 못한 까닭의 글(iOS와 같은 글자) */
+internal fun ExchangeFailure.message(): Int = when (this) {
+    ExchangeFailure.InvalidCode -> R.string.exchange_invalid
+    ExchangeFailure.Self -> R.string.exchange_self
+    ExchangeFailure.NoProfile -> R.string.exchange_no_profile
+    ExchangeFailure.RateLimited -> R.string.exchange_rate_limited
+    ExchangeFailure.Network -> R.string.failure_network
+    ExchangeFailure.Generic -> R.string.exchange_failed
 }

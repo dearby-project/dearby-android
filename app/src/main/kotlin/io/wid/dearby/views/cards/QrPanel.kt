@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -149,21 +148,13 @@ internal fun QrPanel(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // 초마다 바뀌는 글이라 화면 읽기에 알리지 않는다(자리가 흔들리지 않게 숫자 폭을 맞춘다)
-                    Text(
-                        seconds?.let { stringResource(R.string.cards_qr_countdown, it) }.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall
-                            .copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        stringResource(R.string.cards_qr_once),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                // 초마다 바뀌는 글이라 화면 읽기에 알리지 않는다(자리가 흔들리지 않게 숫자 폭을 맞춘다)
+                Text(
+                    seconds?.let { stringResource(R.string.cards_qr_countdown, it) }.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall
+                        .copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
         }
         DearbyGroup {
@@ -285,8 +276,9 @@ private fun rememberSecondsLeft(deadline: Long?): State<Int?> = produceState(nul
 }
 
 /**
- * 내 QR이 찍혀 교환이 이뤄졌다(계약 "○○님과 명함을 교환했어요"): 받은 명함으로 가는 길과, 모르는 사람이면 그 자리에서 거두기.
- * QR은 이미 새 코드로 바뀌어 있다
+ * 내 QR이 찍혀 상대가 내 명함을 받았다(계약 "○○님이 내 명함을 받았어요"): 모르는 사람이면 그 자리에서 거두기. 그 사람에게서
+ * 받은 명함이 있으면(전에 받은 사이) "받은 명함 보기"를 함께 두고, 찍힌 뒤에 그 사람이 명함을 주면 "○○님이 명함을 줬어요"로 바뀐다.
+ * 가입하지 않은 사람이 웹에서 받았으면 얼굴 자리에 `?`를 두고 거두기만 있다. QR은 이미 새 코드로 바뀌어 있다
  */
 @Composable
 internal fun RedeemedCard(
@@ -308,18 +300,28 @@ internal fun RedeemedCard(
             ),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (person != null) {
+                if (person != null || redeemed.guest) {
                     Avatar(
-                        person.name,
+                        person?.name ?: "?",
                         size = 40.dp,
                         textStyle = MaterialTheme.typography.titleMedium,
-                        imageUrl = person.imageUrl,
+                        imageUrl = person?.imageUrl,
                     )
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(
-                        person?.let { stringResource(R.string.cards_redeemed, it.name) }
-                            ?: stringResource(R.string.cards_redeemed_unknown),
+                        when {
+                            redeemed.guest -> stringResource(R.string.cards_redeemed_guest)
+
+                            person == null -> stringResource(R.string.cards_redeemed_unknown)
+
+                            redeemed.gaveBack -> stringResource(
+                                R.string.cards_gave_back,
+                                person.name,
+                            )
+
+                            else -> stringResource(R.string.cards_redeemed, person.name)
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
@@ -382,7 +384,15 @@ internal fun RedeemedCard(
             modifier = dearbyDialogOutline(),
             onDismissRequest = { confirming = false },
             title = { Text(stringResource(R.string.cards_revoke_title)) },
-            text = { Text(stringResource(R.string.cards_revoke_message)) },
+            text = {
+                Text(
+                    when {
+                        person != null -> stringResource(R.string.cards_revoke_message, person.name)
+                        redeemed.guest -> stringResource(R.string.cards_revoke_message_guest)
+                        else -> stringResource(R.string.cards_revoke_message_unknown)
+                    },
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirming = false
@@ -396,23 +406,4 @@ internal fun RedeemedCard(
             },
         )
     }
-}
-
-// 고르기 시트 맨 아래의 "내 명함 관리" 줄
-@Composable
-internal fun ManageRow(onClick: () -> Unit) {
-    ListItem(
-        headlineContent = {
-            Text(stringResource(R.string.cards_manage), color = MaterialTheme.colorScheme.primary)
-        },
-        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-        leadingContent = {
-            Icon(
-                Icons.Outlined.Style,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
 }

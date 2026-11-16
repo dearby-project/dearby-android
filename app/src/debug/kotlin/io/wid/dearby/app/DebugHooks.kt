@@ -14,13 +14,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
 // Debug 빌드에만 있는 화면 확인용 가짜 데이터(README "가짜 데이터로 화면 보기"). 켜면 로그인한 것처럼 시작하고 서버 요청을 하나도
 // 내보내지 않는다: 모든 요청에 src/debug/assets/fake의 고정 응답을 돌려준다. Release에는 src/release의 빈 구현이 들어간다.
-// 켜기: adb shell am start -n io.wid.dearby/.app.FakeModeActivity --ez on true [--es scenario redeemed]  (끄기: --ez on false)
+// 켜기: adb shell am start -n io.wid.dearby/.app.FakeModeActivity --ez on true [--es scenario <이름>]  (끄기: --ez on false)
+// scenario(내 QR이 처음 물을 때 한 번 찍힌 것으로 답한다): redeemed(처음 받는 사람) · known(전에 명함을 받은 사이) ·
+// gave(찍힌 뒤 그 사람이 명함을 준다: 받은 명함 목록에 있다) · guest(가입하지 않은 사람)
 
 private const val PREFS = "debug_fake"
 
@@ -65,7 +68,9 @@ private class FakeSessionStorage(private val real: SecureStorage) : SecureStorag
 }
 
 // 요청을 서버로 보내지 않고(chain.proceed를 부르지 않는다) 경로에 맞는 고정 응답을 돌려준다. 모르는 경로는 404다.
-// [scenario]가 `redeemed`면 코드 상태를 처음 물을 때 한 번 "찍혔다"고 답한다(교환 알림 카드 확인용)
+// [scenario]가 있으면 코드 상태를 처음 물을 때 한 번 "찍혔다"고 답한다(찍힘 알림 카드 확인용).
+// 찍기는 코드가 `bad`로 시작하면 못 쓰는 코드, `self`로 시작하면 내 QR이다.
+// 받아 둔 명함 옮기기는 코드가 `fail`로 시작하면 400 GUEST_CLAIM_INVALID, `none`으로 시작하면 0장, 그 밖은 2장이다
 private class FakeServer(private val assets: AssetManager, private val scenario: String?) :
     Interceptor {
     private var polls = 0
@@ -131,7 +136,18 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
             path == "/v1/card-exchange-codes" -> "code"
 
             path == "/v1/card-exchange-codes/current" ->
-                if (scenario == "redeemed" && polls++ == 0) "code-used" else "code-active"
+                if (scenario != null && polls++ == 0) "code-used-$scenario" else "code-active"
+
+            path == "/v1/guest/claims" -> {
+                val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
+                when {
+                    body.contains("\"fail") -> return problem(request, 400, "GUEST_CLAIM_INVALID")
+                    body.contains("\"none") -> "claims-none"
+                    else -> "claims"
+                }
+            }
+
+            path.endsWith("/given-card") -> "received-card-given"
 
             path == "/v1/received-cards" -> "received-cards"
 
@@ -139,7 +155,18 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path.startsWith("/v1/received-cards/") -> "received-card"
 
-            path == "/v1/card-exchanges" -> "received-card"
+            // 찍기: 코드가 `bad`로 시작하면 못 쓰는 코드, `self`로 시작하면 내 QR
+            path == "/v1/card-exchanges" -> {
+                val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
+                when {
+                    body.contains("\"bad") ->
+                        return problem(request, 400, "CARD_EXCHANGE_CODE_INVALID")
+
+                    body.contains("\"self") -> return problem(request, 400, "CARD_EXCHANGE_SELF")
+
+                    else -> "received-card"
+                }
+            }
 
             else -> null
         }
@@ -160,6 +187,18 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
             .body((body ?: "").toResponseBody("application/json".toMediaType()))
             .build()
     }
+
+    private fun problem(request: okhttp3.Request, status: Int, code: String): Response =
+        Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(status)
+            .message("fake")
+            .body(
+                """{"status":$status,"code":"$code"}"""
+                    .toResponseBody("application/problem+json".toMediaType()),
+            )
+            .build()
 
     // 날짜 자리를 채운다: `{{TODAY}}`와 `{{D+3}}` · `{{D-10}}`(오늘에서 며칠 뒤 · 앞), 60초 뒤 끝나는 코드의 `{{EXPIRES}}`
     private fun read(name: String): String {
