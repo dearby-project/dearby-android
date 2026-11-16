@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
@@ -59,7 +60,7 @@ import kotlinx.coroutines.launch
 private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=io.wid.dearby"
 
 /**
- * 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 연다): 사진 · 이름 카드(프로필이 있을 때만, 누르면 프로필 수정) → 계정 설정 → 환경설정(알림 · 권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의)
+ * 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 연다): 사진 · 이름 카드(프로필이 있을 때만, 누르면 프로필 수정) → 계정 설정 → 환경설정(알림 · 캘린더 구독 · 권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의)
  * → 로그아웃(확인 대화상자) → 바닥 줄(버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스).
  * 환경설정의 첫 줄은 알림 설정이다. 프로필이 없어도 열린다.
  * [inquiryEmail]은 문의 시트의 이메일 칸을 미리 채울 프로필의 이메일 연락처다
@@ -76,6 +77,7 @@ fun SettingsScreen(
     onOpenPermissions: () -> Unit,
     onOpenTheme: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -123,6 +125,13 @@ fun SettingsScreen(
                 icon = Icons.Outlined.Notifications,
                 end = RowEnd.Chevron,
                 onClick = onOpenNotifications,
+            )
+            DearbyGroupDivider()
+            SettingsRow(
+                title = stringResource(R.string.settings_calendar),
+                icon = Icons.Outlined.CalendarMonth,
+                end = RowEnd.Chevron,
+                onClick = onOpenCalendar,
             )
             DearbyGroupDivider()
             SettingsRow(

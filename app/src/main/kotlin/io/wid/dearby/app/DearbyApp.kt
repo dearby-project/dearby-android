@@ -33,6 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.wid.dearby.app.navigation.AccountSettingsRoute
 import io.wid.dearby.app.navigation.ActivityDetailRoute
+import io.wid.dearby.app.navigation.CalendarSubscriptionRoute
 import io.wid.dearby.app.navigation.CardEditRoute
 import io.wid.dearby.app.navigation.ContactsRoute
 import io.wid.dearby.app.navigation.DeepLink
@@ -91,6 +92,7 @@ import io.wid.dearby.views.program.ProgramScreen
 import io.wid.dearby.views.projectdetail.ProjectDetailScreen
 import io.wid.dearby.views.receivedcard.ReceivedCardScreen
 import io.wid.dearby.views.settings.AccountSettingsScreen
+import io.wid.dearby.views.settings.CalendarSubscriptionScreen
 import io.wid.dearby.views.settings.NotificationSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
 import io.wid.dearby.views.settings.SettingsScreen
@@ -325,6 +327,12 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                     openNotificationTarget(navController, item.target)
                                 }
                             },
+                            onBack = { navController.back(entry) },
+                        )
+                    }
+                    composable<CalendarSubscriptionRoute> { entry ->
+                        CalendarSubscriptionScreen(
+                            api = graph.calendarFeeds,
                             onBack = { navController.back(entry) },
                         )
                     }
@@ -596,6 +604,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenTheme = { navController.open(ThemeModeRoute, entry) },
                             onOpenNotifications = {
                                 navController.open(NotificationSettingsRoute, entry)
+                            },
+                            onOpenCalendar = {
+                                navController.open(CalendarSubscriptionRoute, entry)
                             },
                             onSignOut = graph::signOut,
                         )

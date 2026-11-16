@@ -167,12 +167,14 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 | 설정(`views/settings/SettingsScreen`) | 사진 · 이름 카드(프로필이 있을 때만, 프로필 수정으로) → 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 ↗ · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 `Dearby 버전 (빌드)` · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries` |
 | 계정(`AccountSettingsScreen`) | 핸들(바꾸기 시트) → 연결된 로그인(연결 · 해제) → 계정 삭제(확인 대화상자) · 가입일 | `PATCH /v1/profiles/me`, `GET /v1/identities/me`, `POST /v1/identities/{google\|apple-web\|discord}`, `DELETE /v1/identities/{provider}`, `DELETE /v1/users/me` |
 | 알림(`NotificationSettingsScreen`) | 시스템 알림이 꺼져 있으면 맨 위 "알림이 꺼져 있어요" · `알림 켜기` → 모집 › 새 모집 알림 → 내 활동 › 선발 결과 묻기(스위치) | `GET` · `PATCH /v1/notification-settings/me` |
+| 캘린더 구독(`CalendarSubscriptionScreen`) | 안내 글 → `Google 캘린더에 구독` · `주소 복사` → `새 주소 만들기`(확인 대화상자) → 캘린더에 들어가는 것(확정 · 선발 중 · 찜) | `GET` · `POST /v1/calendar-feeds/me` |
 | 권한(`PermissionsScreen`) | 캘린더 접근: 지금 상태, 누르면 앱 정보 설정 | 없음(`checkSelfPermission`으로 읽기만) |
 | 화면 모드(`ThemeModeScreen`) | 시스템 · 라이트 · 다크 라디오 줄 | 없음 |
 
 - 연결은 로그인과 같은 증표 받기(`SignInController.link`)를 쓰고 교환만 다릅니다: 로그인 상태에서 `POST /v1/identities/…`(204)로 보내고 세션은 건드리지 않습니다. 브라우저로 나간 Apple · 디스코드는 대기 로그인(`PendingSignIn.link`)이 콜백을 연결로 잇습니다. 연결 상태(`LinkUiState`)는 로그인 시트 상태와 따로라 연결 실패가 로그인 시트를 열지 않고 알림창으로 나옵니다. 한 번에 한 흐름만 돌고, 연결하러 나간 사이 로그아웃했으면 늦게 온 콜백은 버립니다. 닫은 계정 화면에 남은 연결 실패는 다음에 열 때 알림창으로 나올 수 있습니다. 설정 값이 없거나 서버가 꺼 둔(503 `PROVIDER_DISABLED`) 제공자는 연결 줄도 숨깁니다. 성공하면 목록과 프로필(디스코드 연락처)을 다시 받습니다. 제공자 이름은 연결 주소만 `apple-web`이고 해제 · 목록은 `apple`입니다.
 - 해제는 연결이 둘 이상일 때만 보이고 확인 대화상자를 거칩니다. 409 `LAST_SIGN_IN_METHOD`는 알림창, 404(이미 끊김)는 목록만 다시 받습니다. 해제한 뒤 프로필도 다시 받습니다.
 - 탈퇴(`AccountApi.delete`)는 복구 없음 · 로그인 연결 끊김 · 30일 뒤 파기 · 핸들 2년 못 씀을 알리는 확인을 받은 뒤 `DELETE /v1/users/me`, 204면 이 기기의 토큰을 지웁니다. 실패하면 로그인을 유지하고 알림창으로 알립니다(401로 refresh까지 거절되면 세션이 끝나 화면이 닫힙니다). 세션이 끝나면 `DearbyApp`이 열려 있던 설정 화면들만 닫고 내 프로필 탭으로 돌아갑니다(다른 화면에서 끝난 세션은 건드리지 않습니다).
+- 캘린더 구독(서버 calendar-feed.md, iOS와 같은 문구): `Google 캘린더에 구독`은 `webcalUrl`을 받는 캘린더 앱이 있으면 그 앱으로 열고, 없으면(Google 캘린더 앱은 `webcal`도 주소 구독도 받지 않는다) https 주소(`url`)를 복사한 뒤 "Google 캘린더 웹의 ‘다른 캘린더 › URL로 추가’에 붙여 넣으면 이 기기의 Google 캘린더에도 보여요" 대화상자와 `URL로 추가 열기`(`calendar.google.com/calendar/r/settings/addbyurl`)를 보입니다. `새 주소 만들기`는 "지금 주소는 바로 끊겨요…"를 물은 뒤 `POST`합니다. 주소는 로그에 남기지 않습니다.
 - 가입일은 프로필을 만든 날(`joinedAt`, 서울 날짜)입니다. 서버에 계정 가입 시각은 없습니다(auth.md "내 계정"). 프로필이 없으면 가입일 줄도 없습니다.
 - 핸들 입력 칸(`HandleField`)은 프로필 만들기와 핸들 바꾸기가 함께 씁니다. 지금 핸들과 같으면 묻지 않고 변경이 꺼져 있습니다.
 - 지원팀 문의 시트는 이메일(프로필 이메일 연락처로 미리 채움, 254자)과 내용(2000자)을 보냅니다. 쓴 것이 있으면 스와이프 · 바깥 · 뒤로 가기 · 취소가 한 번 묻습니다(`confirmValueChange`). 429는 "지금은 문의를 받지 못해요" 안내입니다.

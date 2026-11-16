@@ -8,6 +8,7 @@ import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.RememberedTracks
+import io.wid.dearby.entities.calendar.CalendarFeedApi
 import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.identity.IdentityApi
@@ -81,6 +82,9 @@ class AppGraph(app: Application) {
     val notificationApi = NotificationApi(api)
     val notifications = NotificationStore(notificationApi, scope)
     val push = PushRegistrar(app, notificationApi)
+
+    // 캘린더 구독 주소(설정)
+    val calendarFeeds = CalendarFeedApi(api)
 
     // 홈의 공개 활동 목록 둘과 활동 상세. 로그인과 관계없는 공개 조회라 로그아웃해도 비우지 않는다
     val activityApi = ActivityApi(api)

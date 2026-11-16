@@ -680,4 +680,30 @@
     <string name="stage_record_failed">결과를 남기지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="push_action_passed">통과</string>
     <string name="push_action_failed">탈락</string>
+
+    <!-- 캘린더 구독(서버 calendar-feed.md, iOS와 같은 문구) -->
+    <string name="settings_calendar">캘린더 구독</string>
+    <string name="calendar_title">캘린더 구독</string>
+    <string name="calendar_intro">내 활동에 담은 활동의 일정을 캘린더 앱이 가져가요. 상태가 바뀌면 따로 누르지 않아도 캘린더가 바뀌어요.</string>
+    <string name="calendar_subscribe_google">Google 캘린더에 구독</string>
+    <string name="calendar_subscribe_hint">캘린더 구독 열기</string>
+    <string name="calendar_google_title">주소를 복사했어요</string>
+    <string name="calendar_google_message">Google 캘린더 앱에서는 주소로 구독할 수 없어요. Google 캘린더 웹의 ‘다른 캘린더 › URL로 추가’에 붙여 넣으면 이 기기의 Google 캘린더에도 보여요.</string>
+    <string name="calendar_google_open">URL로 추가 열기</string>
+    <string name="calendar_copy">주소 복사</string>
+    <string name="calendar_copy_note">Google 캘린더 · Outlook에는 복사한 주소를 ‘URL로 구독’에 넣어요. 주소를 아는 사람은 내 일정을 볼 수 있어요.</string>
+    <string name="calendar_renew">새 주소 만들기</string>
+    <string name="calendar_renew_title">새 주소를 만들까요?</string>
+    <string name="calendar_renew_message">지금 주소는 바로 끊겨요. 캘린더 앱에 넣어 둔 주소를 새 주소로 바꿔 넣어야 해요.</string>
+    <string name="calendar_renewed">새 주소를 만들었어요. 캘린더 앱에 다시 구독해 주세요</string>
+    <string name="calendar_renew_failed">새 주소를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="calendar_failed">구독 주소를 불러오지 못했어요</string>
+    <string name="calendar_contents">캘린더에 들어가는 것</string>
+    <string name="calendar_contents_confirmed">참여가 확정된 활동</string>
+    <string name="calendar_contents_confirmed_value">활동 일정</string>
+    <string name="calendar_contents_selecting">선발 중인 활동</string>
+    <string name="calendar_contents_selecting_value">지금 단계의 일정과 발표 예정일</string>
+    <string name="calendar_contents_bookmarked">찜한 활동</string>
+    <string name="calendar_contents_bookmarked_value">지원 마감일</string>
+    <string name="calendar_delay_note">캘린더 앱이 주소를 가져가는 주기만큼(몇 분에서 길면 하루) 늦게 보일 수 있어요.</string>
 </resources>
