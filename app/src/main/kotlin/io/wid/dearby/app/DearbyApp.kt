@@ -200,7 +200,6 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
                             HomeScreen(
                                 open = graph.openActivities,
-                                upcoming = graph.upcomingActivities,
                                 mine = graph.myActivities,
                                 queue = graph.matchQueue,
                                 signedIn = signedIn,

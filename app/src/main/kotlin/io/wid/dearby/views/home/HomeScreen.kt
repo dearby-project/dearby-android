@@ -105,7 +105,6 @@ private const val PLACEHOLDER_ROWS = 3
 @Composable
 fun HomeScreen(
     open: ActivityFeedStore,
-    upcoming: ActivityFeedStore,
     mine: MyActivitiesStore,
     queue: MatchQueueStore,
     signedIn: Boolean,
@@ -119,7 +118,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val openState by open.state.collectAsState()
-    val upcomingState by upcoming.state.collectAsState()
     val mineState by mine.state.collectAsState()
     val queueState by queue.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -132,19 +130,10 @@ fun HomeScreen(
 
     // 화면이 나타날 때: 처음이거나 실패했거나 오래됐을 때만 받는다(상세에서 돌아올 때마다 목록 순서가 바뀌지 않게)
     LaunchedEffect(Unit) {
-        coroutineScope {
-            launch { open.loadIfNeeded() }
-            launch { upcoming.loadIfNeeded() }
-        }
+        open.loadIfNeeded()
     }
     // 홈에 들어올 때마다(상세에서 돌아올 때 포함) 내 활동을 다시 받는다. 받아 둔 목록(빈 목록 포함)은 받는 동안 그대로 둔다
     LaunchedEffect(signedIn) { if (signedIn) mine.refresh() }
-
-    // 모집 예정에서 이미 지원할 수 있는 활동은 뺀다(두 목록을 따로 받는 사이 시작 분이 지나면 양쪽에 들 수 있다)
-    val upcomingItems = remember(openState.items, upcomingState.items) {
-        val openIds = openState.items.mapTo(HashSet()) { it.id }
-        upcomingState.items.filter { it.id !in openIds }
-    }
 
     // 보이는 목록을 병렬로 다시 받는다. 보이던 목록이 있었는데 실패한 쪽이 있으면 알린다
     // (없던 쪽은 그 자리의 다시 시도 줄이 말한다)
@@ -154,17 +143,14 @@ fun HomeScreen(
             var failedWithList = false
             try {
                 val hadOpen = openState.items.isNotEmpty()
-                val hadUpcoming = upcomingState.items.isNotEmpty()
                 val hadMine = mineState.items.isNotEmpty()
-                val (openOk, upcomingOk, mineOk) = coroutineScope {
+                val (openOk, mineOk) = coroutineScope {
                     awaitAll(
                         async { open.refresh() },
-                        async { upcoming.refresh() },
                         async { if (signedIn) mine.refresh() else true },
                     )
                 }
-                failedWithList = (!openOk && hadOpen) || (!upcomingOk && hadUpcoming) ||
-                    (!mineOk && hadMine)
+                failedWithList = (!openOk && hadOpen) || (!mineOk && hadMine)
             } finally {
                 refreshing = false
             }
@@ -232,19 +218,6 @@ fun HomeScreen(
                         today = { today },
                         onOpenActivity = onOpenActivity,
                         onRetry = { scope.launch { open.refresh() } },
-                    )
-                    feedSection(
-                        keyPrefix = "u",
-                        title = R.string.home_upcoming_title,
-                        sub = R.string.home_upcoming_sub,
-                        empty = R.string.home_upcoming_empty,
-                        icon = Icons.Outlined.Schedule,
-                        store = upcoming,
-                        state = upcomingState,
-                        items = upcomingItems,
-                        today = { today },
-                        onOpenActivity = onOpenActivity,
-                        onRetry = { scope.launch { upcoming.refresh() } },
                     )
                     // 아래 막대가 숨은 만큼은 안전 영역을 챙긴다. 바깥 NavHost가 소비한 만큼은 빠져(막대가 보이면 0,
                     // 완전히 숨으면 내비게이션 막대 높이 전체) 두 번 더해지지 않는다
