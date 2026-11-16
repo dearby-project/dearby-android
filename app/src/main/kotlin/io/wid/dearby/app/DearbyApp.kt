@@ -473,6 +473,15 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                     navController.open(ActivityDetailRoute(activityId), entry)
                                 },
                                 onBack = { navController.back(entry) },
+                                calendarFiles = graph.calendarFiles,
+                                // 로그인하지 않았으면 로그인 뒤 캘린더 구독으로(웹과 같다)
+                                onOpenCalendar = {
+                                    scope.launch {
+                                        if (graph.signIn.requireSignIn()) {
+                                            navController.open(CalendarSubscriptionRoute, entry)
+                                        }
+                                    }
+                                },
                                 upcomingExtra = { id, showMessage, tile ->
                                     RecruitmentAlertTile(
                                         activityId = id,

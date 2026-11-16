@@ -76,78 +76,92 @@ fun SaveActions(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     /**
-     * 담기 타일 뒤에 같은 계층으로 나란히 놓는 타일(모집 예정인 활동의 "열리면 알림"). 받은 Modifier를 타일에 그대로 준다
-     * (폭을 똑같이 나누고 높이를 맞춘다). null이면 담기 타일이 가로를 꽉 채운다
+     * 담기 타일 뒤에 같은 계층으로 놓는 타일들(모집 예정인 활동의 "열리면 알림", "캘린더 구독", "파일로 받기"). 두 칸씩 한 줄에 놓고
+     * 남는 하나는 다음 줄을 꽉 채운다(웹 행동 타일 줄과 같다). 받은 Modifier를 타일에 그대로 준다(폭을 똑같이 나누고 높이를 맞춘다)
      */
-    trailing: (@Composable (Modifier) -> Unit)? = null,
+    trailing: List<@Composable (Modifier) -> Unit> = emptyList(),
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     // 타일들은 폭을 똑같이 나누고, 큰 글자에서 한쪽이 두 줄이 되면 높이도 함께 맞춘다
-    Row(
-        modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            val (icon, label) = when (saved) {
-                SaveType.Applied ->
-                    Icons.AutoMirrored.Outlined.Send to
-                        R.string.activity_save_applied
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                val (icon, label) = when (saved) {
+                    SaveType.Applied ->
+                        Icons.AutoMirrored.Outlined.Send to
+                            R.string.activity_save_applied
 
-                SaveType.Bookmarked -> Icons.Filled.Favorite to R.string.activity_save_bookmarked
+                    SaveType.Bookmarked ->
+                        Icons.Filled.Favorite to
+                            R.string.activity_save_bookmarked
 
-                else -> Icons.Outlined.AddCircle to R.string.activity_save_add
-            }
-            // 신청으로 담긴 기록은 누를 수 없다(iOS와 같이 흐리게)
-            DearbyTile(
-                icon = icon,
-                label = stringResource(label),
-                on = saved != null,
-                onClick = { open = true },
-                modifier = Modifier.fillMaxSize(),
-                enabled = enabled && !locked,
-                clickLabel = stringResource(R.string.activity_save_choose),
-            )
-            DearbyDropdownMenu(
-                expanded = open,
-                onDismissRequest = { open = false },
-            ) {
-                val pick: (SaveType) -> Unit = { type ->
-                    open = false
-                    if (type != saved) onSave(type)
+                    else -> Icons.Outlined.AddCircle to R.string.activity_save_add
                 }
-                if (canApply) {
+                // 신청으로 담긴 기록은 누를 수 없다(iOS와 같이 흐리게)
+                DearbyTile(
+                    icon = icon,
+                    label = stringResource(label),
+                    on = saved != null,
+                    onClick = { open = true },
+                    modifier = Modifier.fillMaxSize(),
+                    enabled = enabled && !locked,
+                    clickLabel = stringResource(R.string.activity_save_choose),
+                )
+                DearbyDropdownMenu(
+                    expanded = open,
+                    onDismissRequest = { open = false },
+                ) {
+                    val pick: (SaveType) -> Unit = { type ->
+                        open = false
+                        if (type != saved) onSave(type)
+                    }
+                    if (canApply) {
+                        Choice(
+                            Icons.AutoMirrored.Outlined.Send,
+                            R.string.activity_save_apply,
+                            R.string.activity_save_apply_hint,
+                            saved == SaveType.Applied,
+                        ) { pick(SaveType.Applied) }
+                    }
                     Choice(
-                        Icons.AutoMirrored.Outlined.Send,
-                        R.string.activity_save_apply,
-                        R.string.activity_save_apply_hint,
-                        saved == SaveType.Applied,
-                    ) { pick(SaveType.Applied) }
+                        Icons.Outlined.FavoriteBorder,
+                        R.string.activity_save_bookmark,
+                        R.string.activity_save_bookmark_hint,
+                        saved == SaveType.Bookmarked,
+                    ) { pick(SaveType.Bookmarked) }
+                    if (saved != null) {
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.activity_save_remove)) },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Delete, contentDescription = null)
+                            },
+                            onClick = {
+                                open = false
+                                if (confirmRemove) confirming = true else onRemove()
+                            },
+                            colors = MenuDefaults.itemColors(
+                                textColor = MaterialTheme.colorScheme.error,
+                                leadingIconColor = MaterialTheme.colorScheme.error,
+                            ),
+                        )
+                    }
                 }
-                Choice(
-                    Icons.Outlined.FavoriteBorder,
-                    R.string.activity_save_bookmark,
-                    R.string.activity_save_bookmark_hint,
-                    saved == SaveType.Bookmarked,
-                ) { pick(SaveType.Bookmarked) }
-                if (saved != null) {
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.activity_save_remove)) },
-                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-                        onClick = {
-                            open = false
-                            if (confirmRemove) confirming = true else onRemove()
-                        },
-                        colors = MenuDefaults.itemColors(
-                            textColor = MaterialTheme.colorScheme.error,
-                            leadingIconColor = MaterialTheme.colorScheme.error,
-                        ),
-                    )
-                }
+            }
+            trailing.firstOrNull()?.invoke(Modifier.weight(1f).fillMaxHeight())
+        }
+        trailing.drop(1).chunked(2).forEach { pair ->
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                pair.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
             }
         }
-        trailing?.invoke(Modifier.weight(1f).fillMaxHeight())
     }
     if (confirming) {
         AlertDialog(
