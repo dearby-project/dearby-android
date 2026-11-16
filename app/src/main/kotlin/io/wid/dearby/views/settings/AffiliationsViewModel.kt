@@ -73,6 +73,10 @@ class AffiliationsViewModel(
         viewModelScope.launch { verifier.start(organizationId, organizationName, email) }
     }
 
+    fun completeWithEmail(email: String) {
+        viewModelScope.launch { verifier.completeWithEmail(email) }
+    }
+
     fun retry() {
         viewModelScope.launch { verifier.retry() }
     }

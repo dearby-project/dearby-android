@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.affiliation.Affiliation
@@ -55,6 +57,7 @@ import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyGroupHeader
 import io.wid.dearby.shared.ui.DearbyMintButton
+import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.rememberNow
 import kotlinx.coroutines.delay
@@ -250,6 +253,37 @@ fun AffiliationsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { removing = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+    // 이 기기에서 보낸 기록이 없는 링크(웹에서 보낸 메일): 메일을 받은 주소를 받아 링크의 조직으로 잇는다
+    if (flow is AffiliationFlow.NeedEmail) {
+        var email by rememberSaveable(flow.link) { mutableStateOf("") }
+        AlertDialog(
+            modifier = dearbyDialogOutline(),
+            onDismissRequest = model::cancel,
+            title = { Text(stringResource(R.string.affiliation_need_email_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.affiliation_need_email_message))
+                    DearbyTextField(
+                        value = email,
+                        onValueChange = { email = it.take(254) },
+                        label = { Text(stringResource(R.string.affiliation_email_label)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { model.completeWithEmail(email) },
+                    enabled = email.contains('@'),
+                ) { Text(stringResource(R.string.affiliation_need_email_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = model::cancel) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

@@ -182,7 +182,7 @@ fun ReceivedCardScreen(
 
             ReceivedNotice.GiveCardMissing -> stringResource(R.string.received_give_card_missing)
 
-            ReceivedNotice.GiveRateLimited -> stringResource(R.string.exchange_rate_limited)
+            ReceivedNotice.GiveRateLimited -> stringResource(R.string.received_give_rate_limited)
 
             ReceivedNotice.RevokeFailed -> stringResource(R.string.cards_redeemed_revoke_failed)
         }

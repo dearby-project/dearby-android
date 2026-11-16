@@ -31,9 +31,10 @@ import io.wid.dearby.shared.ui.DearbyCard
 import io.wid.dearby.widgets.activitylist.ActivityRow
 
 /**
- * 관련 활동(계약 02 "관련 활동", 서버 activity.md "관련 활동"): 이 활동이 고른 관련 활동(회차 하나, 또는 시리즈와 그 지금 회차)과,
- * 이 활동 · 이 시리즈를 관련 활동으로 고른 활동들. 고른 활동이 다른 호스트(회원)가 연 것이면 `회원이 연 활동`과 "이 활동의 호스트가
- * 운영하지 않아요"를 함께 적는다(같은 호스트면 이 표시 없이 활동의 일부로). 줄을 누르면 그 활동, 회차가 없는 시리즈는 시리즈 화면으로 간다
+ * 관련 활동(계약 02 "관련 활동", 서버 activity.md "관련 활동", 웹 docs/flows/activity.md와 같은 문구): 이 활동이 고른 관련 활동
+ * (회차 하나, 또는 `{시리즈} 시리즈`와 그 지금 회차, 회차가 없으면 "아직 열린 회차가 없어요")과 "이 활동과 이어진 활동"(이 활동 · 이
+ * 시리즈를 고른 활동들). 다른 호스트(회원)가 연 줄에는 `회원이 연 활동`, 카드 아래에 한 번 ""회원이 연 활동"은 이 활동의 호스트가
+ * 운영하지 않아요". 줄을 누르면 그 활동, 회차가 없는 시리즈는 시리즈 화면으로 간다
  */
 @Composable
 internal fun RelatedActivitiesCard(
@@ -58,41 +59,49 @@ internal fun RelatedActivitiesCard(
                 if (related.isSeries && series != null) {
                     Caption(stringResource(R.string.related_series, series.name))
                 }
+                if (!related.sameHost) MemberBadge()
                 val activity = related.activity
                 if (activity != null) {
                     RelatedRow(activity, onOpenActivity)
                 } else if (series != null) {
                     SeriesRow(series.name) { onOpenProgram(series.id) }
+                    Caption(stringResource(R.string.related_no_current))
                 }
             }
-            relating.forEachIndexed { index, item ->
-                if (index > 0 || related != null) {
+            if (relating.isNotEmpty()) {
+                if (related != null) {
                     HorizontalDivider(
                         Modifier.padding(horizontal = 20.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
                 }
-                if (!item.sameHost) {
-                    Row(
+                Caption(stringResource(R.string.related_relating))
+            }
+            relating.forEachIndexed { index, item ->
+                if (index > 0) {
+                    HorizontalDivider(
                         Modifier.padding(horizontal = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        DearbyBadge(
-                            stringResource(R.string.related_by_member),
-                            kind = DearbyBadgeKind.Outline,
-                        )
-                        Text(
-                            stringResource(R.string.related_not_host),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
                 }
+                if (!item.sameHost) MemberBadge()
                 RelatedRow(item.activity, onOpenActivity)
+            }
+            // 다른 호스트(회원)가 연 연결이 있으면 카드 아래에 한 번 적는다(웹과 같다)
+            if (related?.sameHost == false || relating.any { !it.sameHost }) {
+                Caption(stringResource(R.string.related_not_host))
             }
         }
     }
+}
+
+@Composable
+private fun MemberBadge() {
+    DearbyBadge(
+        stringResource(R.string.related_by_member),
+        kind = DearbyBadgeKind.Outline,
+        modifier = Modifier.padding(horizontal = 20.dp),
+    )
 }
 
 @Composable
