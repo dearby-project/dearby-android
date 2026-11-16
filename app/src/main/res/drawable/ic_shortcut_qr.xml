@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "QR 교환" 바로가기 아이콘: 민트 원 위 청록 QR(Material Symbols qr_code_2 모양을 단순화) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#E2F1F0"
+        android:pathData="M24,24m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+    <path
+        android:fillColor="#007172"
+        android:pathData="M14,14h8v8h-8zM16,16v4h4v-4zM26,14h8v8h-8zM28,16v4h4v-4zM14,26h8v8h-8zM16,28v4h4v-4zM26,26h3v3h-3zM31,26h3v3h-3zM26,31h3v3h-3zM31,31h3v3h-3zM28.5,28.5h3v3h-3z" />
+</vector>

@@ -154,6 +154,10 @@ dependencies {
     implementation(libs.androidx.browser)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.zxing.core)
 }
 
 // 서버 주소가 잘못 들어가 앱이 엉뚱한 곳으로 나가지 않도록 빌드 전에 확인한다.

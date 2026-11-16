@@ -92,6 +92,8 @@ data class MyProfile(
     val jobPublic: Boolean = false,
     val bioPublic: Boolean = false,
     val joinedAt: String? = null,
+    /** 실명(본명). 본인만 보고, 명함에 담아 건넸을 때만 그 명함을 받은 사람에게 보인다. 없으면 null */
+    val realName: String? = null,
 ) : ProfileContent
 
 /** 다른 사람 프로필(GET /v1/profiles/{handle}): 핸들 · 이름과 주인이 공개로 켠 항목만 온다. 가입일은 오지 않는다 */

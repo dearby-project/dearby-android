@@ -6,6 +6,7 @@ import io.wid.dearby.entities.activity.ActivityApi
 import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.RecruitmentStatus
+import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.identity.IdentityApi
 import io.wid.dearby.entities.identity.IdentityStore
@@ -79,6 +80,9 @@ class AppGraph(app: Application) {
     val myActivityApi = MyActivityApi(api)
     val myActivities = MyActivitiesStore(myActivityApi, scope)
     val profileActivities = ProfileActivitiesStore(myActivityApi, scope)
+
+    // 명함 탭: 내 명함 · QR 교환 · 받은 명함. 화면마다 ViewModel이 불러온다(앱 범위에 쥐는 내용이 없어 로그아웃 때 비울 것이 없다)
+    val cardApi = CardApi(api)
 
     // 홈의 맞춤 대기열 카드. 서버 API가 없어 예시로 움직인다
     val matchQueue = MatchQueueStore()

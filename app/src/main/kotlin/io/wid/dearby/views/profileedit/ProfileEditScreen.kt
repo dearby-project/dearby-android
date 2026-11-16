@@ -141,6 +141,7 @@ fun ProfileEditScreen(
             projectApi = projectApi,
             github = github,
             onNameChange = model::onNameChange,
+            onRealNameChange = model::onRealNameChange,
             onBioChange = model::onBioChange,
             onBioPublicChange = model::onBioPublicChange,
             onPhotoPicked = model::changePhoto,
@@ -231,6 +232,7 @@ private fun ProfileEditForm(
     projectApi: ProjectApi,
     github: GitHubController,
     onNameChange: (String) -> Unit,
+    onRealNameChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
     onPhotoPicked: (Uri) -> Unit,
@@ -304,6 +306,7 @@ private fun ProfileEditForm(
                 jobSummary = profile.jobHeadline().orEmpty(),
                 enabled = !busy,
                 onNameChange = onNameChange,
+                onRealNameChange = onRealNameChange,
                 onBioChange = onBioChange,
                 onBioPublicChange = onBioPublicChange,
                 onOpenJob = onOpenJob,
@@ -530,6 +533,7 @@ private fun BasicSection(
     jobSummary: String,
     enabled: Boolean,
     onNameChange: (String) -> Unit,
+    onRealNameChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
     onBioPublicChange: (Boolean) -> Unit,
     onOpenJob: () -> Unit,
@@ -541,6 +545,21 @@ private fun BasicSection(
             onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.profile_edit_name)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next,
+            ),
+            colors = dearbyInlineTextFieldColors(),
+        )
+        DearbyGroupDivider()
+        // 실명은 본인만 본다. 명함에 담아 건넸을 때만 그 명함을 받은 사람에게 보인다(공개 스위치가 없다)
+        TextField(
+            value = draft.realName,
+            onValueChange = onRealNameChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.profile_edit_real_name)) },
+            supportingText = { Text(stringResource(R.string.profile_edit_real_name_hint)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,

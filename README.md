@@ -1,6 +1,6 @@
 # dearby-android
 
-Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면의 구조는 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을, 겉모양(색 · 글자 · 모서리 · 여백 · 부품의 생김새)은 웹 [디자인 시스템](https://github.com/fixabley/dearby-design-system)을 따릅니다(아래 "테마"). 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면까지 있습니다.
+Dearby Android 앱입니다. Kotlin과 Jetpack Compose(Material 3)로 만들고, 화면의 구조는 [디자인 시안](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)을, 겉모양(색 · 글자 · 모서리 · 여백 · 부품의 생김새)은 웹 [디자인 시스템](https://github.com/fixabley/dearby-design-system)을 따릅니다(아래 "테마"). 지금은 탭 네 개(홈 · 발견 · 명함 · 내 프로필)와 빈 자리 화면, 테마, 서버 클라이언트, `dearby://` 받는 자리, 로그인(Google · Apple · 디스코드), 처음 프로필 만들기, 내 프로필 탭과 다른 사람 프로필(보기만), 프로필 수정, 설정(계정 · 연결된 로그인 · 탈퇴 · 권한 · 화면 모드 · 지원팀 문의), 프로젝트(상세 · 만들기 · 고치기 · 지우기 · 링크로 앱 추가 · GitHub 저장소), 홈 탭(공개 활동 목록)과 활동 상세, 프로그램 · 조직 화면, 명함 탭(내 QR · 찍기 · 받은 명함 · 내 명함 관리)까지 있습니다.
 
 ## 실행
 
@@ -46,7 +46,7 @@ JDK 25와 Android SDK(플랫폼 37)가 필요합니다. 이 맥에서는 Android
 - Kotlin은 AGP 9의 내장 Kotlin으로 컴파일합니다. `org.jetbrains.kotlin.android` 플러그인은 쓰지 않습니다. AGP가 끌어오는 Kotlin Gradle 플러그인은 Compose 컴파일러 플러그인과 같은 버전(카탈로그의 `kotlin`)으로 올라갑니다.
 - JDK: Gradle을 돌리고 컴파일하는 JDK는 25(툴체인으로 고정), 내는 바이트코드는 Android가 지원하는 Java 17입니다.
 - applicationId와 namespace는 `io.wid.dearby`입니다. Google Play에 올라간 앱의 id를 이어 쓰므로 바꾸지 않습니다. versionCode는 스토어에 올릴 때마다 올립니다.
-- 의존성은 Gradle이 평소 받는 Google · Maven Central 저장소의 것만 쓰고 카탈로그에 적습니다: `navigation-compose`(탭 이동 · 타입 안전 라우트 · 탭별 상태 저장), `okhttp`(HTTP, 세션이 토큰 붙이기와 refresh를 얹는다), `kotlinx-serialization-json`(+ 같은 Kotlin 버전의 직렬화 컴파일러 플러그인, 서버 JSON과 오류 본문), `kotlinx-coroutines-android`(클라이언트가 직접 쓰는 코루틴), `material-icons-core`(탭 아이콘. BOM이 정한 버전), `credentials` · `credentials-play-services-auth`(Credential Manager, Android 13 이하는 Play 서비스로 돈다) · `googleid`(Sign in with Google 요청과 ID 토큰), `browser`(Apple · 디스코드 · GitHub 인가를 여는 Custom Tab), `coil-compose` + `coil-network-okhttp`(Coil 3, 관련 앱의 원격 아이콘. 이미지에는 Bearer를 붙이는 세션 클라이언트를 쓰지 않고 Coil 기본 클라이언트를 씁니다).
+- 의존성은 Gradle이 평소 받는 Google · Maven Central 저장소의 것만 쓰고 카탈로그에 적습니다: `navigation-compose`(탭 이동 · 타입 안전 라우트 · 탭별 상태 저장), `okhttp`(HTTP, 세션이 토큰 붙이기와 refresh를 얹는다), `kotlinx-serialization-json`(+ 같은 Kotlin 버전의 직렬화 컴파일러 플러그인, 서버 JSON과 오류 본문), `kotlinx-coroutines-android`(클라이언트가 직접 쓰는 코루틴), `material-icons-core`(탭 아이콘. BOM이 정한 버전), `credentials` · `credentials-play-services-auth`(Credential Manager, Android 13 이하는 Play 서비스로 돈다) · `googleid`(Sign in with Google 요청과 ID 토큰), `browser`(Apple · 디스코드 · GitHub 인가를 여는 Custom Tab), `coil-compose` + `coil-network-okhttp`(Coil 3, 관련 앱의 원격 아이콘. 이미지에는 Bearer를 붙이는 세션 클라이언트를 쓰지 않고 Coil 기본 클라이언트를 씁니다), `camera-camera2` · `camera-lifecycle` · `camera-view`(CameraX, 명함 탭 "찍기"의 카메라 미리 보기와 프레임 분석), `zxing:core`(QR 그리기와 읽기. 기기 안에서만 돌고 Play 서비스가 필요 없습니다).
 - 출시 서명 설정은 아직 없습니다. 서명 키와 비밀 값은 저장소에 두지 않습니다.
 
 ## 비밀 파일
@@ -67,7 +67,7 @@ app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
     navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 · 프로그램 · 조직 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
-  views/      탭 루트 네 화면: home(홈) · discover · cards(빈 자리) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드)
+  views/      탭 루트 네 화면: home(홈) · discover · cards(명함 탭: 내 QR · 찍기 · 받은 명함) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드) · receivedcard(받은 명함 상세) · mycards(내 명함 관리 · 명함 고치기)
   widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar. 스크롤하면 숨는다) · activitylist: ActivityRow(활동 목록 행. 지난 활동 스타일 포함) · ActivityRowPlaceholder · programlist: ProgramRow(조직 화면의 프로그램 행) · organizationlist: OrganizationRow(하위 조직 행) · loadstate: LoadFailureRow · MoreFooter · DetailStatus(다시 시도 줄 · 더 보기 줄 · 상세 상태 자리)
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
@@ -76,6 +76,7 @@ app/src/main/kotlin/io/wid/dearby/
     editproject/   프로젝트 시트(ProjectSheet) · 링크로 앱 추가(AppAddSheet) · GitHub 저장소 추가(RepositoryAddSheet) · GitHub 인가 요청과 콜백 처리(GitHubAuthorization · GitHubController) · 실패 문구(ProjectFailureText)
     createprofile/ 처음 프로필 만들기(ProfileOnboarding · CreateProfileSheet)
     inquiry/       지원팀 문의 시트(InquiryApi · InquirySheet)
+    cardexchange/  QR 읽기(QrScanner: CameraX + ZXing) · 화면 밝기 올리기(KeepScreenBright)
   entities/
     session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃) · AccountApi(탈퇴)
     identity/ Identity · IdentityApi(연결된 로그인 목록 · 해제) · IdentityStore
@@ -86,11 +87,14 @@ app/src/main/kotlin/io/wid/dearby/
     activity/ ActivityModels(응답 모양 · 서울 날짜 · 시각 읽기) · ActivityApi(공개 목록 · 한 건) · ActivityFeedStore(홈 목록 하나) · ActivityDetailStore(상세) · ActivityLabels(행 · 머리 글 · 날짜 묶기 · 남은 시간)
               · ActivityChoices(구분 안내 판정과 문구) · PastActivityLabels(지난 활동 기준일 · 상태 줄) · ActivityHead · ActivityFailure · ui/(TrackGroupIcon · ActivityFailureText)
     program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건 · 조직별 목록) · ProgramLabels(개수 줄 · 최근 활동 글) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramKindLabel · ProgramColors)
+    card/     Card(명함 · 받은 명함 · 건넨 명함 · 교환 코드의 모양) · CardApi(명함 · 교환 코드 · 교환 · 받은 명함 · 건넨 명함) · CardLabels(만난 곳 글 · 담을 수 있는 항목 · 만난 곳 후보)
+              · ExchangeQr(QR에 넣는 주소 만들기 · 읽기 · QR 칸) · ui/QrImage(QR 그리기)
     organization/ Organization(응답 모양. 목록 항목은 상위 사슬이 빈 같은 모양) · OrganizationApi(한 건 · 하위 조직) · OrganizationLogo(썸네일 후보 순서) · ui/OrganizationThumbnail
   shared/
     ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbySpacing(여백 토큰) · DearbyCard(카드 · 그림자 · 가는 선) · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode
               · DearbyButton(채움 · 바탕색 버튼, 체크 칸 · 분할 전환 색) · DearbyTextField(입력 칸) · DearbySwitch · DearbySnackbar(토스트 모양 SnackbarHost) · DearbyPopup(메뉴 · 대화상자 · 시트의 다크 선)
               · EntrySheetFrame(항목 시트 틀) · MonthPickerDialog(연 · 월 고르기) · SharedBounds(공유 요소 전환) · RememberNow
+              · DearbyChoiceSheet(하나 고르기 바텀 시트)
               · LogoTile(로고 후보 타일) · BrandColor · DearbyBannerHead(배너 + 걸친 로고) · DearbyCountLine · DearbyListCard · DearbyMetaLine
     lib/      ExternalLink(바깥 링크를 Intent ACTION_VIEW로 연다) · Pkce(PKCE · state 난수) · Text(글자 수 자르기 · 한 줄 입력 정리) · SeoulDate(서울 날짜 · 시각 글) · SquareImage(고른 그림을 정사각 JPEG로 줄이기) · Uuid · WebUrl · PagedFeed(쪽으로 이어 받는 목록) · DetailState(상세 한 건 상태) · Share(웹 주소 · 공유 시트)
     api/      ApiClient(OkHttp + kotlinx.serialization) · ApiException · ProblemDetail · UploadApi(파일 올리기: 올릴 주소 받기 + 저장소 PUT)
@@ -112,6 +116,21 @@ app/src/main/kotlin/io/wid/dearby/
 - 상태: 로그아웃 상태는 `로그인`(쓸 수 있는 제공자가 있을 때만), 프로필이 없으면 `아직 프로필이 없어요`와 `프로필 만들기`, 불러오지 못하면 `프로필을 불러오지 못했어요`와 `다시 시도`입니다. 이미 받은 프로필은 탭에 다시 들어와 새로 받는 동안 그대로 보이고, 새로 받지 못해도 지우지 않습니다. 로그아웃하면 프로필과 프로젝트를 비웁니다(`AppGraph`).
 - 다른 사람 프로필은 `GET /v1/profiles/{handle}`(열린 경로)를 `authenticated = false`로 부릅니다: 만료된 Bearer를 붙이면 서버가 401로 막기 때문입니다. 핸들은 소문자로 바꿔 형식(3~20자)과 예약어를 확인한 뒤에만 경로에 넣고, 없는 프로필(404)과 불러오기 실패를 구분해 보입니다. 가입일은 오지 않고 교환 요청 버튼은 명함 교환이 생긴 뒤 붙입니다. 라우트 `UserProfileRoute(handle)`는 있지만 들어오는 곳(딥 링크 · 참여자 목록)은 뒤 이슈가 만듭니다: `navController.navigate(UserProfileRoute(handle))`로 엽니다.
 - 안전 영역: `DearbyApp`이 바깥 `Scaffold`의 안쪽 여백을 `consumeWindowInsets`로 소비해, 안쪽 화면의 `Scaffold` · 앱 막대가 같은 여백을 다시 더하지 않습니다. 내 프로필 목록은 탭 막대가 숨은 만큼 아래 여백을 직접 더합니다.
+
+## 명함
+
+명함 탭(`views/cards`)과 받은 명함 상세(`views/receivedcard`), 내 명함 관리(`views/mycards`)입니다. 규칙은 계약(dearby-contracts `product/05-profile.md` "명함", `02-states-policies.md` "QR 교환")과 서버의 [card.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/card.md) · [card-exchange.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/card-exchange.md)를 따릅니다. 겉모양은 새로 만들지 않고 이 앱의 기존 부품을 씁니다: 분할 전환(내 프로필 탭과 같은 SegmentedButton), 섹션 카드(`DearbyCard`), 줄 묶음과 머리글(`DearbyGroup` · `DearbyGroupHeader`), `ListItem` 줄, `DearbyButton` · `DearbyOutlineButton`, 빈 상태(`DearbyEmptyState`), 바텀 시트 · 대화상자.
+
+- **탭 첫 화면**: 맨 위 분할 전환 `내 QR | 찍기`, 그 아래 QR 카드(또는 카메라), 만난 곳 줄, 이어서 `받은 명함` 묶음입니다. 탭 막대는 기본 그대로이고 가운데 솟은 단추는 없습니다. 로그아웃 · 프로필 없음 · 불러오기 실패는 내 프로필 탭과 같은 화면입니다. 앱 막대 오른쪽 단추가 내 명함 관리를 엽니다.
+- **내 QR**: 건넬 명함 칩(누르면 고르기 시트, 먼저 골라 둘 명함은 `GET /v1/cards/suggested`) → QR(누르면 화면 가득 크게) → `닉네임 · @핸들` → `N초 뒤 새 코드로 바뀌어요`. QR의 내용은 `<DEARBY_WEB_ORIGIN>/x#<code>`입니다(코드는 조각에 있어 브라우저로 열어도 서버에 가지 않습니다). 코드는 `CardsViewModel`이 받습니다: 60초가 되면, 찍히면(2초마다 `GET /v1/card-exchange-codes/current`), 명함이나 만난 곳을 바꾸면 새 코드를 받고, 받지 못하면 `새로 고침`을 보입니다. 코드 값은 로그에 남기지 않습니다.
+- **코드는 탭이 보이는 동안에만**: 이 탭이 맨 앞이고(다른 탭 · 안쪽 화면 · 앱이 뒤로 가면 아님) `내 QR`일 때에만 코드를 만들고, 가려지면 안 쓴 코드를 끕니다(`DELETE /v1/card-exchange-codes/current`). 같은 동안 창의 밝기를 끝까지 올리고(`KeepScreenBright`, 권한 없이 이 창만) 가려지면 원래 값으로 되돌립니다.
+- **만난 곳**: 참여 중인 활동(`GET /v1/profiles/me/activities`) 가운데 고릅니다. 오늘이 기간에 드는 활동이 하나면 그 활동이 먼저 골라지고, 여럿이거나 없으면 `활동 없이 날짜만 남아요`로 시작합니다.
+- **찍혔을 때**: `○○님과 명함을 교환했어요` 카드에 `받은 명함 보기`와 `거두기`(확인 뒤 `DELETE /v1/given-cards/{id}`)가 뜨고 QR은 새 코드로 바뀝니다.
+- **찍기**: 카메라 권한은 `찍기`에 처음 들어올 때 묻습니다. 거절하면 까닭과 `카메라 허용`(시스템이 더는 묻지 않으면 `설정 열기`)을 보입니다. CameraX 프레임의 밝기 면을 ZXing으로 읽고(기기 안에서만, 사진을 남기지 않음) 이 빌드의 웹 주소와 호스트가 같은 `/x#<43자 코드>`만 받습니다: 다른 QR을 서버에 보내면 못 쓰는 코드로 세어져 교환이 10분 잠기기 때문입니다. 읽으면 교환 시트(건넬 명함 한 줄 + `교환`)가 뜨고, 끝나면 받은 명함 상세를 엽니다. Debug 기본 웹 주소(10.0.2.2)로 빌드한 앱은 운영 앱의 QR을 받지 않습니다.
+- **받은 명함**: 목록은 닉네임, 받은 소속 한 줄, `만난 날짜 · 활동`입니다(최근에 처음 만난 순, 서버 순서 그대로). 상세는 머리 → 만난 곳(바꾸기 · 붙이기: 내가 참가한 활동만) → 받은 항목 → 메모(300자, 본인만)입니다. 메신저 · SNS · 링크는 한 번 눌러 열고, 전화 · 이메일은 누르면 걸기 · 메일 쓰기, 길게 누르면 복사입니다(내 프로필의 "누르면 복사"와 다릅니다: 계약 "받은 항목은 누르면 바로 이어집니다"). 받지 못한 항목은 그리지 않습니다. 메뉴의 `받은 명함에서 빼기`는 확인 뒤 지웁니다.
+- **내 명함 관리**: 5장까지, 기본 명함 표시, 명함마다 이름 · 기본 여부 · 담을 항목(지금 프로필에 값이 있는 것만) · 지우기. 항목을 빼거나 받은 사람이 있는 명함을 지울 때는 "상대 화면에서 사라져요"를 먼저 알리고, 지울 때는 다른 명함으로 바꿀지 거둘지 고릅니다(409 `CARD_IN_USE`).
+- **바로가기**: 앱 아이콘을 길게 누르면 `QR 교환`이 나오고(`res/xml/shortcuts.xml`) `dearby://cards`로 명함 탭을 엽니다.
+- 아직 없는 것: 홈의 `QR 교환` 빠른 단추, 받은 명함 찾기 · 활동별 묶기, 건넨 명함 목록(상대마다 바꾸기 · 거두기), 교환 알림(`CARD_EXCHANGED`)에서 열기, 연락처 앱으로 내보내기.
 
 ## 설정
 
