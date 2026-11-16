@@ -158,6 +158,7 @@ fun ActivityDetailScreen(
                 remove = model::remove,
                 tracksAsked = model::tracksAsked,
                 saveMessageShown = model::saveMessageShown,
+                recordCompletion = model::recordCompletion,
                 recordStage = { scheduleId, optionId ->
                     model.recordStage(scheduleId, optionId, onDone = timelineModel::refresh)
                 },
@@ -181,6 +182,7 @@ private class DetailActions(
     val tracksAsked: () -> Unit,
     val saveMessageShown: () -> Unit,
     val recordStage: (scheduleId: String, optionId: String?) -> Unit,
+    val recordCompletion: (Boolean) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -422,6 +424,14 @@ private fun Content(
                                     today = today,
                                     busy = state.saveBusy,
                                     onRecord = actions.recordStage,
+                                )
+                            }
+                            state.completion?.let {
+                                CompletionCard(
+                                    view = it,
+                                    today = today,
+                                    busy = state.saveBusy,
+                                    onRecord = actions.recordCompletion,
                                 )
                             }
                         },

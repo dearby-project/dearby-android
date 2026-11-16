@@ -171,12 +171,20 @@ object MyActivityLabels {
         return ActivityLabels.rowTrackLines(item.activity.copy(trackGroups = unchosen))
     }
 
+    /** 수료 줄의 값: `11월 17일 (화)`, 본인 기록이면 ` · 본인이 기록함`(iOS와 같다). 수료가 아니면 null */
+    fun completionValue(item: MyActivity, today: LocalDate): String? {
+        val completion = item.completion ?: return null
+        val date = completion.date?.parenthesizedText(today) ?: return null
+        return if (completion.selfRecorded) "$date · $SELF_RECORDED" else date
+    }
+
     /** 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 다음 일정 → 장소 → 구분 → 조직 · 프로그램 → 종류 → 진행 트랙 */
     fun rowSpoken(item: MyActivity, now: Instant): String {
         val parts = mutableListOf(item.activity.name)
         status(item)?.let { parts += it.text }
         nextLine(item, now)?.let { parts += it.spoken }
         placeLine(item)?.let { parts += "${ActivityLabels.PLACE} $it" }
+        completionValue(item, seoulToday(now))?.let { parts += "$COMPLETION $it" }
         trackLines(item).forEach { parts += "${it.name} ${it.values}" }
         parts += ActivityLabels.hostLine(item.activity.program)
         ProgramKind.label(item.activity.program.kind)?.let { parts += it }
@@ -185,4 +193,6 @@ object MyActivityLabels {
     }
 
     private const val PROGRESS = "진행 중"
+    const val COMPLETION = "수료"
+    const val SELF_RECORDED = "본인이 기록함"
 }

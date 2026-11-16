@@ -649,7 +649,7 @@
     <string name="push_channel_cards">명함</string>
     <string name="push_channel_cards_description">누가 내 명함을 받았거나 명함을 줬을 때</string>
     <string name="push_channel_other">그 밖의 알림</string>
-    <string name="push_channel_other_description">선발 결과 묻기와 그 밖의 알림</string>
+    <string name="push_channel_other_description">선발 결과 · 선발 결과 묻기와 그 밖의 알림</string>
 
     <!-- 활동 상세의 선발 과정 · 일정 카드(서버 타임라인, 웹 · iOS와 같은 문구) -->
     <string name="timeline_choose">트랙 고르기</string>
@@ -749,4 +749,16 @@
     <string name="home_today_now">지금</string>
     <string name="home_today_next">다음</string>
     <string name="home_today_ended">오늘 일정이 끝났어요</string>
+
+    <!-- 수료(participation.md "수료", iOS와 같은 문구) -->
+    <string name="completion_title">수료</string>
+    <string name="completion_done">%1$s 수료</string>
+    <string name="completion_by_host">주최 측이 표시함</string>
+    <string name="completion_clear">수료 기록 지우기</string>
+    <string name="completion_note">프로그램을 끝까지 마쳤다면 수료로 남겨요. 본인이 남기는 기록이에요.</string>
+    <string name="completion_record">수료로 기록</string>
+    <string name="completion_failed_not_participant">참가가 확정된 뒤에 수료를 남길 수 있어요</string>
+    <string name="completion_failed_event">이벤트에는 수료가 없어요</string>
+    <string name="completion_failed_host">이 활동의 수료는 주최 측이 표시해요</string>
+    <string name="completion_failed">수료를 남기지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
 </resources>

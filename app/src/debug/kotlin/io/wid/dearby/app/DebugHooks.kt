@@ -129,6 +129,10 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
         val url = request.url
         val path = url.encodedPath
         val file = when {
+            // 수료 본인 기록: 남기면 수료(본인이 기록함), 지우면 처음 기록
+            path.endsWith("/completion") ->
+                if (request.method == "PUT") "my-activity-completed" else "my-activity"
+
             // 선발 결과 기록: 남기면 마지막 발표에 합격이 붙은 기록, 지우면 처음 기록
             path.startsWith("/v1/stage-records/") ->
                 if (request.method == "PUT") "my-activity-recorded" else "my-activity"

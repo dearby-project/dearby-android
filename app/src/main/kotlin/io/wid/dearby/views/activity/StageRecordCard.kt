@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -21,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.myactivity.MyActivitySchedule
+import io.wid.dearby.shared.lib.parenthesizedText
 import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
 import io.wid.dearby.shared.ui.DearbyCard
@@ -127,4 +131,75 @@ private fun Choice(
             if (on) stateDescription = clearHint
         },
     ) { Text(text) }
+}
+
+/**
+ * 수료(participation.md "수료", 계약 02 "수료" · 본인 기록 "수료함", iOS와 같은 문구): 선발 결과 묶음과 같은 자리. 수료했으면 날짜와
+ * `본인이 기록함` · `주최 측이 표시함`, 본인 기록이면 `수료 기록 지우기`. 아직이고 남길 수 있으면 안내와 `수료로 기록`
+ */
+@Composable
+internal fun CompletionCard(
+    view: CompletionView,
+    today: LocalDate,
+    busy: Boolean,
+    onRecord: (Boolean) -> Unit,
+) {
+    DearbyCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                stringResource(R.string.completion_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            val completion = view.completion
+            if (completion != null) {
+                Row(
+                    Modifier.semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_meta_seal),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        stringResource(
+                            R.string.completion_done,
+                            completion.date?.parenthesizedText(today).orEmpty(),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    val by = if (completion.selfRecorded) {
+                        R.string.self_recorded
+                    } else {
+                        R.string.completion_by_host
+                    }
+                    DearbyBadge(
+                        stringResource(by),
+                        kind = DearbyBadgeKind.Mint,
+                    )
+                }
+                if (view.canRecord && completion.selfRecorded) {
+                    DearbyMintButton(onClick = { onRecord(false) }, enabled = !busy, mint = false) {
+                        Text(stringResource(R.string.completion_clear))
+                    }
+                }
+            } else {
+                Text(
+                    stringResource(R.string.completion_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                DearbyMintButton(onClick = { onRecord(true) }, enabled = !busy) {
+                    Text(stringResource(R.string.completion_record))
+                }
+            }
+        }
+    }
 }
