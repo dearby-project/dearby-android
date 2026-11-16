@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
+import io.wid.dearby.entities.block.BlockStore
 import io.wid.dearby.entities.card.CARD_MEMO_LIMIT
 import io.wid.dearby.entities.card.CardActivityEntry
 import io.wid.dearby.entities.card.CardApi
@@ -93,6 +94,9 @@ import io.wid.dearby.entities.profile.seekingLabel
 import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.entities.profile.ui.logo
 import io.wid.dearby.entities.project.period
+import io.wid.dearby.features.block.BlockMenuItems
+import io.wid.dearby.features.block.Person
+import io.wid.dearby.features.block.rememberBlockPrompt
 import io.wid.dearby.shared.lib.DetailState
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.parenthesizedText
@@ -132,6 +136,7 @@ fun ReceivedCardScreen(
     id: String,
     cards: CardApi,
     myActivities: MyActivityApi,
+    blocks: BlockStore,
     onBack: () -> Unit,
     onOpenActivity: (String) -> Unit,
     onOpenMyCards: () -> Unit,
@@ -184,6 +189,8 @@ fun ReceivedCardScreen(
 
             ReceivedNotice.GiveRateLimited -> stringResource(R.string.received_give_rate_limited)
 
+            ReceivedNotice.GiveBlocked -> stringResource(R.string.give_blocked)
+
             ReceivedNotice.RevokeFailed -> stringResource(R.string.cards_redeemed_revoke_failed)
         }
     }
@@ -193,6 +200,8 @@ fun ReceivedCardScreen(
             showMessage(notice)
         }
     }
+    // 차단해도 받은 명함은 그대로 남는다(서버 block.md "내가 차단한 사람에게서 받은 명함은 그대로 보인다")
+    val blockPrompt = rememberBlockPrompt(blocks, showMessage)
     LaunchedEffect(ui.removed) { if (ui.removed) onBack() }
     // 찍어서 방금 받았으면 한 번 알린다(돌아와서 다시 그려도 알리지 않는다)
     val justText = stringResource(R.string.received_just, name)
@@ -238,6 +247,13 @@ fun ReceivedCardScreen(
                                         confirmingRemove = true
                                     },
                                 )
+                                (card as? DetailState.Loaded)?.value?.profile?.let { person ->
+                                    BlockMenuItems(
+                                        blockPrompt,
+                                        Person(person.handle, person.name),
+                                        onDismissMenu = { menuOpen = false },
+                                    )
+                                }
                             }
                         }
                     },

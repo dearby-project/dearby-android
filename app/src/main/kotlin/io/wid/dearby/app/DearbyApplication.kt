@@ -10,6 +10,9 @@ import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.affiliation.AffiliationApi
 import io.wid.dearby.entities.assignment.AssignmentApi
+import io.wid.dearby.entities.block.BlockApi
+import io.wid.dearby.entities.block.BlockStore
+import io.wid.dearby.entities.block.ReportApi
 import io.wid.dearby.entities.calendar.CalendarFeedApi
 import io.wid.dearby.entities.calendar.CalendarFileApi
 import io.wid.dearby.entities.card.CardApi
@@ -100,6 +103,9 @@ class AppGraph(app: Application) {
 
     // 참가자 목록에서 공유
     val contactShare = ContactShareApi(api)
+
+    // 신고 · 차단(설정 › 차단한 사람, 프로필 · 받은 명함 · 참가자 목록의 메뉴). 로그아웃하면 비운다
+    val blocks = BlockStore(BlockApi(api), ReportApi(api))
 
     // 캘린더 구독 주소(설정)
     val calendarFeeds = CalendarFeedApi(api)
@@ -268,6 +274,7 @@ class AppGraph(app: Application) {
                     myProjects.clear()
                     github.clear()
                     identities.clear()
+                    blocks.clear()
                     myActivities.clear()
                     profileActivities.clear()
                     notifications.clear()

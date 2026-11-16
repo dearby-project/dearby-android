@@ -918,7 +918,7 @@
     <string name="participants_gave_named">%1$s 명함을 줬어요</string>
     <string name="participants_change">건넬 명함 바꾸기</string>
     <string name="participants_revoke">거두기</string>
-    <string name="participants_more">%1$s님에게 건넨 명함</string>
+    <string name="participants_more">%1$s 더 보기</string>
     <string name="participants_pick_title">%1$s님에게 줄 명함</string>
     <string name="participants_pick_description">고른 명함을 건네요. 나중에 바꾸거나 거둘 수 있어요</string>
     <string name="participants_given">%1$s님에게 명함을 줬어요</string>
@@ -932,4 +932,41 @@
     <string name="participants_not_in_list">그 사이 목록에서 빠진 사람이에요</string>
     <string name="participants_rate_limited">잠시 뒤에 다시 건네 주세요</string>
     <string name="participants_failed">명함을 주지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
+
+    <!-- 차단(서버 block.md, 계약 02 "차단한 상대와는 교환되지 않습니다" · "신고 · 차단한 상대에게는 내 카드가 보이지 않습니다") -->
+    <string name="block_action">차단하기</string>
+    <string name="unblock_action">차단 풀기</string>
+    <string name="block_title">%1$s님을 차단할까요?</string>
+    <string name="block_message">서로 명함을 주고받을 수 없고, 참가자 목록에서 서로 보이지 않아요. 상대에게는 알리지 않아요.\n설정 › 차단한 사람에서 언제든 풀 수 있어요</string>
+    <string name="block_done">%1$s님을 차단했어요</string>
+    <string name="unblock_done">%1$s님의 차단을 풀었어요</string>
+    <string name="block_failed">차단하지 못했어요. 다시 시도해 주세요</string>
+    <string name="unblock_failed">차단을 풀지 못했어요. 다시 시도해 주세요</string>
+    <string name="settings_blocks">차단한 사람</string>
+    <string name="blocks_title">차단한 사람</string>
+    <string name="blocks_note">차단한 사람과는 서로 명함을 주고받을 수 없고, 참가자 목록에서 서로 보이지 않아요. 상대에게는 알리지 않아요</string>
+    <string name="blocks_empty">차단한 사람이 없어요</string>
+    <string name="blocks_load_failed">차단한 사람을 불러오지 못했어요</string>
+    <string name="blocks_unblock">풀기</string>
+    <string name="blocks_unblock_label">%1$s 차단 풀기</string>
+    <string name="profile_more">더 보기</string>
+    <string name="exchange_blocked">차단한 사람과는 명함을 주고받을 수 없어요. 설정 › 차단한 사람에서 풀 수 있어요</string>
+    <string name="full_date_label">%1$d년 %2$d월 %3$d일</string>
+    <string name="blocks_row">\@%1$s · %2$s 차단</string>
+    <string name="block_after_report_title">%1$s님도 차단할까요?</string>
+    <string name="block_after_report_message">신고와 차단은 따로예요. 차단하면 %1$s</string>
+    <string name="block_after_report_skip">차단하지 않기</string>
+    <string name="report_action">신고하기</string>
+    <string name="report_description">\@%1$s 님을 신고하는 까닭을 골라 주세요. 운영팀이 살펴봐요</string>
+    <string name="report_reason_impersonation">나나 다른 사람을 사칭해요</string>
+    <string name="report_reason_spam">스팸이나 광고예요</string>
+    <string name="report_reason_inappropriate">부적절한 내용이 있어요</string>
+    <string name="report_reason_other">기타</string>
+    <string name="report_detail">자세한 내용(선택)</string>
+    <string name="report_detail_required">자세한 내용</string>
+    <string name="report_done">신고했어요. 운영팀이 살펴볼게요</string>
+    <string name="report_pending">이미 신고한 사람이에요. 운영팀이 살펴보고 있어요</string>
+    <string name="report_not_found">프로필을 찾을 수 없어요. 핸들이 바뀌었거나 탈퇴한 사람이에요</string>
+    <string name="report_failed">신고하지 못했어요. 다시 시도해 주세요</string>
+    <string name="give_blocked">차단한 사람과는 명함을 주고받을 수 없어요. 설정 › 차단한 사람에서 풀 수 있어요</string>
 </resources>

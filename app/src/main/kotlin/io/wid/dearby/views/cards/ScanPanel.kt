@@ -173,6 +173,7 @@ internal fun ExchangeFailure.message(): Int = when (this) {
     ExchangeFailure.InvalidCode -> R.string.exchange_invalid
     ExchangeFailure.Self -> R.string.exchange_self
     ExchangeFailure.NoProfile -> R.string.exchange_no_profile
+    ExchangeFailure.Blocked -> R.string.exchange_blocked
     ExchangeFailure.RateLimited -> R.string.exchange_rate_limited
     ExchangeFailure.Network -> R.string.failure_network
     ExchangeFailure.Generic -> R.string.exchange_failed

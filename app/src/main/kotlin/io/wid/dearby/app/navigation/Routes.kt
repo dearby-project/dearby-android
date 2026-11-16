@@ -128,6 +128,10 @@ data object AffiliationsRoute
 @Serializable
 data object CalendarSubscriptionRoute
 
+/** 설정 › 차단한 사람 */
+@Serializable
+data object BlockedUsersRoute
+
 /** 로그인한 사용자의 설정 계열 화면인가(프로필 수정 · 프로젝트 상세 포함). 로그아웃 · 탈퇴로 세션이 끝나면 이 화면들만 닫는다 */
 fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
     (
@@ -140,7 +144,8 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
             hasRoute<CardEditRoute>() ||
             hasRoute<NotificationsRoute>() || hasRoute<NotificationSettingsRoute>() ||
             hasRoute<CalendarSubscriptionRoute>() || hasRoute<MyTimetableRoute>() ||
-            hasRoute<ParticipantsRoute>() || hasRoute<AffiliationsRoute>()
+            hasRoute<ParticipantsRoute>() || hasRoute<AffiliationsRoute>() ||
+            hasRoute<BlockedUsersRoute>()
         )
 
 val DearbyTab.route: Any

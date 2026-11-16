@@ -14,9 +14,12 @@ import io.wid.dearby.shared.lib.EmailLinkAuth
 import io.wid.dearby.shared.lib.EmailLinkSession
 import io.wid.dearby.shared.storage.SecureStorage
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -170,12 +173,17 @@ private class FakeSessionStorage(private val real: SecureStorage) : SecureStorag
 
 // 요청을 서버로 보내지 않고(chain.proceed를 부르지 않는다) 경로에 맞는 고정 응답을 돌려준다. 모르는 경로는 404다.
 // [scenario]가 있으면 코드 상태를 처음 물을 때 한 번 "찍혔다"고 답한다(찍힘 알림 카드 확인용).
-// 찍기는 코드가 `bad`로 시작하면 못 쓰는 코드, `self`로 시작하면 내 QR이다.
+// 찍기는 코드가 `bad`로 시작하면 못 쓰는 코드, `self`로 시작하면 내 QR, `blocked`로 시작하면 차단한 사람의 QR이다.
 // 받아 둔 명함 옮기기는 코드가 `fail`로 시작하면 400 GUEST_CLAIM_INVALID, `none`으로 시작하면 0장, 그 밖은 2장이다
 private class FakeServer(private val assets: AssetManager, private val scenario: String?) :
     Interceptor {
     private var polls = 0
     private var shareShown = false
+
+    // 차단 목록: 처음 한 사람(이도윤)이고 차단 · 풀기를 이 실행 동안 기억한다
+    private val blocked = mutableListOf(
+        """{"handle":"doyun2","name":"이도윤","imageUrl":null,"blockedAt":"2026-11-16T03:40:12Z"}""",
+    )
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -202,7 +210,33 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
                 if (shareShown) "my-share-on" else "my-share-off"
             }
 
-            path.endsWith("/contact-list") -> "contact-list"
+            // 신고: `minjun`은 이미 신고한 사람(409), 그 밖은 접수
+            path == "/v1/reports/profiles" -> {
+                val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
+                if (body.contains("\"minjun\"")) {
+                    return problem(request, 409, "REPORT_ALREADY_PENDING")
+                }
+                return ok(request, """{"id":"2800000a-0000-4000-8000-000000000001"}""")
+            }
+
+            // 차단한 사람은 참가자 목록에서 빠진다(서버와 같다)
+            path.endsWith("/contact-list") ->
+                return ok(request, withoutBlocked(read("contact-list")))
+
+            path == "/v1/blocks/me" -> return ok(
+                request,
+                """{"items":[${blocked.joinToString(",")}],"totalCount":${blocked.size}}""",
+            )
+
+            path.startsWith("/v1/blocks/") -> {
+                val handle = path.removePrefix("/v1/blocks/")
+                blocked.removeAll { "\"handle\":\"$handle\"" in it }
+                if (request.method != "PUT") return noContent(request)
+                val user = """{"handle":"$handle","name":"${fakeName(handle)}","imageUrl":null,""" +
+                    """"blockedAt":"${Instant.now()}"}"""
+                blocked.add(0, user)
+                return ok(request, user)
+            }
 
             path.endsWith("/card-gifts") -> "card-gift"
 
@@ -376,7 +410,16 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
                 }
             }
 
-            path.endsWith("/given-card") -> "received-card-given"
+            // 나도 명함 주기: 받은 명함의 주인(하린)을 차단했으면 409 USER_BLOCKED
+            path.endsWith("/given-card") -> {
+                if (blocked.any { "\"handle\":\"harin\"" in it }) {
+                    return problem(request, 409, "USER_BLOCKED")
+                }
+                "received-card-given"
+            }
+
+            // 다른 사람의 공개 프로필(핸들과 상관없이 하린)
+            path.startsWith("/v1/profiles/") && path.count { it == '/' } == 3 -> "public-profile"
 
             path == "/v1/received-cards" -> "received-cards"
 
@@ -392,6 +435,8 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
                         return problem(request, 400, "CARD_EXCHANGE_CODE_INVALID")
 
                     body.contains("\"self") -> return problem(request, 400, "CARD_EXCHANGE_SELF")
+
+                    body.contains("\"blocked") -> return problem(request, 409, "USER_BLOCKED")
 
                     else -> "received-card"
                 }
@@ -415,6 +460,34 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
             .message("fake")
             .body((body ?: "").toResponseBody("application/json".toMediaType()))
             .build()
+    }
+
+    private fun noContent(request: okhttp3.Request): Response = Response.Builder()
+        .request(request)
+        .protocol(Protocol.HTTP_1_1)
+        .code(204)
+        .message("fake")
+        .body("".toResponseBody("application/json".toMediaType()))
+        .build()
+
+    private fun fakeName(handle: String): String = when (handle) {
+        "haneul" -> "김하늘"
+        "seojun" -> "이서준"
+        "yuna" -> "최유나"
+        "harin" -> "하린"
+        "minjun" -> "민준"
+        else -> handle
+    }
+
+    // 참가자 목록에서 차단한 사람의 줄을 뺀다
+    private fun withoutBlocked(list: String): String {
+        val root = Json.parseToJsonElement(list).jsonObject
+        val items = root["items"]?.jsonArray ?: return list
+        val kept = items.filterNot { item ->
+            val handle = item.jsonObject["handle"]?.jsonPrimitive?.content
+            blocked.any { "\"handle\":\"$handle\"" in it }
+        }
+        return JsonObject(root + ("items" to JsonArray(kept))).toString()
     }
 
     private fun ok(request: okhttp3.Request, body: String): Response = Response.Builder()

@@ -40,6 +40,9 @@ enum class ReceivedNotice {
     GiveFailed,
     GiveCardMissing,
     GiveRateLimited,
+
+    /** 내가 차단한 사람이다(409 `USER_BLOCKED`, 서버 block.md) */
+    GiveBlocked,
     RevokeFailed,
 }
 
@@ -157,6 +160,11 @@ class ReceivedCardViewModel(
 
                     e.status == 429 -> _ui.update {
                         it.copy(notice = ReceivedNotice.GiveRateLimited)
+                    }
+
+                    // 상대가 나를 차단했으면 서버는 404 RECEIVED_CARD_NOT_FOUND로 답한다(위, 상대가 없는 것처럼)
+                    e.code == "USER_BLOCKED" -> _ui.update {
+                        it.copy(notice = ReceivedNotice.GiveBlocked)
                     }
 
                     else -> throw e

@@ -156,6 +156,11 @@ class ParticipantsViewModel(
         }
     }
 
+    /** 차단한 사람의 줄을 뺀다(서버도 차단한 사이는 서로의 목록에서 뺀다) */
+    fun removeBlocked(handle: String) = _state.update { s ->
+        s.copy(items = s.items.filterNot { it.handle.equals(handle, true) })
+    }
+
     private companion object {
         const val ME = "@me"
 
@@ -177,6 +182,8 @@ class ParticipantsViewModel(
 
             error is ApiException && error.code == "CONTACT_NOT_IN_LIST" ->
                 R.string.participants_not_in_list
+
+            error is ApiException && error.code == "USER_BLOCKED" -> R.string.give_blocked
 
             error is ApiException && error.status == 429 -> R.string.participants_rate_limited
 

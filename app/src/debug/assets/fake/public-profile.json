@@ -1,0 +1,44 @@
+{
+  "handle": "harin",
+  "name": "하린",
+  "employmentStatus": "EMPLOYED",
+  "currentJobs": [
+    {
+      "organization": {
+        "id": "08580000-0000-4000-8000-000000000001",
+        "name": "디어바이",
+        "initial": "디",
+        "ancestors": []
+      },
+      "job": {
+        "id": "c2410000-0000-4000-8000-000000000001",
+        "name": "Android",
+        "ancestors": []
+      },
+      "rank": {
+        "id": "e4a20000-0000-4000-8000-000000000001",
+        "name": "선임",
+        "ancestors": []
+      }
+    }
+  ],
+  "jobSeeking": true,
+  "bio": "디자인 시스템을 만들어요.",
+  "socialLinks": [
+    {
+      "type": "github",
+      "username": "harin"
+    },
+    {
+      "type": "linkedin",
+      "username": "harin-lee"
+    }
+  ],
+  "links": [
+    {
+      "url": "https://harin.design",
+      "title": "포트폴리오"
+    }
+  ],
+  "contacts": []
+}

@@ -169,6 +169,7 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 | 알림(`NotificationSettingsScreen`) | 시스템 알림이 꺼져 있으면 맨 위 "알림이 꺼져 있어요" · `알림 켜기` → 모집 › 새 모집 알림 → 내 활동 › 선발 결과 묻기(스위치) | `GET` · `PATCH /v1/notification-settings/me` |
 | 소속(`AffiliationsScreen`, 계정 설정 아래 `소속`) | 안내 → (보낸 메일이 있으면) `{주소}로 인증 메일을 보냈어요` · 다시 보내기(60초) · 그만두기 → 인증한 소속(도메인 · 기한, 기한이 지나면 `기한 지남` · `다시 인증`, 지우기 확인, `소속 추가`) → 동아리(참가 기록으로 생긴 소속, `본인이 기록함`) → 동아리 등록 요청(내 요청의 `확인 중` · `등록됨` · `등록하지 않음`과 까닭, `동아리 등록 요청` 시트) | `GET /v1/affiliations/me`, `POST /v1/affiliations`, `DELETE /v1/affiliations/{id}`, `GET` · `POST /v1/club-requests(/me)` |
 | 캘린더 구독(`CalendarSubscriptionScreen`) | 안내 글 → `Google 캘린더에 구독` · `주소 복사` → `새 주소 만들기`(확인 대화상자) → 캘린더에 들어가는 것(확정 · 선발 중 · 찜) | `GET` · `POST /v1/calendar-feeds/me` |
+| 차단한 사람(`BlockedUsersScreen`, 소속 아래) | 안내 → 최근에 차단한 순으로 사진 · 이름 · `@핸들 · 2026년 11월 15일 차단`과 `풀기`(묻지 않음), 줄을 누르면 공개 프로필. 비면 "차단한 사람이 없어요" | `GET /v1/blocks/me`, `DELETE /v1/blocks/{handle}` |
 | 권한(`PermissionsScreen`) | 캘린더 접근: 지금 상태, 누르면 앱 정보 설정 | 없음(`checkSelfPermission`으로 읽기만) |
 | 화면 모드(`ThemeModeScreen`) | 시스템 · 라이트 · 다크 라디오 줄 | 없음 |
 
@@ -182,7 +183,8 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 - 지원팀 문의 시트는 이메일(프로필 이메일 연락처로 미리 채움, 254자)과 내용(2000자)을 보냅니다. 쓴 것이 있으면 스와이프 · 바깥 · 뒤로 가기 · 취소가 한 번 묻습니다(`confirmValueChange`). 429는 "지금은 문의를 받지 못해요" 안내입니다.
 - 권한 줄은 앱이 `READ_CALENDAR`를 매니페스트에 선언했는지부터 봅니다. 선언하지 않았으면 "아직 묻지 않음"의 누를 수 없는 줄이고, 선언했으면 허용됨 · 허용 안 됨이며 누르면 앱 정보 설정으로 갑니다. 선언은 캘린더를 쓰는 기능(겹침 확인)이 하고 이 화면은 요청하지 않습니다.
 - 스토어 줄은 `https://play.google.com/store/apps/details?id=io.wid.dearby`를 엽니다. 약관 링크는 `DEARBY_WEB_ORIGIN`의 `/terms` · `/privacy` · `/licenses`입니다.
-- 아직 없는 것: 사용 통계 · 광고 데이터 공유, 차단한 사람, 행사 진행 중 표시 스위치(서버 `eventInProgress`. 진행 중 알림이 생길 때 더한다).
+- **신고와 차단**(서버 block.md · report.md, 계약 02 "차단한 상대와는 교환되지 않습니다" · "신고 · 차단한 상대에게는 내 카드가 보이지 않습니다", 웹 docs/flows/cards.md "신고와 차단"과 같은 문구): 공개 프로필(로그인했고 내 프로필이 아닐 때만) · 받은 명함의 앱 막대 ⋯와 참가자 목록 줄 끝 ⋯에 `신고하기` · `차단하기`(오류색, 이미 차단했으면 `차단 풀기`로 묻지 않고 바로). 차단했는지는 앱 범위 `BlockStore`(`entities/block`, 로그아웃하면 비움)의 `GET /v1/blocks/me`로 압니다. 차단 확인 대화상자 "{이름}님을 차단할까요?" → `PUT /v1/blocks/{handle}`. 참가자 목록에서 차단하면 그 줄을 뺍니다. 신고 시트(`features/block/ReportSheet`): 사유 넷 중 하나, 자세한 내용(500자, 기타면 꼭) → `POST /v1/reports/profiles`, 보내는 동안 닫히지 않고, 되면 "신고했어요. 운영팀이 살펴볼게요" 뒤에 아직 차단하지 않은 사람이면 "{이름}님도 차단할까요?"를 묻습니다. 409 `REPORT_ALREADY_PENDING` · 404는 시트 안의 문장. 409 `USER_BLOCKED`(내가 차단한 사람의 QR 찍기 · 나도 명함 주기)는 "차단한 사람과는 명함을 주고받을 수 없어요. 설정 › 차단한 사람에서 풀 수 있어요"(QR은 같은 코드를 다시 보내지 않습니다). 상대가 나를 차단한 경우는 서버가 드러내지 않아(400 · 404) 지금 문장 그대로입니다. 가짜 데이터: 차단 목록 한 사람, 찍기 코드가 `blocked…`면 409, 하린을 차단하면 나도 명함 주기가 409, 신고는 `minjun`이면 409.
+- 아직 없는 것: 사용 통계 · 광고 데이터 공유, 행사 진행 중 표시 스위치(서버 `eventInProgress`. 진행 중 알림이 생길 때 더한다).
 
 ## 프로필 수정
 

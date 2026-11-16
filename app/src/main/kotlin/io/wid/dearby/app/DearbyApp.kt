@@ -35,6 +35,7 @@ import androidx.navigation.toRoute
 import io.wid.dearby.app.navigation.AccountSettingsRoute
 import io.wid.dearby.app.navigation.ActivityDetailRoute
 import io.wid.dearby.app.navigation.AffiliationsRoute
+import io.wid.dearby.app.navigation.BlockedUsersRoute
 import io.wid.dearby.app.navigation.CalendarSubscriptionRoute
 import io.wid.dearby.app.navigation.CardEditRoute
 import io.wid.dearby.app.navigation.ContactsRoute
@@ -101,6 +102,7 @@ import io.wid.dearby.views.receivedcard.ReceivedCardScreen
 import io.wid.dearby.views.settings.AccountSettingsScreen
 import io.wid.dearby.views.settings.AffiliationsScreen
 import io.wid.dearby.views.settings.AffiliationsViewModel
+import io.wid.dearby.views.settings.BlockedUsersScreen
 import io.wid.dearby.views.settings.CalendarSubscriptionScreen
 import io.wid.dearby.views.settings.NotificationSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
@@ -403,6 +405,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         }
                         ParticipantsScreen(
                             model = model,
+                            blocks = graph.blocks,
                             onBack = { navController.back(entry) },
                             onOpenReceived = { received -> openReceived(received, false, entry) },
                             onOpenProfile = { handle ->
@@ -630,6 +633,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             id = route.id,
                             cards = graph.cardApi,
                             myActivities = graph.myActivityApi,
+                            blocks = graph.blocks,
                             onBack = { navController.back(entry) },
                             onOpenActivity = { id ->
                                 navController.open(ActivityDetailRoute(id), entry)
@@ -732,6 +736,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenAffiliations = {
                                 navController.open(AffiliationsRoute, entry)
                             },
+                            onOpenBlocks = { navController.open(BlockedUsersRoute, entry) },
                             onSignOut = graph::signOut,
                         )
                     }
@@ -804,9 +809,24 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         )
                     }
                     composable<UserProfileRoute> { entry ->
+                        val handle = entry.toRoute<UserProfileRoute>().handle
+                        val mine = (myProfile as? MyProfileState.Loaded)?.profile?.handle
                         UserProfileScreen(
-                            handle = entry.toRoute<UserProfileRoute>().handle,
+                            handle = handle,
                             profiles = graph.profiles,
+                            onBack = { navController.back(entry) },
+                            // 로그인했고 내 프로필이 아닐 때만 차단 메뉴(내 프로필을 아직 모르면 두지 않는다)
+                            blocks = graph.blocks.takeIf {
+                                signedIn && mine != null && !mine.equals(handle, true)
+                            },
+                        )
+                    }
+                    composable<BlockedUsersRoute> { entry ->
+                        BlockedUsersScreen(
+                            store = graph.blocks,
+                            onOpenProfile = { handle ->
+                                navController.open(UserProfileRoute(handle), entry)
+                            },
                             onBack = { navController.back(entry) },
                         )
                     }
