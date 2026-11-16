@@ -1,0 +1,189 @@
+{
+ "id": "dddd0000-0000-4000-8000-000000000001",
+ "programId": "79c60000-0000-4000-8000-00000000000d",
+ "name": "알고리즘 스터디 12기",
+ "recruitment": {
+  "from": {
+   "date": "{{D-40}}"
+  },
+  "to": {
+   "date": "{{D-20}}"
+  }
+ },
+ "period": {
+  "from": {
+   "date": "{{D-14}}"
+  },
+  "to": {
+   "date": "{{D+60}}"
+  }
+ },
+ "place": {
+  "name": "강남 스터디룸 A",
+  "address": "서울 강남구 테헤란로 1",
+  "short": "서울 강남"
+ },
+ "recruitmentStatus": "CLOSED",
+ "program": {
+  "id": "79c60000-0000-4000-8000-00000000000d",
+  "name": "알고리즘 스터디",
+  "kind": "STUDY",
+  "description": "매주 모여 문제를 풀어요",
+  "organization": {
+   "id": "08580000-0000-4000-8000-000000000001",
+   "name": "디어바이",
+   "initial": "디",
+   "ancestors": []
+  }
+ },
+ "applyUrl": null,
+ "officialUrl": "https://example.com/study",
+ "eligibility": [
+  "알고리즘에 관심 있는 누구나"
+ ],
+ "preferredEligibility": [],
+ "fee": "무료",
+ "benefits": [],
+ "schedules": [
+  {
+   "id": "5d000000-0000-4000-8000-000000000001",
+   "phase": "ACTIVITY",
+   "title": "정규 세션",
+   "from": {
+    "date": "{{D-14}}",
+    "time": "19:00"
+   },
+   "to": {
+    "date": "{{D-14}}",
+    "time": "21:00"
+   },
+   "place": {
+    "name": "강남 스터디룸 A",
+    "address": "서울 강남구 테헤란로 1",
+    "short": "서울 강남"
+   },
+   "onlineUrl": null,
+   "repeat": {
+    "frequency": "WEEKLY",
+    "interval": 1,
+    "weekdays": [
+     "MONDAY",
+     "WEDNESDAY"
+    ],
+    "monthly": null,
+    "month": null,
+    "until": "{{D+60}}",
+    "count": null,
+    "skipDates": []
+   },
+   "occurrences": [
+    {
+     "from": {
+      "date": "{{TODAY}}",
+      "time": "20:00"
+     },
+     "to": {
+      "date": "{{TODAY}}",
+      "time": "22:00"
+     },
+     "changed": true,
+     "title": null,
+     "place": {
+      "name": "강남 스터디룸 B"
+     },
+     "onlineUrl": null
+    },
+    {
+     "from": {
+      "date": "{{D+2}}",
+      "time": "19:00"
+     },
+     "to": {
+      "date": "{{D+2}}",
+      "time": "21:00"
+     },
+     "changed": true,
+     "title": "특강: 그래프 탐색",
+     "place": null,
+     "onlineUrl": null
+    },
+    {
+     "from": {
+      "date": "{{D+7}}",
+      "time": "19:00"
+     },
+     "to": {
+      "date": "{{D+7}}",
+      "time": "21:00"
+     }
+    }
+   ],
+   "makeup": false,
+   "exceptions": [
+    {
+     "date": "{{D-5}}",
+     "cancelled": true,
+     "title": null,
+     "fromTime": null,
+     "toTime": null,
+     "place": null,
+     "onlineUrl": null
+    },
+    {
+     "date": "{{TODAY}}",
+     "cancelled": false,
+     "title": null,
+     "fromTime": "20:00",
+     "toTime": "22:00",
+     "place": {
+      "name": "강남 스터디룸 B"
+     },
+     "onlineUrl": null
+    },
+    {
+     "date": "{{D+2}}",
+     "cancelled": false,
+     "title": "특강: 그래프 탐색",
+     "fromTime": null,
+     "toTime": null,
+     "place": null,
+     "onlineUrl": null
+    },
+    {
+     "date": "{{D+4}}",
+     "cancelled": true,
+     "title": null,
+     "fromTime": null,
+     "toTime": null,
+     "place": null,
+     "onlineUrl": null
+    }
+   ]
+  },
+  {
+   "id": "5d000000-0000-4000-8000-000000000002",
+   "phase": "ACTIVITY",
+   "title": "보강 세션",
+   "from": {
+    "date": "{{D+5}}",
+    "time": "14:00"
+   },
+   "to": {
+    "date": "{{D+5}}",
+    "time": "16:00"
+   },
+   "place": {
+    "name": "강남 스터디룸 A",
+    "address": "서울 강남구 테헤란로 1",
+    "short": "서울 강남"
+   },
+   "onlineUrl": null,
+   "repeat": null,
+   "occurrences": null,
+   "makeup": true,
+   "exceptions": []
+  }
+ ],
+ "trackGroups": [],
+ "joinMode": "INSTANT"
+}

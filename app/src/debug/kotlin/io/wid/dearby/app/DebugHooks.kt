@@ -7,6 +7,8 @@ import android.content.res.AssetManager
 import android.os.Bundle
 import android.os.Process
 import androidx.core.content.edit
+import io.wid.dearby.entities.notification.OCCURRENCE_CANCELLED
+import io.wid.dearby.entities.notification.OCCURRENCE_SKIPPED
 import io.wid.dearby.features.push.PushNotifications
 import io.wid.dearby.shared.storage.SecureStorage
 import kotlinx.serialization.json.Json
@@ -50,7 +52,7 @@ internal fun debugHttpClient(app: Application): OkHttpClient =
 class FakeModeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 시스템 알림 확인: --es notify activity|card|qr|guest|stage|assignment 로 서버 푸시와 같은 data의 알림을 띄운다(모드는 바꾸지 않는다)
+        // 시스템 알림 확인: --es notify activity|card|qr|guest|stage|assignment|cancelled|skipped 로 서버 푸시와 같은 data의 알림을 띄운다(모드는 바꾸지 않는다)
         intent.getStringExtra("notify")?.let {
             PushNotifications.show(this, sampleNotification(it))
             finish()
@@ -92,6 +94,24 @@ private fun sampleNotification(kind: String): Map<String, String> = when (kind) 
         "assignmentId" to "6e000000-0000-4000-8000-000000000003",
         "title" to "테크 컨퍼런스 2026 선언적 트랜잭션 적용 마감까지 하루 남았어요",
         "body" to "과제를 내 주세요",
+    )
+
+    "cancelled" -> mapOf(
+        "type" to OCCURRENCE_CANCELLED,
+        "notificationId" to "a0000000-0000-4000-8000-0000000000b1",
+        "activityId" to "dddd0000-0000-4000-8000-000000000001",
+        "scheduleId" to "5d000000-0000-4000-8000-000000000001",
+        "date" to LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(4).toString(),
+        "title" to "알고리즘 스터디 12기 정규 세션 일정이 취소됐어요",
+        "body" to "",
+    )
+
+    "skipped" -> mapOf(
+        "type" to OCCURRENCE_SKIPPED,
+        "notificationId" to "a0000000-0000-4000-8000-0000000000b2",
+        "activityId" to "dddd0000-0000-4000-8000-000000000001",
+        "title" to "알고리즘 스터디 12기 쉬는 날이 생겼어요",
+        "body" to "",
     )
 
     "qr", "guest" -> mapOf(
@@ -246,14 +266,23 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path == "/v1/timetables/me" -> "my-timetable"
 
-            // 타임라인: 모집 예정(aaaa…)은 트랙을 골라야 날짜가 보이고, 그 밖은 선발 중인 지원자
+            // 쉬는 날: 알고리즘 스터디(dddd…)만 있다(이번 주 하루, 다음 주 사흘)
+            path.endsWith("/holidays") ->
+                if (path.startsWith("/v1/activities/dddd")) "holidays-study" else "holidays-empty"
+
+            // 타임라인: 모집 예정(aaaa…)은 트랙을 골라야 날짜가 보이고, 알고리즘 스터디(dddd…)는 바뀐 회차 · 취소 · 보강이 있는
+            // 반복 일정, 그 밖은 선발 중인 지원자
             path.endsWith("/timeline") -> when {
+                path.startsWith("/v1/activities/dddd") -> "timeline-study"
                 !path.startsWith("/v1/activities/aaaa") -> "timeline"
                 url.queryParameter("trackIds").isNullOrEmpty() -> "timeline-hidden"
                 else -> "timeline-picked"
             }
 
             path.startsWith("/v1/activities/cccc") -> "activity-conf"
+
+            // 반복 일정에 바뀐 회차 · 취소한 회차와 보강 일정이 있는 활동(dddd…)
+            path.startsWith("/v1/activities/dddd") -> "activity-study"
 
             // 모집 예정인 가짜 활동의 id는 aaaa로 시작한다
             path.startsWith("/v1/activities/aaaa") -> "activity-upcoming"

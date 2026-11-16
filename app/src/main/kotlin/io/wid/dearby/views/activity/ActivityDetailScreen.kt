@@ -57,6 +57,7 @@ import io.wid.dearby.entities.activity.Activity
 import io.wid.dearby.entities.activity.ActivityApi
 import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.activity.ActivityDetailStore
+import io.wid.dearby.entities.activity.ActivityHoliday
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.JoinMode
 import io.wid.dearby.entities.activity.RecruitmentStatus
@@ -159,6 +160,10 @@ fun ActivityDetailScreen(
     val relating by produceState(emptyList<RelatingActivity>(), activityId) {
         value = runCatching { activityApi.relatingActivities(activityId) }.getOrDefault(emptyList())
     }
+    // 쉬는 날(반복 일정이 있는 활동의 일정 카드에 보인다). 받지 못하면 없는 것으로 둔다
+    val holidays by produceState(emptyList<ActivityHoliday>(), activityId) {
+        value = runCatching { activityApi.holidays(activityId) }.getOrDefault(emptyList())
+    }
     val timetable by produceState<Timetable?>(null, activityId, signedIn) {
         value = runCatching { timetableApi.timetable(activityId) }.getOrNull()
     }
@@ -176,6 +181,7 @@ fun ActivityDetailScreen(
         timetable = timetable,
         onOpenTimetable = onOpenTimetable,
         timeline = timeline,
+        holidays = holidays,
         onPickTracks = timelineModel::pick,
         actions = remember(model) {
             DetailActions(
@@ -232,6 +238,7 @@ private fun ActivityDetailContent(
     timetable: Timetable?,
     onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
+    holidays: List<ActivityHoliday>,
     onPickTracks: (List<String>) -> Unit,
     actions: DetailActions,
     onOpenProgram: (String) -> Unit,
@@ -316,6 +323,7 @@ private fun ActivityDetailContent(
                         timetable = timetable,
                         onOpenTimetable = onOpenTimetable,
                         timeline = timeline,
+                        holidays = holidays,
                         onPickTracks = onPickTracks,
                         actions = actions,
                         bottom = reserve,
@@ -361,6 +369,7 @@ private fun Content(
     timetable: Timetable?,
     onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
+    holidays: List<ActivityHoliday>,
     onPickTracks: (List<String>) -> Unit,
     actions: DetailActions,
     bottom: Dp,
@@ -467,6 +476,7 @@ private fun Content(
                                         now = now,
                                         onChoose = { trackSheetOpen = true },
                                         onOpenLink = onOpenLink,
+                                        holidays = holidays,
                                     )
                                 }
                             }

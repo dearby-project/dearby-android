@@ -130,6 +130,11 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
         val unreadNotifications by graph.notifications.unread.collectAsState()
         val todayCards by graph.today.cards.collectAsState()
+        val scheduleNotes by graph.scheduleNotes.notes.collectAsState()
+        // 오늘 카드의 활동마다 바뀐 회차 · 보강을 맞춰 본다
+        LaunchedEffect(todayCards) {
+            graph.scheduleNotes.refresh(todayCards.map { it.block.activityId })
+        }
         // "열리면 알림"을 걸면 처음 한 번 시스템 알림 권한을 묻는다(알림이 필요한 동작 바로 뒤, README "푸시")
         NotificationPermissionOnAlert(graph)
         val scope = rememberCoroutineScope()
@@ -317,6 +322,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 },
                                 unreadCount = unreadNotifications,
                                 todayCards = todayCards,
+                                scheduleNotes = scheduleNotes,
                                 onOpenMyTimetable = { navController.open(MyTimetableRoute, entry) },
                                 onOpenTimetable = { id, choose ->
                                     navController.open(
@@ -371,6 +377,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     composable<MyTimetableRoute> { entry ->
                         MyTimetableScreen(
                             api = graph.timetableApi,
+                            scheduleNotes = graph.scheduleNotes,
                             onOpenTimetable = { id, choose ->
                                 navController.open(
                                     TimetableRoute(id, if (choose) "ALL" else "MINE"),

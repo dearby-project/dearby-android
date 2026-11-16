@@ -44,6 +44,7 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.DiscoverApi
+import io.wid.dearby.entities.activity.ScheduleNotes
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
@@ -95,6 +96,8 @@ fun HomeScreen(
     unreadCount: Int = 0,
     onOpenNotifications: (() -> Unit)? = null,
     todayCards: List<TodayCard> = emptyList(),
+    /** 오늘 카드의 활동마다 바뀐 회차 · 보강을 읽는 재료(서버 칸에 없어 활동에서 맞춰 본다) */
+    scheduleNotes: Map<String, ScheduleNotes> = emptyMap(),
     onOpenMyTimetable: () -> Unit = {},
     onOpenTimetable: (activityId: String, choose: Boolean) -> Unit = { _, _ -> },
 ) {
@@ -188,7 +191,13 @@ fun HomeScreen(
                     // `QR 교환`은 QR 탭이 탭 막대에 생겨 뺐다
                     if (todayCards.isNotEmpty()) {
                         item(key = "today") {
-                            TodaySection(todayCards, today, onOpenMyTimetable, onOpenTimetable)
+                            TodaySection(
+                                todayCards,
+                                scheduleNotes,
+                                today,
+                                onOpenMyTimetable,
+                                onOpenTimetable,
+                            )
                         }
                     }
                     // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보여 준다

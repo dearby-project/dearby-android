@@ -13,8 +13,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** 배지 종류(웹 Badge `variant`): 청록 채움(남은 날) · 민트 면(내 트랙 · 활동) · 선만(민트 면 위) */
-enum class DearbyBadgeKind { Teal, Mint, Outline }
+/** 배지 종류(웹 Badge `variant`): 청록 채움(남은 날) · 민트 면(내 트랙 · 활동) · 선만(민트 면 위) · 빨강 10% 면(취소, 웹 `destructive`) */
+enum class DearbyBadgeKind { Teal, Mint, Outline, Destructive }
 
 /**
  * 작은 캡슐 배지(웹 Badge `sm`, 12/700). 활동 머리의 남은 시간 캡슐과 같은 색이다. [spoken]이 있으면 화면 읽기는 그 글을 읽는다
@@ -32,6 +32,7 @@ fun DearbyBadge(
         DearbyBadgeKind.Teal -> TealFill to OnTealFill
         DearbyBadgeKind.Mint -> colors.primaryContainer to colors.onPrimaryContainer
         DearbyBadgeKind.Outline -> Color.Transparent to colors.onPrimaryContainer
+        DearbyBadgeKind.Destructive -> colors.errorContainer to colors.error
     }
     Surface(
         modifier = modifier,

@@ -295,6 +295,72 @@
    "onlineUrl": null,
    "overlapping": false,
    "entries": []
+  },
+  {
+   "activityId": "dddd0000-0000-4000-8000-000000000001",
+   "activityName": "알고리즘 스터디 12기",
+   "scheduleId": "5d000000-0000-4000-8000-000000000001",
+   "title": "정규 세션",
+   "from": {
+    "date": "{{TODAY}}",
+    "time": "20:00"
+   },
+   "to": {
+    "date": "{{TODAY}}",
+    "time": "22:00"
+   },
+   "place": {
+    "name": "강남 스터디룸 A",
+    "address": "서울 강남구 테헤란로 1",
+    "short": "서울 강남"
+   },
+   "onlineUrl": null,
+   "overlapping": false,
+   "entries": []
+  },
+  {
+   "activityId": "dddd0000-0000-4000-8000-000000000001",
+   "activityName": "알고리즘 스터디 12기",
+   "scheduleId": "5d000000-0000-4000-8000-000000000001",
+   "title": "정규 세션",
+   "from": {
+    "date": "{{D+2}}",
+    "time": "19:00"
+   },
+   "to": {
+    "date": "{{D+2}}",
+    "time": "21:00"
+   },
+   "place": {
+    "name": "강남 스터디룸 A",
+    "address": "서울 강남구 테헤란로 1",
+    "short": "서울 강남"
+   },
+   "onlineUrl": null,
+   "overlapping": false,
+   "entries": []
+  },
+  {
+   "activityId": "dddd0000-0000-4000-8000-000000000001",
+   "activityName": "알고리즘 스터디 12기",
+   "scheduleId": "5d000000-0000-4000-8000-000000000002",
+   "title": "보강 세션",
+   "from": {
+    "date": "{{D+5}}",
+    "time": "14:00"
+   },
+   "to": {
+    "date": "{{D+5}}",
+    "time": "16:00"
+   },
+   "place": {
+    "name": "강남 스터디룸 A",
+    "address": "서울 강남구 테헤란로 1",
+    "short": "서울 강남"
+   },
+   "onlineUrl": null,
+   "overlapping": false,
+   "entries": []
   }
  ]
 }
