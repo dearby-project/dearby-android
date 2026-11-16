@@ -132,6 +132,7 @@ private class FakeSessionStorage(private val real: SecureStorage) : SecureStorag
 private class FakeServer(private val assets: AssetManager, private val scenario: String?) :
     Interceptor {
     private var polls = 0
+    private var shareShown = false
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -150,6 +151,17 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path.endsWith("/assignments") ->
                 if (path.startsWith("/v1/activities/86d0")) "assignments" else null
+
+            // 참가자 목록: 처음에는 꺼져 있고 켜면 세 사람이 보인다(켠 상태는 이 실행 동안 기억)
+            "my-activities" in path && path.endsWith("/contact-share") -> {
+                if (request.method == "PUT") shareShown = true
+                if (request.method == "DELETE") shareShown = false
+                if (shareShown) "my-share-on" else "my-share-off"
+            }
+
+            path.endsWith("/contact-list") -> "contact-list"
+
+            path.endsWith("/card-gifts") -> "card-gift"
 
             // 수료 본인 기록: 남기면 수료(본인이 기록함), 지우면 처음 기록
             path.endsWith("/completion") ->
