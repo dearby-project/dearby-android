@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,6 +65,8 @@ import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.SaveType
 import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.session.SessionState
+import io.wid.dearby.entities.timetable.Timetable
+import io.wid.dearby.entities.timetable.TimetableApi
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
@@ -99,6 +102,8 @@ fun ActivityDetailScreen(
     requireSignIn: suspend () -> Boolean,
     activityApi: ActivityApi,
     rememberedTracks: RememberedTracks,
+    timetableApi: TimetableApi,
+    onOpenTimetable: (choose: Boolean) -> Unit,
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -129,8 +134,15 @@ fun ActivityDetailScreen(
         ActivityTimelineViewModel(activityId, activityApi, session, rememberedTracks)
     }
     val timeline by timelineModel.state.collectAsState()
+    // 시간표 요약(없거나 받지 못하면 카드가 없다). 로그인 상태가 바뀌면 참가 여부가 달라진다
+    val signedIn = session.collectAsState().value is SessionState.SignedIn
+    val timetable by produceState<Timetable?>(null, activityId, signedIn) {
+        value = runCatching { timetableApi.timetable(activityId) }.getOrNull()
+    }
     ActivityDetailContent(
         state = state,
+        timetable = timetable,
+        onOpenTimetable = onOpenTimetable,
         timeline = timeline,
         onPickTracks = timelineModel::pick,
         actions = remember(model) {
@@ -175,6 +187,8 @@ private class DetailActions(
 @Composable
 private fun ActivityDetailContent(
     state: ActivityDetailUiState,
+    timetable: Timetable?,
+    onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
     onPickTracks: (List<String>) -> Unit,
     actions: DetailActions,
@@ -250,6 +264,8 @@ private fun ActivityDetailContent(
                 PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = actions.refresh) {
                     Content(
                         state = state,
+                        timetable = timetable,
+                        onOpenTimetable = onOpenTimetable,
                         timeline = timeline,
                         onPickTracks = onPickTracks,
                         actions = actions,
@@ -286,6 +302,8 @@ private fun ActivityDetailContent(
 @Composable
 private fun Content(
     state: ActivityDetailUiState,
+    timetable: Timetable?,
+    onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
     onPickTracks: (List<String>) -> Unit,
     actions: DetailActions,
@@ -397,6 +415,7 @@ private fun Content(
                             TimelineState.Unavailable -> null
                         },
                         afterSchedule = {
+                            timetable?.let { TimetableSummaryCard(it, onOpenTimetable) }
                             if (state.stageRecords.isNotEmpty()) {
                                 StageRecordCard(
                                     schedules = state.stageRecords,

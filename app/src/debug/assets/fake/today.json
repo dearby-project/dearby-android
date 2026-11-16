@@ -1,0 +1,372 @@
+{
+ "date": "{{TODAY}}",
+ "cards": [
+  {
+   "block": {
+    "activityId": "cccc0000-0000-4000-8000-000000000001",
+    "activityName": "테크 컨퍼런스 2026",
+    "scheduleId": null,
+    "title": null,
+    "from": {
+     "date": "{{TODAY}}",
+     "time": "10:00"
+    },
+    "to": {
+     "date": "{{TODAY}}",
+     "time": "18:00"
+    },
+    "place": {
+     "name": "코엑스 그랜드볼룸"
+    },
+    "onlineUrl": null,
+    "overlapping": false,
+    "entries": [
+     {
+      "type": "ITEM",
+      "start": {
+       "day": 0,
+       "time": "10:00"
+      },
+      "end": {
+       "day": 0,
+       "time": "10:40"
+      },
+      "startAt": {
+       "date": "{{TODAY}}",
+       "time": "10:00"
+      },
+      "endAt": {
+       "date": "{{TODAY}}",
+       "time": "10:40"
+      },
+      "item": {
+       "id": "7f000000-0000-4000-8000-000000000001",
+       "kind": "ITEM",
+       "title": "오프닝 키노트",
+       "description": null,
+       "start": {
+        "day": 0,
+        "time": "10:00"
+       },
+       "end": {
+        "day": 0,
+        "time": "10:40"
+       },
+       "startAt": {
+        "date": "{{TODAY}}",
+        "time": "10:00"
+       },
+       "endAt": {
+        "date": "{{TODAY}}",
+        "time": "10:40"
+       },
+       "place": {
+        "name": "1홀"
+       },
+       "online": false,
+       "onlineUrl": null,
+       "trackIds": [],
+       "pickable": false,
+       "picked": false,
+       "tags": [],
+       "label": "KEYNOTE",
+       "audience": null,
+       "speakers": [
+        {
+         "name": "김디어",
+         "affiliation": "디어바이 · 개발자",
+         "bio": null,
+         "imageUrl": null
+        }
+       ],
+       "parts": [],
+       "sourceUrl": null
+      },
+      "overlapping": false,
+      "count": null
+     },
+     {
+      "type": "ITEM",
+      "start": {
+       "day": 0,
+       "time": "10:50"
+      },
+      "end": {
+       "day": 0,
+       "time": "11:30"
+      },
+      "startAt": {
+       "date": "{{TODAY}}",
+       "time": "10:50"
+      },
+      "endAt": {
+       "date": "{{TODAY}}",
+       "time": "11:30"
+      },
+      "item": {
+       "id": "7f000000-0000-4000-8000-000000000003",
+       "kind": "ITEM",
+       "title": "검색 품질을 숫자로 관리하기",
+       "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+       "start": {
+        "day": 0,
+        "time": "10:50"
+       },
+       "end": {
+        "day": 0,
+        "time": "11:30"
+       },
+       "startAt": {
+        "date": "{{TODAY}}",
+        "time": "10:50"
+       },
+       "endAt": {
+        "date": "{{TODAY}}",
+        "time": "11:30"
+       },
+       "place": {
+        "name": "2홀"
+       },
+       "online": false,
+       "onlineUrl": null,
+       "trackIds": [
+        "7d000000-0000-4000-8000-0000000000a2"
+       ],
+       "pickable": true,
+       "picked": true,
+       "tags": [
+        "백엔드"
+       ],
+       "label": null,
+       "audience": null,
+       "speakers": [
+        {
+         "name": "박하린",
+         "affiliation": "디어바이 · 개발자",
+         "bio": null,
+         "imageUrl": null
+        }
+       ],
+       "parts": [],
+       "sourceUrl": null
+      },
+      "overlapping": false,
+      "count": null
+     },
+     {
+      "type": "CHOICE",
+      "start": {
+       "day": 0,
+       "time": "11:50"
+      },
+      "end": {
+       "day": 0,
+       "time": "12:30"
+      },
+      "startAt": {
+       "date": "{{TODAY}}",
+       "time": "11:50"
+      },
+      "endAt": {
+       "date": "{{TODAY}}",
+       "time": "12:30"
+      },
+      "item": null,
+      "overlapping": null,
+      "count": 3
+     },
+     {
+      "type": "ITEM",
+      "start": {
+       "day": 0,
+       "time": "12:30"
+      },
+      "end": {
+       "day": 0,
+       "time": "13:50"
+      },
+      "startAt": {
+       "date": "{{TODAY}}",
+       "time": "12:30"
+      },
+      "endAt": {
+       "date": "{{TODAY}}",
+       "time": "13:50"
+      },
+      "item": {
+       "id": "7f000000-0000-4000-8000-000000000008",
+       "kind": "BREAK",
+       "title": "점심",
+       "description": null,
+       "start": {
+        "day": 0,
+        "time": "12:30"
+       },
+       "end": {
+        "day": 0,
+        "time": "13:50"
+       },
+       "startAt": {
+        "date": "{{TODAY}}",
+        "time": "12:30"
+       },
+       "endAt": {
+        "date": "{{TODAY}}",
+        "time": "13:50"
+       },
+       "place": null,
+       "online": false,
+       "onlineUrl": null,
+       "trackIds": [],
+       "pickable": false,
+       "picked": false,
+       "tags": [],
+       "label": null,
+       "audience": null,
+       "speakers": [],
+       "parts": [],
+       "sourceUrl": null
+      },
+      "overlapping": false,
+      "count": null
+     },
+     {
+      "type": "CHOICE",
+      "start": {
+       "day": 0,
+       "time": "13:50"
+      },
+      "end": {
+       "day": 0,
+       "time": "14:30"
+      },
+      "startAt": {
+       "date": "{{TODAY}}",
+       "time": "13:50"
+      },
+      "endAt": {
+       "date": "{{TODAY}}",
+       "time": "14:30"
+      },
+      "item": null,
+      "overlapping": null,
+      "count": 2
+     },
+     {
+      "type": "CHOICE",
+      "start": {
+       "day": 0,
+       "time": "14:50"
+      },
+      "end": {
+       "day": 0,
+       "time": "15:30"
+      },
+      "startAt": {
+       "date": "{{TODAY}}",
+       "time": "14:50"
+      },
+      "endAt": {
+       "date": "{{TODAY}}",
+       "time": "15:30"
+      },
+      "item": null,
+      "overlapping": null,
+      "count": 3
+     }
+    ]
+   },
+   "state": "LIVE",
+   "current": {
+    "type": "ITEM",
+    "start": {
+     "day": 0,
+     "time": "10:50"
+    },
+    "end": {
+     "day": 0,
+     "time": "11:30"
+    },
+    "startAt": {
+     "date": "{{TODAY}}",
+     "time": "10:50"
+    },
+    "endAt": {
+     "date": "{{TODAY}}",
+     "time": "11:30"
+    },
+    "item": {
+     "id": "7f000000-0000-4000-8000-000000000003",
+     "kind": "ITEM",
+     "title": "검색 품질을 숫자로 관리하기",
+     "description": "세션 소개 글입니다. 이 세션에서는 실제로 겪은 일을 이야기합니다.",
+     "start": {
+      "day": 0,
+      "time": "10:50"
+     },
+     "end": {
+      "day": 0,
+      "time": "11:30"
+     },
+     "startAt": {
+      "date": "{{TODAY}}",
+      "time": "10:50"
+     },
+     "endAt": {
+      "date": "{{TODAY}}",
+      "time": "11:30"
+     },
+     "place": {
+      "name": "2홀"
+     },
+     "online": false,
+     "onlineUrl": null,
+     "trackIds": [
+      "7d000000-0000-4000-8000-0000000000a2"
+     ],
+     "pickable": true,
+     "picked": true,
+     "tags": [
+      "백엔드"
+     ],
+     "label": null,
+     "audience": null,
+     "speakers": [
+      {
+       "name": "박하린",
+       "affiliation": "디어바이 · 개발자",
+       "bio": null,
+       "imageUrl": null
+      }
+     ],
+     "parts": [],
+     "sourceUrl": null
+    },
+    "overlapping": false,
+    "count": null
+   },
+   "next": {
+    "type": "CHOICE",
+    "start": {
+     "day": 0,
+     "time": "11:50"
+    },
+    "end": {
+     "day": 0,
+     "time": "12:30"
+    },
+    "startAt": {
+     "date": "{{TODAY}}",
+     "time": "11:50"
+    },
+    "endAt": {
+     "date": "{{TODAY}}",
+     "time": "12:30"
+    },
+    "item": null,
+    "overlapping": null,
+    "count": 3
+   }
+  }
+ ]
+}

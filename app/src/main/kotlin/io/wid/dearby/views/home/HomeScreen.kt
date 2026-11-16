@@ -48,6 +48,7 @@ import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
+import io.wid.dearby.entities.timetable.TodayCard
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
@@ -93,6 +94,9 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     unreadCount: Int = 0,
     onOpenNotifications: (() -> Unit)? = null,
+    todayCards: List<TodayCard> = emptyList(),
+    onOpenMyTimetable: () -> Unit = {},
+    onOpenTimetable: (activityId: String, choose: Boolean) -> Unit = { _, _ -> },
 ) {
     val openState by open.state.collectAsState()
     val mineState by mine.state.collectAsState()
@@ -180,8 +184,13 @@ fun HomeScreen(
                     state = listState,
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    // 빠른 단추 `오늘 시간표`(계약 "홈의 오늘과 내 활동")는 시간표가 생기면 맨 위에 더한다. 오늘 일정이 없으면 단추도 없다.
+                    // 맨 위 "오늘"(계약 "홈의 오늘과 내 활동"): 빠른 단추 `오늘 시간표`와 오늘 카드. 오늘 걸친 칸이 없으면 둘 다 없다.
                     // `QR 교환`은 QR 탭이 탭 막대에 생겨 뺐다
+                    if (todayCards.isNotEmpty()) {
+                        item(key = "today") {
+                            TodaySection(todayCards, today, onOpenMyTimetable, onOpenTimetable)
+                        }
+                    }
                     // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보여 준다
                     // (로그아웃 상태 포함. 받는 중에는 깜빡이지 않게 그리지 않는다)
                     if (showQueue) {

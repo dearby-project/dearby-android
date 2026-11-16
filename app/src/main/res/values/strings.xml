@@ -706,4 +706,47 @@
     <string name="calendar_contents_bookmarked">찜한 활동</string>
     <string name="calendar_contents_bookmarked_value">지원 마감일</string>
     <string name="calendar_delay_note">캘린더 앱이 주소를 가져가는 주기만큼(몇 분에서 길면 하루) 늦게 보일 수 있어요.</string>
+
+    <!-- 시간표(서버 timetable.md, 시안 Grid · Mine · Event · MyApps) -->
+    <string name="timetable_title">시간표</string>
+    <string name="timetable_mine">내 일정</string>
+    <string name="timetable_all">전체</string>
+    <string name="timetable_grid">격자</string>
+    <string name="timetable_list">목록</string>
+    <string name="timetable_mine_note">공통 세션과 내가 담은 세션만 보여요.</string>
+    <string name="timetable_not_chosen">아직 고르지 않았어요</string>
+    <string name="timetable_choice_count">고를 항목 %1$d개</string>
+    <string name="timetable_choose">고르기</string>
+    <string name="timetable_parallel">세션 %1$d개가 나란히 열려요</string>
+    <string name="timetable_common">공통</string>
+    <string name="timetable_picked">담음</string>
+    <string name="timetable_pick">담기</string>
+    <string name="timetable_pick_full">내 일정에 담기</string>
+    <string name="timetable_unpick_full">내 일정에서 빼기</string>
+    <string name="timetable_overlap">겹쳐요</string>
+    <string name="timetable_overlap_notice">담았어요. 내 다른 일정과 시간이 겹쳐요</string>
+    <string name="timetable_picked_notice">내 일정에 담았어요</string>
+    <string name="timetable_unpicked_notice">내 일정에서 뺐어요</string>
+    <string name="timetable_pick_failed">바꾸지 못했어요. 다시 시도해 주세요</string>
+    <string name="timetable_failed">시간표를 불러오지 못했어요</string>
+    <string name="timetable_empty">아직 시간표가 없어요</string>
+    <string name="timetable_pick_needs_participant">참가가 확정되면 담을 수 있어요</string>
+    <string name="timetable_source">원문 보기</string>
+    <string name="timetable_online">온라인으로 참여하기</string>
+    <string name="timetable_speakers">발표자</string>
+    <string name="timetable_audience">추천 대상</string>
+    <string name="timetable_open_item">자세히 보기</string>
+    <string name="timetable_open_all">시간표 전체 보기</string>
+    <string name="timetable_choose_sessions">세션 고르기</string>
+    <string name="my_timetable_title">내 시간표</string>
+    <string name="my_timetable_previous_week">지난주</string>
+    <string name="my_timetable_next_week">다음 주</string>
+    <string name="my_timetable_failed">시간표를 불러오지 못했어요</string>
+    <string name="my_timetable_empty">이 주에는 시간표가 없어요</string>
+    <string name="home_today_timetable">오늘 시간표</string>
+    <string name="home_today">오늘 · %1$d월 %2$d일 %3$s</string>
+    <string name="home_today_live">LIVE</string>
+    <string name="home_today_now">지금</string>
+    <string name="home_today_next">다음</string>
+    <string name="home_today_ended">오늘 일정이 끝났어요</string>
 </resources>

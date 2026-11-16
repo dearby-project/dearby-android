@@ -196,12 +196,26 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path == "/v1/activities" -> "activities"
 
+            // 시간표: 테크 컨퍼런스(cccc…)만 있다(트랙 셋, 확정된 참가자). 담으면 다른 항목과 겹친다고 답한다
+            path.endsWith("/timetable/mine") -> "timetable-mine"
+
+            path.endsWith("/timetable") ->
+                if (path.startsWith("/v1/activities/cccc")) "timetable-conf" else null
+
+            path.startsWith("/v1/timetable-picks/") -> "pick-result"
+
+            path == "/v1/timetables/me/today" -> "today"
+
+            path == "/v1/timetables/me" -> "my-timetable"
+
             // 타임라인: 모집 예정(aaaa…)은 트랙을 골라야 날짜가 보이고, 그 밖은 선발 중인 지원자
             path.endsWith("/timeline") -> when {
                 !path.startsWith("/v1/activities/aaaa") -> "timeline"
                 url.queryParameter("trackIds").isNullOrEmpty() -> "timeline-hidden"
                 else -> "timeline-picked"
             }
+
+            path.startsWith("/v1/activities/cccc") -> "activity-conf"
 
             // 모집 예정인 가짜 활동의 id는 aaaa로 시작한다
             path.startsWith("/v1/activities/aaaa") -> "activity-upcoming"

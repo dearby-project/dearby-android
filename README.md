@@ -154,7 +154,7 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 - **웹에서 받아 둔 명함 옮기기**(가입하지 않은 채 웹에서 받은 명함, 서버 card-exchange.md "가입한 뒤 옮기기"): 웹의 "앱 열기"는 Android에서 `intent://claim#Intent;scheme=dearby;package=io.wid.dearby;S.claim_code=<코드>;…;end`로 앱을 열어 `dearby://claim` + 문자열 extra `claim_code`로 코드가 옵니다. 앱 링크 `https://dearby.wid.io.kr/claim#<코드>`와 `dearby://claim#<코드>`도 받습니다. 코드는 메모리에만 두고(로그 · 저장소에 남기지 않고 받은 즉시 intent의 주소와 extra를 지운다) `GuestClaimCoordinator`(app)가 로그인 시트(로그아웃이면) → 프로필 만들기(없으면) → `POST /v1/guest/claims` `{code}` 순으로 처리한 뒤 연락처 탭 첫 화면에서 알리고 받은 명함을 새로 읽습니다: 옮기는 동안 `받아 둔 명함을 연락처함으로 옮기고 있어요`, 끝나면 `받아 둔 명함 n장을 연락처함으로 옮겼어요`(0장이면 토스트 없이), 실패(400 `GUEST_CLAIM_INVALID` 등)는 `받아 둔 명함을 옮기지 못했어요. 웹의 받은 명함 화면에서 다시 눌러 주세요`를 길게(10초) 둡니다. 404 `PROFILE_NOT_FOUND`면 코드는 서버에 남으므로 프로필을 만든 뒤 한 번 더 보냅니다. 로그인 시트나 프로필 만들기를 그냥 닫으면 코드를 버립니다. 앱이 꺼져 있다가 링크로 켜져도 첫 intent에서 받습니다.
 - **내 명함 관리**: 5장까지, 기본 명함 표시, 명함마다 이름 · 기본 여부 · 담을 항목(지금 프로필에 값이 있는 것만) · 지우기. 항목을 빼거나 받은 사람이 있는 명함을 지울 때는 "상대 화면에서 사라져요"를 먼저 알리고, 지울 때는 다른 명함으로 바꿀지 거둘지 고릅니다(409 `CARD_IN_USE`).
 - **바로가기**: 앱 아이콘을 길게 누르면 `QR 교환`이 나오고(`res/xml/shortcuts.xml`) `dearby://cards`로 QR 탭을 엽니다.
-- **홈의 빠른 단추**: `QR 교환`은 QR 탭이 생겨 뺐습니다. `오늘 시간표`는 시간표가 생기면 더합니다(오늘 일정이 없으면 단추 없음).
+- **홈의 빠른 단추**: `QR 교환`은 QR 탭이 생겨 뺐습니다. `오늘 시간표`는 아래 "시간표"(오늘 일정이 없으면 단추 없음).
 - **가짜 데이터로 화면 보기(Debug만)**: 로그인 없이 로그인 뒤 화면을 보려면 `adb -s <에뮬레이터> shell am start -n io.wid.dearby/.app.FakeModeActivity --ez on true`로 켜고 앱을 다시 엽니다(끄기는 `--ez on false`). 내 QR이 찍힌 상태는 `--es scenario <이름>`: `redeemed`(처음 받는 사람) · `known`(전에 받은 사이) · `gave`(찍힌 뒤 명함을 줌) · `guest`(가입하지 않은 사람). 옮기기는 코드가 `fail…`이면 실패, `none…`이면 0장, 그 밖은 2장입니다. 켜면 로그인한 것처럼 시작하고 모든 서버 요청에 `app/src/debug/assets/fake`의 고정 응답을 돌려주며 서버로는 아무것도 보내지 않습니다. 코드는 `app/src/debug`에만 있고 Release에는 빈 구현(`app/src/release`)이 들어갑니다.
 - 아직 없는 것: 받은 명함 찾기 · 활동별 묶기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. `GET /v1/given-cards`의 모양은 `receiver`가 null · `guest: true`인 게스트 기록까지 읽게 해 두었다), 연락처 앱으로 내보내기. 교환 알림(`CARD_EXCHANGED`)을 누르면 여는 곳은 아래 "푸시와 알림"입니다.
 
@@ -446,6 +446,21 @@ App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기
 - **가짜 데이터**: `notifications.json` · `unread-count.json` · `notification-settings.json`(PATCH는 보낸 칸을 덮어 돌려줌) · `push-token.json`. 시스템 알림은 `adb -s <에뮬레이터> shell am start -n io.wid.dearby/.app.FakeModeActivity --es notify activity|card|qr|guest`로 서버 푸시와 같은 data의 알림을 띄웁니다.
 - **선발 결과 묻기**(`STAGE_QUESTION`): 시스템 알림에 `통과` · `탈락` 행동을 붙입니다(`app/StageAnswerReceiver`, exported=false). 누르면 내 기록(`GET /v1/my-activities/{activityId}`)에서 `data.scheduleId` 일정의 같은 종류 선택지를 찾아 `PUT /v1/stage-records/{scheduleId}`로 남기고 읽음으로 한 뒤 알림을 걷습니다. 가짜 데이터는 `--es notify stage`.
 - 만들지 않은 것: 목록 줄 안의 통과 · 탈락 · 아직 몰라요 버튼(서버에 보내는 곳이 아직 없음, #112), 푸시의 그림, 시험 알림 단추.
+
+## 시간표
+
+서버 [timetable.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/timetable.md), 계약 02 "일정과 시간표" · "홈의 오늘과 내 활동", 구성은 시안 Grid · Mine · Event · MyApps입니다. 모양은 이 앱의 부품(`DearbyCard` · `DearbySegmented` · `DearbyChip` · `DearbyBadge` · 그림자 면)을 쓰고 새 시각 표현은 격자 하나입니다.
+
+- **활동 상세의 시간표 카드**(`TimetableSummaryCard`): 첫 날의 앞 세 줄과 `시간표 전체 보기`, 확정된 참가자에게 골라 담을 항목이 있으면 `세션 고르기`. 활동 페이지의 요약이라 골라 담는 항목은 제목 없이 "세션 n개가 나란히 열려요"로 묶습니다.
+- **시간표 화면**(`views/timetable/TimetableScreen`, `TimetableRoute(activityId, mode)`): 확정된 참가자(`participant`)에게만 `내 일정 | 전체`가 있고, 처음에는 담은 항목이 있으면(`pickedCount > 0`) 내 일정, 아니면 전체입니다. 전체에서는 `격자 | 목록`(처음은 호스트가 고른 `view`, 격자를 그릴 트랙이 없으면 목록만)과 날짜 칩(전체 시간 · 날이 여럿일 때)입니다.
+  - **격자**(`TimetableGrid`): 일간 타임라인. 왼쪽 시간 열과 위 트랙 머리는 고정하고 칸은 가로(트랙) · 세로(시간)로 밉니다(머리와 칸이 같은 가로 스크롤 상태를 나눕니다). 열은 활동 응답의 `trackGroups`에서 항목이 붙은 트랙만, 칸은 항목의 `trackIds`로 찾고 공통 항목 · 쉬는 시간은 모든 열에 걸칩니다(이웃한 열에 함께 붙은 항목은 한 칸으로 잇는다). 세로 길이는 분에 비례하고 글자 크기를 키우면 함께 늘어납니다. 담은 칸은 민트 면과 `담음`.
+  - **목록**: 시작 순서의 줄, 골라 담는 항목에 `담기` · `담음` 단추(참가자만).
+  - **항목 시트**: 시각 · 트랙 · 장소 · 태그 · 추천 대상 · 소개 · 발표자 · 파트 · 온라인 · 원문 링크와 `내 일정에 담기` · `빼기`(`PUT` · `DELETE /v1/timetable-picks/{itemId}`, 바로 바꾸고 실패하면 되돌림). 응답의 `overlapItemIds`가 있으면 "담았어요. 내 다른 일정과 시간이 겹쳐요".
+  - **내 일정**(`GET …/timetable/mine`): 공통 · 내 구분 · 담은 항목과 고를 시간대. `CHOICE`는 제목 없이 "아직 고르지 않았어요 · 고를 항목 n개"와 `고르기`이고, 누르면 전체의 그 날 · 그 시각으로 갑니다(계약 "고르는 화면이 아닌 곳에서는 고를 항목의 제목을 보이지 않는다"). 다른 항목과 겹치면 `겹쳐요`.
+- **홈의 오늘**(`views/home/TodaySection`, `GET /v1/timetables/me/today`): `cards`가 있으면 홈 맨 위에 빠른 단추 `오늘 시간표`(진행 중이면 빨간 점)와 카드 둘까지(`오늘 · 11월 19일 목요일`, 활동 이름, 시각 · 장소, `LIVE`, `지금` · `다음` 줄). 없으면 둘 다 없습니다. 홈에 올 때마다 새로 받고 로그아웃하면 비웁니다(`TodayStore`).
+- **내 시간표**(`MyTimetableScreen`, `MyTimetableRoute`): 이번 주(월~일) `GET /v1/timetables/me?from=&to=`를 날마다 묶은 목록, 앞뒤 주 넘기기. 칸마다 활동 이름 · 일정, 시각 · 장소, `겹쳐요`, 그날의 내 일정 줄.
+- **가짜 데이터**: 테크 컨퍼런스(`cccc…`, 트랙 셋, 확정된 참가자)의 시간표 · 내 일정 · 오늘 카드 · 이번 주. 담기는 늘 겹친다고 답합니다.
+- 만들지 않은 것: 태그로 걸러 보기, 여러 날을 잇는 주간 격자(지금은 날마다 목록), 반복 일정의 회차별 날짜(첫 회차 기준 `startAt`), 시간표 알림.
 
 ## 프로그램과 조직 화면
 
