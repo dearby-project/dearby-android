@@ -178,6 +178,13 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path == "/v1/activities" -> "activities"
 
+            // 타임라인: 모집 예정(aaaa…)은 트랙을 골라야 날짜가 보이고, 그 밖은 선발 중인 지원자
+            path.endsWith("/timeline") -> when {
+                !path.startsWith("/v1/activities/aaaa") -> "timeline"
+                url.queryParameter("trackIds").isNullOrEmpty() -> "timeline-hidden"
+                else -> "timeline-picked"
+            }
+
             // 모집 예정인 가짜 활동의 id는 aaaa로 시작한다
             path.startsWith("/v1/activities/aaaa") -> "activity-upcoming"
 

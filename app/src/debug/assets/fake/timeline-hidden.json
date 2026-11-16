@@ -1,0 +1,14 @@
+{
+  "activityId": "aaaa0000-0000-4000-8000-000000000001",
+  "trackChoice": {"required": true,
+    "groups": [{"id": "6c000000-0000-4000-8000-000000000001", "label": "REGION", "name": "캠퍼스",
+      "tracks": [{"id": "6c000000-0000-4000-8000-000000000011", "name": "서울"}, {"id": "6c000000-0000-4000-8000-000000000012", "name": "대전"}]}],
+    "trackIds": [], "myTrackIds": null, "mine": false},
+  "datesHidden": true,
+  "selection": {"stages": [
+    {"id": "5a000000-0000-4000-8000-000000000011", "name": "서류", "steps": [], "announcement": null},
+    {"id": "5a000000-0000-4000-8000-000000000012", "name": "면접", "steps": [], "announcement": null}
+  ], "currentStageId": null, "awaitingResult": false, "next": null},
+  "period": null,
+  "schedules": []
+}

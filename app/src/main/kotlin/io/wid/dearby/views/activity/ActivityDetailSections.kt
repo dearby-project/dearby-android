@@ -75,9 +75,11 @@ fun ActivityDetailSections(
     onChoose: () -> Unit,
     onOpenProgram: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** 서버 타임라인으로 그린 선발 과정 · 일정 카드. 있으면 지금의 일정 묶음 자리에 대신 놓는다(없거나 받지 못하면 null) */
+    schedule: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ScheduleSection(activity, choices, today, onChoose)
+        if (schedule != null) schedule() else ScheduleSection(activity, choices, today, onChoose)
         EligibilitySection(choices, onChoose)
         PlaceSection(choices, onChoose)
         HostSection(activity, onOpenLink, onOpenProgram)

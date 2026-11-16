@@ -1,5 +1,6 @@
 package io.wid.dearby.entities.notification
 
+import io.wid.dearby.entities.profile.isHandleFormat
 import io.wid.dearby.shared.lib.isUuid
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -60,7 +61,10 @@ sealed interface NotificationTarget {
     /** 받은 명함 상세(연락처 탭 위) */
     data class ReceivedCard(val id: String) : NotificationTarget
 
-    /** QR 탭: 내 QR을 찍은 사람이 아직 명함을 주지 않았거나 가입하지 않은 사람이다(건넨 명함을 거둘 수 있다) */
+    /** 상대의 프로필: 내 QR을 찍은 사람이 아직 명함을 주지 않았다(iOS와 같다) */
+    data class Profile(val handle: String) : NotificationTarget
+
+    /** QR 탭: 가입하지 않은 사람이 내 명함을 받았다(건넨 명함을 거두는 곳) */
     data object Qr : NotificationTarget
 
     /** 열 곳이 없다(시험 알림 · 활동이 없는 알림) */
@@ -69,8 +73,8 @@ sealed interface NotificationTarget {
 
 /**
  * 알림 종류 · 활동 · data로 열 곳을 정한다(서버 notification.md "종류"):
- * - `CARD_EXCHANGED`: `receivedCardId`가 있으면 그 받은 명함(`GIVEN`과 옛 교환 알림은 늘 있다). `RECEIVED`인데 아직 받은 명함이
- *   없거나 가입하지 않은 사람(`guest`)이면 QR 탭
+ * - `CARD_EXCHANGED`: 가입하지 않은 사람(`guest`)이면 QR 탭, `receivedCardId`가 있으면 그 받은 명함(`GIVEN`과 옛 교환 알림은 늘
+ *   있다), `RECEIVED`인데 아직 받은 명함이 없으면 상대의 프로필(`handle`), 그것도 없으면 QR 탭
  * - 그 밖(`RECRUITMENT_OPENED` · 모르는 종류 포함): `activityId`가 있으면 그 활동 상세
  *
  * 푸시 data는 어느 앱이든 보낼 수 있는 값이 아니지만(우리 서버만 보낸다) id는 모양을 확인한 뒤에만 쓴다
@@ -82,9 +86,11 @@ fun notificationTarget(
 ): NotificationTarget {
     if (type == CARD_EXCHANGED) {
         val received = data["receivedCardId"]?.takeIf(::isUuid)
+        val handle = data["handle"]?.lowercase()?.takeIf(::isHandleFormat)
         return when {
             data["guest"] == "true" -> NotificationTarget.Qr
             received != null -> NotificationTarget.ReceivedCard(received)
+            handle != null -> NotificationTarget.Profile(handle)
             else -> NotificationTarget.Qr
         }
     }

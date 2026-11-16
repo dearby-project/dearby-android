@@ -364,6 +364,8 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 myActivities = graph.myActivityApi,
                                 session = graph.session.state,
                                 requireSignIn = graph.signIn::requireSignIn,
+                                activityApi = graph.activityApi,
+                                rememberedTracks = graph.rememberedTracks,
                                 onOpenProgram = { programId ->
                                     navController.open(ProgramRoute(programId), entry)
                                 },
@@ -697,6 +699,8 @@ private fun openNotificationTarget(navController: NavController, target: Notific
             navController.popBackStack<ContactsRoute>(inclusive = false)
             navController.navigate(ReceivedCardRoute(target.id))
         }
+
+        is NotificationTarget.Profile -> navController.navigate(UserProfileRoute(target.handle))
 
         NotificationTarget.Qr -> {
             navController.openTab(DearbyTab.Qr)
