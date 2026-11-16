@@ -15,6 +15,8 @@ import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.ProfileActivitiesStore
+import io.wid.dearby.entities.notification.NotificationApi
+import io.wid.dearby.entities.notification.NotificationStore
 import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileApi
@@ -28,15 +30,21 @@ import io.wid.dearby.features.auth.SignInController
 import io.wid.dearby.features.createprofile.ProfileOnboarding
 import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.features.inquiry.InquiryApi
+import io.wid.dearby.features.push.PushNotifications
+import io.wid.dearby.features.push.PushRegistrar
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertController
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.storage.SecureStore
 import io.wid.dearby.shared.storage.ThemeModeStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val PUSH_UNREGISTER_TIMEOUT_MS = 3_000L
 
 /** 앱 프로세스 하나에 하나씩 두는 객체를 조립한다(화면 회전 · 로그인 브라우저를 다녀와도 남는다) */
 class DearbyApplication : Application() {
@@ -45,6 +53,7 @@ class DearbyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        PushNotifications.createChannels(this)
         graph = AppGraph(this)
     }
 }
@@ -65,6 +74,11 @@ class AppGraph(app: Application) {
     val themeMode = ThemeModeStore(app)
     val inquiries = InquiryApi(api)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    // 알림: 종 배지 · 목록 · 설정과 이 기기의 푸시 토큰(README "푸시"). 로그아웃하면 수를 비우고 토큰 id를 잊는다
+    val notificationApi = NotificationApi(api)
+    val notifications = NotificationStore(notificationApi, scope)
+    val push = PushRegistrar(app, notificationApi)
 
     // 홈의 공개 활동 목록 둘과 활동 상세. 로그인과 관계없는 공개 조회라 로그아웃해도 비우지 않는다
     val activityApi = ActivityApi(api)
@@ -133,7 +147,47 @@ class AppGraph(app: Application) {
         onDisconnected = { scope.launch { myProfile.load() } },
     )
 
+    private val signedIn get() = session.state.value is SessionState.SignedIn
+
+    /** 푸시 토큰을 지금 상태(로그인 · 알림 권한)에 맞춘다 */
+    fun syncPush() {
+        scope.launch { push.sync(signedIn) }
+    }
+
+    /** 설정 앱에서 알림 권한을 바꾸고 돌아왔으면 맞춘다(화면이 다시 보일 때 부른다) */
+    fun syncPushIfPermissionChanged() {
+        scope.launch { push.syncIfPermissionChanged(signedIn) }
+    }
+
+    /** 이 기기의 푸시 토큰을 먼저 지우고(세션이 있어야 지울 수 있다) 로그아웃한다. 지우기가 늦어도 3초 뒤에는 로그아웃한다 */
+    fun signOut() {
+        scope.launch {
+            withTimeoutOrNull(PUSH_UNREGISTER_TIMEOUT_MS) { push.unregister() }
+            session.signOut()
+        }
+    }
+
+    /** 탈퇴: 푸시 토큰을 먼저 지운다. 탈퇴가 실패하면 토큰을 다시 올린다 */
+    suspend fun deleteAccount() {
+        withTimeoutOrNull(PUSH_UNREGISTER_TIMEOUT_MS) { push.unregister() }
+        try {
+            account.delete()
+        } catch (e: Exception) {
+            if (e !is CancellationException) syncPush()
+            throw e
+        }
+    }
+
     init {
+        // 로그인 상태가 되면(시작할 때 되찾은 경우 포함) 푸시 토큰을 올리고 안 읽은 수를 받는다
+        scope.launch {
+            session.state.collect {
+                if (it is SessionState.SignedIn) {
+                    push.sync(signedIn = true)
+                    notifications.refreshUnread()
+                }
+            }
+        }
         // 로그아웃하면 앞 계정의 프로필 · 프로젝트 · 연결된 로그인이 남지 않게 비운다(다음 로그인이 앞 계정의 내용을 잠깐이라도 보이지 않게)
         scope.launch {
             session.state.collect {
@@ -144,6 +198,8 @@ class AppGraph(app: Application) {
                     identities.clear()
                     myActivities.clear()
                     profileActivities.clear()
+                    notifications.clear()
+                    push.forget()
                 }
             }
         }

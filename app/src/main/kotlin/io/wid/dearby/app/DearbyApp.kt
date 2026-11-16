@@ -42,6 +42,8 @@ import io.wid.dearby.app.navigation.JobRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
 import io.wid.dearby.app.navigation.MyActivityHistoryRoute
 import io.wid.dearby.app.navigation.MyCardsRoute
+import io.wid.dearby.app.navigation.NotificationSettingsRoute
+import io.wid.dearby.app.navigation.NotificationsRoute
 import io.wid.dearby.app.navigation.OpenActivitiesRoute
 import io.wid.dearby.app.navigation.OrganizationRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
@@ -57,6 +59,7 @@ import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
 import io.wid.dearby.entities.card.ClaimNotice
+import io.wid.dearby.entities.notification.NotificationTarget
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.session.SessionState
@@ -78,6 +81,8 @@ import io.wid.dearby.views.matchqueue.MatchQueueScreen
 import io.wid.dearby.views.myactivity.MyActivityHistoryScreen
 import io.wid.dearby.views.mycards.CardEditScreen
 import io.wid.dearby.views.mycards.MyCardsScreen
+import io.wid.dearby.views.notifications.NotificationsScreen
+import io.wid.dearby.views.notifications.NotificationsViewModel
 import io.wid.dearby.views.openactivities.OpenActivitiesScreen
 import io.wid.dearby.views.organization.OrganizationScreen
 import io.wid.dearby.views.profile.ProfileScreen
@@ -86,6 +91,7 @@ import io.wid.dearby.views.program.ProgramScreen
 import io.wid.dearby.views.projectdetail.ProjectDetailScreen
 import io.wid.dearby.views.receivedcard.ReceivedCardScreen
 import io.wid.dearby.views.settings.AccountSettingsScreen
+import io.wid.dearby.views.settings.NotificationSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
 import io.wid.dearby.views.settings.SettingsScreen
 import io.wid.dearby.views.settings.ThemeModeScreen
@@ -110,6 +116,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         val identities by graph.identities.state.collectAsState()
         val linkState by graph.signIn.link.collectAsState()
         val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
+        val unreadNotifications by graph.notifications.unread.collectAsState()
+        // "열리면 알림"을 걸면 처음 한 번 시스템 알림 권한을 묻는다(알림이 필요한 동작 바로 뒤, README "푸시")
+        NotificationPermissionOnAlert(graph)
         val scope = rememberCoroutineScope()
         val navController = rememberNavController()
         // 지금 탭 루트에 있으면 그 탭, 안쪽 화면이면 null(안쪽 화면에서는 탭 막대를 숨긴다)
@@ -170,6 +179,23 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                 is DeepLink.Exchange -> {
                     incomingExchange = link.code
                     openTab(DearbyTab.Qr)
+                }
+
+                // 시스템 알림을 눌렀다: 읽음으로 하고 열 곳으로 간다
+                is DeepLink.Notification -> {
+                    if (signedIn) link.notificationId?.let { graph.notifications.markRead(it) }
+                    when (val target = link.target) {
+                        // 로그아웃 상태면 탭 규칙대로 로그인부터
+                        is NotificationTarget.ReceivedCard -> if (signedIn) {
+                            openNotificationTarget(navController, target)
+                        } else {
+                            openTab(DearbyTab.Contacts)
+                        }
+
+                        NotificationTarget.Qr -> openTab(DearbyTab.Qr)
+
+                        else -> openNotificationTarget(navController, target)
+                    }
                 }
 
                 // 로그인 · 프로필 만들기를 거쳐 옮긴다. 옮기기 시작하면(Moving) 아래에서 연락처 탭으로 간다
@@ -276,8 +302,39 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 onOpenActivity = { id ->
                                     navController.open(ActivityDetailRoute(id), entry)
                                 },
+                                unreadCount = unreadNotifications,
+                                onOpenNotifications = {
+                                    navController.open(NotificationsRoute, entry)
+                                }.takeIf { signedIn },
                             )
                         }
+                        // 홈에 올 때마다(알림 목록에서 돌아올 때 포함) 안 읽은 수를 새로 받는다
+                        LaunchedEffect(signedIn) {
+                            if (signedIn) graph.notifications.refreshUnread()
+                        }
+                    }
+                    composable<NotificationsRoute> { entry ->
+                        val model = viewModel {
+                            NotificationsViewModel(graph.notificationApi, graph.notifications)
+                        }
+                        NotificationsScreen(
+                            model = model,
+                            unreadCount = unreadNotifications,
+                            onOpen = { item ->
+                                if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) {
+                                    openNotificationTarget(navController, item.target)
+                                }
+                            },
+                            onBack = { navController.back(entry) },
+                        )
+                    }
+                    composable<NotificationSettingsRoute> { entry ->
+                        NotificationSettingsScreen(
+                            api = graph.notificationApi,
+                            push = graph.push,
+                            onPermissionChanged = graph::syncPush,
+                            onBack = { navController.back(entry) },
+                        )
                     }
                     composable<MyActivityHistoryRoute> { entry ->
                         MyActivityHistoryScreen(
@@ -535,7 +592,10 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenAccount = { navController.open(AccountSettingsRoute, entry) },
                             onOpenPermissions = { navController.open(PermissionsRoute, entry) },
                             onOpenTheme = { navController.open(ThemeModeRoute, entry) },
-                            onSignOut = graph.session::signOut,
+                            onOpenNotifications = {
+                                navController.open(NotificationSettingsRoute, entry)
+                            },
+                            onSignOut = graph::signOut,
                         )
                     }
                     composable<AccountSettingsRoute> { entry ->
@@ -561,7 +621,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 graph.myProfile.load()
                             },
                             onRefreshIdentities = { graph.identities.load() },
-                            onDelete = graph.account::delete,
+                            onDelete = graph::deleteAccount,
                         )
                     }
                     composable<ProfileEditRoute> { entry ->
@@ -624,6 +684,26 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         ) {
             CreateProfileSheet(graph.onboarding, graph.profiles)
         }
+    }
+}
+
+// 알림 목록의 줄을 눌렀다: 활동 상세는 목록 위에 쌓고(뒤로 가면 목록), 받은 명함은 연락처 탭 위에, QR은 QR 탭 첫 화면으로
+private fun openNotificationTarget(navController: NavController, target: NotificationTarget) {
+    when (target) {
+        is NotificationTarget.Activity -> navController.navigate(ActivityDetailRoute(target.id))
+
+        is NotificationTarget.ReceivedCard -> {
+            navController.openTab(DearbyTab.Contacts)
+            navController.popBackStack<ContactsRoute>(inclusive = false)
+            navController.navigate(ReceivedCardRoute(target.id))
+        }
+
+        NotificationTarget.Qr -> {
+            navController.openTab(DearbyTab.Qr)
+            navController.popBackStack<QrRoute>(inclusive = false)
+        }
+
+        NotificationTarget.None -> Unit
     }
 }
 

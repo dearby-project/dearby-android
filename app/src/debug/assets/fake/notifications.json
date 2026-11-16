@@ -1,0 +1,65 @@
+{
+  "items": [
+    {
+      "id": "a0000000-0000-4000-8000-0000000000a1",
+      "type": "RECRUITMENT_OPENED",
+      "subject": "SSAFY 15기",
+      "message": "SSAFY 15기 모집이 시작됐어요. 지금 지원할 수 있어요",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": "aaaa0000-0000-4000-8000-000000000001",
+      "data": {},
+      "createdAt": "{{TODAY}}T09:00:12+09:00",
+      "readAt": null
+    },
+    {
+      "id": "a0000000-0000-4000-8000-0000000000a2",
+      "type": "CARD_EXCHANGED",
+      "subject": "김하늘",
+      "message": "김하늘님이 명함을 줬어요",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": null,
+      "data": {"kind": "GIVEN", "givenCardId": "3d06a2bf-0000-4000-8000-000000000001", "receivedCardId": "3d06a2bf-0000-4000-8000-000000000001", "handle": "haneul"},
+      "createdAt": "{{TODAY}}T08:41:00+09:00",
+      "readAt": null
+    },
+    {
+      "id": "a0000000-0000-4000-8000-0000000000a3",
+      "type": "CARD_EXCHANGED",
+      "subject": "이도윤",
+      "message": "이도윤님이 내 명함을 받았어요",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": "86d00000-0000-4000-8000-000000000001",
+      "data": {"kind": "RECEIVED", "givenCardId": "3d06a2bf-0000-4000-8000-000000000002", "handle": "doyun"},
+      "createdAt": "{{D-1}}T19:58:49+09:00",
+      "readAt": null
+    },
+    {
+      "id": "a0000000-0000-4000-8000-0000000000a4",
+      "type": "CARD_EXCHANGED",
+      "subject": "가입하지 않은 사람",
+      "message": "가입하지 않은 사람이 내 명함을 받았어요",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": null,
+      "data": {"kind": "RECEIVED", "givenCardId": "3d06a2bf-0000-4000-8000-000000000003", "guest": "true"},
+      "createdAt": "{{D-1}}T14:02:00+09:00",
+      "readAt": "{{D-1}}T15:00:00+09:00"
+    },
+    {
+      "id": "a0000000-0000-4000-8000-0000000000a5",
+      "type": "RECRUITMENT_OPENED",
+      "subject": "테크 컨퍼런스 2026",
+      "message": "테크 컨퍼런스 2026 모집이 시작됐어요. 지금 지원할 수 있어요",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": "86d00000-0000-4000-8000-000000000001",
+      "data": {},
+      "createdAt": "{{D-4}}T10:00:00+09:00",
+      "readAt": "{{D-4}}T11:00:00+09:00"
+    }
+  ],
+  "totalCount": 5
+}

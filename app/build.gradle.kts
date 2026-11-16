@@ -8,6 +8,12 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
+// 푸시(FCM): Firebase 설정 파일(secrets/google-services.json을 app/으로 옮긴 것, 커밋하지 않음)이 있을 때만 Google 서비스 플러그인을
+// 붙인다. 없으면(CI · 새로 받은 저장소) 빌드는 그대로 되고 앱은 푸시 등록을 건너뛴다(README "푸시")
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // 서버 주소(README "서버 주소"). 우선순위: -P 속성 > 환경 변수 > local.properties > 빌드 종류별 기본값.
 // Debug 기본값은 에뮬레이터에서 호스트의 로컬 서버(10.0.2.2)라 운영 서버가 아니다. 운영으로 쓰려면 주소를 직접 넘긴다
 val productionApiOrigin = "https://api.dearby.wid.io.kr"
@@ -177,6 +183,8 @@ dependencies {
     implementation(libs.zxing.core)
     // Android에서는 @aar이어야 libjnidispatch.so가 함께 들어간다
     implementation(libs.jna) { artifact { type = "aar" } }
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 }
 
 // 서버 주소가 잘못 들어가 앱이 엉뚱한 곳으로 나가지 않도록 빌드 전에 확인한다.

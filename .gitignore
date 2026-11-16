@@ -27,3 +27,6 @@ keystore.properties
 
 # SDK·서명용 비밀 파일(README "비밀 파일"). 로컬에만 두고 커밋하지 않는다
 /secrets/
+
+# Firebase 설정(secrets/google-services.json을 옮겨 둔 것, README "푸시"). 커밋하지 않는다
+google-services.json

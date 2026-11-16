@@ -25,6 +25,9 @@ import io.wid.dearby.shared.api.ApiException
 import io.wid.dearby.shared.ui.DearbyMintButton
 import io.wid.dearby.shared.ui.DearbyTile
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 /** "열리면 알림"을 걸거나 푼 결과 */
@@ -47,10 +50,18 @@ class RecruitmentAlertController(
     private val api: DiscoverApi,
     private val requireSignIn: suspend () -> Boolean,
 ) {
+    private val _alertSet = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /**
+     * 알림을 걸었다(푼 것은 아님). 앱이 이 때 처음으로 시스템 알림 권한을 묻는다(알림이 필요한 동작 바로 뒤에 묻는다, README "푸시")
+     */
+    val alertSet: SharedFlow<Unit> = _alertSet.asSharedFlow()
+
     suspend fun set(activityId: String, on: Boolean): AlertOutcome {
         if (!requireSignIn()) return AlertOutcome.NotSignedIn
         return try {
             api.setAlert(activityId, on)
+            if (on) _alertSet.tryEmit(Unit)
             AlertOutcome.Changed
         } catch (e: CancellationException) {
             throw e

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시스템 알림의 작은 아이콘(상태 표시줄). 앱 아이콘의 캐릭터를 24dp 단색으로 줄였다(시스템이 흰색 · 강조색으로 칠한다) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.145"
+        android:scaleY="0.145"
+        android:translateX="3.7"
+        android:translateY="8.5">
+        <path
+            android:pathData="M8,50a42,42 0 1 0 84,0a42,42 0 1 0 -84,0z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="16"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M89.5,89.5V72Q89.5,8.5 104.5,-41.5"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="21"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M29.5,42a7.5,7.5 0 1 0 15,0a7.5,7.5 0 1 0 -15,0z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M53.5,42a7.5,7.5 0 1 0 15,0a7.5,7.5 0 1 0 -15,0z" />
+        <path
+            android:pathData="M36,59Q49,72 62,59"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

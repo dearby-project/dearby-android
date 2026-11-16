@@ -4,7 +4,10 @@ import android.net.Uri
 import io.wid.dearby.BuildConfig
 import io.wid.dearby.core.exchangeCodeFromUrl
 import io.wid.dearby.entities.card.isClaimCode
+import io.wid.dearby.entities.notification.NotificationTarget
+import io.wid.dearby.entities.notification.notificationTarget
 import io.wid.dearby.entities.profile.isHandleFormat
+import io.wid.dearby.shared.lib.isUuid
 import io.wid.dearby.widgets.tabbar.DearbyTab
 
 // 앱이 받는 주소(`dearby://…`와 앱 링크 `https://dearby.wid.io.kr/…`). 주소를 이동 그래프에 직접 묶지 않고 여기서 해석해 처리한다:
@@ -65,11 +68,23 @@ sealed interface DeepLink {
      */
     data class Claim(val code: String) : DeepLink
 
+    /**
+     * 시스템 알림을 눌렀다(README "푸시"). [notificationId]로 읽음을 부르고 [target]으로 간다. 알림 intent는 우리 앱이 만들지만
+     * MainActivity가 열려 있어 다른 앱도 같은 action을 보낼 수 있으므로 id는 UUID 모양만 받는다
+     */
+    data class Notification(val notificationId: String?, val target: NotificationTarget) : DeepLink
+
     /** 아직 받는 화면이 없는 경로이거나 모양이 틀린 주소. 이동 없이 무시한다 */
     data object Unrecognized : DeepLink
 
     companion object {
         private const val SCHEME = "dearby"
+
+        /** 시스템 알림의 data(푸시 data 그대로)에서 읽는다 */
+        fun fromNotification(data: Map<String, String>): DeepLink = Notification(
+            notificationId = data["notificationId"]?.takeIf(::isUuid),
+            target = notificationTarget(data["type"].orEmpty(), data["activityId"], data),
+        )
 
         /** 앱 링크로 받는 웹 호스트(매니페스트의 autoVerify intent-filter와 같은 값) */
         private const val APP_LINK_HOST = "dearby.wid.io.kr"
