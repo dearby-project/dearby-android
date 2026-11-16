@@ -94,9 +94,14 @@ object PushNotifications {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         // 선발 결과 묻기: 통과 · 탈락을 알림에서 바로 남긴다(서버 notification.md "시스템 알림 행동 버튼", ㉖-e)
         if (type == "STAGE_QUESTION" && data["scheduleId"] != null && data["activityId"] != null) {
-            listOf(
+            // 서버가 남길 선택지를 data로 준다(`passedStatusOptionId` · `failedStatusOptionId`). 탈락 선택지가 없는 일정이면
+            // 탈락 버튼을 두지 않는다(옛 알림처럼 둘 다 없으면 두 버튼을 두고 내 기록에서 찾는다)
+            val known = data.containsKey("passedStatusOptionId")
+            listOfNotNull(
                 "PASSED" to R.string.push_action_passed,
-                "FAILED" to R.string.push_action_failed,
+                ("FAILED" to R.string.push_action_failed).takeIf {
+                    !known || data["failedStatusOptionId"] != null
+                },
             ).forEach { (kind, label) ->
                 val answer = Intent(ACTION_STAGE_ANSWER).setPackage(context.packageName)
                     .putExtra(

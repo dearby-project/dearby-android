@@ -26,9 +26,6 @@ data class ActivityHoliday(
 @Serializable
 internal data class ActivityHolidays(val holidays: List<ActivityHoliday> = emptyList())
 
-/** 한 활동의 일정 바뀜을 읽는 재료: 활동(일정마다 회차 예외 · 보강)과 쉬는 날 */
-data class ScheduleNotes(val activity: Activity, val holidays: List<ActivityHoliday>)
-
 /** 회차 하나의 바뀜 */
 enum class OccurrenceMark { Changed, Cancelled }
 
@@ -53,12 +50,6 @@ object ScheduleChanges {
 
     fun schedule(activity: Activity, scheduleId: String?): ActivitySchedule? =
         scheduleId?.let { id -> allSchedules(activity).firstOrNull { it.id == id } }
-
-    /** 그 일정의 [date] 회차(원래 시작 날짜)에 붙은 예외. 반복 일정이 아니면 null */
-    fun exceptionOn(schedule: ActivitySchedule?, date: LocalDate?): OccurrenceException? {
-        if (schedule?.repeat == null || date == null) return null
-        return schedule.exceptions.firstOrNull { it.date == date }
-    }
 
     /**
      * 반복 일정의 오늘부터의 바뀐 회차 · 취소한 회차(날짜 순, [limit]개까지). 고친 회차는 바꾼 시각(없으면 일정의 시각)과
@@ -99,10 +90,6 @@ object ScheduleChanges {
             }
     }
 
-    /** 반복 일정에서 [today] 뒤로 남은 바뀜이 있는지 */
-    fun hasUpcoming(schedule: ActivitySchedule, today: LocalDate): Boolean =
-        schedule.repeat != null && schedule.exceptions.any { !it.date.isBefore(today) }
-
     /** 아직 끝나지 않은 쉬는 날(이른 순). 반복 일정이 없는 활동에는 쉬는 날이 아무것도 바꾸지 않아 빈 목록이다 */
     fun upcomingHolidays(
         holidays: List<ActivityHoliday>,
@@ -123,21 +110,4 @@ object ScheduleChanges {
         }
         return listOfNotNull(range, ActivityLabels.nonEmpty(holiday.name)).joinToString(" · ")
     }
-
-    /** [date]가 쉬는 날이면 그 쉬는 날 */
-    fun holidayOn(holidays: List<ActivityHoliday>, date: LocalDate): ActivityHoliday? =
-        holidays.firstOrNull { it.contains(date) }
-
-    /** [from]부터 [to]까지(그날 포함)의 취소한 회차: 일정과 그 회차의 원래 날짜 */
-    fun cancelledBetween(
-        activity: Activity,
-        from: LocalDate,
-        to: LocalDate,
-    ): List<Pair<ActivitySchedule, OccurrenceException>> = allSchedules(activity)
-        .filter { it.repeat != null }
-        .flatMap { schedule ->
-            schedule.exceptions.filter {
-                it.cancelled && !it.date.isBefore(from) && !it.date.isAfter(to)
-            }.map { schedule to it }
-        }
 }

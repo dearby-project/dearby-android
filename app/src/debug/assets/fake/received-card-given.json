@@ -101,7 +101,11 @@
             "kind": "CONFERENCE"
           }
         },
-        "selfRecorded": true
+        "selfRecorded": true,
+        "completion": {
+          "completedAt": "{{D-1}}T07:03:37Z",
+          "recordedBy": "SELF"
+        }
       }
     ],
     "pastActivities": [],

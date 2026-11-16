@@ -383,13 +383,17 @@
      "time": "22:00"
     },
     "place": {
-     "name": "강남 스터디룸 A",
-     "address": "서울 강남구 테헤란로 1",
-     "short": "서울 강남"
+     "name": "강남 스터디룸 B"
     },
     "onlineUrl": null,
     "overlapping": false,
-    "entries": []
+    "entries": [],
+    "changed": true,
+    "changedFields": [
+     "from",
+     "to",
+     "place"
+    ]
    },
    "state": "BEFORE",
    "current": null,

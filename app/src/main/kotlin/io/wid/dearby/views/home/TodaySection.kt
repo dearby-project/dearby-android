@@ -29,7 +29,6 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.OccurrenceMark
 import io.wid.dearby.entities.activity.ScheduleChanges
-import io.wid.dearby.entities.activity.ScheduleNotes
 import io.wid.dearby.entities.activity.ui.OccurrenceMarkBadge
 import io.wid.dearby.entities.timetable.TimetableEntry
 import io.wid.dearby.entities.timetable.TodayCard
@@ -46,12 +45,11 @@ import java.time.LocalDate
  * 홈 맨 위의 "오늘"(계약 "홈의 오늘과 내 활동", 서버 timetable.md "오늘 카드", 시안 MyApps): 빠른 단추 `오늘 시간표`(진행 중인 칸이 있으면
  * LIVE 점)와 오늘 걸친 칸의 카드(둘까지). 카드는 `오늘` · 날짜, 활동 이름, 시각 · 장소, 진행 중이면 `LIVE`, 그 아래 `지금` · `다음` 줄.
  * 고를 시간대는 제목 없이 "고를 항목 n개"와 `고르기`(계약). 카드를 누르면 그 활동의 시간표(내 일정), 고르기는 전체로 간다.
- * 카드가 없으면 이 묶음 전체를 그리지 않는다. 고친 회차는 `바뀐 일정`, 보강 일정은 `보강`을 붙인다([notes], 활동 id별)
+ * 카드가 없으면 이 묶음 전체를 그리지 않는다. 고친 회차는 `바뀐 일정`, 보강 일정은 `보강`을 붙인다(칸의 `changed` · `makeup`)
  */
 @Composable
 internal fun TodaySection(
     cards: List<TodayCard>,
-    notes: Map<String, ScheduleNotes>,
     today: LocalDate,
     onOpenMyTimetable: () -> Unit,
     onOpenTimetable: (activityId: String, choose: Boolean) -> Unit,
@@ -75,7 +73,7 @@ internal fun TodaySection(
             Text(stringResource(R.string.home_today_timetable))
         }
         cards.take(2).forEach { card ->
-            TodayCardView(card, notes[card.block.activityId], today, onOpenTimetable)
+            TodayCardView(card, today, onOpenTimetable)
         }
     }
 }
@@ -83,18 +81,11 @@ internal fun TodaySection(
 @Composable
 private fun TodayCardView(
     card: TodayCard,
-    note: ScheduleNotes?,
     today: LocalDate,
     onOpenTimetable: (String, Boolean) -> Unit,
 ) {
-    // 고친 회차면 `바뀐 일정`과 바꾼 제목 · 장소, 보강 일정이면 `보강`(서버 칸은 일정의 제목 · 장소를 싣는다)
-    val schedule = note?.let { ScheduleChanges.schedule(it.activity, card.block.scheduleId) }
-    val change = ScheduleChanges.exceptionOn(schedule, card.block.from?.date)
-        ?.takeIf { !it.cancelled }
-    val block = card.block.copy(
-        title = ActivityLabels.nonEmpty(change?.title) ?: card.block.title,
-        place = change?.place ?: card.block.place,
-    )
+    // 고친 회차면 `바뀐 일정`(바꾼 제목 · 장소는 서버가 칸에 넣어 준다), 보강 일정이면 `보강`
+    val block = card.block
     DearbyCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().clickable { onOpenTimetable(block.activityId, false) }
@@ -113,11 +104,11 @@ private fun TodayCardView(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                if (change != null) {
+                if (block.changed) {
                     OccurrenceMarkBadge(OccurrenceMark.Changed)
                     Spacer(Modifier.width(6.dp))
                 }
-                if (schedule?.makeup == true) {
+                if (block.makeup) {
                     DearbyBadge(ScheduleChanges.MAKEUP, kind = DearbyBadgeKind.Mint)
                     Spacer(Modifier.width(6.dp))
                 }
