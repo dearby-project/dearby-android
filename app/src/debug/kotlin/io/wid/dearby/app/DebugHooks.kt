@@ -142,6 +142,9 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
             path.startsWith("/v1/assignment-submissions/") ->
                 if (request.method == "PUT") "assignment-submitted" else "assignment-withdrawn"
 
+            path.endsWith("/related-activities") ->
+                if (path.startsWith("/v1/activities/86d0")) "relating-activities" else "empty-list"
+
             path.endsWith("/chapters") ->
                 if (path.startsWith("/v1/activities/86d0")) "chapters" else "empty-chapters"
 

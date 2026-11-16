@@ -59,6 +59,7 @@ import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.JoinMode
 import io.wid.dearby.entities.activity.RecruitmentStatus
+import io.wid.dearby.entities.activity.RelatingActivity
 import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.assignment.AssignmentApi
@@ -110,6 +111,7 @@ fun ActivityDetailScreen(
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenActivity: (String) -> Unit = {},
     /**
      * 모집 예정인 활동의 행동 줄에서 담기 타일 뒤에 나란히 놓는 타일("열리면 알림"). 활동 id, 알림을 띄우는 함수,
      * 타일에 줄 Modifier(폭 · 높이)를 받는다
@@ -139,6 +141,10 @@ fun ActivityDetailScreen(
     val timeline by timelineModel.state.collectAsState()
     // 시간표 요약(없거나 받지 못하면 카드가 없다). 로그인 상태가 바뀌면 참가 여부가 달라진다
     val signedIn = session.collectAsState().value is SessionState.SignedIn
+    // 이 활동을 관련 활동으로 고른 활동들(받지 못하면 없는 것으로 둔다)
+    val relating by produceState(emptyList<RelatingActivity>(), activityId) {
+        value = runCatching { activityApi.relatingActivities(activityId) }.getOrDefault(emptyList())
+    }
     val timetable by produceState<Timetable?>(null, activityId, signedIn) {
         value = runCatching { timetableApi.timetable(activityId) }.getOrNull()
     }
@@ -150,6 +156,7 @@ fun ActivityDetailScreen(
         curriculum = curriculum,
         curriculumModel = curriculumModel,
         initialAssignmentId = initialAssignmentId,
+        relating = relating,
         timetable = timetable,
         onOpenTimetable = onOpenTimetable,
         timeline = timeline,
@@ -175,6 +182,7 @@ fun ActivityDetailScreen(
             )
         },
         onOpenProgram = onOpenProgram,
+        onOpenActivity = onOpenActivity,
         onBack = onBack,
         upcomingExtra = upcomingExtra,
         modifier = modifier,
@@ -202,12 +210,14 @@ private fun ActivityDetailContent(
     curriculum: CurriculumState,
     curriculumModel: CurriculumViewModel,
     initialAssignmentId: String?,
+    relating: List<RelatingActivity>,
     timetable: Timetable?,
     onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
     onPickTracks: (List<String>) -> Unit,
     actions: DetailActions,
     onOpenProgram: (String) -> Unit,
+    onOpenActivity: (String) -> Unit,
     onBack: () -> Unit,
     upcomingExtra: @Composable (
         activityId: String,
@@ -282,6 +292,7 @@ private fun ActivityDetailContent(
                         curriculum = curriculum,
                         curriculumModel = curriculumModel,
                         initialAssignmentId = initialAssignmentId,
+                        relating = relating,
                         timetable = timetable,
                         onOpenTimetable = onOpenTimetable,
                         timeline = timeline,
@@ -291,6 +302,7 @@ private fun ActivityDetailContent(
                         showNote = cta != null,
                         onOpenLink = openLink,
                         onOpenProgram = onOpenProgram,
+                        onOpenActivity = onOpenActivity,
                         upcomingExtra = { id, tile -> upcomingExtra(id, showMessage, tile) },
                     )
                 }
@@ -323,6 +335,7 @@ private fun Content(
     curriculum: CurriculumState,
     curriculumModel: CurriculumViewModel,
     initialAssignmentId: String?,
+    relating: List<RelatingActivity>,
     timetable: Timetable?,
     onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
@@ -332,6 +345,7 @@ private fun Content(
     showNote: Boolean,
     onOpenLink: (String) -> Unit,
     onOpenProgram: (String) -> Unit,
+    onOpenActivity: (String) -> Unit,
     upcomingExtra: @Composable (activityId: String, modifier: Modifier) -> Unit,
 ) {
     val now by rememberNow()
@@ -454,6 +468,12 @@ private fun Content(
                                     onRecord = actions.recordStage,
                                 )
                             }
+                            RelatedActivitiesCard(
+                                related = detail.activity.related,
+                                relating = relating,
+                                onOpenActivity = onOpenActivity,
+                                onOpenProgram = onOpenProgram,
+                            )
                             state.completion?.let {
                                 CompletionCard(
                                     view = it,
