@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.profile.HandleCheck
+import io.wid.dearby.entities.profile.handleFormatHint
 import io.wid.dearby.shared.ui.DearbyTextField
 
 /**
@@ -55,7 +56,7 @@ fun HandleField(
                 else -> Unit
             }
         },
-        supportingText = { Text(problem ?: stringResource(R.string.handle_hint)) },
+        supportingText = { Text(problem ?: handleFormatHint()) },
         isError = problem != null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(
@@ -70,7 +71,7 @@ fun HandleField(
 // 칸 아래를 빨강으로 바꿀 까닭. 형식이 틀리면 형식 안내를 빨강으로 보인다
 @Composable
 private fun HandleCheck.problemText(): String? = when (this) {
-    HandleCheck.Invalid -> stringResource(R.string.handle_hint)
+    HandleCheck.Invalid -> handleFormatHint()
     HandleCheck.Reserved -> stringResource(R.string.handle_reserved)
     HandleCheck.Taken -> stringResource(R.string.handle_taken)
     HandleCheck.Failed -> stringResource(R.string.handle_check_failed)

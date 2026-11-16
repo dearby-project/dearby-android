@@ -15,8 +15,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.wid.dearby.shared.lib.dayText
-import io.wid.dearby.shared.lib.weekdayText
+import io.wid.dearby.core.dayHeading
+import io.wid.dearby.shared.lib.seoulEpochSecond
+import io.wid.dearby.shared.lib.toCore
 import io.wid.dearby.shared.ui.DearbySpacing
 import java.time.LocalDate
 
@@ -33,8 +34,9 @@ fun ActivityDayHeader(
     trailingSpoken: String? = trailing,
     horizontalPadding: Dp = DearbySpacing.gutter,
 ) {
-    val spoken = listOfNotNull(day.dayText(today), day.weekdayText(), trailingSpoken)
-        .joinToString(" ")
+    // 글자는 코어의 `dayHeading`이 정한다(`11월 9일` · `월요일` · 읽는 글 `11월 9일 월요일`)
+    val heading = dayHeading(day.toCore(), today.seoulEpochSecond()) ?: return
+    val spoken = listOfNotNull(heading.text, trailingSpoken).joinToString(" ")
     Row(
         modifier.fillMaxWidth()
             .padding(
@@ -50,9 +52,9 @@ fun ActivityDayHeader(
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(day.dayText(today), style = MaterialTheme.typography.titleLarge)
+        Text(heading.day, style = MaterialTheme.typography.titleLarge)
         Text(
-            day.weekdayText(),
+            heading.weekday,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

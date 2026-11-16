@@ -1,6 +1,9 @@
 package io.wid.dearby.entities.activity
 
+import io.wid.dearby.core.ClockTime
+import io.wid.dearby.core.Moment
 import io.wid.dearby.entities.program.Program
+import io.wid.dearby.shared.lib.toCore
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -16,6 +19,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.util.Locale
+import io.wid.dearby.core.RecruitmentStatus as CoreStatus
 
 // 활동 API의 모양(서버 activity.md). 날짜는 서울 달력의 `yyyy-MM-dd`, 시각은 `HH:mm`이고 시각을 모르면 null이다.
 // 모양이 틀린 날짜 · 시각은 읽지 않고 실패로 본다(서버가 형식을 먼저 막으므로 오지 않는다).
@@ -105,6 +109,22 @@ internal object ActivityMomentSerializer : KSerializer<ActivityMoment> {
         val time = value.time?.let { String.format(Locale.ROOT, "%02d:%02d", it.hour, it.minute) }
         MomentJson.serializer().serialize(encoder, MomentJson(value.date.toString(), time))
     }
+}
+
+/** 코어에 넘기는 날짜와 시각. 모르는 시각은 채우지 않는다(코어가 마감은 23:59, 시작은 00:00으로 본다) */
+fun ActivityMoment.toCore(): Moment = Moment(
+    date.toCore(),
+    time?.let {
+        ClockTime(it.hour, it.minute)
+    },
+)
+
+/** 코어의 모집 구분. 서버가 늘린 모르는 값은 null이다(줄을 만들지 않는다) */
+fun RecruitmentStatus.toCore(): CoreStatus? = when (this) {
+    RecruitmentStatus.Open -> CoreStatus.OPEN
+    RecruitmentStatus.Upcoming -> CoreStatus.UPCOMING
+    RecruitmentStatus.Closed -> CoreStatus.CLOSED
+    RecruitmentStatus.Unknown -> null
 }
 
 /** 기간 `{from, to}`. 모르는 쪽이 null이다(마감만 공지된 모집, 시작일만 정해진 활동) */

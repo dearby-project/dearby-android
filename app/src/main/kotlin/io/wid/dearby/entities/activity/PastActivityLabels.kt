@@ -1,7 +1,12 @@
 package io.wid.dearby.entities.activity
 
+import io.wid.dearby.core.ScheduleLine
+import io.wid.dearby.core.feedLine
 import io.wid.dearby.entities.program.ProgramKind
+import io.wid.dearby.shared.lib.toCore
+import java.time.Instant
 import java.time.LocalDate
+import io.wid.dearby.core.RecruitmentStatus as CoreStatus
 
 /**
  * 지난 활동 묶음의 글(서버 activity.md "지난 활동 묶음", 시안 ⑥). 서버는 모집이 끝난 활동을 모두(활동이 진행 중이거나 앞둔 기수도) 이 묶음에
@@ -27,22 +32,21 @@ object PastActivityLabels {
     }
 
     /**
-     * 행의 상태 줄. 활동 기간의 끝이 오늘 전이면 `활동 종료`, 아니면(진행 중이거나 앞둔 기수) 모집 마감을 알 때 `모집 마감`이고,
-     * 둘 다 모르면 줄이 없다. 끝나지 않은 활동에 종료라고 쓰지 않으려는 것이다
+     * 행의 상태 줄(코어 `feedLine`): 활동 기간의 끝이 오늘 전이면 `활동 종료`, 아니면(진행 중이거나 앞둔 기수) 모집 마감을 알 때
+     * `모집 마감`이고, 둘 다 모르면 줄이 없다. 서버는 모집이 끝난 활동을 이 묶음에 주므로 모집 구분은 끝난 것으로 넘긴다
      */
-    fun statusLine(activity: ActivitySummary, today: LocalDate): String? {
-        val basis = basis(activity)
-        return when {
-            basis != null && basis.isActivityEnd && basis.day < today -> "활동 종료"
-            activity.recruitment.to != null -> "모집 마감"
-            else -> null
-        }
-    }
+    fun statusLine(activity: ActivitySummary, now: Instant): ScheduleLine? = feedLine(
+        CoreStatus.CLOSED,
+        activity.recruitment.from?.toCore(),
+        activity.recruitment.to?.toCore(),
+        activity.period.to?.date?.toCore(),
+        now.epochSecond,
+    )
 
     /** 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 조직 · 프로그램 → 종류 */
-    fun rowSpoken(activity: ActivitySummary, today: LocalDate): String {
+    fun rowSpoken(activity: ActivitySummary, now: Instant): String {
         val parts = mutableListOf(activity.name)
-        statusLine(activity, today)?.let { parts += it }
+        statusLine(activity, now)?.let { parts += it.spoken }
         parts += ActivityLabels.hostLine(activity.program)
         ProgramKind.label(activity.program.kind)?.let { parts += it }
         return parts.joinToString(", ")
