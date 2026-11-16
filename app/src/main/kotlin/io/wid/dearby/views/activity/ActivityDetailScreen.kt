@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,11 +52,13 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.Activity
+import io.wid.dearby.entities.activity.ActivityApi
 import io.wid.dearby.entities.activity.ActivityDetailState
 import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.JoinMode
 import io.wid.dearby.entities.activity.RecruitmentStatus
+import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.SaveType
@@ -94,6 +97,8 @@ fun ActivityDetailScreen(
     myActivities: MyActivityApi,
     session: StateFlow<SessionState>,
     requireSignIn: suspend () -> Boolean,
+    activityApi: ActivityApi,
+    rememberedTracks: RememberedTracks,
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -119,11 +124,21 @@ fun ActivityDetailScreen(
         )
     }
     val state by model.uiState.collectAsState()
+    // 선발 과정 · 일정 카드(서버 타임라인). 받지 못하면 지금의 일정 묶음으로 되돌아간다
+    val timelineModel = viewModel {
+        ActivityTimelineViewModel(activityId, activityApi, session, rememberedTracks)
+    }
+    val timeline by timelineModel.state.collectAsState()
     ActivityDetailContent(
         state = state,
+        timeline = timeline,
+        onPickTracks = timelineModel::pick,
         actions = remember(model) {
             DetailActions(
-                refresh = model::refresh,
+                refresh = {
+                    model.refresh()
+                    timelineModel.refresh()
+                },
                 choose = model::choose,
                 clearChoices = model::clearChoices,
                 noticeShown = model::noticeShown,
@@ -156,6 +171,8 @@ private class DetailActions(
 @Composable
 private fun ActivityDetailContent(
     state: ActivityDetailUiState,
+    timeline: TimelineState,
+    onPickTracks: (List<String>) -> Unit,
     actions: DetailActions,
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
@@ -229,6 +246,8 @@ private fun ActivityDetailContent(
                 PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = actions.refresh) {
                     Content(
                         state = state,
+                        timeline = timeline,
+                        onPickTracks = onPickTracks,
                         actions = actions,
                         bottom = reserve,
                         showNote = cta != null,
@@ -263,6 +282,8 @@ private fun ActivityDetailContent(
 @Composable
 private fun Content(
     state: ActivityDetailUiState,
+    timeline: TimelineState,
+    onPickTracks: (List<String>) -> Unit,
     actions: DetailActions,
     bottom: Dp,
     showNote: Boolean,
@@ -274,6 +295,7 @@ private fun Content(
     val today = seoulToday(now)
     val scope = rememberCoroutineScope()
     var pickerOpen by remember { mutableStateOf(false) }
+    var trackSheetOpen by rememberSaveable { mutableStateOf(false) }
     val picker = remember { BringIntoViewRequester() }
     // 카드의 "선택하기"는 머리의 구분 표시를 화면에 보이게 한 뒤 그 아래로 메뉴를 연다(시안 ③-h)
     val openPicker: () -> Unit = {
@@ -350,6 +372,37 @@ private fun Content(
                         onOpenLink = onOpenLink,
                         onChoose = openPicker,
                         onOpenProgram = onOpenProgram,
+                        schedule = when (timeline) {
+                            TimelineState.Loading -> {
+                                { TimelineLoadingCard() }
+                            }
+
+                            is TimelineState.Loaded -> {
+                                {
+                                    ActivityTimelineCards(
+                                        activity = detail.activity,
+                                        timeline = timeline.timeline,
+                                        today = today,
+                                        now = now,
+                                        onChoose = { trackSheetOpen = true },
+                                        onOpenLink = onOpenLink,
+                                    )
+                                }
+                            }
+
+                            TimelineState.Unavailable -> null
+                        },
+                    )
+                }
+                val loaded = timeline as? TimelineState.Loaded
+                if (trackSheetOpen && loaded != null && loaded.timeline.trackChoice.required) {
+                    TrackChoiceSheet(
+                        choice = loaded.timeline.trackChoice,
+                        onSubmit = {
+                            trackSheetOpen = false
+                            onPickTracks(it)
+                        },
+                        onDismiss = { trackSheetOpen = false },
                     )
                 }
                 if (showNote) {

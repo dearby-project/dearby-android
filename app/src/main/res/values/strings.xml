@@ -650,4 +650,19 @@
     <string name="push_channel_cards_description">누가 내 명함을 받았거나 명함을 줬을 때</string>
     <string name="push_channel_other">그 밖의 알림</string>
     <string name="push_channel_other_description">선발 결과 묻기와 그 밖의 알림</string>
+
+    <!-- 활동 상세의 선발 과정 · 일정 카드(서버 타임라인, 웹 · iOS와 같은 문구) -->
+    <string name="timeline_choose">트랙 고르기</string>
+    <string name="timeline_choose_prompt">트랙을 고르면 일정을 볼 수 있어요</string>
+    <string name="timeline_show_schedule">일정 보기</string>
+    <string name="timeline_my_track">내 트랙</string>
+    <string name="timeline_change">바꾸기</string>
+    <string name="timeline_track_change">트랙 바꾸기</string>
+    <string name="timeline_show_dates">날짜 보기</string>
+    <string name="timeline_collapse">접기</string>
+    <string name="timeline_expanded">펼침</string>
+    <string name="timeline_collapsed">접힘</string>
+    <string name="timeline_calendar_note">합격하면 일정이 내 캘린더에 자동으로 들어가요</string>
+    <string name="timeline_activity">활동</string>
+    <string name="timeline_online_link">%1$s 온라인 링크</string>
 </resources>

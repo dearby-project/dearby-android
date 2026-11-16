@@ -1,0 +1,17 @@
+{
+  "activityId": "aaaa0000-0000-4000-8000-000000000001",
+  "trackChoice": {"required": true,
+    "groups": [{"id": "6c000000-0000-4000-8000-000000000001", "label": "REGION", "name": "캠퍼스",
+      "tracks": [{"id": "6c000000-0000-4000-8000-000000000011", "name": "서울"}, {"id": "6c000000-0000-4000-8000-000000000012", "name": "대전"}]}],
+    "trackIds": ["6c000000-0000-4000-8000-000000000011"], "myTrackIds": null, "mine": false},
+  "datesHidden": false,
+  "selection": {"stages": [
+    {"id": "5a000000-0000-4000-8000-000000000011", "name": "서류", "steps": [], "announcement": {"scheduleId": "5a000000-0000-4000-8000-000000000011", "title": "서류 발표", "from": {"date": "{{D+20}}"}}},
+    {"id": "5a000000-0000-4000-8000-000000000012", "name": "면접", "steps": [{"scheduleId": "5a000000-0000-4000-8000-000000000013", "title": "면접", "from": {"date": "{{D+25}}", "time": "10:00"}}], "announcement": {"scheduleId": "5a000000-0000-4000-8000-000000000012", "title": "최종 발표", "from": {"date": "{{D+30}}"}}}
+  ], "currentStageId": null, "awaitingResult": false, "next": null},
+  "period": {"from": {"date": "{{D+40}}"}, "to": {"date": "{{D+120}}"}},
+  "schedules": [
+    {"id": "5b000000-0000-4000-8000-000000000011", "phase": "ACTIVITY", "title": "스터디", "from": {"date": "{{D+40}}", "time": "19:00"}, "to": {"date": "{{D+40}}", "time": "21:00"},
+     "repeat": {"frequency": "WEEKLY", "interval": 1, "weekdays": ["WEDNESDAY"]}, "place": {"short": "서울 강남"}}
+  ]
+}

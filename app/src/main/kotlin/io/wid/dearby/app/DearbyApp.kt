@@ -364,6 +364,8 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 myActivities = graph.myActivityApi,
                                 session = graph.session.state,
                                 requireSignIn = graph.signIn::requireSignIn,
+                                activityApi = graph.activityApi,
+                                rememberedTracks = graph.rememberedTracks,
                                 onOpenProgram = { programId ->
                                     navController.open(ProgramRoute(programId), entry)
                                 },

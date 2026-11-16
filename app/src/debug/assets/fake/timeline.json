@@ -1,0 +1,27 @@
+{
+  "activityId": "86d00000-0000-4000-8000-000000000001",
+  "trackChoice": {"required": false, "groups": [], "trackIds": [], "myTrackIds": [], "mine": true},
+  "datesHidden": false,
+  "selection": {
+    "stages": [
+      {"id": "5a000000-0000-4000-8000-000000000001", "name": "서류", "steps": [],
+       "announcement": {"scheduleId": "5a000000-0000-4000-8000-000000000001", "title": "서류 발표", "from": {"date": "{{D-6}}"}}, "status": "PASSED"},
+      {"id": "5a000000-0000-4000-8000-000000000003", "name": "코딩테스트",
+       "steps": [{"scheduleId": "5a000000-0000-4000-8000-000000000002", "title": "코딩테스트", "from": {"date": "{{D-2}}", "time": "14:00"}, "to": {"date": "{{D-2}}", "time": "16:00"}}],
+       "announcement": {"scheduleId": "5a000000-0000-4000-8000-000000000003", "title": "코딩테스트 발표", "from": {"date": "{{D+3}}"}}, "status": "CURRENT"},
+      {"id": "5a000000-0000-4000-8000-000000000005", "name": "면접",
+       "steps": [{"scheduleId": "5a000000-0000-4000-8000-000000000004", "title": "면접", "from": {"date": "{{D+10}}"}, "to": {"date": "{{D+12}}"}}],
+       "announcement": {"scheduleId": "5a000000-0000-4000-8000-000000000005", "title": "최종 발표", "from": {"date": "{{D+20}}"}}, "status": "UPCOMING"}
+    ],
+    "currentStageId": "5a000000-0000-4000-8000-000000000003",
+    "awaitingResult": true,
+    "next": {"kind": "ANNOUNCEMENT", "scheduleId": "5a000000-0000-4000-8000-000000000003", "at": {"date": "{{D+3}}"}}
+  },
+  "period": {"from": {"date": "{{D+30}}"}, "to": {"date": "{{D+150}}"}},
+  "schedules": [
+    {"id": "5b000000-0000-4000-8000-000000000001", "phase": "ACTIVITY", "title": "정규 수업", "from": {"date": "{{D+30}}", "time": "10:00"}, "to": {"date": "{{D+30}}", "time": "18:00"},
+     "repeat": {"frequency": "WEEKLY", "interval": 1, "weekdays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"]},
+     "place": {"short": "서울 강남"}, "onlineUrl": "https://meet.example.com/abc"},
+    {"id": "5b000000-0000-4000-8000-000000000002", "phase": "ACTIVITY", "title": "중간 발표", "from": {"date": "{{D+90}}", "time": "14:00"}}
+  ]
+}

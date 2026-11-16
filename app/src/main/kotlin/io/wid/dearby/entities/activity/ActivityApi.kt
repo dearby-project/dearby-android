@@ -46,6 +46,19 @@ class ActivityApi(private val api: ApiClient) {
         return api.get("/v1/activities/$id", authenticated = false)
     }
 
+    /**
+     * 활동의 타임라인(선발 과정 카드 · 일정 카드의 재료, participation.md "활동의 타임라인"). [trackIds]가 null이면 쿼리를 빼서
+     * 내 참가 기록의 구분으로(로그인했을 때) 계산하고, 빈 목록이면 아무것도 고르지 않은 것이다. 토큰이 있으면 내 진행 상태가 붙는다
+     * (로그아웃 상태면 세션이 Bearer를 붙이지 않는다)
+     */
+    suspend fun timeline(id: String, trackIds: List<String>?): ActivityTimeline {
+        require(isUuid(id))
+        val query = trackIds?.let { ids ->
+            mapOf("trackIds" to ids.filter(::isUuid).joinToString(","))
+        }
+        return api.get("/v1/activities/$id/timeline", query = query.orEmpty())
+    }
+
     companion object {
         const val PAGE_SIZE = 20
     }

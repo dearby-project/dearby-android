@@ -7,6 +7,7 @@ import io.wid.dearby.entities.activity.ActivityDetailStore
 import io.wid.dearby.entities.activity.ActivityFeedStore
 import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.activity.RecruitmentStatus
+import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.identity.IdentityApi
@@ -102,6 +103,9 @@ class AppGraph(app: Application) {
         firstSize = DiscoverApi.PREVIEW_SIZE,
     )
     val activityDetails = ActivityDetailStore(activityApi, scope)
+
+    // 활동 상세의 일정 카드에서 고른 트랙(기기에 활동 id로 기억)
+    val rememberedTracks = RememberedTracks(app)
 
     // 프로그램 · 조직 화면. 화면마다 ViewModel이 불러온다(공개 조회라 로그아웃해도 비우지 않는다)
     val programApi = ProgramApi(api)
