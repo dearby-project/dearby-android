@@ -1,0 +1,35 @@
+{
+  "items": [
+    {
+      "userId": "u-yuna",
+      "handle": "yuna",
+      "name": "최유나",
+      "imageUrl": null,
+      "bio": "프로덕트 디자인을 해요",
+      "teamId": null,
+      "teamName": null,
+      "optedOut": null
+    },
+    {
+      "userId": "u-minjun",
+      "handle": "minjun",
+      "name": "민준",
+      "imageUrl": null,
+      "bio": "데이터 분석과 ML을 공부해요",
+      "teamId": null,
+      "teamName": null,
+      "optedOut": null
+    },
+    {
+      "userId": "u-seojun",
+      "handle": "seojun",
+      "name": "이서준",
+      "imageUrl": null,
+      "bio": null,
+      "teamId": "7a000000-0000-4000-8000-000000000002",
+      "teamName": "베타",
+      "optedOut": null
+    }
+  ],
+  "totalCount": 3
+}

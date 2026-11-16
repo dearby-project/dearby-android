@@ -128,6 +128,14 @@ data object AffiliationsRoute
 @Serializable
 data object CalendarSubscriptionRoute
 
+/** 팀 화면(활동 상세의 `팀` 카드에서 내 팀) */
+@Serializable
+data class TeamRoute(val activityId: String)
+
+/** 팀 찾기(활동 안 팀 꾸리기 기간) */
+@Serializable
+data class TeamFindRoute(val activityId: String)
+
 /** 설정 › 차단한 사람 */
 @Serializable
 data object BlockedUsersRoute
@@ -145,7 +153,7 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
             hasRoute<NotificationsRoute>() || hasRoute<NotificationSettingsRoute>() ||
             hasRoute<CalendarSubscriptionRoute>() || hasRoute<MyTimetableRoute>() ||
             hasRoute<ParticipantsRoute>() || hasRoute<AffiliationsRoute>() ||
-            hasRoute<BlockedUsersRoute>()
+            hasRoute<BlockedUsersRoute>() || hasRoute<TeamRoute>() || hasRoute<TeamFindRoute>()
         )
 
 val DearbyTab.route: Any

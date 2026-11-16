@@ -36,6 +36,8 @@ import io.wid.dearby.entities.project.ProjectApi
 import io.wid.dearby.entities.session.AccountApi
 import io.wid.dearby.entities.session.Session
 import io.wid.dearby.entities.session.SessionState
+import io.wid.dearby.entities.team.TeamApi
+import io.wid.dearby.entities.team.TeamStore
 import io.wid.dearby.entities.timetable.TimetableApi
 import io.wid.dearby.entities.timetable.TodayStore
 import io.wid.dearby.features.affiliation.AffiliationVerifier
@@ -110,6 +112,9 @@ class AppGraph(app: Application) {
 
     // 앱 참여 신청과 지원서 질문(활동 상세의 참여 막대)
     val applications = ApplicationApi(api)
+
+    // 팀(활동 상세의 팀 카드 · 팀 화면 · 팀 찾기). 활동 id 열쇠, 로그아웃하면 비운다
+    val teams = TeamStore(TeamApi(api))
 
     // 캘린더 구독 주소(설정)
     val calendarFeeds = CalendarFeedApi(api)
@@ -279,6 +284,7 @@ class AppGraph(app: Application) {
                     github.clear()
                     identities.clear()
                     blocks.clear()
+                    teams.clear()
                     myActivities.clear()
                     profileActivities.clear()
                     notifications.clear()

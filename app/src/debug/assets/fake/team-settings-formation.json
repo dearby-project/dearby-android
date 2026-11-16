@@ -1,0 +1,21 @@
+{
+  "applyMode": "EITHER",
+  "minMembers": 2,
+  "maxMembers": 4,
+  "inActivity": true,
+  "formation": {
+    "from": null,
+    "to": null
+  },
+  "formationPeriod": {
+    "from": {
+      "date": "{{D-1}}",
+      "time": null
+    },
+    "to": {
+      "date": "{{D+13}}",
+      "time": null
+    }
+  },
+  "formationOpen": true
+}

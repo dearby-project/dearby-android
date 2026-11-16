@@ -1,4 +1,4 @@
-package io.wid.dearby.views.activity
+package io.wid.dearby.features.joinactivity
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -13,6 +13,7 @@ import io.wid.dearby.entities.application.MyApplication
 import io.wid.dearby.entities.application.QuestionKind
 import io.wid.dearby.entities.myactivity.ApprovalStatus
 import io.wid.dearby.entities.myactivity.MyActivity
+import io.wid.dearby.entities.team.ui.teamFailureText
 import io.wid.dearby.shared.api.ApiException
 import io.wid.dearby.shared.lib.takeCodePoints
 import kotlinx.coroutines.CancellationException
@@ -41,7 +42,30 @@ enum class ApplicationMode {
 data class AnswerDraft(val text: String = "", val choices: List<String> = emptyList())
 
 /** 신청이 끝나고 화면이 한 번 알릴 말 */
-enum class ApplicationDone { Applied, Confirmed, TracksChanged, AnswersChanged }
+enum class ApplicationDone {
+    Applied,
+    Confirmed,
+    TracksChanged,
+    AnswersChanged,
+    TeamApplied,
+    TeamChanged,
+}
+
+/**
+ * 신청 시트의 지원 방식 묶음(서버 team.md "팀으로 지원하기"): 내가 팀장인 지원 전 팀. [allowsIndividual]이면 `혼자 지원`도 고를 수 있다
+ * (개인 또는 팀을 받는 활동). 팀으로 지원하면 팀원마다 신청이 생기고 고른 트랙과 답이 팀원 모두에게 간다
+ */
+data class TeamApplyOption(
+    val name: String,
+    val memberCount: Int,
+    val minMembers: Int?,
+    val maxMembers: Int?,
+    val allowsIndividual: Boolean,
+) {
+    val validSize: Boolean
+        get() = (minMembers?.let { memberCount >= it } ?: true) &&
+            (maxMembers?.let { memberCount <= it } ?: true)
+}
 
 data class ApplicationUiState(
     /** 열린 시트. 닫혀 있으면 null */
@@ -69,6 +93,10 @@ data class ApplicationUiState(
     val mine: MyApplication? = null,
     val mineOpen: Boolean = false,
     val mineFailed: Boolean = false,
+    /** 팀장인 지원 전 팀(지원 방식 묶음). 없으면 null */
+    val team: TeamApplyOption? = null,
+    /** 팀으로 보낸다(팀으로 지원하거나 팀으로 낸 신청을 팀장이 바꿈) */
+    val asTeam: Boolean = false,
 )
 
 /**
@@ -85,7 +113,13 @@ class ApplicationViewModel(private val activityId: String, private val api: Appl
     /**
      * 시트를 연다. [record]가 있으면 그 트랙을, 낸 답이 있으면 그 답을 미리 채운다(거절 뒤 다시 신청 · 답 고치기)
      */
-    fun open(mode: ApplicationMode, activity: Activity, record: MyActivity?) {
+    fun open(
+        mode: ApplicationMode,
+        activity: Activity,
+        record: MyActivity?,
+        team: TeamApplyOption? = null,
+        asTeam: Boolean = false,
+    ) {
         val prefill = activity.trackGroups.filter { it.mode == TRACK_MODE_APPLY }
             .mapNotNull { group ->
                 group.tracks.firstOrNull { it.id in record?.trackIds.orEmpty() }
@@ -94,6 +128,8 @@ class ApplicationViewModel(private val activityId: String, private val api: Appl
         _state.update {
             it.copy(
                 mode = mode,
+                team = team,
+                asTeam = asTeam,
                 // 기록이 없으면(처음 신청) 닫기 전에 고른 것을 그대로 둔다
                 tracks = prefill.ifEmpty { it.tracks },
                 error = null,
@@ -146,6 +182,10 @@ class ApplicationViewModel(private val activityId: String, private val api: Appl
         viewModelScope.launch { loadQuestions() }
     }
 
+    fun setAsTeam(on: Boolean) = _state.update {
+        it.copy(asTeam = on, error = null, errorDetail = null)
+    }
+
     fun chooseTrack(groupId: String, trackId: String) = _state.update {
         it.copy(tracks = it.tracks + (groupId to trackId), error = null, errorDetail = null)
     }
@@ -183,7 +223,12 @@ class ApplicationViewModel(private val activityId: String, private val api: Appl
     }
 
     /** 보낸다. 앱에서 막을 수 있는 것(고르지 않은 트랙, 비운 필수 답, https가 아닌 링크)은 칸에 보이고 보내지 않는다 */
-    fun submit(activity: Activity, onRecord: (MyActivity) -> Unit) {
+    fun submit(
+        activity: Activity,
+        onRecord: (MyActivity) -> Unit,
+        /** 팀으로 보낼 때(서버 `POST /v1/teams/{id}/application`). 실패는 그대로 던진다 */
+        onTeamApply: (suspend (List<String>, List<ApplicationAnswer>?) -> Unit)? = null,
+    ) {
         val now = _state.value
         val mode = now.mode ?: return
         if (now.sending) return
@@ -221,6 +266,32 @@ class ApplicationViewModel(private val activityId: String, private val api: Appl
             }
         } else {
             null
+        }
+        if (now.asTeam && onTeamApply != null) {
+            if (mode == ApplicationMode.Apply && now.team?.validSize == false) return
+            _state.update { it.copy(sending = true, error = null, errorDetail = null) }
+            viewModelScope.launch {
+                try {
+                    withContext(NonCancellable) { onTeamApply(trackIds, answers) }
+                    val done = if (mode == ApplicationMode.Apply) {
+                        ApplicationDone.TeamApplied
+                    } else {
+                        ApplicationDone.TeamChanged
+                    }
+                    _state.update { it.copy(mode = null, done = done) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (e is ApiException && e.code == "TRACK_FULL") {
+                        fail(e)
+                    } else {
+                        _state.update { it.copy(error = teamFailureText(e), errorDetail = null) }
+                    }
+                } finally {
+                    _state.update { it.copy(sending = false) }
+                }
+            }
+            return
         }
         _state.update { it.copy(sending = true, error = null, errorDetail = null) }
         viewModelScope.launch {

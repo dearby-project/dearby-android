@@ -66,6 +66,7 @@ import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.RelatingActivity
 import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.application.ApplicationAnswer
 import io.wid.dearby.entities.application.ApplicationApi
 import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.calendar.CalendarFileApi
@@ -77,9 +78,24 @@ import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.SaveType
 import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.session.SessionState
+import io.wid.dearby.entities.team.Team
+import io.wid.dearby.entities.team.TeamApplyMode
+import io.wid.dearby.entities.team.TeamState
+import io.wid.dearby.entities.team.TeamStore
 import io.wid.dearby.entities.timetable.Timetable
 import io.wid.dearby.entities.timetable.TimetableApi
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
+import io.wid.dearby.features.joinactivity.ApplicationDone
+import io.wid.dearby.features.joinactivity.ApplicationMode
+import io.wid.dearby.features.joinactivity.ApplicationSheet
+import io.wid.dearby.features.joinactivity.ApplicationViewModel
+import io.wid.dearby.features.joinactivity.JoinBar
+import io.wid.dearby.features.joinactivity.MyApplicationSheet
+import io.wid.dearby.features.joinactivity.TeamApplyOption
+import io.wid.dearby.features.joinactivity.joinsInApp
+import io.wid.dearby.features.team.TeamEditSheet
+import io.wid.dearby.features.team.TeamSection
+import io.wid.dearby.features.team.attempt
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.webUrlOrNull
@@ -140,6 +156,10 @@ fun ActivityDetailScreen(
     onOpenCalendar: (() -> Unit)? = null,
     /** 앱 참여 신청(앱에서 신청받는 활동의 참여 막대). null이면 막대가 없다 */
     applications: ApplicationApi? = null,
+    /** 팀(서버 team.md). null이면 팀 카드 · 팀으로 지원이 없다 */
+    teams: TeamStore? = null,
+    onOpenTeam: () -> Unit = {},
+    onOpenTeamFind: () -> Unit = {},
 ) {
     val model = viewModel {
         ActivityDetailViewModel(
@@ -186,7 +206,27 @@ fun ActivityDetailScreen(
     val applicationModel = applications?.let { api ->
         viewModel { ApplicationViewModel(activityId, api) }
     }
+    // 팀: 화면에 돌아올 때마다(팀 화면에서 바꿨을 수 있다) 다시 받는다
+    val userId = (session.collectAsState().value as? SessionState.SignedIn)?.userId
+    val teamStates = teams?.states?.collectAsState()?.value
+    LaunchedEffect(teams, signedIn, shareVersion) { teams?.load(activityId, signedIn) }
+    val teamHooks = teams?.let { store ->
+        TeamHooks(
+            store = store,
+            state = teamStates?.get(activityId) ?: TeamState(),
+            userId = userId,
+            requireSignIn = requireSignIn,
+            onOpenTeam = onOpenTeam,
+            onOpenFind = onOpenTeamFind,
+            applyAsTeam = { trackIds, answers ->
+                store.apply(activityId, trackIds, answers)
+                // 팀원마다 신청이 생겼다: 내 기록을 다시 받는다
+                model.refresh()
+            },
+        )
+    }
     ActivityDetailContent(
+        team = teamHooks,
         application = applicationModel?.let {
             JoinActions(
                 model = it,
@@ -242,6 +282,30 @@ fun ActivityDetailScreen(
     )
 }
 
+// 팀 카드와 참여 막대의 팀 동작
+private class TeamHooks(
+    val store: TeamStore,
+    val state: TeamState,
+    val userId: String?,
+    val requireSignIn: suspend () -> Boolean,
+    val onOpenTeam: () -> Unit,
+    val onOpenFind: () -> Unit,
+    val applyAsTeam: suspend (List<String>, List<ApplicationAnswer>?) -> Unit,
+) {
+    /** 내가 팀장인 지원 전 팀 */
+    val leadingTeam: Team? get() = state.myTeam?.takeIf { state.isLeader(userId) && it.preApply }
+
+    fun option(): TeamApplyOption? = leadingTeam?.let {
+        TeamApplyOption(
+            name = it.name,
+            memberCount = it.members.size,
+            minMembers = it.minMembers,
+            maxMembers = it.maxMembers,
+            allowsIndividual = state.settings?.mode != TeamApplyMode.TEAM,
+        )
+    }
+}
+
 // 앱 참여 신청의 동작. 신청 응답(내 활동)은 [onRecord]로 상세에 넘긴다
 private class JoinActions(
     val model: ApplicationViewModel,
@@ -268,6 +332,7 @@ private class DetailActions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActivityDetailContent(
+    team: TeamHooks?,
     application: JoinActions?,
     state: ActivityDetailUiState,
     curriculum: CurriculumState,
@@ -330,6 +395,27 @@ private fun ActivityDetailContent(
     val reserve = if (barShown) barHeight else 0.dp
     val applicationState = joinBar?.model?.state?.collectAsState()?.value
     var confirmingCancel by rememberSaveable { mutableStateOf(false) }
+    var creatingTeam by rememberSaveable { mutableStateOf(false) }
+    if (creatingTeam && team != null) {
+        val activityId = state.activity?.id
+        TeamEditSheet(
+            title = stringResource(R.string.team_create),
+            saveLabel = stringResource(R.string.team_create_save),
+            onSave = { name, intro ->
+                attempt {
+                    team.store.create(activityId ?: return@attempt, name, intro.ifEmpty { null })
+                }
+                    .also {
+                        if (it ==
+                            null
+                        ) {
+                            showMessage(context.getString(R.string.team_created, name))
+                        }
+                    }
+            },
+            onDismiss = { creatingTeam = false },
+        )
+    }
     if (joinBar != null) {
         LaunchedEffect(joinBar.model) { joinBar.model.prefetchQuestions() }
         val doneText = applicationState?.done?.let { stringResource(applicationDoneText(it)) }
@@ -393,6 +479,24 @@ private fun ActivityDetailContent(
                         onOpenProgram = onOpenProgram,
                         onOpenActivity = onOpenActivity,
                         upcomingExtra = { id, tile -> upcomingExtra(id, showMessage, tile) },
+                        teamCard = team?.let { hooks ->
+                            {
+                                val activity = state.activity
+                                if (activity != null) {
+                                    TeamSection(
+                                        activity = activity,
+                                        state = hooks.state,
+                                        store = hooks.store,
+                                        userId = hooks.userId,
+                                        record = state.record,
+                                        requireSignIn = hooks.requireSignIn,
+                                        showMessage = showMessage,
+                                        onOpenTeam = hooks.onOpenTeam,
+                                        onOpenFind = hooks.onOpenFind,
+                                    )
+                                }
+                            }
+                        },
                         calendarTiles = calendarTiles(
                             calendarFiles,
                             onOpenCalendar,
@@ -419,19 +523,39 @@ private fun ActivityDetailContent(
                             scope.launch {
                                 // 로그인을 거쳐 왔으면 기록이 오기를 기다리지 않고 연다(신청은 서버가 다시 본다)
                                 if (joinBar.requireSignIn()) {
+                                    val option = team?.option()
                                     joinBar.model.open(
                                         ApplicationMode.Apply,
                                         joinActivity,
                                         state.record,
+                                        team = option,
+                                        asTeam = option != null,
                                     )
                                 }
                             }
                         },
                         onChangeTracks = {
-                            joinBar.model.open(ApplicationMode.Tracks, joinActivity, state.record)
+                            joinBar.model.open(
+                                ApplicationMode.Tracks,
+                                joinActivity,
+                                state.record,
+                                asTeam = state.record?.teamId != null,
+                            )
                         },
                         onOpenMine = joinBar.model::openMine,
                         onCancel = { confirmingCancel = true },
+                        teamMode = team?.state?.settings?.mode ?: TeamApplyMode.INDIVIDUAL,
+                        myTeam = team?.state?.myTeam,
+                        isLeader = team?.state?.isLeader(team.userId) == true,
+                        onCreateTeam = {
+                            scope.launch {
+                                if (team?.requireSignIn?.invoke() ==
+                                    true
+                                ) {
+                                    creatingTeam = true
+                                }
+                            }
+                        },
                     )
                 }
                 ApplicationSheet(
@@ -441,7 +565,14 @@ private fun ActivityDetailContent(
                     onText = joinBar.model::onText,
                     onChoice = joinBar.model::onChoice,
                     onRetryQuestions = joinBar.model::retryQuestions,
-                    onSubmit = { joinBar.model.submit(joinActivity, joinBar.onRecord) },
+                    onAsTeam = joinBar.model::setAsTeam,
+                    onSubmit = {
+                        joinBar.model.submit(
+                            joinActivity,
+                            joinBar.onRecord,
+                            onTeamApply = team?.applyAsTeam,
+                        )
+                    },
                     onDismiss = joinBar.model::close,
                 )
                 if (applicationState.mineOpen) {
@@ -452,7 +583,12 @@ private fun ActivityDetailContent(
                             joinActivity.recruitmentStatus == RecruitmentStatus.Open,
                         onEdit = {
                             joinBar.model.closeMine()
-                            joinBar.model.open(ApplicationMode.Answers, joinActivity, state.record)
+                            joinBar.model.open(
+                                ApplicationMode.Answers,
+                                joinActivity,
+                                state.record,
+                                asTeam = state.record?.teamId != null,
+                            )
                         },
                         onDismiss = joinBar.model::closeMine,
                     )
@@ -529,6 +665,7 @@ private fun Content(
     onOpenActivity: (String) -> Unit,
     upcomingExtra: @Composable (activityId: String, modifier: Modifier) -> Unit,
     calendarTiles: List<@Composable (Activity, Modifier) -> Unit>,
+    teamCard: (@Composable () -> Unit)? = null,
 ) {
     val now by rememberNow()
     val today = seoulToday(now)
@@ -654,6 +791,7 @@ private fun Content(
                                     onRecord = actions.recordStage,
                                 )
                             }
+                            teamCard?.invoke()
                             ParticipantsEntry(myShare, onOpenParticipants)
                             RelatedActivitiesCard(
                                 related = detail.activity.related,
@@ -770,6 +908,8 @@ private fun applicationDoneText(done: ApplicationDone): Int = when (done) {
     ApplicationDone.Confirmed -> R.string.apply_done_confirmed
     ApplicationDone.TracksChanged -> R.string.apply_done_tracks
     ApplicationDone.AnswersChanged -> R.string.apply_done_answers
+    ApplicationDone.TeamApplied -> R.string.team_applied
+    ApplicationDone.TeamChanged -> R.string.team_apply_changed
 }
 
 private class CallToAction(val title: Int, val url: String)

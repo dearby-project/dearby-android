@@ -1,0 +1,27 @@
+{
+  "id": "7e000000-0000-4000-8000-000000000009",
+  "kind": "INVITE",
+  "status": "PENDING",
+  "team": {
+    "id": "7a000000-0000-4000-8000-000000000002",
+    "activityId": "eeee0000-0000-4000-8000-000000000001",
+    "name": "베타",
+    "origin": "PRE_APPLY"
+  },
+  "user": {
+    "userId": "fake-user",
+    "handle": "doyun",
+    "name": "도윤",
+    "imageUrl": null
+  },
+  "sender": {
+    "userId": "u-seojun",
+    "handle": "seojun",
+    "name": "이서준",
+    "imageUrl": null
+  },
+  "message": "같이 해커톤 나가요! 백엔드 맡아 주실 수 있을까요?",
+  "reply": null,
+  "createdAt": "2026-11-17T01:00:00Z",
+  "answeredAt": null
+}

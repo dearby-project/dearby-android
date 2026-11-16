@@ -1,0 +1,61 @@
+{
+  "id": "7a000000-0000-4000-8000-000000000001",
+  "activityId": "eeee0000-0000-4000-8000-000000000001",
+  "name": "알파",
+  "intro": "앱과 백엔드를 함께 만드는 팀이에요",
+  "origin": "PRE_APPLY",
+  "status": "FORMING",
+  "leaderId": "fake-user",
+  "members": [
+    {
+      "userId": "fake-user",
+      "handle": "doyun",
+      "name": "도윤",
+      "imageUrl": null,
+      "leader": true,
+      "joinedAt": "2026-11-16T10:00:00Z"
+    },
+    {
+      "userId": "u-haneul",
+      "handle": "haneul",
+      "name": "김하늘",
+      "imageUrl": null,
+      "leader": false,
+      "joinedAt": "2026-11-16T10:00:00Z"
+    }
+  ],
+  "invitations": [
+    {
+      "id": "7e000000-0000-4000-8000-000000000001",
+      "kind": "INVITE",
+      "status": "PENDING",
+      "team": {
+        "id": "7a000000-0000-4000-8000-000000000001",
+        "activityId": "eeee0000-0000-4000-8000-000000000001",
+        "name": "알파",
+        "origin": "PRE_APPLY"
+      },
+      "user": {
+        "userId": "u-yuna",
+        "handle": "yuna",
+        "name": "최유나",
+        "imageUrl": null
+      },
+      "sender": {
+        "userId": "fake-user",
+        "handle": "doyun",
+        "name": "도윤",
+        "imageUrl": null
+      },
+      "message": "디자인 맡아 주세요",
+      "reply": null,
+      "createdAt": "2026-11-17T02:00:00Z",
+      "answeredAt": null
+    }
+  ],
+  "minMembers": 2,
+  "maxMembers": 4,
+  "editable": true,
+  "appliedAt": null,
+  "createdAt": "2026-11-16T10:00:00Z"
+}
