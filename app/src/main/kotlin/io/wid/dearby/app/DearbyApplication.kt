@@ -12,6 +12,7 @@ import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.calendar.CalendarFeedApi
 import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.category.CategoryApi
+import io.wid.dearby.entities.contactshare.ContactShareApi
 import io.wid.dearby.entities.identity.IdentityApi
 import io.wid.dearby.entities.identity.IdentityStore
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
@@ -92,6 +93,9 @@ class AppGraph(app: Application) {
 
     // 챕터와 과제(활동 상세)
     val assignmentApi = AssignmentApi(api)
+
+    // 참가자 목록에서 공유
+    val contactShare = ContactShareApi(api)
 
     // 캘린더 구독 주소(설정)
     val calendarFeeds = CalendarFeedApi(api)

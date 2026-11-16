@@ -116,6 +116,10 @@ data class TimetableRoute(val activityId: String, val mode: String? = null)
 @Serializable
 data object MyTimetableRoute
 
+/** 참가자 목록(활동 상세의 `참가자` 줄). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
+@Serializable
+data class ParticipantsRoute(val activityId: String)
+
 /** 캘린더 구독(설정 › 환경설정 › 캘린더 구독) */
 @Serializable
 data object CalendarSubscriptionRoute
@@ -131,7 +135,8 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
             hasRoute<ReceivedCardRoute>() || hasRoute<MyCardsRoute>() ||
             hasRoute<CardEditRoute>() ||
             hasRoute<NotificationsRoute>() || hasRoute<NotificationSettingsRoute>() ||
-            hasRoute<CalendarSubscriptionRoute>() || hasRoute<MyTimetableRoute>()
+            hasRoute<CalendarSubscriptionRoute>() || hasRoute<MyTimetableRoute>() ||
+            hasRoute<ParticipantsRoute>()
         )
 
 val DearbyTab.route: Any

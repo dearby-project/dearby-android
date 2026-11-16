@@ -809,4 +809,37 @@
     <string name="related_series">%1$s 시리즈 · 지금 회차</string>
     <string name="related_by_member">회원이 연 활동</string>
     <string name="related_not_host">이 활동의 호스트가 운영하지 않아요</string>
+
+    <!-- 참가자 목록에서 공유(contact-share.md, 계약 02 "참가자 목록에서 공유") -->
+    <string name="participants_title">참가자 목록</string>
+    <string name="participants_entry_shown">목록에 나를 보이는 중이에요</string>
+    <string name="participants_entry_hidden">목록에 나를 보이면 서로 명함을 건넬 수 있어요</string>
+    <string name="participants_show">목록에 나 보이기</string>
+    <string name="participants_show_note">목록을 켠 참가자와 호스트에게 내 닉네임과 사진이 보여요</string>
+    <string name="participants_note">서로 켠 사람끼리만 목록을 봐요. 명함은 내가 고른 사람에게만 나가요</string>
+    <string name="participants_show_title">목록에 나를 보일까요?</string>
+    <string name="participants_show_message">같은 활동에서 목록을 켠 참가자와 호스트에게 내 닉네임과 사진이 보여요. 서로 켠 사람끼리만 목록을 봐요. 이미 상대가 받아 간 명함은 거둘 수 있지만 사본이 남을 수 있어요.</string>
+    <string name="participants_show_confirm">켜기</string>
+    <string name="participants_later">나중에</string>
+    <string name="participants_off">목록에 나 보이기를 켜면 참가자를 볼 수 있어요</string>
+    <string name="participants_empty">아직 목록에 보이는 참가자가 없어요</string>
+    <string name="participants_load_failed">참가자 목록을 불러오지 못했어요</string>
+    <string name="participants_give">명함 주기</string>
+    <string name="participants_gave">명함 줌</string>
+    <string name="participants_change">건넬 명함 바꾸기</string>
+    <string name="participants_revoke">거두기</string>
+    <string name="participants_more">%1$s님에게 건넨 명함</string>
+    <string name="participants_pick_title">%1$s님에게 줄 명함</string>
+    <string name="participants_pick_description">고른 명함을 건네요. 나중에 바꾸거나 거둘 수 있어요</string>
+    <string name="participants_given">%1$s님에게 명함을 줬어요</string>
+    <string name="participants_changed">건넨 명함을 바꿨어요</string>
+    <string name="participants_revoked">건넨 명함을 거뒀어요</string>
+    <string name="participants_revoke_title">명함을 거둘까요?</string>
+    <string name="participants_revoke_message">거두면 %1$s님에게는 공개 프로필만 보여요. 이미 본 내용은 되돌릴 수 없어요</string>
+    <string name="participants_disabled">호스트가 참가자 목록을 껐어요</string>
+    <string name="participants_closed">참가자 목록이 닫혔어요</string>
+    <string name="participants_not_participant">확정된 참가자만 목록에 보일 수 있어요</string>
+    <string name="participants_not_in_list">그 참가자는 이제 목록에 없어요</string>
+    <string name="participants_rate_limited">요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="participants_failed">명함을 주지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
 </resources>

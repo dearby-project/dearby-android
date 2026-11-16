@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
@@ -63,6 +64,8 @@ import io.wid.dearby.entities.activity.RelatingActivity
 import io.wid.dearby.entities.activity.RememberedTracks
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.assignment.AssignmentApi
+import io.wid.dearby.entities.contactshare.ContactShareApi
+import io.wid.dearby.entities.contactshare.MyContactShare
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.SaveType
 import io.wid.dearby.entities.profile.ProfileSaveFailure
@@ -108,6 +111,8 @@ fun ActivityDetailScreen(
     assignmentApi: AssignmentApi,
     initialAssignmentId: String?,
     onOpenTimetable: (choose: Boolean) -> Unit,
+    contactShareApi: ContactShareApi,
+    onOpenParticipants: () -> Unit,
     onOpenProgram: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -141,6 +146,15 @@ fun ActivityDetailScreen(
     val timeline by timelineModel.state.collectAsState()
     // 시간표 요약(없거나 받지 못하면 카드가 없다). 로그인 상태가 바뀌면 참가 여부가 달라진다
     val signedIn = session.collectAsState().value is SessionState.SignedIn
+    // 참가자 목록 줄: 로그인했을 때 내 공유 상태(호스트가 켰는지 · 내가 확정된 참가자인지). 화면에 돌아올 때마다 새로 받는다
+    var shareVersion by remember { mutableStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        shareVersion++
+        onPauseOrDispose {}
+    }
+    val myShare by produceState<MyContactShare?>(null, activityId, signedIn, shareVersion) {
+        value = if (signedIn) runCatching { contactShareApi.mine(activityId) }.getOrNull() else null
+    }
     // 이 활동을 관련 활동으로 고른 활동들(받지 못하면 없는 것으로 둔다)
     val relating by produceState(emptyList<RelatingActivity>(), activityId) {
         value = runCatching { activityApi.relatingActivities(activityId) }.getOrDefault(emptyList())
@@ -157,6 +171,8 @@ fun ActivityDetailScreen(
         curriculumModel = curriculumModel,
         initialAssignmentId = initialAssignmentId,
         relating = relating,
+        myShare = myShare,
+        onOpenParticipants = onOpenParticipants,
         timetable = timetable,
         onOpenTimetable = onOpenTimetable,
         timeline = timeline,
@@ -211,6 +227,8 @@ private fun ActivityDetailContent(
     curriculumModel: CurriculumViewModel,
     initialAssignmentId: String?,
     relating: List<RelatingActivity>,
+    myShare: MyContactShare?,
+    onOpenParticipants: () -> Unit,
     timetable: Timetable?,
     onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
@@ -293,6 +311,8 @@ private fun ActivityDetailContent(
                         curriculumModel = curriculumModel,
                         initialAssignmentId = initialAssignmentId,
                         relating = relating,
+                        myShare = myShare,
+                        onOpenParticipants = onOpenParticipants,
                         timetable = timetable,
                         onOpenTimetable = onOpenTimetable,
                         timeline = timeline,
@@ -336,6 +356,8 @@ private fun Content(
     curriculumModel: CurriculumViewModel,
     initialAssignmentId: String?,
     relating: List<RelatingActivity>,
+    myShare: MyContactShare?,
+    onOpenParticipants: () -> Unit,
     timetable: Timetable?,
     onOpenTimetable: (Boolean) -> Unit,
     timeline: TimelineState,
@@ -468,6 +490,7 @@ private fun Content(
                                     onRecord = actions.recordStage,
                                 )
                             }
+                            ParticipantsEntry(myShare, onOpenParticipants)
                             RelatedActivitiesCard(
                                 related = detail.activity.related,
                                 relating = relating,

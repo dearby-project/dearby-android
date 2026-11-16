@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -48,6 +49,7 @@ import io.wid.dearby.app.navigation.NotificationSettingsRoute
 import io.wid.dearby.app.navigation.NotificationsRoute
 import io.wid.dearby.app.navigation.OpenActivitiesRoute
 import io.wid.dearby.app.navigation.OrganizationRoute
+import io.wid.dearby.app.navigation.ParticipantsRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
@@ -88,6 +90,8 @@ import io.wid.dearby.views.notifications.NotificationsScreen
 import io.wid.dearby.views.notifications.NotificationsViewModel
 import io.wid.dearby.views.openactivities.OpenActivitiesScreen
 import io.wid.dearby.views.organization.OrganizationScreen
+import io.wid.dearby.views.participants.ParticipantsScreen
+import io.wid.dearby.views.participants.ParticipantsViewModel
 import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.views.profileedit.ProfileEditScreen
 import io.wid.dearby.views.program.ProgramScreen
@@ -376,6 +380,27 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onBack = { navController.back(entry) },
                         )
                     }
+                    composable<ParticipantsRoute> { entry ->
+                        val activityId = entry.toRoute<ParticipantsRoute>().activityId
+                        val model = viewModel {
+                            ParticipantsViewModel(activityId, graph.contactShare, graph.cardApi)
+                        }
+                        // 명함을 만들고 돌아오면 다시 받는다
+                        LifecycleResumeEffect(Unit) {
+                            model.refresh()
+                            onPauseOrDispose {}
+                        }
+                        ParticipantsScreen(
+                            model = model,
+                            onBack = { navController.back(entry) },
+                            onOpenReceived = { received -> openReceived(received, false, entry) },
+                            onOpenProfile = { handle ->
+                                navController.open(UserProfileRoute(handle), entry)
+                            },
+                            onOpenMyCards = { navController.open(MyCardsRoute, entry) },
+                            onCreateCard = { navController.open(CardEditRoute(), entry) },
+                        )
+                    }
                     composable<CalendarSubscriptionRoute> { entry ->
                         CalendarSubscriptionScreen(
                             api = graph.calendarFeeds,
@@ -423,6 +448,10 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 rememberedTracks = graph.rememberedTracks,
                                 timetableApi = graph.timetableApi,
                                 assignmentApi = graph.assignmentApi,
+                                contactShareApi = graph.contactShare,
+                                onOpenParticipants = {
+                                    navController.open(ParticipantsRoute(id), entry)
+                                },
                                 initialAssignmentId = detailRoute.assignmentId,
                                 onOpenTimetable = { choose ->
                                     navController.open(

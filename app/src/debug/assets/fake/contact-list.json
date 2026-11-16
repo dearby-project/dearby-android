@@ -1,0 +1,29 @@
+{
+ "items": [
+  {
+   "handle": "haneul",
+   "name": "김하늘",
+   "imageUrl": null,
+   "selfRecorded": false,
+   "givenCardId": null,
+   "receivedCardId": "3d06a2bf-0000-4000-8000-000000000001"
+  },
+  {
+   "handle": "seojun",
+   "name": "이서준",
+   "imageUrl": null,
+   "selfRecorded": true,
+   "givenCardId": "8a990000-0000-4000-8000-000000000001",
+   "receivedCardId": null
+  },
+  {
+   "handle": "yuna",
+   "name": "최유나",
+   "imageUrl": null,
+   "selfRecorded": false,
+   "givenCardId": null,
+   "receivedCardId": null
+  }
+ ],
+ "totalCount": 3
+}
