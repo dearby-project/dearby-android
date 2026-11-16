@@ -559,7 +559,12 @@ private fun BasicSection(
             onValueChange = onRealNameChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.profile_edit_real_name)) },
-            supportingText = { Text(stringResource(R.string.profile_edit_real_name_hint)) },
+            supportingText = {
+                Text(
+                    stringResource(R.string.profile_edit_real_name_hint),
+                    Modifier.padding(bottom = 8.dp),
+                )
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,

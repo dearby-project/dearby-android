@@ -111,7 +111,9 @@ fun MyCardsScreen(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = DearbySpacing.rowInset, top = 8.dp),
+                    modifier = Modifier.padding(
+                        horizontal = DearbySpacing.rowInset,
+                    ).padding(top = 8.dp),
                 )
             }
         }

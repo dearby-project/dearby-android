@@ -98,10 +98,11 @@ private fun ReceivedRow(card: ReceivedCard, now: Instant, onClick: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                // 만난 날짜와 활동은 이 줄의 핵심이라 큰 글자에서도 잘리지 않게 두 줄까지 둔다
                 Text(
                     card.metLine(now),
                     style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

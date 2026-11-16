@@ -190,6 +190,12 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     popExitTransition = { DearbyMotion.fadeThroughOut() },
                 ) {
                     composable<HomeRoute> { entry ->
+                        // 빠른 단추 `QR 교환`은 프로필이 있을 때만 보인다. 아직 묻지 않았으면 조용히 받아 둔다(시트는 열지 않는다)
+                        LaunchedEffect(signedIn) {
+                            if (signedIn && myProfile !is MyProfileState.Loaded) {
+                                graph.myProfile.load()
+                            }
+                        }
                         // 이 화면의 전환 범위를 공유 요소(행의 썸네일 · 제목)에 알린다
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
                             HomeScreen(
@@ -198,7 +204,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 mine = graph.myActivities,
                                 queue = graph.matchQueue,
                                 signedIn = signedIn,
+                                canExchange = signedIn && myProfile is MyProfileState.Loaded,
                                 onSignIn = graph.signIn::open,
+                                onOpenQrExchange = { navController.openTab(DearbyTab.Cards) },
                                 onOpenQueue = { navController.open(MatchQueueRoute, entry) },
                                 onOpenMyActivities = {
                                     navController.open(MyActivityHistoryRoute, entry)

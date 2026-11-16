@@ -48,8 +48,9 @@ class DearbyApplication : Application() {
 }
 
 class AppGraph(app: Application) {
-    private val store = SecureStore(app)
-    val session = Session(BuildConfig.DEARBY_API_ORIGIN, store)
+    // debugStorage · debugHttpClient는 Release에서는 받은 것 · 기본 클라이언트 그대로다(Debug만 가짜 데이터를 끼울 수 있다)
+    private val store = debugStorage(app, SecureStore(app))
+    val session = Session(BuildConfig.DEARBY_API_ORIGIN, store, debugHttpClient(app))
     private val api = ApiClient(BuildConfig.DEARBY_API_ORIGIN, session.http)
     val profiles = ProfileApi(api)
     val uploads = UploadApi(api)

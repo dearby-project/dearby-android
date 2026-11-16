@@ -330,7 +330,7 @@ internal fun CardPickerSheet(
     onManage: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val default = stringResource(R.string.cards_pick_default)
+    val default = stringResource(R.string.cards_default_card)
     DearbyChoiceSheet(
         title = stringResource(R.string.cards_pick_title),
         choices = cards.map { card ->

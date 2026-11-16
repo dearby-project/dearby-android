@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -320,7 +321,9 @@ private fun ReceivedCardContent(
             onValueChange = onMemoChange,
             modifier = Modifier.fillMaxWidth(),
             enabled = !busy,
-            label = { Text(stringResource(R.string.received_memo_label)) },
+            // 이름표는 짧게 둔다(큰 글자에서 두 줄이 되면 위 머리글과 겹친다). 안내는 빈 칸일 때만 보인다
+            label = { Text(stringResource(R.string.received_memo_private)) },
+            placeholder = { Text(stringResource(R.string.received_memo_label)) },
             supportingText = {
                 Text(
                     stringResource(
@@ -472,7 +475,9 @@ private fun ContactGroups(profile: ReceivedProfile, showMessage: (String) -> Uni
                 if (index > 0) DearbyGroupDivider()
                 InfoRow(
                     headline = item.label,
-                    leading = painterResource(item.kind?.logo() ?: R.drawable.ic_arrow_outward),
+                    // 사용자가 넣은 링크는 링크 아이콘(오른쪽의 ↗와 겹치지 않게)
+                    leading = item.kind?.let { painterResource(it.logo()) }
+                        ?: rememberVectorPainter(Icons.Outlined.Link),
                     // 서비스 로고는 회사 지침대로 검정(라이트) · 흰색(다크)만 쓴다
                     leadingTint = when {
                         item.kind == null -> MaterialTheme.colorScheme.onSurfaceVariant

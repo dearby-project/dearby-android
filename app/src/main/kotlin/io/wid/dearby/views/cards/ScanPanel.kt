@@ -127,7 +127,13 @@ internal fun ScanPanel(
                         DearbyEmptyState(
                             icon = Icons.Outlined.PhotoCamera,
                             title = stringResource(R.string.scan_permission_title),
-                            description = stringResource(R.string.scan_permission_message),
+                            description = stringResource(
+                                if (canAskAgain) {
+                                    R.string.scan_permission_ask
+                                } else {
+                                    R.string.scan_permission_message
+                                },
+                            ),
                             actionLabel = stringResource(
                                 if (canAskAgain) {
                                     R.string.scan_permission_allow
@@ -147,13 +153,16 @@ internal fun ScanPanel(
                 }
             }
         }
-        Text(
-            stringResource(if (granted) R.string.scan_intro else R.string.scan_denied_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // 거절했을 때는 카드 안의 안내가 같은 말을 한다
+        if (granted) {
+            Text(
+                stringResource(R.string.scan_intro),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

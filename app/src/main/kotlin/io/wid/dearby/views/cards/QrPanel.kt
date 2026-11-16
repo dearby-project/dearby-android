@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -242,11 +244,14 @@ private fun CardChip(name: String?, onClick: () -> Unit) {
 private fun EnlargedQr(text: String, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
         KeepScreenBright(true, (LocalView.current.parent as? DialogWindowProvider)?.window)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().systemBarsPadding()) {
                 IconButton(onClick = onDismiss, Modifier.align(Alignment.TopStart).padding(8.dp)) {
                     Icon(
                         Icons.Filled.Close,
@@ -356,7 +361,11 @@ internal fun RedeemedCard(
                         .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // 글자 단추의 글자가 위 사진의 왼쪽 선에 맞게 단추 안쪽 여백만큼 당긴다
+            Row(
+                Modifier.offset(x = (-12).dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 redeemed.receivedCardId?.let { id ->
                     TextButton(onClick = { onOpen(id) }) {
                         Text(stringResource(R.string.cards_redeemed_open))

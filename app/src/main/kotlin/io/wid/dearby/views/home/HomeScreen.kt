@@ -13,15 +13,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -69,6 +74,7 @@ import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.mintFill
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import io.wid.dearby.widgets.activitylist.ActivityRow
@@ -102,7 +108,10 @@ fun HomeScreen(
     mine: MyActivitiesStore,
     queue: MatchQueueStore,
     signedIn: Boolean,
+    /** 빠른 단추 `QR 교환`을 보일지: 로그인했고 프로필이 있을 때 */
+    canExchange: Boolean,
     onSignIn: () -> Unit,
+    onOpenQrExchange: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenMyActivities: () -> Unit,
     onOpenActivity: (String) -> Unit,
@@ -189,6 +198,9 @@ fun HomeScreen(
                     state = listState,
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
+                    if (canExchange) {
+                        item(key = "quick") { QuickButtons(onOpenQrExchange) }
+                    }
                     item(key = "queue") {
                         QueueEntryCard(
                             signedIn = signedIn,
@@ -468,4 +480,32 @@ private fun EmptyIcon(icon: ImageVector) {
         modifier = Modifier.size(36.dp),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+// 빠른 단추(계약 "홈의 오늘과 내 활동", 홈의 맨 위): `QR 교환`은 누르면 명함 탭의 내 QR로 간다.
+// `오늘 시간표`는 시간표가 생기면 이 줄 앞에 더한다. 민트 면에 청록 글자의 작은 캡슐 버튼이다(웹 Button `mint` · `sm`)
+@Composable
+private fun QuickButtons(onOpenQrExchange: () -> Unit) {
+    Row(Modifier.padding(horizontal = DearbySpacing.gutter, vertical = 4.dp)) {
+        Button(
+            onClick = onOpenQrExchange,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = mintFill(),
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
+            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+        ) {
+            Icon(
+                Icons.Outlined.QrCode2,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(
+                stringResource(R.string.home_qr_exchange),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
 }

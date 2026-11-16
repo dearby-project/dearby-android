@@ -1,0 +1,23 @@
+{
+  "id": "7c640000-0000-4000-8000-000000000002",
+  "name": "업무용",
+  "default": false,
+  "items": [
+    {
+      "kind": "REAL_NAME",
+      "ref": null
+    },
+    {
+      "kind": "CURRENT_JOB",
+      "ref": "08580000-0000-4000-8000-000000000001:c2410000-0000-4000-8000-000000000001"
+    },
+    {
+      "kind": "SOCIAL_LINK",
+      "ref": "linkedin"
+    },
+    {
+      "kind": "CONTACT",
+      "ref": "email"
+    }
+  ]
+}

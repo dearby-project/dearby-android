@@ -174,7 +174,12 @@ fun CardEditScreen(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !ui.busy,
                         label = { Text(stringResource(R.string.card_edit_name)) },
-                        supportingText = { Text(stringResource(R.string.card_edit_name_hint)) },
+                        supportingText = {
+                            Text(
+                                stringResource(R.string.card_edit_name_hint),
+                                Modifier.padding(bottom = 8.dp),
+                            )
+                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         colors = dearbyInlineTextFieldColors(),
@@ -234,7 +239,9 @@ fun CardEditScreen(
                     stringResource(R.string.card_edit_items_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = DearbySpacing.rowInset, top = 8.dp),
+                    modifier = Modifier.padding(
+                        horizontal = DearbySpacing.rowInset,
+                    ).padding(top = 8.dp),
                 )
 
                 if (original != null && !original.isDefault) {
