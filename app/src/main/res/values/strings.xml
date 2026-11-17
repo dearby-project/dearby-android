@@ -1243,4 +1243,31 @@
     <string name="team_apply_as_note">팀원 %1$d명 모두 함께 신청돼요. 고른 트랙과 답이 팀원 모두에게 가요</string>
     <string name="team_apply_size_problem">팀원이 %1$s일 때 지원할 수 있어요. 지금 %2$d명이에요</string>
     <string name="team_leader_applies">팀장이 지원해요</string>
+
+    <!-- 일정 달력(2026-11-17 결정: 구글 캘린더 월 보기처럼) -->
+    <string name="schedule_cal_month">%1$d년 %2$d월</string>
+    <string name="schedule_cal_prev">이전 달</string>
+    <string name="schedule_cal_next">다음 달</string>
+    <string name="schedule_cal_weekdays">일,월,화,수,목,금,토</string>
+    <string name="schedule_cal_more">+%1$d</string>
+    <string name="schedule_cal_holiday">쉬는 날</string>
+    <string name="schedule_cal_holiday_note">반복 일정이 열리지 않아요</string>
+    <string name="schedule_cal_legend_schedule">일정</string>
+    <string name="schedule_cal_legend_changed">바뀜 · 보강</string>
+    <string name="schedule_cal_legend_cancelled">취소</string>
+    <string name="schedule_cal_legend_deadline">과제 마감</string>
+    <string name="schedule_cal_makeup">보강</string>
+    <string name="schedule_cal_changed">바뀜</string>
+    <string name="schedule_cal_online">온라인</string>
+    <string name="schedule_cal_all_day">하루 종일</string>
+    <string name="schedule_cal_empty">이 날에는 일정이 없어요</string>
+    <string name="schedule_cal_day_title">%1$s 일정</string>
+    <string name="schedule_cal_due_prefix">마감</string>
+    <string name="schedule_cal_due_time">%1$s 마감</string>
+    <string name="schedule_cal_due_title">과제 · %1$s</string>
+    <string name="schedule_cal_spoken_schedule">일정 %1$d개</string>
+    <string name="schedule_cal_spoken_deadline">과제 마감 %1$d개</string>
+    <string name="schedule_cal_view_calendar">달력</string>
+    <string name="schedule_cal_view_list">목록</string>
+    <string name="schedule_cal_view_label">일정 보기</string>
 </resources>

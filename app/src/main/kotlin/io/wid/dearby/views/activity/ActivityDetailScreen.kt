@@ -103,6 +103,7 @@ import io.wid.dearby.features.joinactivity.joinsInApp
 import io.wid.dearby.features.team.TeamEditSheet
 import io.wid.dearby.features.team.TeamSection
 import io.wid.dearby.features.team.attempt
+import io.wid.dearby.shared.lib.clockText
 import io.wid.dearby.shared.lib.dearbyWebUrl
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
@@ -825,6 +826,14 @@ private fun Content(
                                         onChoose = { trackSheetOpen = true },
                                         onOpenLink = onOpenLink,
                                         holidays = holidays,
+                                        deadlines = curriculum.assignments.map {
+                                            ScheduleDeadline(
+                                                it.id,
+                                                it.dueAt.date,
+                                                it.title,
+                                                it.dueAt.time?.clockText(),
+                                            )
+                                        },
                                     )
                                 }
                             }
