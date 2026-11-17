@@ -7,6 +7,7 @@ import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.myactivity.ApprovalStatus
 import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityApi
+import io.wid.dearby.entities.myactivity.MyActivityStatus
 import io.wid.dearby.entities.pastrecord.PastRecordApi
 import io.wid.dearby.entities.pastrecord.PastRequest
 import io.wid.dearby.shared.api.ApiException
@@ -218,7 +219,7 @@ class PastActivityAddViewModel(
 
 /** 내 기록이 "참여했어요"의 결과인지: 참여 확인 요청이거나 참가 확정(본인 기록 · 호스트가 확인한 신청)이다. 아니면 null */
 internal fun MyActivity.attendance(): Attendance? = when {
-    confirmationRequest && approvalStatus == ApprovalStatus.Pending -> Attendance.Confirming(false)
+    status == MyActivityStatus.AwaitingConfirmation -> Attendance.Confirming(false)
 
     confirmationRequest && approvalStatus == ApprovalStatus.Rejected -> Attendance.Confirming(true)
 

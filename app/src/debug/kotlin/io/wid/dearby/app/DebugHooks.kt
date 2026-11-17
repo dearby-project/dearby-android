@@ -547,7 +547,7 @@ private class FakeServer(
                 val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
                 val completed = body.contains("\"completed\":true")
                 val patch = if (path.startsWith("/v1/my-activities/eeee")) {
-                    """{"status":"SELECTING","approvalStatus":"PENDING","confirmationRequest":true,"requestedCompletion":$completed}"""
+                    """{"status":"AWAITING_CONFIRMATION","approvalStatus":"PENDING","confirmationRequest":true,"requestedCompletion":$completed}"""
                 } else if (completed) {
                     """{"attendedAt":"${Instant.now()}","selfRecorded":true,"completion":{"completedAt":"${Instant.now()}","recordedBy":"SELF"}}"""
                 } else {
