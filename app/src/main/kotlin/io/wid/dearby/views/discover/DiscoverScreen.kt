@@ -70,6 +70,7 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTextField
+import io.wid.dearby.shared.ui.LocalTabBarInset
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRow
 import io.wid.dearby.widgets.activitylist.ActivityRowStyle
@@ -178,7 +179,10 @@ fun DiscoverScreen(
             },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp + LocalTabBarInset.current),
+            ) {
                 item(key = "search") { SearchField(ui.query, model::onQueryChange) }
                 if (searching) {
                     searchResults(

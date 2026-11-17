@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * 타일 버튼(웹 Button · Toggle `tile`): 아이콘 위 · 글 아래, 높이 66 이상 · 모서리 16 · 그림자(다크는 0.5dp 선).
+ * 타일 버튼: 아이콘 위 · 글 아래, 높이 66 이상 · 모서리 16 · 그림자(다크는 0.5dp 선).
  * 켜진 상태([on])는 민트 면에 민트 위 청록 글자다(담았어요 · 알림 받는 중). 아이콘은 늘 청록이다.
  * 활동 상세의 행동 줄에 나란히 놓는다: 폭은 부르는 쪽이 정하고(`weight`), 글이 길거나 큰 글자면 두 줄까지 늘며 높이가 따라 자란다.
  * [enabled]가 false면 흐리게 막는다. [clickLabel]은 화면 읽기가 읽는 동작 이름이다
@@ -41,12 +41,11 @@ fun DearbyTile(
     val alpha = if (enabled) 1f else 0.38f
     val fill = if (on) mintFill() else controlFill()
     Surface(
-        modifier = modifier.heightIn(min = 66.dp),
+        modifier = modifier.heightIn(min = 66.dp).dearbyShadow(shape),
         shape = shape,
         color = fill,
         contentColor = (if (on) colors.onPrimaryContainer else colors.onSurface)
             .copy(alpha = alpha),
-        border = dearbyCardBorder(),
     ) {
         Column(
             Modifier.fillMaxSize()

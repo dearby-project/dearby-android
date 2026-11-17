@@ -58,6 +58,7 @@ import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.dearbyShadow
 import io.wid.dearby.shared.ui.rememberNow
 import java.time.LocalDateTime
 
@@ -127,6 +128,7 @@ fun QueueProgramCard(
                     },
                 )
             }
+            .dearbyShadow(CardShape)
             .clip(CardShape)
             // 눌림 표시(리플)가 있는 한 번 누르기 · 두 번 누르기
             .combinedClickable(onClick = onOpen, onDoubleClick = onLike),

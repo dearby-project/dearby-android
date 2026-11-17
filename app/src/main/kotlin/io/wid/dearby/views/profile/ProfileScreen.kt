@@ -68,6 +68,7 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.LocalTabBarInset
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.MyActivityRow
 import kotlinx.coroutines.launch
@@ -172,7 +173,7 @@ fun ProfileScreen(
                 start = DearbySpacing.gutter,
                 top = 8.dp,
                 end = DearbySpacing.gutter,
-                bottom = 24.dp,
+                bottom = 24.dp + LocalTabBarInset.current,
             ),
         ) {
             if (!signedIn) {

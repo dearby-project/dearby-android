@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 
 /**
- * 메뉴(Material 3 DropdownMenu): 모서리 12(기본 칸은 6이다), 그림자 없이 [dearbyHairline] 테두리를 두른 평평한 면.
+ * 메뉴(Material 3 DropdownMenu): 모서리 12(기본 칸은 6이다), 라이트는 시안 `.menu`처럼 그림자가 큰 흰 면, 다크는 0.5dp 선을 두른 면.
  * 열고 닫는 동작 · 자리 잡기는 Material 3 그대로다. 화면은 DropdownMenu 대신 이것을 쓴다
  */
 @Composable
@@ -31,8 +31,8 @@ fun DearbyDropdownMenu(
         shape = MaterialTheme.shapes.small,
         containerColor = controlFill(),
         tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        border = dearbyHairline(),
+        shadowElevation = if (isDearbyDark()) 0.dp else 12.dp,
+        border = if (isDearbyDark()) dearbyHairline() else null,
         content = content,
     )
 }

@@ -27,11 +27,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-// 웹 ToggleGroup `segmented`의 값: 1px 테두리색 선의 캡슐 안 3 여백, 고른 칸 뒤의 민트 면(`segment-thumb`)
+// 시안 `.seg`: 옅은 트랙(`--fill`) 캡슐 안 3 여백, 고른 칸은 흰 알약에 작은 그림자
 private val Inset = 3.dp
 
 /**
- * 분할 전환(웹 ToggleGroup `segmented`): 옅은 선의 캡슐 안에서 고른 칸 뒤의 민트 면이 미끄러진다. 고른 칸은 본문색, 나머지는 보조색
+ * 분할 전환(시안 `.seg`): 옅은 트랙 캡슐 안에서 고른 칸 뒤의 흰 알약이 미끄러진다. 고른 칸은 본문색, 나머지는 보조색
  * 글자(13/600)라 색만으로 가르지 않는다(면과 글자색이 함께 바뀐다). Material 3 SegmentedButton의 칸마다 두르는 선과 체크 아이콘은 없다.
  * 웹 높이(36)가 아니라 Android 누르는 영역에 맞춘 48이고, 칸마다 탭으로 읽힌다. 움직임 줄이기가 켜져 있으면 면이 바로 옮겨 간다
  */
@@ -48,7 +48,7 @@ fun <T> DearbySegmented(
     val reduce = rememberReduceMotion()
     BoxWithConstraints(
         modifier.fillMaxWidth().height(48.dp)
-            .border(1.dp, colors.outlineVariant, CircleShape)
+            .background(trackFill(), CircleShape)
             .padding(Inset),
     ) {
         val cell = maxWidth / options.size
@@ -56,7 +56,8 @@ fun <T> DearbySegmented(
         val x by animateDpAsState(target, label = "segment")
         Box(
             Modifier.offset(x = if (reduce) target else x).width(cell).fillMaxHeight()
-                .background(mintFill(), CircleShape),
+                .dearbyShadow(CircleShape)
+                .background(cardFill(), CircleShape),
         )
         Row(Modifier.fillMaxSize().selectableGroup()) {
             options.forEach { option ->

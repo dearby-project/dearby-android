@@ -27,18 +27,17 @@ fun DearbyGroupHeader(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * 줄 묶음: 카드 면 하나에 줄을 모은다(모서리 12). 면과 경계는 섹션 카드와 같다: 라이트는 바탕색에 그림자, 다크는 카드 면(#171A1B)에 0.5dp 선
- * (진한 외곽선을 두르지 않는다. 회색 채움도 쓰지 않는다). 줄 사이만 가는 구분선으로 나눈다
+ * 줄 묶음: 카드 면 하나에 줄을 모은다(모서리 12). 면과 경계는 섹션 카드와 같다: 라이트는 흰 면에 그림자, 다크는 카드 면(#202427)에 0.5dp 선.
+ * 줄 사이만 가는 구분선으로 나눈다
  */
 @Composable
 fun DearbyGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = MaterialTheme.shapes.small
     val color = cardFill()
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dearbyShadow(shape),
         shape = shape,
         color = color,
-        border = dearbyCardBorder(),
     ) {
         Column(content = content)
     }

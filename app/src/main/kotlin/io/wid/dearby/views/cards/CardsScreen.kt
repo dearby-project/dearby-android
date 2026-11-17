@@ -50,6 +50,7 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.LocalTabBarInset
 import kotlinx.coroutines.flow.first
 
 internal enum class CardsMode(val label: Int) {
@@ -234,7 +235,7 @@ private fun CardsContent(
             start = DearbySpacing.gutter,
             top = 8.dp,
             end = DearbySpacing.gutter,
-            bottom = 24.dp,
+            bottom = 24.dp + LocalTabBarInset.current,
         ),
     ) {
         item(key = "mode") { ModeTabs(mode) { mode = it } }

@@ -31,16 +31,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * 버튼 크기(웹 Button `size`). 웹 버튼은 캡슐이 아니다: 기본은 모서리 12, 고정 CTA(큰 것)는 높이 52 · 모서리 14.
- * 기본 높이는 웹(44)이 아니라 Android 누르는 영역 하한인 48이다
+ * 버튼 크기. 시안의 버튼은 캡슐이다(`.cta a` 높이 52 · 17/600, `.btn-s`). 기본 높이는 Android 누르는 영역 하한인 48이다
  */
 enum class DearbyButtonSize(internal val height: Dp, internal val shape: Shape) {
-    Default(48.dp, RoundedCornerShape(12.dp)),
-    Large(52.dp, RoundedCornerShape(14.dp)),
+    Default(48.dp, CircleShape),
+    Large(52.dp, CircleShape),
 }
 
 /**
- * 청록 채움 버튼(웹 Button `default`): 두 모드 모두 #007F80 위에 흰 글자, 라이트에서만 청록빛 그림자.
+ * 청록 채움 버튼: 두 모드 모두 #007F80 위에 흰 글자, 라이트에서만 청록빛 그림자(시안 `0 8px 22px rgba(0,127,128,.3)`).
  * 글자는 기본 15/600, 큰 것 17/600이 저절로 먹는다. Material 3 Button 그대로라 누름은 기본 리플이다.
  * 색 · 모서리가 화면마다 달라지지 않게 채움 버튼은 모두 이것을 쓴다(로그인 제공자 버튼만 캡슐로 따로 그린다)
  */
@@ -55,7 +54,10 @@ fun DearbyButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = size.height),
+        modifier = modifier.heightIn(min = size.height)
+            .then(
+                if (enabled) Modifier.dearbyShadow(size.shape, DearbyElevation.Teal) else Modifier,
+            ),
         enabled = enabled,
         shape = size.shape,
         // 꺼진 상태는 웹처럼 흐리게만 한다(Material 3 기본의 회색 채움을 쓰지 않는다)
@@ -72,8 +74,7 @@ fun DearbyButton(
 }
 
 /**
- * 바탕색 버튼(웹 Button `outline`): 테두리 색 선이 아니라 조작 면에 그림자(라이트) · 밝은 면과 위쪽 밝은 선 + 0.5dp 선(다크)이고
- * 글자는 본문색이다.
+ * 바탕색 버튼: 조작 면에 그림자(라이트) · 밝은 면과 0.5dp 선(다크)이고 글자는 본문색이다.
  * 다시 시도처럼 덜 강조하는 동작에 쓴다
  */
 @Composable
@@ -90,7 +91,7 @@ fun DearbyOutlineButton(
     val fill = controlFill()
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = size.height),
+        modifier = modifier.heightIn(min = size.height).dearbyShadow(size.shape),
         enabled = enabled,
         shape = size.shape,
         colors = ButtonDefaults.buttonColors(
@@ -99,7 +100,36 @@ fun DearbyOutlineButton(
             disabledContainerColor = fill,
             disabledContentColor = colors.onSurface.copy(alpha = 0.38f),
         ),
-        border = dearbyHairline(),
+        contentPadding = contentPadding,
+    ) {
+        ProvideTextStyle(size.textStyle()) { content() }
+    }
+}
+
+/**
+ * 민트 면 버튼(시안 `.cta .soft`): 민트 면에 민트 위 청록 글자의 캡슐. 채움 버튼 옆의 덜 강조하는 동작(더 받기)에 쓴다. 크기는 [DearbyButton]과 같다
+ */
+@Composable
+fun DearbySoftButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    size: DearbyButtonSize = DearbyButtonSize.Default,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = size.height).dearbyShadow(size.shape),
+        enabled = enabled,
+        shape = size.shape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = mintFill(),
+            contentColor = colors.onPrimaryContainer,
+            disabledContainerColor = mintFill(),
+            disabledContentColor = colors.onPrimaryContainer.copy(alpha = 0.38f),
+        ),
         contentPadding = contentPadding,
     ) {
         ProvideTextStyle(size.textStyle()) { content() }
@@ -141,9 +171,9 @@ fun DearbyMintButton(
         Row(
             Modifier
                 .heightIn(min = 36.dp)
+                .dearbyShadow(CircleShape)
                 .clip(CircleShape)
                 .background(fill)
-                .border(dearbyHairline(), CircleShape)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,

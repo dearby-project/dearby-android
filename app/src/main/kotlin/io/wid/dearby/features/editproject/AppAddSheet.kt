@@ -43,7 +43,7 @@ import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.cardFill
-import io.wid.dearby.shared.ui.dearbyCardBorder
+import io.wid.dearby.shared.ui.dearbyShadow
 import io.wid.dearby.shared.ui.isDearbyDark
 
 /**
@@ -178,9 +178,9 @@ private fun Found(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // 줄 묶음과 같은 면: 외곽선 대신 그림자(다크는 0.5dp 선)
         Surface(
+            modifier = Modifier.dearbyShadow(MaterialTheme.shapes.small),
             shape = MaterialTheme.shapes.small,
             color = cardFill(),
-            border = dearbyCardBorder(),
         ) {
             RelatedAppLabel(
                 app.toApp(resolvedName.ifEmpty { app.url.removePrefix("https://") }),

@@ -8,31 +8,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 // 색 값의 원천은 웹 디자인 시스템(dearby-design-system `src/styles.css`의 토큰)이다. 토큰 → Material 3 칸 대응은 README "테마"의 표에 있다.
-// 웹은 회색 채움을 쓰지 않으므로(muted = background) 면 칸(surfaceVariant · surfaceContainer*)은 모두 바탕색이고,
-// 구분은 그림자(라이트) · 가는 선(다크) · 여백으로 한다. 토큰에 없는 Material 3 칸은 가장 가까운 토큰 값으로 채워 기본 보라색이 새지 않게 한다
+// 모양은 NT7 시안 그대로다(2026-11-17 결정): 라이트는 흰 바탕에 부드러운 그림자(`dearbyShadow`), 다크는 밝기와 0.5dp 선.
+// 면 칸(surfaceVariant · surfaceContainer*)은 모두 바탕색이다. 토큰에 없는 Material 3 칸은 가장 가까운 토큰 값으로 채워 기본 보라색이 새지 않게 한다
 
 /** 청록 채움 면(웹 `primary`: CTA · D-day 배지 · 켜진 스위치 · 체크). 두 모드 모두 #007F80 위에 흰 글자라 colorScheme 칸이 아니라 상수다 */
 val TealFill = Color(0xFF007F80)
 val OnTealFill = Color.White
 
-// 다크는 그림자가 보이지 않아 밝기로 높이를 나타낸다(2026-11-16 사용자 결정, 웹 styles.css `.dk`):
-// 바탕 #0F1112 → 카드 #171A1B → 조작 면 · 떠 있는 면(메뉴 · 스낵바) #1F2325. 라이트는 셋 다 바탕색(흰색)이고 그림자로 띄운다
-private val CardFillDark = Color(0xFF171A1B)
-private val ControlFillDark = Color(0xFF1F2325)
+// 다크는 그림자가 보이지 않아 밝기로 높이를 나타낸다(시안 `.dk`): 바탕 #0F1112 → 카드 · 조작 면 · 떠 있는 면 #202427.
+// 라이트는 셋 다 흰색이고 그림자로 띄운다
+private val CardFillDark = Color(0xFF202427)
+private val ControlFillDark = Color(0xFF202427)
 
-/** 라이트 카드 면: 테두리 없는 옅은 면(2026-11-17 결정 "회색 배경 별로": 화면 바탕은 흰색, 카드 · 줄 묶음 · 칩이 이 면). 보조 글자 · 청록 글자가 위에서 4.5:1 이상이다 */
-private val CardFillLight = Color(0xFFF4F6F6)
+/** 시안의 `--fill`: 진행 막대의 빈 칸 · 분할 전환의 트랙 · 검색 칸. 라이트 #F1F1F4, 다크 #1A1D1F */
+@Composable
+fun trackFill(): Color = if (isDearbyDark()) Color(0xFF1A1D1F) else Color(0xFFF1F1F4)
 
 /** 라이트 화면 바탕: 흰색 */
 private val LightPage = Color.White
 
-/** 카드 면(웹 `card`): 섹션 카드 · 줄 묶음처럼 누르지 않는 면. 라이트는 바탕색, 다크는 한 단계 밝은 #171A1B */
+/** 카드 면(시안 `card`): 섹션 카드 · 줄 묶음처럼 누르지 않는 면. 라이트는 흰색(그림자로 띄움), 다크는 #202427 */
 @Composable
-fun cardFill(): Color = if (isDearbyDark()) CardFillDark else CardFillLight
+fun cardFill(): Color = if (isDearbyDark()) CardFillDark else Color.White
 
 /**
- * 조작 면(웹 `control`): 바탕색 버튼 · 타일처럼 누를 수 있는 중립 면과, 메뉴 · 스낵바처럼 떠 있는 면(웹 `popover` · `toast`).
- * 라이트는 바탕색, 다크는 두 단계 밝은 #1F2325
+ * 조작 면(시안 `control`): 바탕색 버튼 · 타일처럼 누를 수 있는 중립 면과, 메뉴 · 스낵바처럼 떠 있는 면.
+ * 라이트는 흰색, 다크는 #202427
  */
 @Composable
 fun controlFill(): Color = if (isDearbyDark()) ControlFillDark else Color.White
@@ -49,7 +50,7 @@ fun mintFill(): Color =
 internal val DearbyLightColors: ColorScheme =
     lightColorScheme(
         // primary는 청록 "글자" 칸(웹 accent-foreground)이다. 채움 면은 TealFill을 쓴다(라이트는 값이 같다)
-        // 청록 글자: 옅은 카드 면(#F4F6F6) 위에서 4.5:1 이상이 되게 채움(#007F80)보다 아주 조금 진하다(4.57:1)
+        // 청록 글자: 흰 면 위에서 4.5:1 이상이 되게 채움(#007F80)보다 아주 조금 진하다(4.57:1)
         primary = Color(0xFF007D7E),
         onPrimary = Color.White,
         primaryContainer = Color(0xFFE2F1F0),
@@ -96,7 +97,7 @@ internal val DearbyLightColors: ColorScheme =
         surfaceContainerHighest = Color.White,
     )
 
-/** 다크: 바탕 · 카드 #0F1112(구분은 0.5dp 선), 청록 글자 #2FB3B4, 청록 채움 면은 라이트와 같은 #007F80(TealFill) */
+/** 다크: 바탕 #0F1112, 카드 #202427(구분은 0.5dp 선), 청록 글자 #2FB3B4, 청록 채움 면은 라이트와 같은 #007F80(TealFill) */
 internal val DearbyDarkColors: ColorScheme =
     darkColorScheme(
         // 청록 "글자" 칸(웹 accent-foreground). #007F80은 다크 바탕 위 대비가 3.92:1이라 글자로 쓰지 않는다

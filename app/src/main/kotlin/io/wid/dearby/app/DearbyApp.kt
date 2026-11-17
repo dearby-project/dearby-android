@@ -124,6 +124,7 @@ import io.wid.dearby.views.timetable.TimetableViewModel
 import io.wid.dearby.views.userprofile.UserProfileScreen
 import io.wid.dearby.widgets.tabbar.DearbyTab
 import io.wid.dearby.widgets.tabbar.DearbyTabBar
+import io.wid.dearby.widgets.tabbar.DearbyTabScaffold
 import kotlinx.coroutines.launch
 
 // 앱의 루트. 테마, 탭 막대, 탭 루트 네 화면의 이동, 로그인 시트와 프로필 만들기 시트를 조립한다
@@ -279,9 +280,11 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         // 탭을 바꾸면 숨었던 막대를 다시 낸다(내용이 짧아 스크롤이 없는 탭에서 막대가 숨은 채 남지 않게)
         LaunchedEffect(currentTab) { scrollBehavior.state.heightOffset = 0f }
 
-        Scaffold(
+        // 탭 막대는 화면 위에 떠 있는 유리 알약이다(시안 `.tabs`). 화면 내용을 녹화해 막대 뒤에 흐려 비춘다
+        DearbyTabScaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            bottomBar = {
+            tabBarVisible = currentTab != null,
+            tabBar = {
                 if (currentTab != null) {
                     DearbyTabBar(
                         selected = currentTab,
@@ -343,6 +346,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 todayCards = todayCards,
                                 onOpenMyTimetable = { navController.open(MyTimetableRoute, entry) },
                                 liveEvent = graph.liveEvent,
+                                onOpenSettings = { navController.open(SettingsRoute, entry) },
                                 onOpenNotificationSettings = {
                                     navController.open(NotificationSettingsRoute, entry)
                                 },

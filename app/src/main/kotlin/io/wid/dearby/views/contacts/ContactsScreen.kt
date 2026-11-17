@@ -48,6 +48,7 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTextField
+import io.wid.dearby.shared.ui.LocalTabBarInset
 import io.wid.dearby.shared.ui.rememberNow
 
 /**
@@ -191,7 +192,7 @@ private fun ContactsContent(
             start = DearbySpacing.gutter,
             top = 8.dp,
             end = DearbySpacing.gutter,
-            bottom = 24.dp,
+            bottom = 24.dp + LocalTabBarInset.current,
         ),
     ) {
         // 받은 명함이 하나도 없으면 찾을 것이 없어 칸을 두지 않는다

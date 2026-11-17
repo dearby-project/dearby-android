@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -74,7 +75,9 @@ import io.wid.dearby.entities.matchqueue.QueueSignal
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyButtonSize
 import io.wid.dearby.shared.ui.DearbyDropdownMenu
+import io.wid.dearby.shared.ui.DearbyGlass
 import io.wid.dearby.shared.ui.DearbyOutlineButton
+import io.wid.dearby.shared.ui.DearbySoftButton
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.isDearbyDark
 import io.wid.dearby.shared.ui.rememberReduceMotion
@@ -404,12 +407,8 @@ private fun TopRow(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         CloseButton(onClose, Modifier.focusRequester(closeFocus))
-        Surface(
-            shape = RoundedCornerShape(percent = 50),
-            // 테두리 배지: 다크에서는 면을 올리지 않고 선만 둔다
-            color = if (isDearbyDark()) Color.Transparent else MaterialTheme.colorScheme.background,
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
+        // 유리 캡슐(시안 ㉒): 닫기 · ⋯와 같은 떠 있는 면
+        DearbyGlass(RoundedCornerShape(percent = 50)) {
             Text(
                 "$position / $total",
                 style = MaterialTheme.typography.labelLarge,
@@ -422,11 +421,13 @@ private fun TopRow(
             )
         }
         Box {
-            IconButton(onClick = { menu = true }, enabled = moreEnabled) {
-                Icon(
-                    Icons.Outlined.MoreHoriz,
-                    contentDescription = stringResource(R.string.queue_more),
-                )
+            DearbyGlass(CircleShape) {
+                IconButton(onClick = { menu = true }, enabled = moreEnabled) {
+                    Icon(
+                        Icons.Outlined.MoreHoriz,
+                        contentDescription = stringResource(R.string.queue_more),
+                    )
+                }
             }
             DearbyDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
@@ -466,8 +467,10 @@ private fun TopRow(
 
 @Composable
 private fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClose, modifier = modifier) {
-        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.queue_close))
+    DearbyGlass(CircleShape, modifier) {
+        IconButton(onClick = onClose) {
+            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.queue_close))
+        }
     }
 }
 
@@ -487,16 +490,21 @@ private fun ActionRow(
     val bookmarkedState = stringResource(R.string.queue_bookmarked_state)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter).padding(bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (ended) {
-            QuietAction(
-                if (refillFailed) R.string.queue_refill_again else R.string.queue_refill,
-                null,
-                onRefill,
-                Modifier.weight(1f),
+            DearbySoftButton(
+                onClick = onRefill,
+                modifier = Modifier.weight(1f),
                 enabled = !refilling,
-            )
+                size = DearbyButtonSize.Large,
+                contentPadding = ActionPadding,
+            ) {
+                ActionLabel(
+                    if (refillFailed) R.string.queue_refill_again else R.string.queue_refill,
+                    null,
+                )
+            }
             FilledAction(R.string.queue_home, null, onHome, Modifier.weight(1f))
         } else {
             QuietAction(
@@ -559,7 +567,7 @@ private fun ActionLabel(label: Int, icon: ImageVector?) {
     Text(
         stringResource(label),
         modifier = Modifier.padding(start = if (icon != null) 4.dp else 0.dp),
-        style = MaterialTheme.typography.labelLarge,
+        style = MaterialTheme.typography.titleMedium,
         maxLines = 1,
     )
 }
