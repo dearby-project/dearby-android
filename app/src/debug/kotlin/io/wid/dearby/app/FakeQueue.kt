@@ -75,8 +75,10 @@ internal class FakeQueue(private val scenario: String?) {
                 """"place":{"name":"코엑스","short":"서울 강남"},"trackGroups":[],""" +
                 """"recruitmentStatus":"OPEN",""" +
                 """"program":$programJson,"joinMode":"EXTERNAL"}"""
+        // 근거형 이유(서버는 22자쯤까지 준다): 첫 카드는 긴 글로 칩이 깨지지 않는지 확인한다
+        val first = if (n == 1) "관심 표시한 시리즈와 같은 분야예요" else fieldNames[fields[0]]
         val reasons = listOf(
-            fieldNames[fields[0]],
+            first,
             programLabel(kind),
             "${to.monthValue}월 ${to.dayOfMonth}일 마감",
         )
@@ -147,6 +149,16 @@ internal class FakeQueue(private val scenario: String?) {
     fun handle(request: Request): Response {
         val path = request.url.encodedPath
         return when {
+            path == "/v1/me/liked-activities" -> {
+                val liked = current().filter { it.liked && it.n !in removed }.reversed()
+                val items = liked.joinToString(",") { itemJson(it) }
+                reply(
+                    request,
+                    200,
+                    """{"items":[$items],"nextCursor":null,"totalCount":${liked.size}}""",
+                )
+            }
+
             path == "/v1/me/recommendation-signals" && request.method == "DELETE" -> {
                 val id = request.url.queryParameter("activityId").orEmpty()
                 Log.d("FakeQueue", "undo ${request.url.queryParameter("kind")} $id")

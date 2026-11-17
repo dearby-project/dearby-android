@@ -78,6 +78,10 @@ data class OrganizationRoute(val organizationId: String)
 @Serializable
 data object OpenActivitiesRoute
 
+/** 관심 표시한 활동(내 프로필). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
+@Serializable
+data object LikedActivitiesRoute
+
 /** 내 활동 참여 이력(홈의 `내 활동 ›`). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
 @Serializable
 data object MyActivityHistoryRoute
@@ -151,7 +155,7 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
             hasRoute<PermissionsRoute>() || hasRoute<ThemeModeRoute>() ||
             hasRoute<ProfileEditRoute>() || hasRoute<JobRoute>() ||
             hasRoute<ProjectDetailRoute>() ||
-            hasRoute<MyActivityHistoryRoute>() ||
+            hasRoute<MyActivityHistoryRoute>() || hasRoute<LikedActivitiesRoute>() ||
             hasRoute<ReceivedCardRoute>() || hasRoute<MyCardsRoute>() ||
             hasRoute<CardEditRoute>() ||
             hasRoute<NotificationsRoute>() || hasRoute<NotificationSettingsRoute>() ||
