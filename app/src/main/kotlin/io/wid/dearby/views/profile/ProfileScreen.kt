@@ -68,9 +68,11 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.DearbyTabRootScaffold
 import io.wid.dearby.shared.ui.LocalTabBarInset
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.MyActivityRow
+import io.wid.dearby.widgets.notificationbell.NotificationBell
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -101,6 +103,8 @@ fun ProfileScreen(
     onOpenMyCards: () -> Unit,
     onOpenBookmarked: () -> Unit,
     modifier: Modifier = Modifier,
+    unreadCount: Int = 0,
+    onOpenNotifications: (() -> Unit)? = null,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -112,40 +116,34 @@ fun ProfileScreen(
             snackbar.showSnackbar(message)
         }
     }
-    Scaffold(
+    DearbyTabRootScaffold(
+        title = stringResource(R.string.tab_profile),
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    DearbyScreenTitle(
-                        stringResource(R.string.tab_profile),
-                        Modifier.padding(start = DearbySpacing.titleInset),
+        // 떠 있는 유리 알약(시안 ㉗-a): 프로필이 있을 때만 수정, 설정, 알림. 설정은 늘 같은 자리다
+        actions = if (signedIn) {
+            {
+                if (profile is MyProfileState.Loaded) {
+                    IconButton(onClick = onEditProfile) {
+                        Icon(
+                            Icons.Outlined.Edit,
+                            contentDescription = stringResource(R.string.profile_edit_open),
+                        )
+                    }
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        Icons.Outlined.Settings,
+                        contentDescription = stringResource(R.string.settings_open),
                     )
-                },
-                actions = {
-                    // 프로필이 있을 때만 수정할 수 있다. 설정은 늘 맨 오른쪽 같은 자리다
-                    if (signedIn && profile is MyProfileState.Loaded) {
-                        IconButton(onClick = onEditProfile) {
-                            Icon(
-                                Icons.Outlined.Edit,
-                                contentDescription = stringResource(R.string.profile_edit_open),
-                            )
-                        }
-                    }
-                    if (signedIn) {
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(
-                                Icons.Outlined.Settings,
-                                contentDescription = stringResource(R.string.settings_open),
-                            )
-                        }
-                    }
-                },
-            )
+                }
+                if (onOpenNotifications != null) {
+                    NotificationBell(unreadCount, onOpenNotifications)
+                }
+            }
+        } else {
+            null
         },
         snackbarHost = { DearbySnackbarHost(snackbar) },
-        // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         if (signedIn && profile == MyProfileState.Missing) {
             DearbyEmptyState(
@@ -155,7 +153,7 @@ fun ProfileScreen(
                 actionLabel = stringResource(R.string.create_profile),
                 onAction = onCreateProfile,
             )
-            return@Scaffold
+            return@DearbyTabRootScaffold
         }
         if (signedIn && profile == MyProfileState.Failed) {
             DearbyEmptyState(
@@ -165,13 +163,13 @@ fun ProfileScreen(
                 actionLabel = stringResource(R.string.retry),
                 onAction = onRetry,
             )
-            return@Scaffold
+            return@DearbyTabRootScaffold
         }
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = DearbySpacing.gutter,
-                top = 8.dp,
+                top = padding.calculateTopPadding() + 8.dp,
                 end = DearbySpacing.gutter,
                 bottom = 24.dp + LocalTabBarInset.current,
             ),

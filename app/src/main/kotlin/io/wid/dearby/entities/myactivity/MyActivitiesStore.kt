@@ -126,6 +126,17 @@ class MyActivitiesStore(
         const val TASK_LOOKUPS = 6
     }
 
+    /** 선발 단계에 본인 결과를 남기고 목록을 다시 받는다. 실패하면 false(상세에서 다시 남길 수 있다) */
+    suspend fun recordStage(scheduleId: String, optionId: String): Boolean = try {
+        api.recordStage(scheduleId, optionId)
+        refresh()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+
     /** 로그아웃: 앞 계정의 내 활동이 남지 않게 비운다 */
     fun clear() {
         generation++

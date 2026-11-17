@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -17,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -59,7 +63,9 @@ import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.MyActivityDay
 import io.wid.dearby.entities.myactivity.MyActivityLabels
+import io.wid.dearby.entities.myactivity.StageQuestion
 import io.wid.dearby.shared.lib.seoulToday
+import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySpacing
@@ -84,6 +90,7 @@ import java.time.ZoneOffset
 fun MyActivityHistoryScreen(
     api: MyActivityApi,
     onOpenActivity: (String) -> Unit,
+    onOpenCalendar: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -103,6 +110,8 @@ fun MyActivityHistoryScreen(
         now = rememberNow(),
         onRetry = model::refresh,
         onOpenActivity = onOpenActivity,
+        onOpenCalendar = onOpenCalendar,
+        onAnswer = model::answer,
         onBack = onBack,
         modifier = modifier,
     )
@@ -115,6 +124,8 @@ private fun MyActivityHistoryContent(
     now: State<Instant>,
     onRetry: () -> Unit,
     onOpenActivity: (String) -> Unit,
+    onOpenCalendar: () -> Unit,
+    onAnswer: (StageQuestion, Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -135,30 +146,54 @@ private fun MyActivityHistoryContent(
         },
     ) { padding ->
         val content = Modifier.fillMaxSize().padding(padding)
-        when (state) {
-            MyActivityHistoryUiState.Loading ->
-                Box(content, Alignment.Center) { CircularProgressIndicator() }
+        Box(Modifier.fillMaxSize()) {
+            when (state) {
+                MyActivityHistoryUiState.Loading ->
+                    Box(content, Alignment.Center) { CircularProgressIndicator() }
 
-            is MyActivityHistoryUiState.Failed -> DearbyEmptyState(
-                icon = Icons.Outlined.CloudOff,
-                title = state.failure.message(),
-                modifier = content,
-                actionLabel = stringResource(R.string.retry),
-                onAction = onRetry,
+                is MyActivityHistoryUiState.Failed -> DearbyEmptyState(
+                    icon = Icons.Outlined.CloudOff,
+                    title = state.failure.message(),
+                    modifier = content,
+                    actionLabel = stringResource(R.string.retry),
+                    onAction = onRetry,
+                )
+
+                is MyActivityHistoryUiState.Loaded ->
+                    if (state.days.isEmpty()) {
+                        DearbyEmptyState(
+                            icon = Icons.AutoMirrored.Outlined.EventNote,
+                            title = stringResource(R.string.my_activity_history_empty),
+                            modifier = content,
+                        )
+                    } else {
+                        val today by remember { derivedStateOf { seoulToday(now.value) } }
+                        HistoryList(state.days, today, now, onOpenActivity, onAnswer, content)
+                    }
+            }
+            // 캘린더 구독(이미 있는 화면으로 가는 단추, 시안 ⑧-0의 `캘린더 연동` 알약): 목록 위 오른쪽 아래에 뜬다
+            CalendarPill(
+                onOpenCalendar,
+                Modifier.align(Alignment.BottomEnd).padding(
+                    end = DearbySpacing.gutter,
+                    bottom =
+                    16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                ),
             )
-
-            is MyActivityHistoryUiState.Loaded ->
-                if (state.days.isEmpty()) {
-                    DearbyEmptyState(
-                        icon = Icons.AutoMirrored.Outlined.EventNote,
-                        title = stringResource(R.string.my_activity_history_empty),
-                        modifier = content,
-                    )
-                } else {
-                    val today by remember { derivedStateOf { seoulToday(now.value) } }
-                    HistoryList(state.days, today, now, onOpenActivity, content)
-                }
         }
+    }
+}
+
+@Composable
+private fun CalendarPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    DearbyButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            Icons.Outlined.CalendarMonth,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.activity_calendar_subscribe))
     }
 }
 
@@ -169,6 +204,7 @@ private fun HistoryList(
     today: LocalDate,
     now: State<Instant>,
     onOpenActivity: (String) -> Unit,
+    onAnswer: (StageQuestion, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val positions = remember(days) { HistoryPositions(days) }
@@ -203,7 +239,12 @@ private fun HistoryList(
                                 color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
-                        MyActivityRow(item, now, onClick = { onOpenActivity(item.activityId) })
+                        MyActivityRow(
+                            item,
+                            now,
+                            onClick = { onOpenActivity(item.activityId) },
+                            onAnswer = onAnswer,
+                        )
                     }
                 }
             }

@@ -468,6 +468,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenActivity = { id ->
                                 navController.open(ActivityDetailRoute(id), entry)
                             },
+                            onOpenCalendar = {
+                                navController.open(CalendarSubscriptionRoute, entry)
+                            },
                             onBack = { navController.back(entry) },
                         )
                     }
@@ -734,6 +737,10 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         }
                         ProfileScreen(
                             signedIn = signedIn,
+                            unreadCount = unreadNotifications,
+                            onOpenNotifications = {
+                                navController.open(NotificationsRoute, entry)
+                            }.takeIf { signedIn },
                             canSignIn = signInState.providers.isNotEmpty(),
                             profile = myProfile,
                             projects = myProjects,

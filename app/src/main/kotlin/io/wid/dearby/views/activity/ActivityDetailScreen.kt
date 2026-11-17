@@ -79,6 +79,7 @@ import io.wid.dearby.entities.contactshare.MyContactShare
 import io.wid.dearby.entities.myactivity.ApprovalStatus
 import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityApi
+import io.wid.dearby.entities.myactivity.MyActivityLabels
 import io.wid.dearby.entities.myactivity.SaveType
 import io.wid.dearby.entities.profile.ProfileSaveFailure
 import io.wid.dearby.entities.session.SessionState
@@ -805,6 +806,17 @@ private fun Content(
 
                             is TimelineState.Loaded -> {
                                 {
+                                    // 발표가 지난 선발 단계의 결과 질문은 일정 카드 위 첫 카드다(시안 ㉖-b3)
+                                    val question = state.record
+                                        ?.let { MyActivityLabels.stageQuestion(it, now) }
+                                    if (question != null) {
+                                        StageQuestionCard(question) { q, passed ->
+                                            actions.recordStage(
+                                                q.scheduleId,
+                                                if (passed) q.passedOptionId else q.failedOptionId,
+                                            )
+                                        }
+                                    }
                                     ActivityTimelineCards(
                                         activity = detail.activity,
                                         timeline = timeline.timeline,
