@@ -17,7 +17,14 @@ import androidx.compose.ui.unit.dp
 fun dearbyHairline(): BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
 /**
- * 섹션 카드(웹 Card): 모서리 16. 라이트는 바탕색, 다크는 한 단계 밝은 카드 면(#171A1B)에 [dearbyHairline] 테두리를 두른다.
+ * 카드 · 줄 묶음 · 타일 · 칩처럼 옅은 면([cardFill])의 테두리: 라이트는 테두리 없이 면만(null), 다크는 [dearbyHairline]이다.
+ * 시트 · 대화상자 · 메뉴 · 입력칸처럼 흰 면 위에 얹히는 것은 항상 [dearbyHairline]을 쓴다(2026-11-17 결정)
+ */
+@Composable
+fun dearbyCardBorder(): BorderStroke? = if (isDearbyDark()) dearbyHairline() else null
+
+/**
+ * 섹션 카드(웹 Card): 모서리 16. 라이트는 테두리 없는 옅은 면(#F4F6F6), 다크는 한 단계 밝은 카드 면(#171A1B)에 [dearbyHairline] 테두리를 두른다.
  * 그림자 · 청록 덧칠(tonal elevation)은 없다
  */
 @Composable
@@ -26,7 +33,7 @@ fun DearbyCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
         color = cardFill(),
-        border = dearbyHairline(),
+        border = dearbyCardBorder(),
     ) {
         Column(content = content)
     }

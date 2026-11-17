@@ -38,7 +38,7 @@ fun DearbyGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.
         modifier = modifier.fillMaxWidth(),
         shape = shape,
         color = color,
-        border = dearbyHairline(),
+        border = dearbyCardBorder(),
     ) {
         Column(content = content)
     }

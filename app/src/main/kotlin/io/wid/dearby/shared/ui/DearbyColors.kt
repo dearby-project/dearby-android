@@ -20,12 +20,15 @@ val OnTealFill = Color.White
 private val CardFillDark = Color(0xFF171A1B)
 private val ControlFillDark = Color(0xFF1F2325)
 
-/** 라이트 페이지 바탕: 옅은 회색 톤. 카드 · 조작 면은 흰색이라 면 대비로 구분된다(2026-11-17 결정, UI/UX 평가 반영) */
-private val LightPage = Color(0xFFF5F5F7)
+/** 라이트 카드 면: 테두리 없는 옅은 면(2026-11-17 결정 "회색 배경 별로": 화면 바탕은 흰색, 카드 · 줄 묶음 · 칩이 이 면). 보조 글자 · 청록 글자가 위에서 4.5:1 이상이다 */
+private val CardFillLight = Color(0xFFF4F6F6)
+
+/** 라이트 화면 바탕: 흰색 */
+private val LightPage = Color.White
 
 /** 카드 면(웹 `card`): 섹션 카드 · 줄 묶음처럼 누르지 않는 면. 라이트는 바탕색, 다크는 한 단계 밝은 #171A1B */
 @Composable
-fun cardFill(): Color = if (isDearbyDark()) CardFillDark else Color.White
+fun cardFill(): Color = if (isDearbyDark()) CardFillDark else CardFillLight
 
 /**
  * 조작 면(웹 `control`): 바탕색 버튼 · 타일처럼 누를 수 있는 중립 면과, 메뉴 · 스낵바처럼 떠 있는 면(웹 `popover` · `toast`).
@@ -46,13 +49,14 @@ fun mintFill(): Color =
 internal val DearbyLightColors: ColorScheme =
     lightColorScheme(
         // primary는 청록 "글자" 칸(웹 accent-foreground)이다. 채움 면은 TealFill을 쓴다(라이트는 값이 같다)
-        primary = Color(0xFF007F80),
+        // 청록 글자: 옅은 카드 면(#F4F6F6) 위에서 4.5:1 이상이 되게 채움(#007F80)보다 아주 조금 진하다(4.57:1)
+        primary = Color(0xFF007D7E),
         onPrimary = Color.White,
         primaryContainer = Color(0xFFE2F1F0),
         // 민트 면 위 청록 글자(웹 mint-foreground): #007F80은 민트 위 대비가 4.16:1이라 조금 진한 값을 쓴다
         onPrimaryContainer = Color(0xFF007172),
         inversePrimary = Color(0xFF2FB3B4),
-        secondary = Color(0xFF007F80),
+        secondary = Color(0xFF007D7E),
         onSecondary = Color.White,
         // NavigationBar의 선택 알약 · 진행 막대의 트랙이 이 칸을 쓴다: 민트 바탕 + 민트 위 청록
         secondaryContainer = Color(0xFFE2F1F0),
