@@ -45,7 +45,7 @@ fun DearbyChip(
                     when {
                         selected -> mintFill()
                         isDearbyDark() -> Color.Transparent
-                        else -> colors.background
+                        else -> cardFill()
                     },
                 )
                 .border(

@@ -24,6 +24,7 @@ import io.wid.dearby.entities.matchqueue.QueueItem
 import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramCover
+import io.wid.dearby.shared.ui.cardFill
 import io.wid.dearby.shared.ui.dearbySheetOutline
 import io.wid.dearby.widgets.activitylist.ActivityRow
 
@@ -38,7 +39,7 @@ fun QueueProgramSheet(item: QueueItem, onOpenActivity: (String) -> Unit, onDismi
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = dearbySheetOutline(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = cardFill(),
     ) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)

@@ -225,6 +225,9 @@ private fun HistoryList(
             selectedDayContentColor = OnTealFill,
             selectedYearContainerColor = TealFill,
             selectedYearContentColor = OnTealFill,
+            // 오늘 날짜는 두 모드 모두 대비 4.5:1 이상인 청록 글자와 테두리
+            todayContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            todayDateBorderColor = MaterialTheme.colorScheme.onPrimaryContainer,
         )
         DatePickerDialog(
             onDismissRequest = { picking = false },

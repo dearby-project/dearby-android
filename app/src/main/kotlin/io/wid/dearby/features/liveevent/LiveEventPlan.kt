@@ -45,8 +45,14 @@ data class LiveEventView(
 /** 지금 보일 것([view], 없으면 알림을 걷는다)과 다음에 다시 계산할 때([wakeAt], 없으면 오늘은 더 할 일이 없다) */
 data class LiveEventPlan(val view: LiveEventView?, val wakeAt: Instant?)
 
-/** 첫 일정보다 이만큼 먼저 띄운다 */
-val LEAD: Duration = Duration.ofHours(1)
+/** 첫 일정보다 이만큼 먼저 띄운다(2026-11-17 결정: 30분 전) */
+val LEAD: Duration = Duration.ofMinutes(30)
+
+/** 한 번에 띄우는 길이의 위쪽 한계. 이보다 긴 날은 30분 이상 빈 시간에서 끝내고 다음 일정 [LEAD] 전에 다시 띄운다 */
+val MAX_WINDOW: Duration = Duration.ofHours(8)
+
+/** 창을 끝낼 수 있는 빈 시간의 길이(이만큼 이상 비어야 한다) */
+val MIN_GAP: Duration = Duration.ofMinutes(30)
 
 /** 끝난 뒤 "끝났어요"를 보이는 시간 */
 val ENDED_SHOWN: Duration = Duration.ofMinutes(10)
@@ -89,7 +95,7 @@ fun planLiveEvent(
     val today = date.toString()
     val pinned = if (pins.date == today) pins.pinned else emptySet()
     val dismissed = if (pins.date == today) pins.dismissed else emptySet()
-    val spans = cards.mapNotNull { span(it, date) }
+    val spans = cards.flatMap { spans(it, date) }
     val shown = spans.mapNotNull { span ->
         val id = span.card.block.activityId
         val chosen = id in pinned
@@ -183,33 +189,58 @@ private fun view(span: Span, phase: LivePhase, now: Instant): LiveEventView {
     }
 }
 
-// 칸의 오늘 몫. 시간표가 있으면 첫 줄의 시작부터 마지막 줄의 끝까지, 없으면 칸의 시각(여러 날에 걸친 칸은 오늘 안으로 자른다)
-private fun span(card: TodayCard, date: LocalDate): Span? {
+// 칸의 오늘 몫(창 하나가 알림 한 번이다). 시간표가 있으면 첫 줄의 시작부터 마지막 줄의 끝까지인데 [MAX_WINDOW]보다 길면
+// [MIN_GAP] 이상 빈 시간에서 나눈다(없으면 8시간째 줄에서). 없으면 칸의 시각(여러 날에 걸친 칸은 오늘 안으로 자른다)이고 8시간을 넘지 않는다
+private fun spans(card: TodayCard, date: LocalDate): List<Span> {
     val block = card.block
-    if (block.cancelled) return null
+    if (block.cancelled) return emptyList()
     val entries = block.entries.mapNotNull { entry ->
         val start = entry.startAt?.instant() ?: return@mapNotNull null
         val end = entry.endAt?.instant() ?: return@mapNotNull null
         TimedEntry(entry, start, end).takeIf { end > start }
     }.sortedBy { it.start }
-    if (entries.isNotEmpty()) {
-        return Span(card, entries.first().start, entries.maxOf { it.end }, entries)
-    }
+    if (entries.isNotEmpty()) return windows(card, entries)
     val dayStart = date.atStartOfDay(SeoulZone).toInstant()
     val dayEnd = date.plusDays(1).atStartOfDay(SeoulZone).toInstant()
-    val from = block.from ?: return null
+    val from = block.from ?: return emptyList()
     val start = when {
         from.date < date -> dayStart
-        from.date == date -> from.instant() ?: return null
-        else -> return null
+        from.date == date -> from.instant() ?: return emptyList()
+        else -> return emptyList()
     }
     val to = block.to
     val end = when {
         to == null || to.date > date -> dayEnd
         to.date == date -> to.instant() ?: dayEnd
-        else -> return null
+        else -> return emptyList()
     }
-    return Span(card, start, end, emptyList()).takeIf { end > start }
+    val capped = minOf(end, start + MAX_WINDOW)
+    return listOfNotNull(Span(card, start, capped, emptyList()).takeIf { capped > start })
+}
+
+private fun windows(card: TodayCard, entries: List<TimedEntry>): List<Span> {
+    // i번째 줄 끝과 다음 줄 시작 사이의 빈 시간
+    fun gap(i: Int) = Duration.between(entries[i].end, entries[i + 1].start)
+    val result = mutableListOf<Span>()
+    var first = 0
+    while (first < entries.size) {
+        val start = entries[first].start
+        var last = first
+        while (last + 1 < entries.size) {
+            if (Duration.between(start, entries[last + 1].end) > MAX_WINDOW) break
+            last++
+        }
+        if (last + 1 < entries.size) {
+            // 남은 줄이 있으면 [MIN_GAP] 이상 빈 시간에서 끝낸다. 그런 자리가 없으면 8시간 안의 마지막 줄에서 끝낸다
+            var cut = last
+            while (cut > first && gap(cut) < MIN_GAP) cut--
+            if (gap(cut) >= MIN_GAP) last = cut
+        }
+        val window = entries.subList(first, last + 1)
+        result += Span(card, window.first().start, window.maxOf { it.end }, window)
+        first = last + 1
+    }
+    return result
 }
 
 private fun ActivityMoment.instant(): Instant? =

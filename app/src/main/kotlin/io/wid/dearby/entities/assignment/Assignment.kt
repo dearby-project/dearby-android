@@ -9,6 +9,7 @@ import io.wid.dearby.shared.api.ApiException
 import io.wid.dearby.shared.lib.EndOfDay
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.StartOfDay
+import io.wid.dearby.shared.lib.ddayWithWhat
 import io.wid.dearby.shared.lib.isUuid
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -125,6 +126,7 @@ object AssignmentLabels {
     /** 마감까지 남은 시간(`D-4` · `4시간 19분 후`). 지났으면 null */
     fun dday(assignment: Assignment, now: Instant): String? =
         countdownText(now.epochSecond, assignment.dueInstant.epochSecond)
+            ?.let { ddayWithWhat(it, "마감", assignment.dueInstant, now) }
 
     /** `12월 22일 (화) 23:30` */
     fun dueText(assignment: Assignment, today: LocalDate): String = ActivityLabels.momentText(

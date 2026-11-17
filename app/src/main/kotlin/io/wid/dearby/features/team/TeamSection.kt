@@ -279,7 +279,7 @@ private fun TeamRow(team: Team, leader: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(44.dp),
+            Modifier.size(48.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

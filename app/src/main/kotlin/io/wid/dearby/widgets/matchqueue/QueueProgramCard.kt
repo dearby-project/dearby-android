@@ -2,9 +2,10 @@ package io.wid.dearby.widgets.matchqueue
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -75,6 +75,7 @@ private const val FLY_SPAN = 1.1f
  * 넘기는 것은 바깥의 세로 페이저가 맡는다. [leaving]이 되면 위로 날아가고(0.2초) 끝나면 [onLeft]를 부른다.
  * 제스처는 숨은 동작이라 같은 동작이 아래 행동 줄과 TalkBack 사용자 지정 동작에도 있다
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun QueueProgramCard(
     item: QueueItem,
@@ -127,9 +128,8 @@ fun QueueProgramCard(
                 )
             }
             .clip(CardShape)
-            .pointerInput(item.id) {
-                detectTapGestures(onTap = { onOpen() }, onDoubleTap = { onLike() })
-            },
+            // 눌림 표시(리플)가 있는 한 번 누르기 · 두 번 누르기
+            .combinedClickable(onClick = onOpen, onDoubleClick = onLike),
     ) {
         QueueCover(program, logoSize = 76.dp, modifier = Modifier.matchParentSize())
         Column(

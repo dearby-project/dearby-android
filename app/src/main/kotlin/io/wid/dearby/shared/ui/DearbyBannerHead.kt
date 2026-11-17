@@ -62,7 +62,7 @@ fun DearbyBannerHead(
         Box(
             Modifier.align(Alignment.BottomStart)
                 .offset(x = 18.dp, y = AvatarOverlap)
-                .background(MaterialTheme.colorScheme.background, avatarShape)
+                .background(cardFill(), avatarShape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, avatarShape)
                 .padding(AvatarBorder),
         ) { avatar(AvatarSize - AvatarBorder * 2) }

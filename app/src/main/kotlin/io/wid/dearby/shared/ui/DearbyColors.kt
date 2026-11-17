@@ -20,17 +20,19 @@ val OnTealFill = Color.White
 private val CardFillDark = Color(0xFF171A1B)
 private val ControlFillDark = Color(0xFF1F2325)
 
+/** 라이트 페이지 바탕: 옅은 회색 톤. 카드 · 조작 면은 흰색이라 면 대비로 구분된다(2026-11-17 결정, UI/UX 평가 반영) */
+private val LightPage = Color(0xFFF5F5F7)
+
 /** 카드 면(웹 `card`): 섹션 카드 · 줄 묶음처럼 누르지 않는 면. 라이트는 바탕색, 다크는 한 단계 밝은 #171A1B */
 @Composable
-fun cardFill(): Color = if (isDearbyDark()) CardFillDark else MaterialTheme.colorScheme.background
+fun cardFill(): Color = if (isDearbyDark()) CardFillDark else Color.White
 
 /**
  * 조작 면(웹 `control`): 바탕색 버튼 · 타일처럼 누를 수 있는 중립 면과, 메뉴 · 스낵바처럼 떠 있는 면(웹 `popover` · `toast`).
  * 라이트는 바탕색, 다크는 두 단계 밝은 #1F2325
  */
 @Composable
-fun controlFill(): Color =
-    if (isDearbyDark()) ControlFillDark else MaterialTheme.colorScheme.background
+fun controlFill(): Color = if (isDearbyDark()) ControlFillDark else Color.White
 
 // 웹 `mint`의 다크 값: accent 16%를 바탕 위에 합친 불투명 색. 떠 있는 채움 컨트롤 뒤가 비치지 않는다
 private val MintFillDark = Color(0xFF142B2C)
@@ -58,16 +60,18 @@ internal val DearbyLightColors: ColorScheme =
         // 호박은 상태 캡션 글자만(웹 amber). 호박 채움 면은 없어 container는 바탕색이다
         tertiary = Color(0xFF9A5B00),
         onTertiary = Color.White,
+        // 흰 면(카드 · 조작 면) 위 글자색: Surface가 흰색의 글자색을 이 칸에서 찾으므로 본문색을 둔다(호박 글자는 tertiary)
         tertiaryContainer = Color.White,
-        onTertiaryContainer = Color(0xFF9A5B00),
-        background = Color.White,
+        onTertiaryContainer = Color(0xFF111113),
+        background = LightPage,
         onBackground = Color(0xFF111113),
-        surface = Color.White,
+        surface = LightPage,
         onSurface = Color(0xFF111113),
         surfaceVariant = Color.White,
-        onSurfaceVariant = Color(0xFF6E6E73),
+        // 보조 글자: 페이지 바탕(#F5F5F7) 위에서도 대비 4.5:1 이상(전에는 #6E6E73)
+        onSurfaceVariant = Color(0xFF636366),
         // 높이에 따른 청록 덧칠(tonal elevation)을 끈다: 면과 같은 색을 덧칠하면 흰색 그대로다
-        surfaceTint = Color.White,
+        surfaceTint = LightPage,
         inverseSurface = Color(0xFF111113),
         inverseOnSurface = Color.White,
         error = Color(0xFFD93025),

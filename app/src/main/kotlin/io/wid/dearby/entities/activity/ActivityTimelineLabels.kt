@@ -5,6 +5,7 @@ import io.wid.dearby.shared.lib.EndOfDay
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.StartOfDay
 import io.wid.dearby.shared.lib.clockText
+import io.wid.dearby.shared.lib.ddayWithWhat
 import io.wid.dearby.shared.lib.parenthesizedText
 import java.time.DayOfWeek
 import java.time.Instant
@@ -78,8 +79,10 @@ object ActivityTimelineLabels {
     fun nextDday(selection: TimelineSelection, now: Instant): String? {
         val next = selection.next ?: return null
         val time = next.at.time ?: if (next.isAnnouncement) EndOfDay else StartOfDay
-        val target = next.at.date.atTime(time).atZone(SeoulZone).toEpochSecond()
-        return countdownText(now.epochSecond, target)
+        val target = next.at.date.atTime(time).atZone(SeoulZone).toInstant()
+        val remaining = countdownText(now.epochSecond, target.epochSecond) ?: return null
+        // 늘 `D-3 · 발표`, 14일을 넘게 남았으면 날짜
+        return ddayWithWhat(remaining, if (next.isAnnouncement) "발표" else "일정", target, now)
     }
 
     /** 화면 읽기의 진행 막대 한 줄: `3단계 중 2단계, 코딩테스트, 결과 대기` */
@@ -141,7 +144,19 @@ object ActivityTimelineLabels {
                     activity.recruitmentStatus,
                     activity.recruitment,
                     now,
-                )?.remaining
+                )?.remaining?.let {
+                    ddayWithWhat(
+                        it,
+                        if (activity.recruitmentStatus ==
+                            RecruitmentStatus.Open
+                        ) {
+                            "모집 마감"
+                        } else {
+                            "모집 시작"
+                        },
+                        now,
+                    )
+                }
             },
         )
     }

@@ -33,7 +33,7 @@ private val Inset = 3.dp
 /**
  * 분할 전환(웹 ToggleGroup `segmented`): 옅은 선의 캡슐 안에서 고른 칸 뒤의 민트 면이 미끄러진다. 고른 칸은 본문색, 나머지는 보조색
  * 글자(13/600)라 색만으로 가르지 않는다(면과 글자색이 함께 바뀐다). Material 3 SegmentedButton의 칸마다 두르는 선과 체크 아이콘은 없다.
- * 웹 높이(36)가 아니라 Android 누르는 영역에 맞춘 44이고, 칸마다 탭으로 읽힌다. 움직임 줄이기가 켜져 있으면 면이 바로 옮겨 간다
+ * 웹 높이(36)가 아니라 Android 누르는 영역에 맞춘 48이고, 칸마다 탭으로 읽힌다. 움직임 줄이기가 켜져 있으면 면이 바로 옮겨 간다
  */
 @Composable
 fun <T> DearbySegmented(
@@ -47,7 +47,7 @@ fun <T> DearbySegmented(
     val index = options.indexOf(selected).coerceAtLeast(0)
     val reduce = rememberReduceMotion()
     BoxWithConstraints(
-        modifier.fillMaxWidth().height(44.dp)
+        modifier.fillMaxWidth().height(48.dp)
             .border(1.dp, colors.outlineVariant, CircleShape)
             .padding(Inset),
     ) {

@@ -151,6 +151,7 @@ fun MyActivityRow(
                 // 글 열 맨 아래. 왼쪽 열이 더 높아도 트랙은 글 바로 아래에 붙는다
                 track?.let { ProgressTrackView(it, Modifier.padding(top = 3.dp)) }
             }
+            RowChevron()
         }
     }
 }

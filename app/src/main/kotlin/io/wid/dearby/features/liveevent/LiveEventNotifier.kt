@@ -169,6 +169,9 @@ class LiveEventNotifier(context: Context) {
             .setContentText(content.text)
             .setSubText(content.sub)
             .setContentIntent(openIntent(view.card.block.activityId))
+            // 알림에서 바로 내린다: "그만 띄우기" 동작과 알림을 지움 둘 다 그날 다시 띄우지 않는다
+            .addAction(0, app.getString(R.string.live_stop), stopIntent(view.card.block.activityId))
+            .setDeleteIntent(stopIntent(view.card.block.activityId))
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
@@ -236,6 +239,13 @@ class LiveEventNotifier(context: Context) {
         )
     }
 
+    private fun stopIntent(activityId: String): PendingIntent = PendingIntent.getBroadcast(
+        app,
+        REQUEST_STOP,
+        Intent(ACTION_STOP).setPackage(app.packageName).putExtra(EXTRA_ACTIVITY_ID, activityId),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     private fun alarmIntent(): PendingIntent = PendingIntent.getBroadcast(
         app,
         REQUEST_ALARM,
@@ -265,6 +275,13 @@ class LiveEventNotifier(context: Context) {
         /** 알람이 받는 쪽(app/LiveEventReceiver)으로 보내는 action */
         const val ACTION_TICK = "io.wid.dearby.action.LIVE_EVENT_TICK"
 
+        /** 알림의 "그만 띄우기" · 알림을 지움이 받는 쪽(app/LiveEventReceiver)으로 보내는 action */
+        const val ACTION_STOP = "io.wid.dearby.action.LIVE_EVENT_STOP"
+
+        /** "그만 띄우기" 알림 동작이 실어 보낸 활동 id(UUID 모양만). 아니면 null */
+        fun stopActivityIdOf(intent: Intent): String? =
+            runCatching { intent.getStringExtra(EXTRA_ACTIVITY_ID) }.getOrNull()?.takeIf(::isUuid)
+
         /** 알림을 누르면 MainActivity가 받는 action과 활동 id */
         const val ACTION_OPEN = "io.wid.dearby.action.OPEN_LIVE_EVENT"
         const val EXTRA_ACTIVITY_ID = "io.wid.dearby.extra.LIVE_ACTIVITY_ID"
@@ -278,6 +295,7 @@ class LiveEventNotifier(context: Context) {
         private const val ID = 1
         private const val REQUEST_OPEN = 7001
         private const val REQUEST_ALARM = 7002
+        private const val REQUEST_STOP = 7003
         private const val INEXACT_WINDOW_MS = 60_000L
 
         /** 진행 중 알림을 눌러 들어왔으면 그 활동 id(UUID 모양만). 아니면 null */

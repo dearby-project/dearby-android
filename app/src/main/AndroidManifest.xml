@@ -98,6 +98,7 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="io.wid.dearby.action.LIVE_EVENT_TICK" />
+                <action android:name="io.wid.dearby.action.LIVE_EVENT_STOP" />
             </intent-filter>
         </receiver>
         <!-- FCM 받기: 서버는 Android에 data 메시지만 보내고 앱이 시스템 알림을 그린다(서버 notification.md "페이로드") -->

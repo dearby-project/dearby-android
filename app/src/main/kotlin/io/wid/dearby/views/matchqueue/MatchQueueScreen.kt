@@ -274,6 +274,8 @@ private fun QueueBody(
                             R.string.queue_end_title
                         },
                         sub = R.string.queue_end_sub,
+                        liked = items.filter { it.liked },
+                        onOpenActivity = onOpenActivity,
                     )
                 } else {
                     CardPage(
