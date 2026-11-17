@@ -32,6 +32,7 @@ import io.wid.dearby.entities.activity.ScheduleChanges
 import io.wid.dearby.entities.activity.ui.OccurrenceMarkBadge
 import io.wid.dearby.entities.timetable.TimetableEntry
 import io.wid.dearby.entities.timetable.TodayCard
+import io.wid.dearby.features.liveevent.LiveEventState
 import io.wid.dearby.shared.lib.clockText
 import io.wid.dearby.shared.lib.weekdayText
 import io.wid.dearby.shared.ui.DearbyBadge
@@ -53,6 +54,9 @@ internal fun TodaySection(
     today: LocalDate,
     onOpenMyTimetable: () -> Unit,
     onOpenTimetable: (activityId: String, choose: Boolean) -> Unit,
+    live: LiveEventState = LiveEventState(),
+    onPin: (activityId: String, on: Boolean) -> Unit = { _, _ -> },
+    onOpenLiveSettings: () -> Unit = {},
 ) {
     if (cards.isEmpty()) return
     Column(
@@ -73,7 +77,7 @@ internal fun TodaySection(
             Text(stringResource(R.string.home_today_timetable))
         }
         cards.take(2).forEach { card ->
-            TodayCardView(card, today, onOpenTimetable)
+            TodayCardView(card, today, onOpenTimetable, live, onPin, onOpenLiveSettings)
         }
     }
 }
@@ -83,6 +87,9 @@ private fun TodayCardView(
     card: TodayCard,
     today: LocalDate,
     onOpenTimetable: (String, Boolean) -> Unit,
+    live: LiveEventState,
+    onPin: (String, Boolean) -> Unit,
+    onOpenLiveSettings: () -> Unit,
 ) {
     // 고친 회차면 `바뀐 일정`(바꾼 제목 · 장소는 서버가 칸에 넣어 준다), 보강 일정이면 `보강`
     val block = card.block
@@ -148,6 +155,7 @@ private fun TodayCardView(
             card.next?.let {
                 NowLine(R.string.home_today_next, it) { onOpenTimetable(block.activityId, true) }
             }
+            if (!block.cancelled) PinRow(block.activityId, live, onPin, onOpenLiveSettings)
         }
     }
 }
@@ -185,6 +193,50 @@ private fun NowLine(label: Int, entry: TimetableEntry, onChoose: () -> Unit) {
         }
         if (entry.isChoice) {
             DearbyMintButton(onClick = onChoose) { Text(stringResource(R.string.timetable_choose)) }
+        }
+    }
+}
+
+// 잠금 화면에 띄우기(계약 "잠금 화면의 진행 중 표시"): 1시간 전 규칙과 상관없이 바로 띄우고 다시 누르면 내린다.
+// 시스템 알림이 꺼져 있거나 알림 설정의 "행사 진행 중 표시"가 꺼져 있으면 단추 대신 안내와 설정 열기
+@Composable
+private fun PinRow(
+    activityId: String,
+    live: LiveEventState,
+    onPin: (String, Boolean) -> Unit,
+    onOpenLiveSettings: () -> Unit,
+) {
+    val showing = live.showing == activityId
+    Row(
+        Modifier.fillMaxWidth().padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (live.permitted && live.enabled) {
+            Spacer(Modifier.weight(1f))
+            DearbyMintButton(onClick = { onPin(activityId, !showing) }) {
+                Text(
+                    stringResource(
+                        if (showing) R.string.home_today_unpin else R.string.home_today_pin,
+                    ),
+                )
+            }
+        } else {
+            Text(
+                stringResource(
+                    if (live.permitted) {
+                        R.string.home_today_pin_off_switch
+                    } else {
+                        R.string.home_today_pin_off_system
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            DearbyMintButton(onClick = onOpenLiveSettings) {
+                Text(stringResource(R.string.home_today_pin_open_settings))
+            }
         }
     }
 }

@@ -343,6 +343,10 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 unreadCount = unreadNotifications,
                                 todayCards = todayCards,
                                 onOpenMyTimetable = { navController.open(MyTimetableRoute, entry) },
+                                liveEvent = graph.liveEvent,
+                                onOpenNotificationSettings = {
+                                    navController.open(NotificationSettingsRoute, entry)
+                                },
                                 onOpenTimetable = { id, choose ->
                                     navController.open(
                                         TimetableRoute(id, if (choose) "ALL" else "MINE"),

@@ -13,11 +13,33 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
 import io.wid.dearby.R
 import io.wid.dearby.entities.timetable.TodayCards
+import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.isUuid
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+
+/**
+ * 홈 "오늘" 카드의 "잠금 화면에 띄우기" 단추가 보는 상태. [enabled]는 알림 설정의 "행사 진행 중 표시", [permitted]는 시스템 알림,
+ * [showing]은 지금 알림으로 띄우고 있는 활동 id(없으면 null)다
+ */
+data class LiveEventState(
+    val enabled: Boolean = true,
+    val permitted: Boolean = true,
+    val showing: String? = null,
+)
+
+@Serializable
+private class PinsJson(
+    val date: String = "",
+    val pinned: List<String> = emptyList(),
+    val dismissed: List<String> = emptyList(),
+)
 
 /**
  * 행사 진행 중 알림(계약 02 "잠금 화면의 진행 중 표시", iOS 라이브 액티비티에 해당). 홈의 "오늘" 카드와 같은 데이터로 활동 이름, 지금 항목과
@@ -32,6 +54,37 @@ class LiveEventNotifier(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
+
+    private val _state = MutableStateFlow(LiveEventState())
+
+    /** 홈 "오늘" 카드의 단추 상태. [render]가 고친다 */
+    val state: StateFlow<LiveEventState> = _state.asStateFlow()
+
+    private var pins: LivePins = readPins()
+
+    /**
+     * 홈 "오늘" 카드의 "잠금 화면에 띄우기"([on]) · "그만 띄우기". 띄우기는 1시간 전 규칙과 상관없이 그 활동을 바로 띄우고(그날 한정),
+     * 그만 띄우기는 내려서 그날은 저절로 다시 띄우지 않는다. 기기에 기억하고 그날이 지나면 잊는다
+     */
+    fun pin(activityId: String, on: Boolean) {
+        val today = LocalDate.now(SeoulZone).toString()
+        val base = if (pins.date == today) pins else LivePins(today)
+        pins = if (on) {
+            base.copy(pinned = base.pinned + activityId, dismissed = base.dismissed - activityId)
+        } else {
+            base.copy(pinned = base.pinned - activityId, dismissed = base.dismissed + activityId)
+        }
+        prefs.edit {
+            putString(KEY_PINS, json.encodeToString(PinsJson.serializer(), pins.toJson()))
+        }
+        render()
+    }
+
+    private fun LivePins.toJson() = PinsJson(date, pinned.toList(), dismissed.toList())
+
+    private fun readPins(): LivePins = prefs.getString(KEY_PINS, null)?.let {
+        runCatching { json.decodeFromString(PinsJson.serializer(), it) }.getOrNull()
+    }?.let { LivePins(it.date, it.pinned.toSet(), it.dismissed.toSet()) } ?: LivePins()
 
     /** 알림 설정의 "행사 진행 중 표시". 바꾼 적이 없으면 켜짐(서버 기본값) */
     val enabled: Boolean get() = prefs.getBoolean(KEY_ENABLED, true)
@@ -54,7 +107,10 @@ class LiveEventNotifier(context: Context) {
         prefs.edit {
             remove(KEY_TODAY)
             remove(KEY_ENABLED)
+            remove(KEY_PINS)
         }
+        pins = LivePins()
+        _state.value = LiveEventState()
         cancelAlarm()
         NotificationManagerCompat.from(app).cancel(TAG, ID)
     }
@@ -63,12 +119,14 @@ class LiveEventNotifier(context: Context) {
     fun render(now: Instant = Instant.now()) {
         val manager = NotificationManagerCompat.from(app)
         val today = stored()
-        val plan = if (today == null || !enabled || !manager.areNotificationsEnabled()) {
+        val permitted = manager.areNotificationsEnabled()
+        val plan = if (today == null || !enabled || !permitted) {
             LiveEventPlan(null, null)
         } else {
-            planLiveEvent(today.cards, today.date?.let(::parseDate), now)
+            planLiveEvent(today.cards, today.date?.let(::parseDate), now, pins)
         }
         val view = plan.view
+        _state.value = LiveEventState(enabled, permitted, view?.card?.block?.activityId)
         if (view == null) {
             manager.cancel(TAG, ID)
         } else {
@@ -214,6 +272,7 @@ class LiveEventNotifier(context: Context) {
         private const val PREFS = "live_event"
         private const val KEY_TODAY = "today"
         private const val KEY_ENABLED = "enabled"
+        private const val KEY_PINS = "pins"
         private const val CHANNEL = "event_in_progress"
         private const val TAG = "live-event"
         private const val ID = 1
