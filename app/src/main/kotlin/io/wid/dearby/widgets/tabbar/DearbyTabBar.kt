@@ -44,6 +44,7 @@ fun DearbyTabBar(
             drawLine(divider, Offset(0f, stroke / 2), Offset(size.width, stroke / 2), stroke)
         },
         containerColor = colors.background,
+        tonalElevation = 0.dp,
     ) {
         DearbyTab.entries.forEach { tab ->
             val isSelected = tab == selected

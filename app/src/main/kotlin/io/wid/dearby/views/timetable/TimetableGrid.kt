@@ -44,7 +44,6 @@ import io.wid.dearby.entities.timetable.TimetableItem
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.cardFill
 import io.wid.dearby.shared.ui.controlFill
-import io.wid.dearby.shared.ui.dearbyControlShadow
 import io.wid.dearby.shared.ui.dearbyHairline
 import io.wid.dearby.shared.ui.isDearbyDark
 import io.wid.dearby.shared.ui.mintFill
@@ -215,7 +214,6 @@ private fun ItemCell(
     val openLabel = stringResource(R.string.timetable_open_item)
     Surface(
         modifier = modifier
-            .dearbyControlShadow(isDearbyDark(), shape, fill)
             .clearAndSetSemantics {
                 contentDescription = spoken
                 role = Role.Button

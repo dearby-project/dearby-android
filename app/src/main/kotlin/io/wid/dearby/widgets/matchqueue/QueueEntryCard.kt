@@ -48,7 +48,6 @@ import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.cardFill
-import io.wid.dearby.shared.ui.dearbyCardShadow
 import io.wid.dearby.shared.ui.dearbyHairline
 import io.wid.dearby.shared.ui.httpsOrNull
 import io.wid.dearby.shared.ui.isDearbyDark
@@ -76,10 +75,9 @@ fun QueueEntryCard(
     val shape = MaterialTheme.shapes.large
     Surface(
         modifier = modifier.fillMaxWidth()
-            .padding(horizontal = DearbySpacing.gutter, vertical = 8.dp)
-            .dearbyCardShadow(dark, shape),
+            .padding(horizontal = DearbySpacing.gutter, vertical = 8.dp),
         shape = shape,
-        // 웹 QueueCard: 라이트는 민트 그라데이션(#E3F3F2 → #F4F8F8) + 그림자, 다크는 카드 면(#171A1B)에 0.5dp 선
+        // 웹 QueueCard: 라이트는 민트 그라데이션(#E3F3F2 → #F4F8F8), 다크는 카드 면(#171A1B). 그림자 없이 얇은 테두리
         color = if (dark) {
             cardFill()
         } else {

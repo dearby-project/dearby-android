@@ -1,7 +1,5 @@
 package io.wid.dearby.app
 
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomAppBarDefaults
@@ -81,6 +79,7 @@ import io.wid.dearby.shared.ui.DearbyMotion
 import io.wid.dearby.shared.ui.DearbySharedTransitions
 import io.wid.dearby.shared.ui.DearbyTheme
 import io.wid.dearby.shared.ui.LocalSharedVisibilityScope
+import io.wid.dearby.shared.ui.rememberReduceMotion
 import io.wid.dearby.views.activity.ActivityDetailScreen
 import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.contacts.ContactsScreen
@@ -272,15 +271,10 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
             }
         }
 
-        val scrollBehavior =
-            BottomAppBarDefaults.exitAlwaysScrollBehavior(snapAnimationSpec = tween(250))
+        val reduceMotion = rememberReduceMotion()
+        val scrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
         // 탭을 바꾸면 숨었던 막대를 다시 낸다(내용이 짧아 스크롤이 없는 탭에서 막대가 숨은 채 남지 않게)
-        LaunchedEffect(currentTab) {
-            val state = scrollBehavior.state
-            animate(state.heightOffset, 0f, animationSpec = tween(200)) { offset, _ ->
-                state.heightOffset = offset
-            }
-        }
+        LaunchedEffect(currentTab) { scrollBehavior.state.heightOffset = 0f }
 
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -310,10 +304,12 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     modifier = Modifier.padding(
                         contentPadding,
                     ).consumeWindowInsets(contentPadding),
-                    enterTransition = { DearbyMotion.fadeThroughIn() },
-                    exitTransition = { DearbyMotion.fadeThroughOut() },
-                    popEnterTransition = { DearbyMotion.fadeThroughIn() },
-                    popExitTransition = { DearbyMotion.fadeThroughOut() },
+                    // 화면 전환은 Navigation Compose 기본 enter/exit(기본 페이드)이다. 직접 만든 긴 전환은 두지 않고,
+                    // 기기의 "동작 줄이기"면 전환 없이 바로 바꾼다(2026-11-17 결정)
+                    enterTransition = DearbyMotion.enter(reduceMotion),
+                    exitTransition = DearbyMotion.exit(reduceMotion),
+                    popEnterTransition = DearbyMotion.enter(reduceMotion),
+                    popExitTransition = DearbyMotion.exit(reduceMotion),
                 ) {
                     composable<HomeRoute> { entry ->
                         // 빠른 단추 `QR 교환`은 프로필이 있을 때만 보인다. 아직 묻지 않았으면 조용히 받아 둔다(시트는 열지 않는다)

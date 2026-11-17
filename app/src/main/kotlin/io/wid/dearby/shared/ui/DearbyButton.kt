@@ -25,7 +25,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -54,11 +53,9 @@ fun DearbyButton(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val glow = enabled && !isDearbyDark()
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = size.height)
-            .dearbyPrimaryShadow(dark = !glow, shape = size.shape),
+        modifier = modifier.heightIn(min = size.height),
         enabled = enabled,
         shape = size.shape,
         // 꺼진 상태는 웹처럼 흐리게만 한다(Material 3 기본의 회색 채움을 쓰지 않는다)
@@ -93,8 +90,7 @@ fun DearbyOutlineButton(
     val fill = controlFill()
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = size.height)
-            .dearbyControlShadow(isDearbyDark(), size.shape, fill),
+        modifier = modifier.heightIn(min = size.height),
         enabled = enabled,
         shape = size.shape,
         colors = ButtonDefaults.buttonColors(
@@ -145,7 +141,6 @@ fun DearbyMintButton(
         Row(
             Modifier
                 .heightIn(min = 36.dp)
-                .dearbyControlShadow(isDearbyDark(), CircleShape, fill)
                 .clip(CircleShape)
                 .background(fill)
                 .border(dearbyHairline(), CircleShape)

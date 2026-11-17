@@ -1,6 +1,7 @@
 package io.wid.dearby.shared.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -62,8 +62,8 @@ fun DearbyBannerHead(
         Box(
             Modifier.align(Alignment.BottomStart)
                 .offset(x = 18.dp, y = AvatarOverlap)
-                .shadow(4.dp, avatarShape)
                 .background(MaterialTheme.colorScheme.background, avatarShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, avatarShape)
                 .padding(AvatarBorder),
         ) { avatar(AvatarSize - AvatarBorder * 2) }
         // 안쪽 여백 밖(배너 아래 로고 줄)에 둔다. 보이는 면(36dp)이 배너 2dp 아래에서 시작하고 누르는 영역(48dp)은 6dp 더 넓다

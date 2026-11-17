@@ -41,7 +41,7 @@ fun DearbyTile(
     val alpha = if (enabled) 1f else 0.38f
     val fill = if (on) mintFill() else controlFill()
     Surface(
-        modifier = modifier.heightIn(min = 66.dp).dearbyControlShadow(isDearbyDark(), shape, fill),
+        modifier = modifier.heightIn(min = 66.dp),
         shape = shape,
         color = fill,
         contentColor = (if (on) colors.onPrimaryContainer else colors.onSurface)

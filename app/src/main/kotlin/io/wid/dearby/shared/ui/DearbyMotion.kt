@@ -1,18 +1,35 @@
 package io.wid.dearby.shared.ui
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.navigation.NavBackStackEntry
 
-// 전환은 모두 0.3초 안(시스템 기본 전환은 그대로). 화면 전환은 Material 3의 fade through:
-// 나가는 쪽이 90ms에 사라지고 들어오는 쪽이 90ms 뒤부터 210ms 동안 나타난다(합 300ms)
+// 전환은 기본 부품의 것을 살린다(2026-11-17 결정: Navigation Compose 기본 enter/exit, ModalBottomSheet, AnimatedVisibility ·
+// animateItem, 예측형 뒤로 가기). 직접 만든 긴 전환은 두지 않는다. 기기의 "동작 줄이기"(애니메이션 배율 0)면 화면 전환을 없앤다
 object DearbyMotion {
     /** 목록 행에서 상세로 이어지는 공유 요소 전환의 길이 */
     const val SHARED_MILLIS = 300
 
-    fun fadeThroughIn(): EnterTransition = fadeIn(tween(durationMillis = 210, delayMillis = 90))
+    // Navigation Compose의 기본 전환(페이드 700ms)과 같은 값이다. 동작 줄이기면 바로 바꾼다
+    private const val NAV_FADE_MILLIS = 700
 
-    fun fadeThroughOut(): ExitTransition = fadeOut(tween(durationMillis = 90))
+    fun enter(
+        reduce: Boolean,
+    ): AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = if (reduce) {
+        { EnterTransition.None }
+    } else {
+        { fadeIn(animationSpec = tween(NAV_FADE_MILLIS)) }
+    }
+
+    fun exit(
+        reduce: Boolean,
+    ): AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = if (reduce) {
+        { ExitTransition.None }
+    } else {
+        { fadeOut(animationSpec = tween(NAV_FADE_MILLIS)) }
+    }
 }
