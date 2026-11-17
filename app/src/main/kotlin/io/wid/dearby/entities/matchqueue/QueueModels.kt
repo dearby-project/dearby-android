@@ -12,7 +12,7 @@ data class QueueField(val id: String, val name: String)
 
 /**
  * 대기열의 카드 한 장. [reasons]는 고른 이유 0~3개로 받은 그대로 칩에 그린다(모르는 글도 그대로).
- * [liked]는 "관심 있어요"를 남겼는지, [seen]은 이 자리에 넣은 뒤 본 것으로 세는 반응을 남겼는지다
+ * [bookmarked]는 내가 찜했는지(찜과 관심 있어요는 하나다, 2026-11-17), [seen]은 이 자리에 넣은 뒤 본 것으로 세는 반응을 남겼는지다
  */
 @Serializable
 data class QueueItem(
@@ -20,7 +20,7 @@ data class QueueItem(
     val program: Program,
     val fields: List<QueueField> = emptyList(),
     val reasons: List<String> = emptyList(),
-    val liked: Boolean = false,
+    val bookmarked: Boolean = false,
     val seen: Boolean = false,
 ) {
     val id: String get() = activity.id

@@ -50,7 +50,7 @@ data class MatchQueueState(
 
 /**
  * 서버 맞춤 대기열을 앱 안에서 나눠 쓴다. 반응은 기다리지 않고 받아 둔 묶음을 바로 고치고 서버에 남긴다
- * (관심 있어요가 실패하면 되돌리고, 카드 빼기가 실패하면 묶음을 다시 받는다). 로그아웃하면 [clear]한다
+ * (찜이 실패하면 되돌리고, 카드 빼기가 실패하면 묶음을 다시 받는다). 로그아웃하면 [clear]한다
  */
 class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow(MatchQueueState())
@@ -143,8 +143,16 @@ class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineSco
                         (signal == QueueSignal.HIDE_PROGRAM && it.program.id == item.program.id)
                 }
 
-                signal == QueueSignal.LIKE ->
-                    s.items.map { if (it.id == itemId) it.copy(liked = true, seen = true) else it }
+                signal == QueueSignal.BOOKMARK ->
+                    s.items.map {
+                        if (it.id ==
+                            itemId
+                        ) {
+                            it.copy(bookmarked = true, seen = true)
+                        } else {
+                            it
+                        }
+                    }
 
                 signal.counts ->
                     s.items.map { if (it.id == itemId) it.copy(seen = true) else it }
@@ -155,42 +163,58 @@ class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineSco
         }
         scope.launch {
             try {
-                api.signal(itemId, signal, tagId)
+                if (signal == QueueSignal.BOOKMARK) {
+                    api.bookmark(itemId)
+                } else {
+                    api.signal(itemId, signal, tagId)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 if (mine != epoch) return@launch
                 when {
-                    signal == QueueSignal.LIKE -> setLiked(itemId, item.liked, item.seen)
+                    signal == QueueSignal.BOOKMARK -> setBookmarked(
+                        itemId,
+                        item.bookmarked,
+                        item.seen,
+                    )
+
                     signal.removes -> load(force = true)
                 }
             }
         }
     }
 
-    /** 관심 있어요를 취소한다(`DELETE kind=LIKE`). 실패하면 하트를 되돌린다 */
-    fun unlike(itemId: String) {
+    /** 찜을 취소한다(`DELETE /v1/bookmarks/{activityId}`). 실패하면 찜 표시를 되돌린다 */
+    fun unbookmark(itemId: String) {
         val item = _state.value.items.firstOrNull { it.id == itemId } ?: return
         val mine = epoch
-        setLiked(itemId, false, null)
+        setBookmarked(itemId, false, null)
         scope.launch {
             try {
-                api.undo(itemId, QueueSignal.LIKE)
+                api.unbookmark(itemId)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                if (mine == epoch) setLiked(itemId, item.liked, item.seen)
+                if (mine == epoch) setBookmarked(itemId, item.bookmarked, item.seen)
             }
         }
     }
 
-    private fun setLiked(itemId: String, liked: Boolean, seen: Boolean?) = _state.update { s ->
-        s.copy(
-            items = s.items.map {
-                if (it.id == itemId) it.copy(liked = liked, seen = seen ?: it.seen) else it
-            },
-        )
-    }
+    private fun setBookmarked(itemId: String, bookmarked: Boolean, seen: Boolean?) =
+        _state.update { s ->
+            s.copy(
+                items = s.items.map {
+                    if (it.id ==
+                        itemId
+                    ) {
+                        it.copy(bookmarked = bookmarked, seen = seen ?: it.seen)
+                    } else {
+                        it
+                    }
+                },
+            )
+        }
 
     /** 로그아웃: 앞 계정의 묶음이 남지 않게 비우고 늦게 오는 응답을 버린다 */
     fun clear() {

@@ -15,12 +15,12 @@ import java.time.ZoneId
 
 /**
  * 가짜 모드의 맞춤 대기열(서버 recommendation.md의 모양을 흉내 낸다). 후보 열두 개에서 열 개를 먼저 주고,
- * 신호(`LIKE` · `DISMISS` · `HIDE_PROGRAM` · 본 것으로 세는 반응)를 이 실행 동안 기억하고, 다음 묶음은 새 후보를 먼저,
+ * 신호(찜 · `DISMISS` · `HIDE_PROGRAM` · 본 것으로 세는 반응)를 이 실행 동안 기억하고, 다음 묶음은 새 후보를 먼저,
  * 떨어지면 이미 본 활동을 다시 `seen: false`로 뒤에 붙인다. 받은 신호는 logcat 태그 `FakeQueue`에 찍는다.
  * scenario: `queueempty`(오늘 고른 활동 없음) · `queuefail`(대기열이 500) · `queueend`(다음 묶음이 새로 넣는 것이 없다)
  */
 internal class FakeQueue(private val scenario: String?) {
-    private class Entry(val n: Int, var seen: Boolean = false, var liked: Boolean = false)
+    private class Entry(val n: Int, var seen: Boolean = false, var bookmarked: Boolean = false)
 
     private val today = LocalDate.now(ZoneId.of("Asia/Seoul"))
     private val removed = mutableSetOf<Int>()
@@ -85,7 +85,7 @@ internal class FakeQueue(private val scenario: String?) {
             .joinToString(",") { "\"$it\"" }
         return """{"activity":$activity,"program":$programJson,"fields":[$fieldJson],""" +
             """"reasons":[$reasons],""" +
-            """"liked":${e.liked},"seen":${e.seen}}"""
+            """"bookmarked":${e.bookmarked},"liked":${e.bookmarked},"seen":${e.seen}}"""
     }
 
     private fun programLabel(kind: String) = when (kind) {
@@ -122,7 +122,7 @@ internal class FakeQueue(private val scenario: String?) {
             // 새 후보가 떨어지면 이미 본 활동을 다시 넣는다(같은 활동은 마지막 자리 하나만)
             val again = live().filter { it.seen }.take(SIZE)
             again.forEach { list.remove(it) }
-            again.forEach { list.add(Entry(it.n, seen = false, liked = it.liked)) }
+            again.forEach { list.add(Entry(it.n, seen = false, bookmarked = it.bookmarked)) }
         }
     }
 
@@ -133,7 +133,10 @@ internal class FakeQueue(private val scenario: String?) {
         Log.d("FakeQueue", "signal $kind $id tag=${json["tagId"]?.jsonPrimitive?.content}")
         val n = id.takeLast(12).toInt()
         when (kind) {
-            "DISMISS", "INELIGIBLE" -> removed += n
+            "DISMISS", "INELIGIBLE" -> {
+                removed += n
+                current().filter { it.n == n }.forEach { it.bookmarked = false }
+            }
 
             "HIDE_PROGRAM" -> removed += (1..names.size).filter { programOf(it) == programOf(n) }
 
@@ -141,7 +144,6 @@ internal class FakeQueue(private val scenario: String?) {
 
             else -> current().filter { it.n == n }.forEach {
                 it.seen = true
-                if (kind == "LIKE") it.liked = true
             }
         }
     }
@@ -149,20 +151,24 @@ internal class FakeQueue(private val scenario: String?) {
     fun handle(request: Request): Response {
         val path = request.url.encodedPath
         return when {
-            path == "/v1/me/liked-activities" -> {
-                val liked = current().filter { it.liked && it.n !in removed }.reversed()
-                val items = liked.joinToString(",") { itemJson(it) }
+            path == "/v1/bookmarks/me" -> {
+                val marked = current().filter { it.bookmarked && it.n !in removed }.reversed()
+                val items = marked.joinToString(",") { itemJson(it) }
                 reply(
                     request,
                     200,
-                    """{"items":[$items],"nextCursor":null,"totalCount":${liked.size}}""",
+                    """{"items":[$items],"nextCursor":null,"totalCount":${marked.size}}""",
                 )
             }
 
-            path == "/v1/me/recommendation-signals" && request.method == "DELETE" -> {
-                val id = request.url.queryParameter("activityId").orEmpty()
-                Log.d("FakeQueue", "undo ${request.url.queryParameter("kind")} $id")
-                current().filter { it.n == id.takeLast(12).toInt() }.forEach { it.liked = false }
+            // 찜하기 · 찜 취소(PUT · DELETE /v1/bookmarks/{activityId}): 이 실행 동안 기억한다
+            path.startsWith("/v1/bookmarks/") -> {
+                val n = path.substringAfterLast('/').takeLast(12).toInt()
+                Log.d("FakeQueue", "bookmark ${request.method} $n")
+                current().filter { it.n == n }.forEach {
+                    it.bookmarked = request.method == "PUT"
+                    if (it.bookmarked) it.seen = true
+                }
                 reply(request, 204, "")
             }
 

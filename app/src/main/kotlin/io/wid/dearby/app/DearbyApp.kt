@@ -34,6 +34,7 @@ import io.wid.dearby.app.navigation.AccountSettingsRoute
 import io.wid.dearby.app.navigation.ActivityDetailRoute
 import io.wid.dearby.app.navigation.AffiliationsRoute
 import io.wid.dearby.app.navigation.BlockedUsersRoute
+import io.wid.dearby.app.navigation.BookmarkedActivitiesRoute
 import io.wid.dearby.app.navigation.CalendarSubscriptionRoute
 import io.wid.dearby.app.navigation.CardEditRoute
 import io.wid.dearby.app.navigation.ContactsRoute
@@ -42,7 +43,6 @@ import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.FollowsRoute
 import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.JobRoute
-import io.wid.dearby.app.navigation.LikedActivitiesRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
 import io.wid.dearby.app.navigation.MyActivityHistoryRoute
 import io.wid.dearby.app.navigation.MyCardsRoute
@@ -82,14 +82,14 @@ import io.wid.dearby.shared.ui.DearbyTheme
 import io.wid.dearby.shared.ui.LocalSharedVisibilityScope
 import io.wid.dearby.shared.ui.rememberReduceMotion
 import io.wid.dearby.views.activity.ActivityDetailScreen
+import io.wid.dearby.views.bookmarkedactivities.BookmarkedActivitiesScreen
+import io.wid.dearby.views.bookmarkedactivities.BookmarkedActivitiesViewModel
 import io.wid.dearby.views.cards.CardsScreen
 import io.wid.dearby.views.contacts.ContactsScreen
 import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.discover.DiscoverViewModel
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.jobedit.JobScreen
-import io.wid.dearby.views.likedactivities.LikedActivitiesScreen
-import io.wid.dearby.views.likedactivities.LikedActivitiesViewModel
 import io.wid.dearby.views.matchqueue.MatchQueueScreen
 import io.wid.dearby.views.myactivity.MyActivityHistoryScreen
 import io.wid.dearby.views.mycards.CardEditScreen
@@ -605,11 +605,11 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             )
                         }
                     }
-                    composable<LikedActivitiesRoute> { entry ->
-                        val model = viewModel { LikedActivitiesViewModel(graph.matchQueueApi) }
+                    composable<BookmarkedActivitiesRoute> { entry ->
+                        val model = viewModel { BookmarkedActivitiesViewModel(graph.matchQueueApi) }
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
-                            LikedActivitiesScreen(
-                                open = model.feed,
+                            BookmarkedActivitiesScreen(
+                                model = model,
                                 onBack = { navController.back(entry) },
                                 onOpenActivity = { id ->
                                     navController.open(ActivityDetailRoute(id), entry)
@@ -740,7 +740,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 navController.open(ActivityDetailRoute(id), entry)
                             },
                             onOpenMyCards = { navController.open(MyCardsRoute, entry) },
-                            onOpenLiked = { navController.open(LikedActivitiesRoute, entry) },
+                            onOpenBookmarked = {
+                                navController.open(BookmarkedActivitiesRoute, entry)
+                            },
                             onOpenSettings = {
                                 navController.navigate(SettingsRoute) {
                                     launchSingleTop =

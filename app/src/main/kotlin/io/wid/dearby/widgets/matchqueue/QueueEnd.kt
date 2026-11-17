@@ -50,7 +50,7 @@ import io.wid.dearby.shared.ui.cardFill
 fun QueueEnd(
     title: Int,
     sub: Int,
-    liked: List<QueueItem>,
+    bookmarked: List<QueueItem>,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -96,14 +96,14 @@ fun QueueEnd(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        // 이번 묶음에서 관심 표시한 활동: 비교하고 다시 찾는 자리(2026-11-17 결정). 누르면 그 활동의 상세로 간다
-        if (liked.isNotEmpty()) {
+        // 이번 묶음에서 찜한 활동: 비교하고 다시 찾는 자리(2026-11-17 결정). 누르면 그 활동의 상세로 간다
+        if (bookmarked.isNotEmpty()) {
             Text(
-                stringResource(R.string.queue_end_liked_title),
+                stringResource(R.string.queue_end_bookmarked_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp).semantics { heading() },
             )
-            liked.forEach { item ->
+            bookmarked.forEach { item ->
                 Row(
                     Modifier.fillMaxWidth()
                         .clickable(

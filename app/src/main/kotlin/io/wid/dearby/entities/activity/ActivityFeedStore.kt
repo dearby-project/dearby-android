@@ -73,6 +73,33 @@ class ActivityFeedStore(
     private var refreshing = false
     private var loadedAt: Instant? = null
 
+    /** 보이는 목록에서 줄 하나를 뺀다(찜 취소 등). 되돌릴 때 쓰려고 자리와 줄을 돌려주고, 없으면 null이다 */
+    fun remove(id: String): Pair<Int, ActivitySummary>? {
+        val items = _state.value.items
+        val index = items.indexOfFirst { it.id == id }
+        if (index < 0) return null
+        _state.update {
+            it.copy(
+                items = it.items.filterNot { item ->
+                    item.id == id
+                },
+                totalCount = maxOf(it.totalCount - 1, 0),
+            )
+        }
+        return index to items[index]
+    }
+
+    /** [remove]한 줄을 제자리에 되돌린다 */
+    fun restore(index: Int, item: ActivitySummary) = _state.update {
+        if (it.items.any { existing -> existing.id == item.id }) return@update it
+        val at = index.coerceIn(0, it.items.size)
+        it.copy(
+            items = it.items.toMutableList().apply { add(at, item) },
+            totalCount =
+            it.totalCount + 1,
+        )
+    }
+
     /** 보이는 목록에서 id로 찾는다(상세가 목록의 요약으로 머리를 먼저 그린다) */
     fun find(id: String): ActivitySummary? = _state.value.items.firstOrNull { it.id == id }
 

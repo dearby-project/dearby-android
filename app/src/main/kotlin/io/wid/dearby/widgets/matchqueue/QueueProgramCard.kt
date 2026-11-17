@@ -71,7 +71,7 @@ private const val FLY_SPAN = 1.1f
 
 /**
  * 맞춤 대기열의 카드 한 장(시안 ㉒): 커버 전면 + 아래 스크림, 그 위에 종류 · 여는 쪽 → 활동 이름 → 유리 칩(활동 기간 · 장소 ·
- * 이유 칩에 없는 분야, 두 줄까지) → 마감 D-day 캡슐 · ⓘ. 커버가 없으면 브랜드 색 바탕에 로고. 한 번 누르면 [onOpen], 두 번 누르면 [onLike].
+ * 이유 칩에 없는 분야, 두 줄까지) → 마감 D-day 캡슐 · ⓘ. 커버가 없으면 브랜드 색 바탕에 로고. 한 번 누르면 [onOpen], 두 번 누르면 [onLike](찜).
  * 넘기는 것은 바깥의 세로 페이저가 맡는다. [leaving]이 되면 위로 날아가고(0.2초) 끝나면 [onLeft]를 부른다.
  * 제스처는 숨은 동작이라 같은 동작이 아래 행동 줄과 TalkBack 사용자 지정 동작에도 있다
  */
@@ -97,7 +97,7 @@ fun QueueProgramCard(
         }
     }
     val skipLabel = stringResource(R.string.queue_action_skip)
-    val likeLabel = stringResource(R.string.queue_action_like)
+    val likeLabel = stringResource(R.string.queue_action_bookmark)
     val dismissLabel = stringResource(R.string.queue_action_dismiss)
     val infoLabel = stringResource(R.string.queue_info)
     Box(

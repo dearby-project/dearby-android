@@ -18,8 +18,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.Button
@@ -98,7 +98,7 @@ fun ProfileScreen(
     onEditProfile: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenMyCards: () -> Unit,
-    onOpenLiked: () -> Unit,
+    onOpenBookmarked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -190,7 +190,7 @@ fun ProfileScreen(
                                 joinedAt = profile.profile.joinedAt,
                             )
                         }
-                        item(key = "my-cards") { MyCardsRow(onOpenMyCards, onOpenLiked) }
+                        item(key = "my-cards") { MyCardsRow(onOpenMyCards, onOpenBookmarked) }
                         item(key = "tabs") { ProfileTabs(tab, onSelect = { tab = it }) }
                         when (tab) {
                             ProfileTab.Activities ->
@@ -226,15 +226,15 @@ private enum class ProfileTab(val label: Int) {
 
 // "내 명함" 줄(계약 "내 명함은 QR 탭 오른쪽 위와 내 프로필에서 들어갑니다"): 내 명함 관리를 연다
 @Composable
-private fun MyCardsRow(onClick: () -> Unit, onOpenLiked: () -> Unit) {
+private fun MyCardsRow(onClick: () -> Unit, onOpenBookmarked: () -> Unit) {
     DearbyGroup(Modifier.padding(top = 20.dp)) {
-        // 관심 표시한 활동(계약 "팔로우"): 대기열에서 하트를 남긴 활동을 다시 보는 곳
+        // 찜한 활동(계약 "팔로우"): 대기열 · 활동 상세에서 북마크로 찜한 활동을 다시 보는 곳
         ListItem(
-            headlineContent = { Text(stringResource(R.string.liked_title)) },
-            modifier = Modifier.clickable(role = Role.Button, onClick = onOpenLiked),
+            headlineContent = { Text(stringResource(R.string.bookmarked_title)) },
+            modifier = Modifier.clickable(role = Role.Button, onClick = onOpenBookmarked),
             leadingContent = {
                 Icon(
-                    Icons.Outlined.FavoriteBorder,
+                    Icons.Outlined.BookmarkBorder,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                 )

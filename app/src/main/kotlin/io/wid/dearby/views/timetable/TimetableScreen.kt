@@ -22,8 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material3.CircularProgressIndicator
@@ -407,9 +407,9 @@ private fun AllList(
 @Composable
 private fun PickButton(item: TimetableItem, busy: Boolean, onClick: () -> Unit) {
     DearbyMintButton(onClick = onClick, enabled = !busy, mint = item.picked) {
-        // 담기는 북마크 모양(2026-11-17 결정: 하트는 "관심 있어요" 한 뜻만)
+        // 담기는 체크 모양(2026-11-17 결정: 북마크는 "찜" 한 뜻만)
         Icon(
-            if (item.picked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+            if (item.picked) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
         )
@@ -644,9 +644,9 @@ private fun ItemSheet(
                         }
                         Icon(
                             if (item.picked) {
-                                Icons.Filled.Bookmark
+                                Icons.Filled.CheckCircle
                             } else {
-                                Icons.Outlined.BookmarkBorder
+                                Icons.Outlined.CheckCircle
                             },
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
