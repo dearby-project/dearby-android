@@ -1,7 +1,6 @@
 package io.wid.dearby.widgets.matchqueue
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,26 +24,33 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import io.wid.dearby.R
-import io.wid.dearby.entities.matchqueue.QueueProgram
+import io.wid.dearby.entities.matchqueue.MatchQueueState
+import io.wid.dearby.entities.matchqueue.MatchQueueStore
+import io.wid.dearby.entities.matchqueue.QueueItem
+import io.wid.dearby.entities.matchqueue.QueueLoad
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.cardFill
 import io.wid.dearby.shared.ui.dearbyCardShadow
 import io.wid.dearby.shared.ui.dearbyHairline
+import io.wid.dearby.shared.ui.httpsOrNull
 import io.wid.dearby.shared.ui.isDearbyDark
 
 private val LightGradient = Brush.linearGradient(listOf(Color(0xFFE3F3F2), Color(0xFFF4F8F8)))
@@ -59,19 +65,13 @@ private val ThumbOverlap = 12.dp
 @Composable
 fun QueueEntryCard(
     signedIn: Boolean,
-    covers: List<QueueProgram>,
-    seen: Int,
-    total: Int,
+    covers: List<QueueItem>,
+    sub: String,
     onOpen: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val title = stringResource(R.string.queue_card_title)
-    val sub = if (signedIn) {
-        stringResource(R.string.queue_card_sub, total, seen)
-    } else {
-        stringResource(R.string.queue_card_sub_signed_out)
-    }
     val dark = isDearbyDark()
     val shape = MaterialTheme.shapes.large
     Surface(
@@ -136,16 +136,16 @@ fun QueueEntryCard(
 
 // 커버 썸네일 세 장이 왼쪽으로 12dp씩 겹친다. 맨 앞(왼쪽 끝)이 아래에 깔리고 뒤 장이 위에 온다
 @Composable
-private fun CoverStack(covers: List<QueueProgram>) {
+private fun CoverStack(covers: List<QueueItem>) {
     val count = covers.size
     if (count == 0) return
     val thumbShape = MaterialTheme.shapes.extraSmall
     Box(
         Modifier.width(ThumbWidth + (ThumbWidth - ThumbOverlap) * (count - 1)).height(ThumbHeight),
     ) {
-        covers.forEachIndexed { index, program ->
-            Image(
-                painterResource(requireNotNull(program.cover)),
+        covers.forEachIndexed { index, item ->
+            AsyncImage(
+                model = httpsOrNull(item.program.cover?.url),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -181,4 +181,38 @@ private fun SignInTile() {
             modifier = Modifier.size(18.dp),
         )
     }
+}
+
+/**
+ * 홈 · 발견의 맞춤 대기열 카드를 서버 대기열로 그린다. 로그인했으면 묶음을 받아(받은 것이 오늘 것이면 그대로) 보조 줄에
+ * "활동 N개 중 M개 봤어요"를, 받는 동안은 안내를, 받지 못했으면 누르면 다시 받는다는 안내를, 오늘 고른 활동이 없으면 그 안내를 쓴다
+ */
+@Composable
+fun MatchQueueCard(
+    store: MatchQueueStore,
+    signedIn: Boolean,
+    onOpen: () -> Unit,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by store.state.collectAsState()
+    LaunchedEffect(signedIn) { if (signedIn) store.load() }
+    val failed = signedIn && state.load == QueueLoad.Failed
+    QueueEntryCard(
+        signedIn = signedIn,
+        covers = state.covers,
+        sub = entrySub(signedIn, state),
+        onOpen = if (failed) ({ store.load(force = true) }) else onOpen,
+        onSignIn = onSignIn,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun entrySub(signedIn: Boolean, state: MatchQueueState): String = when {
+    !signedIn -> stringResource(R.string.queue_card_sub_signed_out)
+    state.load == QueueLoad.Failed -> stringResource(R.string.queue_card_sub_failed)
+    state.load != QueueLoad.Loaded -> stringResource(R.string.queue_card_sub_loading)
+    state.total == 0 -> stringResource(R.string.queue_card_sub_empty)
+    else -> stringResource(R.string.queue_card_sub, state.total, state.seen)
 }

@@ -41,7 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
-import io.wid.dearby.entities.matchqueue.QueueProgram
+import io.wid.dearby.entities.matchqueue.QueueItem
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyButtonSize
 import io.wid.dearby.shared.ui.DearbySpacing
@@ -55,10 +55,16 @@ private const val STAGGER_TOTAL_MILLIS = 100
 
 /**
  * 맞춤 대기열 진입 화면(시안 ㉒-0): 오늘의 카드가 아래에서 올라와 겹쳐 쌓인다. 아래 카드부터 차례로, 위로 갈수록 14dp씩 올라가고
- * 4.5%씩 작아지며 번갈아 기운다. 전체가 0.3초 안이고, 동작 줄이기면 바로 끝 모습이다. [programs]는 위에 놓일 카드부터
+ * 4.5%씩 작아지며 번갈아 기운다. 전체가 0.3초 안이고, 동작 줄이기면 바로 끝 모습이다. [items]는 위에 놓일 카드부터(일곱 장까지)
  */
 @Composable
-fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modifier = Modifier) {
+fun QueueIntro(
+    items: List<QueueItem>,
+    personalized: Boolean,
+    total: Int,
+    onStart: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val reduce = rememberReduceMotion()
     Box(
         modifier.fillMaxSize().background(
@@ -77,8 +83,9 @@ fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modi
             verticalArrangement = Arrangement.spacedBy(34.dp, Alignment.CenterVertically),
         ) {
             Box(Modifier.width(220.dp).height(300.dp)) {
-                programs.forEachIndexed { n, program ->
-                    IntroCard(program, n, programs.size, reduce)
+                val shown = items.take(Tilt.size)
+                shown.forEachIndexed { n, item ->
+                    IntroCard(item, n, shown.size, reduce)
                 }
             }
             Column(
@@ -86,13 +93,19 @@ fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modi
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    stringResource(R.string.queue_intro_title, programs.size),
+                    stringResource(R.string.queue_intro_title, total),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    stringResource(R.string.queue_intro_sub),
+                    stringResource(
+                        if (personalized) {
+                            R.string.queue_intro_sub
+                        } else {
+                            R.string.queue_intro_sub_deadline
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -116,16 +129,14 @@ fun QueueIntro(programs: List<QueueProgram>, onStart: () -> Unit, modifier: Modi
 
 // 더미 속 카드 한 장: 위에서 n번째(0이 맨 위). 아래 카드부터 올라오도록 지연을 준다
 @Composable
-private fun BoxScope.IntroCard(program: QueueProgram, n: Int, count: Int, reduce: Boolean) {
-    val rise = remember(program.id) { Animatable(if (reduce) 1f else 0f) }
-    LaunchedEffect(program.id) {
+private fun BoxScope.IntroCard(item: QueueItem, n: Int, count: Int, reduce: Boolean) {
+    val rise = remember(item.id) { Animatable(if (reduce) 1f else 0f) }
+    LaunchedEffect(item.id) {
         if (reduce) return@LaunchedEffect
         val delay = (count - 1 - n) * STAGGER_TOTAL_MILLIS / maxOf(count - 1, 1)
         rise.animateTo(1f, tween(RISE_MILLIS, delayMillis = delay))
     }
     val shape = MaterialTheme.shapes.large
-    val logoShape = MaterialTheme.shapes.small
-    val logoTile = MaterialTheme.colorScheme.background
     Box(
         Modifier
             .align(Alignment.BottomCenter)
@@ -140,25 +151,13 @@ private fun BoxScope.IntroCard(program: QueueProgram, n: Int, count: Int, reduce
                 alpha = rise.value
             }
             .shadow(8.dp, shape)
-            .clip(shape)
-            .background(Color(program.color ?: 0xFF007F80)),
-        contentAlignment = Alignment.Center,
+            .clip(shape),
     ) {
-        if (program.cover != null) {
-            Image(
-                painterResource(program.cover),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else if (program.logo != null) {
-            Image(
-                painterResource(program.logo),
-                contentDescription = null,
-                modifier = Modifier.size(
-                    64.dp,
-                ).clip(logoShape).background(logoTile).padding(10.dp),
-            )
-        }
+        QueueCover(
+            item.program,
+            logoSize = 64.dp,
+            modifier = Modifier.fillMaxSize(),
+            logoTop = 96.dp,
+        )
     }
 }

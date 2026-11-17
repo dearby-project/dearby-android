@@ -78,7 +78,7 @@ import io.wid.dearby.widgets.activitylist.FeedFailure
 import io.wid.dearby.widgets.activitylist.FeedSectionTitle
 import io.wid.dearby.widgets.activitylist.SeeAllButton
 import io.wid.dearby.widgets.activitylist.activityFeedItems
-import io.wid.dearby.widgets.matchqueue.QueueEntryCard
+import io.wid.dearby.widgets.matchqueue.MatchQueueCard
 import io.wid.dearby.widgets.organizationlist.OrganizationRow
 import io.wid.dearby.widgets.programlist.ProgramRow
 import kotlinx.coroutines.launch
@@ -107,7 +107,6 @@ fun DiscoverScreen(
     val ui by model.ui.collectAsState()
     val upcoming by model.upcoming.state.collectAsState()
     val fieldFeed by model.fieldFeed.collectAsState()
-    val queueState by queue.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val now = rememberNow()
@@ -195,11 +194,9 @@ fun DiscoverScreen(
                     // 맞춤 대기열의 제자리는 발견 맨 위다(로그인한 회원에게만)
                     if (signedIn) {
                         item(key = "queue") {
-                            QueueEntryCard(
+                            MatchQueueCard(
+                                store = queue,
                                 signedIn = true,
-                                covers = queueState.covers,
-                                seen = queueState.seen,
-                                total = queueState.total,
                                 onOpen = onOpenQueue,
                                 onSignIn = onSignIn,
                             )

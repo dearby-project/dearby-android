@@ -289,6 +289,7 @@ private class FakeServer(
     private val liveSample: () -> String?,
 ) : Interceptor {
     private var polls = 0
+    private val queue = FakeQueue(scenario)
     private var shareShown = false
 
     // 차단 목록: 처음 한 사람(이도윤)이고 차단 · 풀기를 이 실행 동안 기억한다
@@ -317,6 +318,9 @@ private class FakeServer(
         val request = chain.request()
         val url = request.url
         val path = url.encodedPath
+        if (path.startsWith("/v1/discover/queue") || path == "/v1/me/recommendation-signals") {
+            return queue.handle(request)
+        }
         val file = when {
             // 챕터와 과제: 테크 컨퍼런스(86d0…)에만 있다. 내면 낸 과제, 거두면 처음 과제
             path.startsWith("/v1/assignment-submissions/") ->

@@ -467,6 +467,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     composable<MatchQueueRoute> { entry ->
                         MatchQueueScreen(
                             store = graph.matchQueue,
+                            onOpenActivity = { id ->
+                                navController.open(ActivityDetailRoute(id), entry)
+                            },
                             onClose = { navController.back(entry) },
                         )
                     }

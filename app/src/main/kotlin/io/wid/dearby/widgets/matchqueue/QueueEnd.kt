@@ -34,7 +34,7 @@ import io.wid.dearby.shared.ui.TealFill
  * 일러스트는 시안의 SVG를 Compose 도형으로 단순하게 옮겼다(카드 둘과 청록 체크 원)
  */
 @Composable
-fun QueueEnd(modifier: Modifier = Modifier) {
+fun QueueEnd(title: Int, sub: Int, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -66,13 +66,13 @@ fun QueueEnd(modifier: Modifier = Modifier) {
             }
         }
         Text(
-            stringResource(R.string.queue_end_title),
+            stringResource(title),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            stringResource(R.string.queue_end_sub),
+            stringResource(sub),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
