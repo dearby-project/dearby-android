@@ -301,6 +301,16 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
                 }
             }
 
+            // 내 권한: scenario `host`면 이 활동을 관리하는 사람(참여 막대 대신 안내 한 줄)
+            path.endsWith("/my-permissions") -> return ok(
+                request,
+                if (scenario == "host") {
+                    """{"permissions":["activity.edit","participant.view"],"founder":true}"""
+                } else {
+                    """{"permissions":[],"founder":false}"""
+                },
+            )
+
             path == "/v1/my-applications/$JOIN" -> if (joinApplied) "my-application-join" else null
 
             path.startsWith("/v1/activities/$JOIN") && path.count {

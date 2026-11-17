@@ -111,4 +111,18 @@ class ApplicationApi(private val api: ApiClient) {
             if (e.status == 404) null else throw e
         }
     }
+
+    /**
+     * 이 활동을 관리하는가(서버 role.md "내 권한" `GET /v1/activities/{id}/my-permissions`에 `activity.edit`, 웹 · iOS와 같은 판정).
+     * 관리하는 사람에게는 참여 막대 대신 웹에서 관리한다는 한 줄을 둔다
+     */
+    suspend fun managesActivity(activityId: String): Boolean {
+        require(isUuid(activityId))
+        return "activity.edit" in api.get<MyPermissions>(
+            "/v1/activities/$activityId/my-permissions",
+        ).permissions
+    }
 }
+
+@Serializable
+private data class MyPermissions(val permissions: List<String> = emptyList())
