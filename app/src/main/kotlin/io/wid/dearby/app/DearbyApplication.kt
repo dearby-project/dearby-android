@@ -45,6 +45,7 @@ import io.wid.dearby.features.auth.SignInController
 import io.wid.dearby.features.createprofile.ProfileOnboarding
 import io.wid.dearby.features.editproject.GitHubController
 import io.wid.dearby.features.inquiry.InquiryApi
+import io.wid.dearby.features.liveevent.LiveEventNotifier
 import io.wid.dearby.features.push.PushNotifications
 import io.wid.dearby.features.push.PushRegistrar
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertController
@@ -99,7 +100,12 @@ class AppGraph(app: Application) {
 
     // 시간표: 활동의 전체 · 내 일정, 내 시간표, 홈의 오늘 카드(로그아웃하면 비운다)
     val timetableApi = TimetableApi(api)
-    val today = TodayStore(timetableApi, scope)
+
+    // 행사 진행 중 알림: 오늘 카드를 받을 때마다 고치고 로그아웃하면 걷는다(README "행사 진행 중 알림")
+    val liveEvent = LiveEventNotifier(app)
+    val today = TodayStore(timetableApi, scope) { cards ->
+        if (cards == null) liveEvent.clear() else liveEvent.update(cards)
+    }
 
     // 챕터와 과제(활동 상세)
     val assignmentApi = AssignmentApi(api)
@@ -214,6 +220,24 @@ class AppGraph(app: Application) {
         scope.launch { push.syncIfPermissionChanged(signedIn) }
     }
 
+    /** 앱이 앞에 올 때 오늘 카드를 새로 받는다(홈의 "오늘"과 행사 진행 중 알림). 로그인했을 때만 */
+    fun refreshToday() {
+        if (signedIn) today.refresh()
+    }
+
+    // 알림 설정의 "행사 진행 중 표시"는 서버가 저장만 한다(기기마다 같게). 로그인하면 받아 둔다. 못 받으면 둔 값을 쓴다
+    private fun syncEventInProgress() {
+        scope.launch {
+            try {
+                liveEvent.setEnabled(notificationApi.settings().eventInProgress)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 다음 로그인 · 설정 화면에서 다시 받는다
+            }
+        }
+    }
+
     /** 이 기기의 푸시 토큰을 먼저 지우고(세션이 있어야 지울 수 있다) 로그아웃한다. 지우기가 늦어도 3초 뒤에는 로그아웃한다 */
     fun signOut() {
         scope.launch {
@@ -272,6 +296,7 @@ class AppGraph(app: Application) {
                 if (it is SessionState.SignedIn) {
                     push.sync(signedIn = true)
                     notifications.refreshUnread()
+                    syncEventInProgress()
                 }
             }
         }

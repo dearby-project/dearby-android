@@ -221,6 +221,11 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     }
                 }
 
+                // 행사 진행 중 알림: 그 활동의 시간표 "내 일정"(홈의 오늘 카드를 누른 것과 같다)
+                is DeepLink.MySchedule -> navController.navigate(
+                    TimetableRoute(link.activityId, "MINE"),
+                ) { launchSingleTop = true }
+
                 // 소속 인증 메일의 링크: 설정 › 소속을 열고(로그아웃이면 로그인부터) 이어 간다
                 is DeepLink.AffiliationLink -> scope.launch {
                     if (graph.signIn.requireSignIn()) {
@@ -444,6 +449,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             api = graph.notificationApi,
                             push = graph.push,
                             onPermissionChanged = graph::syncPush,
+                            onEventInProgress = graph.liveEvent::setEnabled,
                             onBack = { navController.back(entry) },
                         )
                     }

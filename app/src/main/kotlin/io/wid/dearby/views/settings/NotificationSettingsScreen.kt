@@ -60,14 +60,17 @@ private sealed interface SettingsLoad {
 /**
  * 알림 설정(시안 ㉗-d · ㉗-d3, 설정의 환경설정 › 알림): 시스템 알림이 꺼져 있으면 맨 위에 "알림이 꺼져 있어요"와 켜는 단추
  * (Android 13+에서 아직 묻지 않았으면 권한을 묻고, 아니면 이 앱의 알림 설정을 연다). 아래는 종류별 푸시 켜고 끄기
- * (`GET` · `PATCH /v1/notification-settings/me`): 모집 › 새 모집 알림, 내 활동 › 선발 결과 묻기. 꺼도 알림 목록에는 남는다.
- * 스위치는 바로 바꾸고 실패하면 되돌린다. 권한이 바뀌면 [onPermissionChanged]로 푸시 토큰을 맞춘다
+ * (`GET` · `PATCH /v1/notification-settings/me`): 모집 › 새 모집 알림, 내 활동 › 선발 결과 묻기, 행사 당일 › 행사 진행 중 표시
+ * (`eventInProgress`, 서버는 저장만 하고 이 기기의 진행 중 알림이 쓴다). 꺼도 알림 목록에는 남는다.
+ * 스위치는 바로 바꾸고 실패하면 되돌린다. 권한이 바뀌면 [onPermissionChanged]로 푸시 토큰을 맞추고, 행사 진행 중 표시의 값은
+ * 받거나 바꿀 때마다 [onEventInProgress]로 알린다
  */
 @Composable
 fun NotificationSettingsScreen(
     api: NotificationApi,
     push: PushRegistrar,
     onPermissionChanged: () -> Unit,
+    onEventInProgress: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -97,7 +100,7 @@ fun NotificationSettingsScreen(
     suspend fun fetch() {
         load = SettingsLoad.Loading
         load = try {
-            SettingsLoad.Loaded(api.settings())
+            SettingsLoad.Loaded(api.settings().also { onEventInProgress(it.eventInProgress) })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -110,13 +113,16 @@ fun NotificationSettingsScreen(
         next: NotificationSettings,
         newRecruitment: Boolean? = null,
         stage: Boolean? = null,
+        eventInProgress: Boolean? = null,
     ) {
         val before = (load as? SettingsLoad.Loaded)?.value ?: return
         load = SettingsLoad.Loaded(next)
         saving = true
         scope.launch {
             try {
-                load = SettingsLoad.Loaded(api.updateSettings(newRecruitment, stage))
+                val saved = api.updateSettings(newRecruitment, stage, eventInProgress)
+                load = SettingsLoad.Loaded(saved)
+                onEventInProgress(saved.eventInProgress)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -176,6 +182,20 @@ fun NotificationSettingsScreen(
                         checked = value.stageQuestion,
                         enabled = !saving,
                         onChange = { update(value.copy(stageQuestion = it), stage = it) },
+                    )
+                }
+                DearbyGroupHeader(stringResource(R.string.notification_settings_event_day))
+                DearbyGroup {
+                    SwitchRow(
+                        title = stringResource(R.string.notification_settings_event_in_progress),
+                        note = stringResource(
+                            R.string.notification_settings_event_in_progress_note,
+                        ),
+                        checked = value.eventInProgress,
+                        enabled = !saving,
+                        onChange = {
+                            update(value.copy(eventInProgress = it), eventInProgress = it)
+                        },
                     )
                 }
                 Text(

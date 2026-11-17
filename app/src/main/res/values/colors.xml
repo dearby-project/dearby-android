@@ -3,4 +3,7 @@
     <color name="window_background">#FFFFFF</color>
     <!-- 앱 아이콘 배경(웹 icon.svg와 같은 청록) -->
     <color name="ic_launcher_background">#007F80</color>
+    <!-- 행사 진행 중 알림의 진행 막대: 내 일정 칸(primary)과 일정 사이 빈 칸(outline). 밝은 모드는 DearbyColors와 같은 값, 다크는 values-night -->
+    <color name="live_progress">#007F80</color>
+    <color name="live_progress_gap">#D8D8DC</color>
 </resources>

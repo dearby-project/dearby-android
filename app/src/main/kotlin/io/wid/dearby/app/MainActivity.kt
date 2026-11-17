@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.wid.dearby.app.navigation.DeepLink
+import io.wid.dearby.features.liveevent.LiveEventNotifier
 import io.wid.dearby.features.push.PushNotifications
 
 class MainActivity : ComponentActivity() {
@@ -42,11 +43,19 @@ class MainActivity : ComponentActivity() {
         graph.github.onResume()
         // 설정 앱에서 알림 권한을 바꾸고 돌아왔으면 푸시 토큰을 맞춘다
         graph.syncPushIfPermissionChanged()
+        // 오늘 카드를 새로 받아 행사 진행 중 알림을 고친다(시간표가 바뀌었으면 앱이 다음에 열릴 때 고친다, 계약)
+        graph.refreshToday()
     }
 
     // 로그인 · GitHub 콜백은 화면을 그리기 전에 바로 해당 흐름으로 넘기고(onResume보다 먼저), 나머지 링크는 DearbyApp이 처리한다.
     // 주소에 1회용 code가 있을 수 있어 로그에 남기지 않는다
     private fun receive(intent: Intent, linksToo: Boolean) {
+        // 행사 진행 중 알림을 눌러 들어왔다: 그 활동의 오늘 "내 일정". 다시 만들 때 또 열지 않게 action을 지운다
+        LiveEventNotifier.activityIdOf(intent)?.let { id ->
+            setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
+            if (linksToo) pendingLink = DeepLink.MySchedule(id)
+            return
+        }
         // 시스템 알림을 눌러 들어왔다: data로 열 곳을 정한다. 다시 만들 때 또 열지 않게 action을 지운다
         PushNotifications.dataOf(intent)?.let { data ->
             setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))

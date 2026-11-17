@@ -1,3 +1,5 @@
 <resources>
     <color name="window_background">#0F1112</color>
+    <color name="live_progress">#2FB3B4</color>
+    <color name="live_progress_gap">#3A3F42</color>
 </resources>

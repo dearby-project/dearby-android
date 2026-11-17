@@ -698,6 +698,9 @@
     <string name="notification_settings_mine">내 활동</string>
     <string name="notification_settings_stage_question">선발 결과 묻기</string>
     <string name="notification_settings_stage_question_note">발표일에 결과를 남기도록 물어요</string>
+    <string name="notification_settings_event_day">행사 당일</string>
+    <string name="notification_settings_event_in_progress">행사 진행 중 표시</string>
+    <string name="notification_settings_event_in_progress_note">행사 날 잠금 화면에 지금 일정과 다음 일정을 보여요</string>
     <string name="notification_settings_footnote">모집 시작(열리면 알림)과 명함을 주고받은 알림은 늘 보내요. 꺼도 홈의 알림 목록에는 남아요.</string>
     <string name="notification_settings_failed">알림 설정을 불러오지 못했어요</string>
     <string name="notification_settings_save_failed">알림 설정을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
@@ -710,6 +713,17 @@
     <string name="push_channel_cards_description">누가 내 명함을 받았거나 명함을 줬을 때</string>
     <string name="push_channel_other">그 밖의 알림</string>
     <string name="push_channel_other_description">선발 결과 · 선발 결과 묻기와 그 밖의 알림</string>
+    <!-- 행사 진행 중 알림(계약 02 "잠금 화면의 진행 중 표시") -->
+    <string name="live_channel">행사 진행 중</string>
+    <string name="live_channel_description">행사 날 지금 일정과 다음 일정, 다음까지 남은 시간</string>
+    <string name="live_first">%1$s %2$s</string>
+    <string name="live_starts">%1$s 시작</string>
+    <string name="live_now">지금 %1$s</string>
+    <string name="live_next">다음 %1$s %2$s</string>
+    <string name="live_until_end">%1$s까지</string>
+    <string name="live_until_start">시작까지</string>
+    <string name="live_until_next">다음까지</string>
+    <string name="live_until_finish">끝까지</string>
 
     <!-- 활동 상세의 선발 과정 · 일정 카드(서버 타임라인, 웹 · iOS와 같은 문구) -->
     <string name="timeline_choose">트랙 고르기</string>
