@@ -187,7 +187,8 @@ class AppGraph(app: Application) {
     val cardApi = CardApi(api)
 
     // 맞춤 대기열(홈 · 발견의 카드와 대기열 화면). 서버의 오늘 묶음이고 로그아웃하면 비운다
-    val matchQueue = MatchQueueStore(QueueApi(api), scope)
+    val matchQueueApi = QueueApi(api)
+    val matchQueue = MatchQueueStore(matchQueueApi, scope)
     val signIn = SignInController(
         api,
         session,

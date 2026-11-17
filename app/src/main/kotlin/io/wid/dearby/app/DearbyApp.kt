@@ -42,6 +42,7 @@ import io.wid.dearby.app.navigation.DiscoverRoute
 import io.wid.dearby.app.navigation.FollowsRoute
 import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.JobRoute
+import io.wid.dearby.app.navigation.LikedActivitiesRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
 import io.wid.dearby.app.navigation.MyActivityHistoryRoute
 import io.wid.dearby.app.navigation.MyCardsRoute
@@ -87,6 +88,8 @@ import io.wid.dearby.views.discover.DiscoverScreen
 import io.wid.dearby.views.discover.DiscoverViewModel
 import io.wid.dearby.views.home.HomeScreen
 import io.wid.dearby.views.jobedit.JobScreen
+import io.wid.dearby.views.likedactivities.LikedActivitiesScreen
+import io.wid.dearby.views.likedactivities.LikedActivitiesViewModel
 import io.wid.dearby.views.matchqueue.MatchQueueScreen
 import io.wid.dearby.views.myactivity.MyActivityHistoryScreen
 import io.wid.dearby.views.mycards.CardEditScreen
@@ -602,6 +605,18 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             )
                         }
                     }
+                    composable<LikedActivitiesRoute> { entry ->
+                        val model = viewModel { LikedActivitiesViewModel(graph.matchQueueApi) }
+                        CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
+                            LikedActivitiesScreen(
+                                open = model.feed,
+                                onBack = { navController.back(entry) },
+                                onOpenActivity = { id ->
+                                    navController.open(ActivityDetailRoute(id), entry)
+                                },
+                            )
+                        }
+                    }
                     composable<OpenActivitiesRoute> { entry ->
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
                             OpenActivitiesScreen(
@@ -725,6 +740,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 navController.open(ActivityDetailRoute(id), entry)
                             },
                             onOpenMyCards = { navController.open(MyCardsRoute, entry) },
+                            onOpenLiked = { navController.open(LikedActivitiesRoute, entry) },
                             onOpenSettings = {
                                 navController.navigate(SettingsRoute) {
                                     launchSingleTop =

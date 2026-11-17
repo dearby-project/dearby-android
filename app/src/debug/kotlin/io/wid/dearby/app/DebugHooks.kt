@@ -321,7 +321,9 @@ private class FakeServer(
         val request = chain.request()
         val url = request.url
         val path = url.encodedPath
-        if (path.startsWith("/v1/discover/queue") || path == "/v1/me/recommendation-signals") {
+        if (path.startsWith("/v1/discover/queue") || path == "/v1/me/recommendation-signals" ||
+            path == "/v1/me/liked-activities"
+        ) {
             return queue.handle(request)
         }
         val file = when {

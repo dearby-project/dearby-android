@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +62,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.matchqueue.MatchQueueState
@@ -334,6 +336,8 @@ private fun CardPage(
                             } else {
                                 Icons.Outlined.AutoAwesome
                             },
+                            // 근거형 이유는 22자쯤까지 길어진다: 한 줄을 넘으면 그 칩의 글을 말줄임으로 줄인다
+                            Modifier.widthIn(max = cardWidth),
                         )
                     }
                 }
@@ -353,9 +357,9 @@ private fun CardPage(
 }
 
 @Composable
-private fun ReasonChip(text: String, icon: ImageVector) {
+private fun ReasonChip(text: String, icon: ImageVector, modifier: Modifier = Modifier) {
     Row(
-        Modifier
+        modifier
             .clip(RoundedCornerShape(percent = 50))
             .background(MaterialTheme.colorScheme.primaryContainer)
             .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -373,6 +377,7 @@ private fun ReasonChip(text: String, icon: ImageVector) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

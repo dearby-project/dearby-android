@@ -14,8 +14,8 @@ object DearbyMotion {
     /** 목록 행에서 상세로 이어지는 공유 요소 전환의 길이 */
     const val SHARED_MILLIS = 300
 
-    // Navigation Compose의 기본 전환(페이드 700ms)과 같은 값이다. 동작 줄이기면 바로 바꾼다
-    private const val NAV_FADE_MILLIS = 700
+    // 화면 전환 페이드의 길이. Navigation Compose 기본(700ms)은 느려 300ms로 되돌렸다(2026-11-17 결정). 동작 줄이기면 바로 바꾼다
+    private const val NAV_FADE_MILLIS = 300
 
     fun enter(
         reduce: Boolean,

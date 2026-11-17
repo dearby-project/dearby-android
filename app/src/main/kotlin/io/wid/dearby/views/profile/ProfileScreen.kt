@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.Button
@@ -62,6 +63,7 @@ import io.wid.dearby.entities.project.ui.ProjectRow
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
+import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
@@ -96,6 +98,7 @@ fun ProfileScreen(
     onEditProfile: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenMyCards: () -> Unit,
+    onOpenLiked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -187,7 +190,7 @@ fun ProfileScreen(
                                 joinedAt = profile.profile.joinedAt,
                             )
                         }
-                        item(key = "my-cards") { MyCardsRow(onOpenMyCards) }
+                        item(key = "my-cards") { MyCardsRow(onOpenMyCards, onOpenLiked) }
                         item(key = "tabs") { ProfileTabs(tab, onSelect = { tab = it }) }
                         when (tab) {
                             ProfileTab.Activities ->
@@ -223,8 +226,29 @@ private enum class ProfileTab(val label: Int) {
 
 // "내 명함" 줄(계약 "내 명함은 QR 탭 오른쪽 위와 내 프로필에서 들어갑니다"): 내 명함 관리를 연다
 @Composable
-private fun MyCardsRow(onClick: () -> Unit) {
+private fun MyCardsRow(onClick: () -> Unit, onOpenLiked: () -> Unit) {
     DearbyGroup(Modifier.padding(top = 20.dp)) {
+        // 관심 표시한 활동(계약 "팔로우"): 대기열에서 하트를 남긴 활동을 다시 보는 곳
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.liked_title)) },
+            modifier = Modifier.clickable(role = Role.Button, onClick = onOpenLiked),
+            leadingContent = {
+                Icon(
+                    Icons.Outlined.FavoriteBorder,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            },
+            trailingContent = {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        DearbyGroupDivider()
         ListItem(
             headlineContent = { Text(stringResource(R.string.cards_manage)) },
             modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
