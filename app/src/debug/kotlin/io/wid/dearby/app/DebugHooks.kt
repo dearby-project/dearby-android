@@ -608,9 +608,9 @@ private class FakeServer(
             path == "/v1/identities/me" -> "empty-list"
 
             // 홈의 지원 중 · 참가 중 카드(`status=` 쿼리): 선발 3단계 · 승인 대기 · 과제가 있는 활동 · 다음 일정만 있는 활동.
-            // scenario `emptymine`이면 비어 있다
+            // 참여 이력(`status=` 없음)도 같은 목록이다. scenario `emptymine`이면 비어 있다
             path == "/v1/my-activities" ->
-                if (url.queryParameter("status") != null && scenario != "emptymine") {
+                if (scenario != "emptymine") {
                     "my-activities-home"
                 } else {
                     "empty-list"
