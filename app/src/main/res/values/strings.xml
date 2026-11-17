@@ -1024,6 +1024,10 @@
     <string name="report_pending">이미 신고한 사람이에요. 운영팀이 살펴보고 있어요</string>
     <string name="report_not_found">프로필을 찾을 수 없어요. 핸들이 바뀌었거나 탈퇴한 사람이에요</string>
     <string name="report_failed">신고하지 못했어요. 다시 시도해 주세요</string>
+    <string name="report_invitation_action">메시지 신고하기</string>
+    <string name="report_invitation_description">%1$s님이 보낸 메시지를 신고하는 까닭을 골라 주세요. 운영팀이 그 메시지를 살펴봐요. 신고해도 초대는 그대로예요</string>
+    <string name="report_invitation_pending">이미 신고한 메시지예요. 운영팀이 살펴보고 있어요</string>
+    <string name="report_invitation_gone">초대를 찾을 수 없어요. 팀이 해체됐을 수 있어요</string>
     <string name="give_blocked">차단한 사람과는 명함을 주고받을 수 없어요. 설정 › 차단한 사람에서 풀 수 있어요</string>
 
     <!-- 팀(서버 team.md, 계약 02 "## 팀", iOS · 웹과 같은 글) -->

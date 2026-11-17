@@ -74,6 +74,8 @@ fun TeamSection(
     showMessage: (String) -> Unit,
     onOpenTeam: () -> Unit,
     onOpenFind: () -> Unit,
+    /** 받은 초대 · 합류 요청의 메시지 신고(보낸 뒤 차단도 묻는다). null이면 신고 단추가 없다 */
+    onReport: ((TeamInvitation) -> Unit)? = null,
 ) {
     if (!state.visible) return
     val scope = rememberCoroutineScope()
@@ -205,6 +207,13 @@ fun TeamSection(
                 }
             },
             onDismiss = { answeringId = null },
+            onReport = onReport?.let { report ->
+                {
+                    // 답하기 시트를 닫고 신고 시트를 연다(두 시트가 겹치지 않게)
+                    answeringId = null
+                    report(invitation)
+                }
+            },
         )
     }
 }

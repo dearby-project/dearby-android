@@ -195,6 +195,7 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
     // scenario `formation`이면 활동 안 팀 꾸리기 기간이고 나는 확정된 참가자다
     private var teamState = if (scenario == "team") "forming" else "none"
     private var inviteAnswered = false
+    private val reportedInvitations = mutableSetOf<String>()
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -331,6 +332,15 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
                     return problem(request, 409, "REPORT_ALREADY_PENDING")
                 }
                 return ok(request, """{"id":"2800000a-0000-4000-8000-000000000001"}""")
+            }
+
+            // 팀 초대 메시지 신고: 처음은 접수, 같은 초대를 다시 신고하면 409(처리 전 신고가 있다)
+            path == "/v1/reports/team-invitations" -> {
+                val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
+                if (!reportedInvitations.add(body.substringAfter("\"invitationId\":\"").take(36))) {
+                    return problem(request, 409, "REPORT_ALREADY_PENDING")
+                }
+                return ok(request, """{"id":"2800000a-0000-4000-8000-000000000002"}""")
             }
 
             // 차단한 사람은 참가자 목록에서 빠진다(서버와 같다)

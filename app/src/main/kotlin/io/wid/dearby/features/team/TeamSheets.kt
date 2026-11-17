@@ -2,6 +2,7 @@ package io.wid.dearby.features.team
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -212,13 +214,15 @@ fun TeamInviteSheet(
 }
 
 /**
- * 받은 초대 · 합류 요청에 답하는 시트: 보낸 사람과 메시지 → 답 메시지(선택, 300자) → `수락`(주 버튼) · `거절`
+ * 받은 초대 · 합류 요청에 답하는 시트: 보낸 사람과 메시지(있으면 `메시지 신고하기`) → 답 메시지(선택, 300자) → `수락`(주 버튼) · `거절`.
+ * 신고는 메시지가 있을 때만이다(서버 report.md "팀 초대": 메시지가 없으면 400, 보낸 사람은 프로필에서 신고한다)
  */
 @Composable
 fun TeamAnswerSheet(
     invitation: TeamInvitation,
     onAnswer: suspend (accept: Boolean, reply: String) -> Int?,
     onDismiss: () -> Unit,
+    onReport: (() -> Unit)? = null,
 ) {
     var reply by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -244,7 +248,21 @@ fun TeamAnswerSheet(
         onDismiss = onDismiss,
     ) {
         Text(invitationText(invitation), style = MaterialTheme.typography.titleMedium)
-        invitation.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        invitation.message?.takeIf(String::isNotBlank)?.let {
+            Text(it, style = MaterialTheme.typography.bodyLarge)
+            if (onReport != null) {
+                TextButton(
+                    onClick = onReport,
+                    enabled = !declining,
+                    contentPadding = PaddingValues(horizontal = 0.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.report_invitation_action),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         DearbyTextField(
             value = reply,
             onValueChange = { reply = it.takeCodePoints(TEXT_LIMIT) },
