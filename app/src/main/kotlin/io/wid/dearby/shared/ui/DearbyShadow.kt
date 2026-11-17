@@ -18,6 +18,9 @@ enum class DearbyElevation(internal val dp: Dp, internal val alpha: Float) {
     /** 떠 있는 유리 면(탭 막대 · 앱 막대 단추 묶음): 시안 `0 4px 16px rgba(0,0,0,.08)` */
     Float(10.dp, 0.20f),
 
+    /** iOS 시스템 탭 막대의 아주 옅은 그림자(측정: 막대 아래 10pt 안에서 #FCFCFC → 흰색). 다크는 그림자가 없다 */
+    Tab(6.dp, 0.08f),
+
     /** 청록 채움 단추의 청록빛 그림자: 시안 `0 8px 22px rgba(0,127,128,.3)` */
     Teal(10.dp, 0.40f),
 }
@@ -35,7 +38,8 @@ fun Modifier.dearbyShadow(
     shape: Shape,
     elevation: DearbyElevation = DearbyElevation.Card,
 ): Modifier = if (isDearbyDark()) {
-    this.border(0.5.dp, DarkEdge, shape)
+    // 탭 막대(iOS 모양)는 유리 면이 직접 윤곽선을 그린다
+    if (elevation == DearbyElevation.Tab) this else this.border(0.5.dp, DarkEdge, shape)
 } else {
     val tint = if (elevation == DearbyElevation.Teal) TealGlow else Ambient
     this.shadow(
@@ -58,10 +62,6 @@ fun Modifier.dearbyShadow(
 private val LightEdge = Color(0x0A000000)
 
 private val DarkEdge = Color(0x0FFFFFFF)
-
-/** 시안 `.glass` · 다크 `.dk .glass`의 안쪽 가는 선: 라이트 rgba(0,0,0,.08), 다크 rgba(255,255,255,.08) */
-@Composable
-internal fun glassEdge(): Color = if (isDearbyDark()) Color(0x14FFFFFF) else Color(0x14000000)
 
 /** 바깥 화면 바탕과 같은 색(스크롤 가장자리 페이드 · 떠 있는 막대 아래 가림에 쓴다) */
 @Composable

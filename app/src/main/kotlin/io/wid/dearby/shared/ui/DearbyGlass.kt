@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // 시안의 `.glass`(`rgba(255,255,255,.74)` + `blur(18px)` + 0.5px 선 + 그림자)와 다크 `rgba(36,40,43,.72)`.
@@ -71,6 +72,45 @@ fun DearbyBackdropHost(
 private const val BLUR_DP = 18
 
 /**
+ * 유리 면의 값 묶음. [Nt7]은 시안 `.glass`(앱 막대 단추 알약 · 대기열 상단 단추), [Ios]는 iOS 시스템 탭 막대를 시뮬레이터(iPhone 18 Pro)에서 잰 값이다:
+ * 라이트는 흰 면에 0.33pt 윤곽선, 다크는 흰색 14% 면에 위 · 아래 가장자리가 밝은 선(흰색 약 25%)
+ */
+class DearbyGlassStyle(
+    internal val lightTint: Color,
+    internal val lightTintFlat: Color,
+    internal val darkTint: Color,
+    internal val darkTintFlat: Color,
+    internal val edgeLight: Color,
+    internal val edgeDark: Color,
+    internal val edgeWidth: Dp,
+    internal val elevation: DearbyElevation,
+) {
+    companion object {
+        val Nt7 = DearbyGlassStyle(
+            lightTint = Color(0xBDFFFFFF),
+            lightTintFlat = Color(0xF5FFFFFF),
+            darkTint = Color(0xB8242A2B),
+            darkTintFlat = Color(0xF2242A2B),
+            edgeLight = Color(0x14000000),
+            edgeDark = Color(0x14FFFFFF),
+            edgeWidth = 0.5.dp,
+            elevation = DearbyElevation.Float,
+        )
+
+        val Ios = DearbyGlassStyle(
+            lightTint = Color(0xBDFFFFFF),
+            lightTintFlat = Color(0xF5FFFFFF),
+            darkTint = Color(0x24FFFFFF),
+            darkTintFlat = Color(0xFF2F3234),
+            edgeLight = Color(0x24000000),
+            edgeDark = Color(0x40FFFFFF),
+            edgeWidth = 0.75.dp,
+            elevation = DearbyElevation.Tab,
+        )
+    }
+}
+
+/**
  * 떠 있는 유리 면. [shape]로 잘라 [DearbyElevation.Float] 그림자를 두르고 흐린 뒤 화면 + 반투명 색 + 0.5dp 선을 겹친다.
  * 안쪽 내용은 흐려지지 않는다
  */
@@ -78,6 +118,7 @@ private const val BLUR_DP = 18
 fun DearbyGlass(
     shape: Shape,
     modifier: Modifier = Modifier,
+    style: DearbyGlassStyle = DearbyGlassStyle.Nt7,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val backdrop = LocalDearbyBackdrop.current
@@ -85,15 +126,16 @@ fun DearbyGlass(
     val dark = isDearbyDark()
     // 흐림이 있으면 시안 값 그대로, 없으면 뒤 내용이 비치지 않도록 불투명에 가깝게
     val tint = when {
-        dark && blur -> Color(0xB8242A2B)
-        dark -> Color(0xF2242A2B)
-        blur -> Color(0xBDFFFFFF)
-        else -> Color(0xF5FFFFFF)
+        dark && blur -> style.darkTint
+        dark -> style.darkTintFlat
+        blur -> style.lightTint
+        else -> style.lightTintFlat
     }
+    val edge = if (dark) style.edgeDark else style.edgeLight
     var position by remember { mutableStateOf(Offset.Zero) }
     Box(
         modifier
-            .dearbyShadow(shape, DearbyElevation.Float)
+            .dearbyShadow(shape, style.elevation)
             .clip(shape)
             .onGloballyPositioned { position = it.positionInRoot() },
     ) {
@@ -112,7 +154,7 @@ fun DearbyGlass(
                     },
             )
         }
-        Box(Modifier.matchParentSize().background(tint).border(0.5.dp, glassEdge(), shape))
+        Box(Modifier.matchParentSize().background(tint).border(style.edgeWidth, edge, shape))
         content()
     }
 }
