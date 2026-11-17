@@ -13,7 +13,9 @@
       "name": "도윤",
       "imageUrl": null,
       "leader": true,
-      "joinedAt": "2026-11-16T10:00:00Z"
+      "joinedAt": "2026-11-16T10:00:00Z",
+      "contacts": null,
+      "receivedCardId": null
     },
     {
       "userId": "u-haneul",
@@ -21,7 +23,45 @@
       "name": "김하늘",
       "imageUrl": null,
       "leader": false,
-      "joinedAt": "2026-11-16T10:00:00Z"
+      "joinedAt": "2026-11-16T10:00:00Z",
+      "contacts": [
+        {
+          "type": "email",
+          "value": "haneul@example.com",
+          "externalId": null,
+          "verified": true
+        },
+        {
+          "type": "phone",
+          "value": "010-2345-6789",
+          "externalId": null,
+          "verified": true
+        },
+        {
+          "type": "instagram",
+          "value": "haneul.dev",
+          "externalId": null,
+          "verified": null
+        }
+      ],
+      "receivedCardId": "3d06a2bf-0000-4000-8000-000000000001"
+    },
+    {
+      "userId": "u-seojun",
+      "handle": "seojun",
+      "name": "이서준",
+      "imageUrl": null,
+      "leader": false,
+      "joinedAt": "2026-11-16T11:00:00Z",
+      "contacts": [
+        {
+          "type": "email",
+          "value": "seojun@example.com",
+          "externalId": null,
+          "verified": false
+        }
+      ],
+      "receivedCardId": null
     }
   ],
   "invitations": [

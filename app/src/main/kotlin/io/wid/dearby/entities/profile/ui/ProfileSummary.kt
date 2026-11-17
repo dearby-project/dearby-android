@@ -39,12 +39,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.entities.profile.Contact
 import io.wid.dearby.entities.profile.ContactLine
 import io.wid.dearby.entities.profile.LineKind
 import io.wid.dearby.entities.profile.LinkGroup
 import io.wid.dearby.entities.profile.LinkItem
 import io.wid.dearby.entities.profile.ProfileContent
 import io.wid.dearby.entities.profile.contactLines
+import io.wid.dearby.entities.profile.contactLinkItems
 import io.wid.dearby.entities.profile.jobHeadline
 import io.wid.dearby.entities.profile.joinedLabel
 import io.wid.dearby.entities.profile.linkGroups
@@ -112,6 +114,25 @@ fun ProfileSummary(
     }
 }
 
+/**
+ * 연락처 목록만 그린다(팀 화면의 팀원 연락처): 로고 아이콘 줄(디스코드 · LINE · WhatsApp · Instagram) → 이메일 · 전화 줄(누르면 복사, ↗는 메일 · 전화).
+ * 그릴 것이 없으면 아무것도 그리지 않는다
+ */
+@Composable
+fun ContactList(
+    contacts: List<Contact>,
+    showMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val items = contacts.contactLinkItems()
+    val lines = contacts.contactLines()
+    if (items.isEmpty() && lines.isEmpty()) return
+    Column(modifier) {
+        if (items.isNotEmpty()) LinkButtons(items, showMessage)
+        lines.forEach { ContactRow(it, showMessage) }
+    }
+}
+
 @Composable
 private fun Joined(label: String) {
     Row(
@@ -134,12 +155,8 @@ private fun Joined(label: String) {
 }
 
 // 묶음 이름(라벨) 바로 아래 둥근 아이콘 버튼 가로 한 줄, 넘치면 줄바꿈. 버튼은 40dp이고 누르는 영역은 Material이 48dp로 넓힌다
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LinkRow(group: LinkGroup, items: List<LinkItem>, showMessage: (String) -> Unit) {
-    val context = LocalContext.current
-    val openFailed = stringResource(R.string.link_open_failed)
-    val dark = isDearbyDark()
     val label = if (group == LinkGroup.Contact) {
         R.string.profile_group_contact
     } else {
@@ -151,8 +168,22 @@ private fun LinkRow(group: LinkGroup, items: List<LinkItem>, showMessage: (Strin
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 16.dp).semantics { heading() },
     )
+    LinkButtons(items, showMessage, Modifier.padding(top = 2.dp))
+}
+
+// 둥근 로고 아이콘 버튼 가로 줄(넘치면 줄바꿈)
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LinkButtons(
+    items: List<LinkItem>,
+    showMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val openFailed = stringResource(R.string.link_open_failed)
+    val dark = isDearbyDark()
     FlowRow(
-        Modifier.padding(top = 2.dp),
+        modifier,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items.forEach { item ->

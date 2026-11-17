@@ -1099,7 +1099,10 @@
     <string name="team_status_active">활동 중</string>
     <string name="team_origin_in_activity">활동 안에서 꾸린 팀</string>
     <string name="team_origin_host">호스트가 나눈 팀</string>
-    <string name="team_contact_note_pre">지원 전에 꾸린 팀은 서로 연락처를 나눈 사이예요. 팀원을 누르면 받은 명함을 볼 수 있어요</string>
+    <string name="team_contact_note_pre">지원 전에 꾸린 팀은 서로 연락처를 나눈 사이예요. 팀원이 공개한 연락처와 내게 건넨 명함의 연락처가 보여요. 팀원을 누르면 받은 명함을 볼 수 있어요</string>
+    <string name="team_contacts_none">보이는 연락처가 없어요</string>
+    <string name="team_card_missing">아직 %1$s님의 명함을 받지 않았어요. 명함을 주고받으면 명함에 담긴 연락처도 여기에 보여요</string>
+    <string name="team_exchange_cards">명함 주고받기</string>
     <string name="team_contact_note_other">이 팀의 팀원끼리는 연락처가 자동으로 공개되지 않아요. QR 교환이나 참가자 목록에서 연락처를 나눠 보세요</string>
     <string name="team_pending">기다리는 초대</string>
     <string name="team_pending_invite">%1$s님</string>
