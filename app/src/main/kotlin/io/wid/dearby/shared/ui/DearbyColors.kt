@@ -32,15 +32,6 @@ fun cardFill(): Color = if (isDearbyDark()) CardFillDark else MaterialTheme.colo
 fun controlFill(): Color =
     if (isDearbyDark()) ControlFillDark else MaterialTheme.colorScheme.background
 
-/** 다크 조작 면의 위쪽 안쪽 1dp 밝은 선(웹 다크 `shadow-control`의 `inset 0 1px 0`: 흰색 8%) */
-internal val DarkTopLine = Color.White.copy(alpha = 0.08f)
-
-/** 다크에서 그림자 대신 두르는 0.5dp 선(웹 다크 `shadow-control` · `shadow-card`: 흰색 6%) */
-internal val DarkHairline = Color.White.copy(alpha = 0.06f)
-
-/** 라이트에서 그림자와 함께 두르는 0.5dp 선(웹 `shadow-control`의 둘째 층: 검정 3%) */
-internal val LightHairline = Color.Black.copy(alpha = 0.03f)
-
 // 웹 `mint`의 다크 값: accent 16%를 바탕 위에 합친 불투명 색. 떠 있는 채움 컨트롤 뒤가 비치지 않는다
 private val MintFillDark = Color(0xFF142B2C)
 

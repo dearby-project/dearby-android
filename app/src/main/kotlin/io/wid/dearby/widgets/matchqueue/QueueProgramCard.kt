@@ -3,6 +3,7 @@ package io.wid.dearby.widgets.matchqueue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,7 +62,10 @@ import io.wid.dearby.shared.ui.rememberNow
 import java.time.LocalDateTime
 
 private val CardShape = RoundedCornerShape(20.dp)
-private val Glass = Color.White.copy(alpha = 0.22f)
+
+// 카드 위 칩 · ⓘ 단추: 반투명 유리 대신 불투명한 어두운 면에 얇은 테두리(그림자 · 유리 없이 평평하게)
+private val ChipFill = Color(0xFF26292B)
+private val ChipBorder = Color(0xFF454A4D)
 private const val LEAVE_MILLIS = 200
 private const val FLY_SPAN = 1.1f
 
@@ -167,7 +171,8 @@ fun QueueProgramCard(
                 Spacer(Modifier.weight(1f))
                 IconButton(
                     onClick = onOpen,
-                    modifier = Modifier.size(36.dp).background(Glass, CircleShape),
+                    modifier = Modifier.size(36.dp).background(ChipFill, CircleShape)
+                        .border(1.dp, ChipBorder, CircleShape),
                 ) {
                     Icon(
                         Icons.Outlined.Info,
@@ -234,7 +239,8 @@ private fun TagChip(icon: ImageVector?, text: String) {
     Row(
         Modifier.clip(
             RoundedCornerShape(percent = 50),
-        ).background(Glass).padding(horizontal = 11.dp, vertical = 6.dp),
+        ).background(ChipFill).border(1.dp, ChipBorder, RoundedCornerShape(percent = 50))
+            .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {

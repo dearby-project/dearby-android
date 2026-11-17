@@ -35,7 +35,7 @@ fun DearbyGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.
     val shape = MaterialTheme.shapes.small
     val color = cardFill()
     Surface(
-        modifier = modifier.fillMaxWidth().dearbyCardShadow(isDearbyDark(), shape, color),
+        modifier = modifier.fillMaxWidth(),
         shape = shape,
         color = color,
         border = dearbyHairline(),
