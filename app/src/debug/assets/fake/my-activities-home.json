@@ -510,7 +510,7 @@
    "activityId": "eeee0000-0000-4000-8000-000000000002",
    "saveType": "APPLIED",
    "trackIds": [],
-   "status": "ENDED",
+   "status": "AWAITING_CONFIRMATION",
    "selectionStatus": "REMAINING",
    "currentStageId": null,
    "date": "{{D-120}}",
@@ -557,7 +557,6 @@
      }
     }
    },
-   "endReason": "PERIOD_OVER",
    "confirmationRequest": true,
    "requestedCompletion": true,
    "selfRecorded": false

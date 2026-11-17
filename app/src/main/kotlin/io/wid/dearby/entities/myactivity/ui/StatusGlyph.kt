@@ -19,7 +19,10 @@ import io.wid.dearby.entities.myactivity.MyActivityStatus
 @Composable
 fun myActivityStatusColor(status: MyActivityStatus): Color = when (status) {
     MyActivityStatus.Participating, MyActivityStatus.Waiting -> MaterialTheme.colorScheme.primary
-    MyActivityStatus.Selecting -> MaterialTheme.colorScheme.tertiary
+
+    MyActivityStatus.Selecting, MyActivityStatus.AwaitingConfirmation ->
+        MaterialTheme.colorScheme.tertiary
+
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
@@ -44,7 +47,7 @@ fun StatusGlyph(status: MyActivityStatus, modifier: Modifier = Modifier) {
                 disc(3.6f)
             }
 
-            MyActivityStatus.Selecting -> {
+            MyActivityStatus.Selecting, MyActivityStatus.AwaitingConfirmation -> {
                 ring(4.6f, 1.6f)
                 // 왼쪽 반원을 채운다
                 val radius = 4.6f * unit

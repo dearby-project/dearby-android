@@ -54,13 +54,13 @@ object MyActivityLabels {
         val status = item.status ?: return null
         val pending = item.approvalStatus == ApprovalStatus.Pending
         val rejected = item.approvalStatus == ApprovalStatus.Rejected
-        // 호스트가 연 활동에 "참여했어요"로 낸 요청은 기간이 끝나도 호스트가 보기 전까지 확인을 기다린다
-        if (item.confirmationRequest && pending) return StatusLine(status, CONFIRMING)
+        // 호스트가 거절한 참여 확인 요청은 끝남(`ENDED`)으로 오지만 "거절됨" 대신 어떤 요청이었는지 알린다
         if (item.confirmationRequest && rejected) return StatusLine(status, CONFIRM_REJECTED)
         val text = when (status) {
             MyActivityStatus.Participating -> "참여 중"
             MyActivityStatus.Waiting -> "대기 중"
             MyActivityStatus.Selecting -> if (pending) "승인 대기" else selectingName(item)
+            MyActivityStatus.AwaitingConfirmation -> CONFIRMING
             MyActivityStatus.Bookmarked -> "찜"
             MyActivityStatus.Ended -> if (rejected) "거절됨" else "끝남"
             MyActivityStatus.Unknown -> return null

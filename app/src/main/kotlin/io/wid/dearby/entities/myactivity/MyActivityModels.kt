@@ -41,6 +41,9 @@ enum class MyActivityStatus(val code: String) {
     Participating("PARTICIPATING"),
     Waiting("WAITING"),
     Selecting("SELECTING"),
+
+    /** 호스트가 연 활동에 "참여했어요"로 낸 참여 확인 요청이 대기 중(서버 #296). 선발 단계에 서지 않는다 */
+    AwaitingConfirmation("AWAITING_CONFIRMATION"),
     Bookmarked("BOOKMARKED"),
     Ended("ENDED"),
     Unknown("UNKNOWN"),
