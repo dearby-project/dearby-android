@@ -267,7 +267,7 @@ private fun SwitchRow(
     )
 }
 
-private fun appNotificationSettings(context: Context): Intent =
+internal fun appNotificationSettings(context: Context): Intent =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

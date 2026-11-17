@@ -59,26 +59,73 @@ private class Span(
 )
 
 /**
+ * 사용자가 홈 "오늘" 카드에서 고른 것(그날 한정). [pinned]는 "잠금 화면에 띄우기"로 1시간 전 규칙과 상관없이 바로 띄우는 활동,
+ * [dismissed]는 "그만 띄우기"로 내려서 그날은 저절로 다시 띄우지 않는 활동이다
+ */
+data class LivePins(
+    val date: String = "",
+    val pinned: Set<String> = emptySet(),
+    val dismissed: Set<String> = emptySet(),
+)
+
+/**
  * 오늘 카드(`GET /v1/timetables/me/today`)로 [now]에 보일 것을 정한다. 서버의 `state` · `current` · `next`는 받은 순간의 값이라 쓰지 않고
  * 칸의 `entries`(그날의 내 일정 전부) · `from` · `to`로 다시 센다(앱이 닫혀 있어도 경계마다 고치려고).
- * 대상이 여럿이면 진행 중인 것, 곧 시작하는 것(가장 먼저), 방금 끝난 것 순으로 하나만 고른다(계약). 취소한 회차와 시각을 모르는 칸은 뺀다
+ * 대상이 여럿이면 [pins]로 띄우기를 고른 것을 먼저, 다음에 진행 중인 것, 곧 시작하는 것(가장 먼저), 방금 끝난 것 순으로 하나만 고른다(계약).
+ * 띄우기를 고른 활동은 시작 1시간 전 규칙과 상관없이 보이고, 그만 띄우기를 고른 활동은 저절로 보이지 않는다.
+ * 취소한 회차와 시각을 모르는 칸은 뺀다
  */
-fun planLiveEvent(cards: List<TodayCard>, date: LocalDate?, now: Instant): LiveEventPlan {
+fun planLiveEvent(
+    cards: List<TodayCard>,
+    date: LocalDate?,
+    now: Instant,
+    pins: LivePins = LivePins(),
+): LiveEventPlan {
     if (date == null ||
         date != now.atZone(SeoulZone).toLocalDate()
     ) {
         return LiveEventPlan(null, null)
     }
+    val today = date.toString()
+    val pinned = if (pins.date == today) pins.pinned else emptySet()
+    val dismissed = if (pins.date == today) pins.dismissed else emptySet()
     val spans = cards.mapNotNull { span(it, date) }
-    val live = spans.filter { now >= it.start && now < it.end }.minByOrNull { it.start }
-    val before = spans.filter { now >= it.start - LEAD && now < it.start }.minByOrNull { it.start }
-    val ended = spans.filter { now >= it.end && now < it.end + ENDED_SHOWN }.maxByOrNull { it.end }
-    val view = when {
-        live != null -> view(live, LivePhase.Live, now)
-        before != null -> view(before, LivePhase.Before, now)
-        ended != null -> view(ended, LivePhase.Ended, now)
-        else -> null
+    val shown = spans.mapNotNull { span ->
+        val id = span.card.block.activityId
+        val chosen = id in pinned
+        if (id in dismissed && !chosen) return@mapNotNull null
+        val phase = when {
+            now >= span.start && now < span.end -> LivePhase.Live
+            now < span.start && (chosen || now >= span.start - LEAD) -> LivePhase.Before
+            now >= span.end && now < span.end + ENDED_SHOWN -> LivePhase.Ended
+            else -> null
+        } ?: return@mapNotNull null
+        Triple(span, phase, chosen)
     }
+    val pick = shown.sortedWith(
+        compareBy<Triple<Span, LivePhase, Boolean>> { !it.third }
+            .thenBy {
+                if (it.second ==
+                    LivePhase.Live
+                ) {
+                    0
+                } else if (it.second == LivePhase.Before) {
+                    1
+                } else {
+                    2
+                }
+            }
+            .thenBy {
+                if (it.second ==
+                    LivePhase.Ended
+                ) {
+                    -it.first.end.toEpochMilli()
+                } else {
+                    it.first.start.toEpochMilli()
+                }
+            },
+    ).firstOrNull()
+    val view = pick?.let { view(it.first, it.second, now) }
     val wakeAt = spans.flatMap { span ->
         listOf(span.start - LEAD, span.start, span.end, span.end + ENDED_SHOWN) +
             span.entries.flatMap { listOf(it.start, it.end) }

@@ -38,8 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.ActivityFeedStore
@@ -49,11 +51,14 @@ import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.entities.timetable.TodayCard
+import io.wid.dearby.features.liveevent.LiveEventNotifier
+import io.wid.dearby.features.liveevent.LiveEventState
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.rememberNow
+import io.wid.dearby.views.settings.appNotificationSettings
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
 import io.wid.dearby.widgets.activitylist.FeedEmptyLine
 import io.wid.dearby.widgets.activitylist.FeedFailure
@@ -64,6 +69,7 @@ import io.wid.dearby.widgets.matchqueue.MatchQueueCard
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -97,10 +103,20 @@ fun HomeScreen(
     todayCards: List<TodayCard> = emptyList(),
     onOpenMyTimetable: () -> Unit = {},
     onOpenTimetable: (activityId: String, choose: Boolean) -> Unit = { _, _ -> },
+    liveEvent: LiveEventNotifier? = null,
+    onOpenNotificationSettings: () -> Unit = {},
 ) {
     val openState by open.state.collectAsState()
     val mineState by mine.state.collectAsState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val liveState by (liveEvent?.state ?: remember { MutableStateFlow(LiveEventState()) })
+        .collectAsState()
+    // 시스템 설정에서 알림을 켜고 돌아오면 단추 상태를 다시 읽는다
+    LifecycleResumeEffect(liveEvent) {
+        liveEvent?.render()
+        onPauseOrDispose {}
+    }
     val snackbar = remember { SnackbarHostState() }
     var refreshing by remember { mutableStateOf(false) }
     val now = rememberNow()
@@ -192,6 +208,16 @@ fun HomeScreen(
                                 today,
                                 onOpenMyTimetable,
                                 onOpenTimetable,
+                                live = liveState,
+                                onPin = { id, on -> liveEvent?.pin(id, on) },
+                                onOpenLiveSettings = {
+                                    // 시스템 알림이 꺼져 있으면 시스템 설정, "행사 진행 중 표시"가 꺼져 있으면 앱의 알림 설정
+                                    if (liveState.permitted) {
+                                        onOpenNotificationSettings()
+                                    } else {
+                                        context.startActivity(appNotificationSettings(context))
+                                    }
+                                },
                             )
                         }
                     }

@@ -104,7 +104,7 @@ class FakeModeActivity : Activity() {
             finish()
             return
         }
-        // 행사 진행 중 알림 확인: --es live before|live|soon|ended|off 로 지금 시각에 맞춘 오늘 카드를 넣는다(README "행사 진행 중 알림")
+        // 행사 진행 중 알림 확인: --es live before|far|live|soon|ended|off 로 지금 시각에 맞춘 오늘 카드를 넣는다(README "행사 진행 중 알림")
         intent.getStringExtra("live")?.let {
             val live = (application as DearbyApplication).graph.liveEvent
             val sample = sampleToday(it)
@@ -127,6 +127,9 @@ private fun sampleToday(kind: String): TodayCards? {
     val now = LocalDateTime.now(SeoulZone).withSecond(0).withNano(0)
     val first = when (kind) {
         "before" -> now.plusMinutes(40)
+
+        // 1시간보다 먼저(저절로는 안 뜨고 홈의 "잠금 화면에 띄우기"로만 뜬다)
+        "far" -> now.plusHours(3)
 
         "live" -> now.minusMinutes(60)
 
