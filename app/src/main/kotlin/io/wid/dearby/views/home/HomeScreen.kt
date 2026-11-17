@@ -60,7 +60,7 @@ import io.wid.dearby.widgets.activitylist.FeedFailure
 import io.wid.dearby.widgets.activitylist.FeedSectionTitle
 import io.wid.dearby.widgets.activitylist.MyActivityRow
 import io.wid.dearby.widgets.activitylist.activityFeedItems
-import io.wid.dearby.widgets.matchqueue.QueueEntryCard
+import io.wid.dearby.widgets.matchqueue.MatchQueueCard
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -100,7 +100,6 @@ fun HomeScreen(
 ) {
     val openState by open.state.collectAsState()
     val mineState by mine.state.collectAsState()
-    val queueState by queue.state.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var refreshing by remember { mutableStateOf(false) }
@@ -200,11 +199,9 @@ fun HomeScreen(
                     // (로그아웃 상태 포함. 받는 중에는 깜빡이지 않게 그리지 않는다)
                     if (showQueue) {
                         item(key = "queue") {
-                            QueueEntryCard(
+                            MatchQueueCard(
+                                store = queue,
                                 signedIn = signedIn,
-                                covers = queueState.covers,
-                                seen = queueState.seen,
-                                total = queueState.total,
                                 onOpen = onOpenQueue,
                                 onSignIn = onSignIn,
                             )

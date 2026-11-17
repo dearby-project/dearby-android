@@ -1,0 +1,186 @@
+package io.wid.dearby.app
+
+import android.util.Log
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * 가짜 모드의 맞춤 대기열(서버 recommendation.md의 모양을 흉내 낸다). 후보 열두 개에서 열 개를 먼저 주고,
+ * 신호(`LIKE` · `DISMISS` · `HIDE_PROGRAM` · 본 것으로 세는 반응)를 이 실행 동안 기억하고, 다음 묶음은 새 후보를 먼저,
+ * 떨어지면 이미 본 활동을 다시 `seen: false`로 뒤에 붙인다. 받은 신호는 logcat 태그 `FakeQueue`에 찍는다.
+ * scenario: `queueempty`(오늘 고른 활동 없음) · `queuefail`(대기열이 500) · `queueend`(다음 묶음이 새로 넣는 것이 없다)
+ */
+internal class FakeQueue(private val scenario: String?) {
+    private class Entry(val n: Int, var seen: Boolean = false, var liked: Boolean = false)
+
+    private val today = LocalDate.now(ZoneId.of("Asia/Seoul"))
+    private val removed = mutableSetOf<Int>()
+    private var bundle: MutableList<Entry>? = null
+    private var next = 1
+
+    private val kinds = listOf("BOOTCAMP", "CONTEST", "CONFERENCE", "HACKATHON", "STUDY", "MEETUP")
+    private val names = listOf(
+        "클라우드 부트캠프", "모바일 앱 공모전", "개발자 컨퍼런스", "AI 해커톤", "알고리즘 스터디", "디자인 밋업",
+        "백엔드 부트캠프", "데이터 공모전", "보안 컨퍼런스", "게임 해커톤", "CS 스터디", "프론트엔드 밋업",
+    )
+    private val fieldNames = listOf("클라우드", "백엔드", "데이터·AI", "디자인")
+
+    // 활동 n의 프로그램: 1·2와 7·8은 같은 시리즈(시리즈 숨기기 확인용)
+    private fun programOf(n: Int) = when (n) {
+        2 -> 1
+        8 -> 7
+        else -> n
+    }
+
+    private fun uuid(prefix: String, n: Int) = "%s000000-0000-4000-8000-%012d".format(prefix, n)
+
+    private fun fieldId(i: Int) = "f1e10000-0000-4000-8000-%012d".format(i + 1)
+
+    private fun itemJson(e: Entry): String {
+        val n = e.n
+        val program = programOf(n)
+        val kind = kinds[(program - 1) % kinds.size]
+        val fields = listOf((n - 1) % 4, n % 4)
+        val fieldJson = fields.joinToString(",") {
+            """{"id":"${fieldId(it)}","name":"${fieldNames[it]}"}"""
+        }
+        val programJson =
+            """{"id":"${uuid("9b", program)}","name":"${names[program - 1]}","kind":"$kind",""" +
+                """"description":"${names[program - 1]}을 소개하는 한 줄이에요","brandColor":"#${"%06X".format(
+                    0x2A6F97 + n * 0x0A1B0C,
+                )}",""" +
+                """"organization":{"id":"08580000-0000-4000-8000-000000000001",""" +
+                """"name":"디어바이","initial":"디","ancestors":[]},""" +
+                """"tags":[{"id":"${fieldId(fields[0])}","name":"${fieldNames[fields[0]]}"}],""" +
+                """"activityCounts":{"open":1,"upcoming":1,"closed":2}}"""
+        val to = today.plusDays((n + 2).toLong())
+        val activity =
+            """{"id":"${uuid(
+                "9a",
+                n,
+            )}","programId":"${uuid("9b", program)}","name":"${names[n - 1]} ${n}기",""" +
+                """"recruitment":{"from":{"date":"${today.minusDays(5)}"},"to":{"date":"$to"}},""" +
+                """"period":{"from":{"date":"${today.plusDays(
+                    30,
+                )}"},"to":{"date":"${today.plusDays(60)}"}},""" +
+                """"place":{"name":"코엑스","short":"서울 강남"},"trackGroups":[],""" +
+                """"recruitmentStatus":"OPEN",""" +
+                """"program":$programJson,"joinMode":"EXTERNAL"}"""
+        val reasons = listOf(
+            fieldNames[fields[0]],
+            programLabel(kind),
+            "${to.monthValue}월 ${to.dayOfMonth}일 마감",
+        )
+            .joinToString(",") { "\"$it\"" }
+        return """{"activity":$activity,"program":$programJson,"fields":[$fieldJson],""" +
+            """"reasons":[$reasons],""" +
+            """"liked":${e.liked},"seen":${e.seen}}"""
+    }
+
+    private fun programLabel(kind: String) = when (kind) {
+        "BOOTCAMP" -> "부트캠프"
+        "CONTEST" -> "공모전"
+        "CONFERENCE" -> "컨퍼런스"
+        "HACKATHON" -> "해커톤"
+        "STUDY" -> "스터디"
+        else -> "밋업"
+    }
+
+    private fun current(): MutableList<Entry> = bundle ?: mutableListOf<Entry>().also {
+        if (scenario != "queueempty") repeat(INITIAL) { _ -> it.add(Entry(next++)) }
+        bundle = it
+    }
+
+    private fun live() = current().filter { it.n !in removed }
+
+    private fun bundleJson(): String {
+        val items = live()
+        return """{"date":"$today","items":[${items.joinToString(",") { itemJson(it) }}],""" +
+            """"totalCount":${items.size},"seen":${items.count { it.seen }},"personalized":true}"""
+    }
+
+    private fun refill() {
+        val list = current()
+        if (scenario == "queueend") return
+        var added = 0
+        while (added < SIZE && next <= names.size) {
+            list.add(Entry(next++))
+            added++
+        }
+        if (added == 0) {
+            // 새 후보가 떨어지면 이미 본 활동을 다시 넣는다(같은 활동은 마지막 자리 하나만)
+            val again = live().filter { it.seen }.take(SIZE)
+            again.forEach { list.remove(it) }
+            again.forEach { list.add(Entry(it.n, seen = false, liked = it.liked)) }
+        }
+    }
+
+    private fun signal(body: String) {
+        val json = Json.parseToJsonElement(body).jsonObject
+        val id = json["activityId"]?.jsonPrimitive?.content ?: return
+        val kind = json["kind"]?.jsonPrimitive?.content ?: return
+        Log.d("FakeQueue", "signal $kind $id tag=${json["tagId"]?.jsonPrimitive?.content}")
+        val n = id.takeLast(12).toInt()
+        when (kind) {
+            "DISMISS", "INELIGIBLE" -> removed += n
+
+            "HIDE_PROGRAM" -> removed += (1..names.size).filter { programOf(it) == programOf(n) }
+
+            "OPEN_DETAIL" -> Unit
+
+            else -> current().filter { it.n == n }.forEach {
+                it.seen = true
+                if (kind == "LIKE") it.liked = true
+            }
+        }
+    }
+
+    fun handle(request: Request): Response {
+        val path = request.url.encodedPath
+        return when {
+            path == "/v1/me/recommendation-signals" && request.method == "DELETE" -> {
+                val id = request.url.queryParameter("activityId").orEmpty()
+                Log.d("FakeQueue", "undo ${request.url.queryParameter("kind")} $id")
+                current().filter { it.n == id.takeLast(12).toInt() }.forEach { it.liked = false }
+                reply(request, 204, "")
+            }
+
+            path == "/v1/me/recommendation-signals" -> {
+                signal(Buffer().also { request.body?.writeTo(it) }.readUtf8())
+                reply(request, 204, "")
+            }
+
+            scenario == "queuefail" -> reply(
+                request,
+                500,
+                """{"status":500,"code":"INTERNAL_ERROR"}""",
+            )
+
+            path.endsWith("/refill") -> {
+                refill()
+                reply(request, 200, bundleJson())
+            }
+
+            else -> reply(request, 200, bundleJson())
+        }
+    }
+
+    private fun reply(request: Request, code: Int, body: String): Response = Response.Builder()
+        .request(request).protocol(Protocol.HTTP_1_1).code(code).message("fake")
+        .body(body.toResponseBody("application/json".toMediaType()))
+        .build()
+
+    private companion object {
+        const val INITIAL = 6
+        const val SIZE = 3
+    }
+}

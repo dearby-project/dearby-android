@@ -24,6 +24,7 @@ import io.wid.dearby.entities.follow.FollowStore
 import io.wid.dearby.entities.identity.IdentityApi
 import io.wid.dearby.entities.identity.IdentityStore
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
+import io.wid.dearby.entities.matchqueue.QueueApi
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.ProfileActivitiesStore
@@ -185,8 +186,8 @@ class AppGraph(app: Application) {
     // 명함 탭: 내 명함 · QR 교환 · 받은 명함. 화면마다 ViewModel이 불러온다(앱 범위에 쥐는 내용이 없어 로그아웃 때 비울 것이 없다)
     val cardApi = CardApi(api)
 
-    // 홈의 맞춤 대기열 카드. 서버 API가 없어 예시로 움직인다
-    val matchQueue = MatchQueueStore()
+    // 맞춤 대기열(홈 · 발견의 카드와 대기열 화면). 서버의 오늘 묶음이고 로그아웃하면 비운다
+    val matchQueue = MatchQueueStore(QueueApi(api), scope)
     val signIn = SignInController(
         api,
         session,
@@ -316,6 +317,7 @@ class AppGraph(app: Application) {
                     identities.clear()
                     blocks.clear()
                     follows.clear()
+                    matchQueue.clear()
                     teams.clear()
                     myActivities.clear()
                     profileActivities.clear()

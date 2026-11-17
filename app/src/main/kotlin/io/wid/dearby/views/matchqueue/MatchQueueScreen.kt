@@ -1,50 +1,51 @@
 package io.wid.dearby.views.matchqueue
 
 import android.os.SystemClock
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,44 +59,86 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.matchqueue.MatchQueueState
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
-import io.wid.dearby.entities.matchqueue.QueueProgram
+import io.wid.dearby.entities.matchqueue.QueueField
+import io.wid.dearby.entities.matchqueue.QueueItem
+import io.wid.dearby.entities.matchqueue.QueueLoad
 import io.wid.dearby.entities.matchqueue.QueueSignal
-import io.wid.dearby.entities.matchqueue.QueueStage
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyButtonSize
 import io.wid.dearby.shared.ui.DearbyDropdownMenu
 import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbySpacing
-import io.wid.dearby.shared.ui.OnTealFill
-import io.wid.dearby.shared.ui.TealFill
-import io.wid.dearby.shared.ui.cardFill
 import io.wid.dearby.shared.ui.isDearbyDark
 import io.wid.dearby.shared.ui.rememberReduceMotion
 import io.wid.dearby.widgets.matchqueue.QueueEnd
 import io.wid.dearby.widgets.matchqueue.QueueIntro
 import io.wid.dearby.widgets.matchqueue.QueueProgramCard
 import io.wid.dearby.widgets.matchqueue.QueueProgramSheet
+import kotlinx.coroutines.launch
+
+private const val CARD_RATIO = 9f / 16f
+private val ReasonRow = 36.dp
+private val DeadlineReason = Regex("""\d{1,2}월 \d{1,2}일 마감""")
 
 /**
- * 맞춤 대기열 전체 화면(시안 ㉒-0 → ㉒ → ㉒-b). 홈 카드를 누르면 열리고 탭 막대가 숨는다.
- * 진입 화면은 처음 한 번만이고(보다 말고 다시 들어오면 카드로 바로 간다), 카드 단계는 위에 닫기 · "3 / 7" · ⋯, 아래에 행동 줄(관심 없음 · 건너뛰기 · 팔로우),
- * 다 보면 끝 화면(더 받기 · 홈으로)이다. 카드를 넘기면 위로 날아가고(동작 줄이기면 바로 바뀐다) 다음 카드가 나온다.
- * 카드를 한 번 누르거나 ⓘ를 누르면 프로그램 시트가 열린다(앱에 실제 프로그램 화면이 생기기 전까지 대기열 전용 예시 시트)
+ * 맞춤 대기열 전체 화면(시안 ㉒-0 → ㉒ → ㉒-b, 서버 대기열). 홈 · 발견의 카드를 누르면 열리고 탭 막대가 숨는다.
+ * 진입 화면은 오늘 아직 아무 반응이 없고 이번에 처음 들어올 때만이고, 아니면 반응하지 않은 첫 카드부터 연다(없으면 끝 화면).
+ * 카드는 세로 9:16이고 위아래로 한 장씩 넘긴다(자동으로 넘어가지 않는다). 위에 닫기 · "3 / 7" · ⋯, 아래에 행동 줄(관심 없음 · 건너뛰기 · 관심 있어요),
+ * 마지막 카드 아래 한 장이 끝 화면(더 받기 · 홈으로)이다. 관심 없음 · 자격 · 숨기기는 카드가 위로 날아간 뒤(동작 줄이기면 바로) 묶음에서 빠진다.
+ * 카드를 한 번 누르거나 ⓘ를 누르면 프로그램 시트가 열린다
  */
 @Composable
-fun MatchQueueScreen(store: MatchQueueStore, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun MatchQueueScreen(
+    store: MatchQueueStore,
+    onOpenActivity: (String) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by store.state.collectAsState()
-    when (state.stage) {
-        QueueStage.Intro -> Box(modifier.fillMaxSize()) {
-            QueueIntro(state.stack, onStart = store::start)
+    LaunchedEffect(Unit) { store.load() }
+    when {
+        state.load == QueueLoad.Loaded && state.intro -> Box(modifier.fillMaxSize()) {
+            QueueIntro(
+                items = state.items,
+                personalized = state.personalized,
+                total = state.total,
+                onStart = store::start,
+            )
             CloseButton(onClose, Modifier.align(Alignment.TopEnd).padding(16.dp))
         }
 
-        QueueStage.Cards, QueueStage.End -> QueueBody(state, store, onClose, modifier)
+        // 묶음을 새로 받으면 반응하지 않은 첫 카드에서 다시 연다
+        state.load == QueueLoad.Loaded -> key(state.generation) {
+            QueueBody(state, store, onOpenActivity, onClose, modifier)
+        }
+
+        else -> Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            CloseButton(onClose, Modifier.align(Alignment.TopEnd).padding(16.dp))
+            if (state.load == QueueLoad.Failed) {
+                Column(
+                    Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.queue_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    DearbyButton(onClick = { store.load(force = true) }) {
+                        Text(stringResource(R.string.queue_retry))
+                    }
+                }
+            } else {
+                CircularProgressIndicator(Modifier.align(Alignment.Center))
+            }
+        }
     }
 }
 
@@ -103,82 +146,155 @@ fun MatchQueueScreen(store: MatchQueueStore, onClose: () -> Unit, modifier: Modi
 private fun QueueBody(
     state: MatchQueueState,
     store: MatchQueueStore,
+    onOpenActivity: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier,
 ) {
     val reduce = rememberReduceMotion()
-    val ended = state.stage == QueueStage.End
-    // 카드를 넘기는 중(위로 날아가는 중). 카드가 바뀌면 새로 시작한다
-    var leaving by remember(state.index) { mutableStateOf(false) }
-    // 프로그램 시트가 열려 있는가(카드나 ⓘ를 누르면 열린다)
-    var sheet by remember(state.index) { mutableStateOf(false) }
-    // 카드를 보기 시작한 때: 건너뛰기가 이른지 가르는 기준
-    val shownAt = remember(state.index) { SystemClock.elapsedRealtime() }
-    val program = state.program
-    // 단계가 바뀌면 TalkBack 초점을 새 단계의 첫 요소(닫기)로 옮긴다
+    val scope = rememberCoroutineScope()
+    val items by rememberUpdatedState(state.items)
+    val pager = rememberPagerState(initialPage = state.start) { items.size + 1 }
+    val current = items.getOrNull(pager.currentPage)
+    val ended = current == null
+    // 위로 날아가는 중인 카드와 그 반응. 처리 중에는 입력을 막는다(연타로 반응이 겹치지 않게)
+    var leavingId by remember { mutableStateOf<String?>(null) }
+    var leavingSignal by remember { mutableStateOf<QueueSignal?>(null) }
+    var sheetFor by remember { mutableStateOf<String?>(null) }
+    // 다른 반응으로 떠나는 카드는 넘김 신호(끝까지 봄 · 일찍 넘김)를 더 남기지 않는다
+    val quiet = remember { mutableSetOf<String>() }
+    // 단계가 바뀌면 TalkBack 초점을 첫 요소(닫기)로 옮긴다
     val closeFocus = remember { FocusRequester() }
-    LaunchedEffect(state.stage) { closeFocus.requestFocus() }
+    LaunchedEffect(Unit) { closeFocus.requestFocus() }
 
-    fun leave(signal: QueueSignal?) {
-        if (program == null || leaving) return
-        signal?.let { QueueSignal.send(it, program.id) }
-        // 처리 중에는 입력을 막는다(연타로 신호가 겹치거나 카드가 두 장 넘어가지 않게). 동작 줄이기면 바로 다음 카드
-        leaving = true
-        if (reduce) store.next(state.index)
+    // 넘김 신호: 앞 카드 뒤로 넘겼을 때만(되돌아가기 · 빠진 카드는 남기지 않는다). 본 지 3초 안이면 일찍 넘김
+    LaunchedEffect(pager) {
+        var lastId = items.getOrNull(pager.settledPage)?.id
+        var shownAt = SystemClock.elapsedRealtime()
+        snapshotFlow { items.getOrNull(pager.settledPage)?.id }.collect { id ->
+            if (id == lastId) return@collect
+            val before = lastId
+            val index = before?.let { b -> items.indexOfFirst { it.id == b } } ?: -1
+            if (index >= 0 && pager.settledPage > index) {
+                val item = items[index]
+                if (!item.liked && quiet.add(item.id)) {
+                    val early = SystemClock.elapsedRealtime() - shownAt <
+                        QueueSignal.SKIP_EARLY_WITHIN.toMillis()
+                    store.react(
+                        item.id,
+                        if (early) QueueSignal.SKIP_EARLY else QueueSignal.COMPLETE,
+                    )
+                }
+            }
+            lastId = id
+            shownAt = SystemClock.elapsedRealtime()
+        }
+    }
+
+    fun go(delta: Int) {
+        scope.launch {
+            val target = (pager.currentPage + delta).coerceIn(0, items.size)
+            if (reduce) pager.scrollToPage(target) else pager.animateScrollToPage(target)
+        }
+    }
+
+    fun finishLeave() {
+        val id = leavingId ?: return
+        val signal = leavingSignal
+        leavingId = null
+        leavingSignal = null
+        if (signal != null) store.react(id, signal)
+    }
+
+    // 빼는 반응: 카드가 위로 날아간 뒤(동작 줄이기면 바로) 묶음에서 빠지고 그 자리에 다음 카드가 온다
+    fun leave(signal: QueueSignal) {
+        val item = current ?: return
+        if (leavingId != null) return
+        quiet.add(item.id)
+        leavingId = item.id
+        leavingSignal = signal
+        if (reduce) finishLeave()
+    }
+
+    fun like(toggle: Boolean) {
+        val item = current ?: return
+        if (leavingId != null) return
+        if (item.liked) {
+            if (toggle) store.unlike(item.id)
+        } else {
+            quiet.add(item.id)
+            store.react(item.id, QueueSignal.LIKE)
+            go(1)
+        }
+    }
+
+    fun lessField(field: QueueField) {
+        val item = current ?: return
+        if (leavingId != null) return
+        quiet.add(item.id)
+        store.react(item.id, QueueSignal.LESS_FIELD, field.id)
+        go(1)
     }
 
     fun openSheet() {
-        if (program == null) return
-        QueueSignal.send(QueueSignal.OPEN_DETAIL, program.id)
-        sheet = true
+        val item = current ?: return
+        store.react(item.id, QueueSignal.OPEN_DETAIL)
+        sheetFor = item.id
     }
 
-    fun skip() {
-        val early =
-            SystemClock.elapsedRealtime() - shownAt < QueueSignal.SKIP_EARLY_WITHIN.toMillis()
-        leave(if (early) QueueSignal.SKIP_EARLY else QueueSignal.COMPLETE)
+    items.firstOrNull { it.id == sheetFor }?.let {
+        QueueProgramSheet(it, onOpenActivity = onOpenActivity, onDismiss = { sheetFor = null })
     }
-
-    if (sheet && program != null) QueueProgramSheet(program, onDismiss = { sheet = false })
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize()) {
             TopRow(
                 closeFocus = closeFocus,
-                position = if (ended) state.total else state.index + 1,
+                position = if (ended) state.total else pager.currentPage + 1,
                 total = state.total,
+                fields = current?.fields.orEmpty(),
                 moreEnabled = !ended,
                 onClose = onClose,
                 onDismiss = { leave(QueueSignal.DISMISS) },
-                onLessField = { leave(QueueSignal.LESS_FIELD) },
-                onHide = { leave(null) },
+                onIneligible = { leave(QueueSignal.INELIGIBLE) },
+                onLessField = ::lessField,
+                onHide = { leave(QueueSignal.HIDE_PROGRAM) },
             )
-            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp)) {
-                AnimatedContent(
-                    targetState = if (ended || program == null) null else program,
-                    transitionSpec = { fadeIn(tween(100)) togetherWith fadeOut(tween(0)) },
-                    label = "queue-card",
-                ) { shown ->
-                    if (shown == null) {
-                        QueueEnd()
-                    } else {
-                        CardStage(
-                            program = shown,
-                            hasNext = state.index + 1 < state.total,
-                            leaving = leaving,
-                            onFollow = { leave(QueueSignal.LIKE) },
-                            onSkip = ::skip,
-                            onDismiss = { leave(QueueSignal.DISMISS) },
-                            onOpen = ::openSheet,
-                            onLeft = { store.next(state.index) },
-                        )
-                    }
+            VerticalPager(
+                state = pager,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                key = { items.getOrNull(it)?.id ?: "end" },
+                userScrollEnabled = leavingId == null,
+            ) { index ->
+                val item = items.getOrNull(index)
+                if (item == null) {
+                    val none = state.exhausted || state.total == 0
+                    QueueEnd(
+                        title = if (none) {
+                            R.string.queue_end_title_none
+                        } else {
+                            R.string.queue_end_title
+                        },
+                        sub = R.string.queue_end_sub,
+                    )
+                } else {
+                    CardPage(
+                        item = item,
+                        leaving = leavingId == item.id,
+                        onLike = { like(toggle = false) },
+                        onSkip = { go(1) },
+                        onDismiss = { leave(QueueSignal.DISMISS) },
+                        onOpen = ::openSheet,
+                        onLeft = ::finishLeave,
+                    )
                 }
             }
             ActionRow(
                 ended = ended,
+                liked = current?.liked == true,
+                refilling = state.refilling,
+                refillFailed = state.refillFailed,
                 onDismiss = { leave(QueueSignal.DISMISS) },
-                onSkip = ::skip,
-                onFollow = { leave(QueueSignal.LIKE) },
+                onSkip = { go(1) },
+                onLike = { like(toggle = true) },
                 onRefill = store::refill,
                 onHome = onClose,
             )
@@ -186,52 +302,49 @@ private fun QueueBody(
     }
 }
 
-// 이유 칩 줄 → 카드(뒤에 살짝 보이는 다음 카드 포함)
+// 이유 칩 줄 → 세로 9:16 카드. 폭은 자리의 폭과 (자리 높이 − 칩 줄) × 9/16 가운데 작은 쪽이고 자리 가운데에 둔다
 @Composable
-private fun CardStage(
-    program: QueueProgram,
-    hasNext: Boolean,
+private fun CardPage(
+    item: QueueItem,
     leaving: Boolean,
-    onFollow: () -> Unit,
+    onLike: () -> Unit,
     onSkip: () -> Unit,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onLeft: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().padding(top = 4.dp, bottom = 14.dp)) {
-        FlowRow(
-            Modifier.padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            program.reasons.forEach {
-                ReasonChip(
-                    it.text,
-                    if (it.follow) Icons.Outlined.AutoAwesome else Icons.Outlined.FavoriteBorder,
-                )
-            }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (hasNext) {
-                Box(
-                    Modifier.matchParentSize().padding(start = 12.dp, end = 12.dp, top = 14.dp)
-                        .background(cardFill(), MaterialTheme.shapes.large)
-                        .border(
-                            0.5.dp,
-                            MaterialTheme.colorScheme.outlineVariant,
-                            MaterialTheme.shapes.large,
-                        ),
-                )
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(bottom = 14.dp)) {
+        val cardWidth = minOf(maxWidth, (maxHeight - ReasonRow) * CARD_RATIO)
+        Column(Modifier.width(cardWidth).align(Alignment.Center)) {
+            Box(
+                Modifier.fillMaxWidth().height(ReasonRow),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    maxLines = 1,
+                ) {
+                    item.reasons.forEach {
+                        ReasonChip(
+                            it,
+                            if (DeadlineReason.matches(it)) {
+                                Icons.Outlined.Flag
+                            } else {
+                                Icons.Outlined.AutoAwesome
+                            },
+                        )
+                    }
+                }
             }
             QueueProgramCard(
-                program = program,
+                item = item,
                 leaving = leaving,
-                onFollow = onFollow,
+                onLike = onLike,
                 onSkip = onSkip,
                 onDismiss = onDismiss,
                 onOpen = onOpen,
                 onLeft = onLeft,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxWidth().aspectRatio(CARD_RATIO),
             )
         }
     }
@@ -257,6 +370,7 @@ private fun ReasonChip(text: String, icon: ImageVector) {
             text,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
+            maxLines = 1,
         )
     }
 }
@@ -267,10 +381,12 @@ private fun TopRow(
     closeFocus: FocusRequester,
     position: Int,
     total: Int,
+    fields: List<QueueField>,
     moreEnabled: Boolean,
     onClose: () -> Unit,
     onDismiss: () -> Unit,
-    onLessField: () -> Unit,
+    onIneligible: () -> Unit,
+    onLessField: (QueueField) -> Unit,
     onHide: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -314,12 +430,21 @@ private fun TopRow(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.queue_menu_less_field)) },
+                    text = { Text(stringResource(R.string.queue_menu_ineligible)) },
                     onClick = {
                         menu = false
-                        onLessField()
+                        onIneligible()
                     },
                 )
+                fields.forEach { field ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.queue_menu_less_field, field.name)) },
+                        onClick = {
+                            menu = false
+                            onLessField(field)
+                        },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.queue_menu_hide)) },
                     onClick = {
@@ -339,22 +464,32 @@ private fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-// 행동 줄: 카드 단계는 관심 없음 · 건너뛰기 · 팔로우, 끝 화면은 더 받기 · 홈으로
+// 행동 줄: 카드 단계는 관심 없음 · 건너뛰기 · 관심 있어요(하트), 끝 화면은 더 받기 · 홈으로. 더 받기는 늘 누를 수 있다(받는 동안만 막는다)
 @Composable
 private fun ActionRow(
     ended: Boolean,
+    liked: Boolean,
+    refilling: Boolean,
+    refillFailed: Boolean,
     onDismiss: () -> Unit,
     onSkip: () -> Unit,
-    onFollow: () -> Unit,
+    onLike: () -> Unit,
     onRefill: () -> Unit,
     onHome: () -> Unit,
 ) {
+    val likedState = stringResource(R.string.queue_liked_state)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter).padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (ended) {
-            QuietAction(R.string.queue_refill, null, onRefill, Modifier.weight(1f))
+            QuietAction(
+                if (refillFailed) R.string.queue_refill_again else R.string.queue_refill,
+                null,
+                onRefill,
+                Modifier.weight(1f),
+                enabled = !refilling,
+            )
             FilledAction(R.string.queue_home, null, onHome, Modifier.weight(1f))
         } else {
             QuietAction(
@@ -370,10 +505,10 @@ private fun ActionRow(
                 Modifier.weight(1f),
             )
             FilledAction(
-                R.string.queue_follow,
-                Icons.Outlined.AddCircleOutline,
-                onFollow,
-                Modifier.weight(1f),
+                R.string.queue_like,
+                if (liked) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                onLike,
+                Modifier.weight(1f).semantics { if (liked) stateDescription = likedState },
             )
         }
     }
@@ -383,10 +518,17 @@ private fun ActionRow(
 private val ActionPadding = PaddingValues(horizontal = 8.dp)
 
 @Composable
-private fun QuietAction(label: Int, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier) {
+private fun QuietAction(
+    label: Int,
+    icon: ImageVector?,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean = true,
+) {
     DearbyOutlineButton(
         onClick = onClick,
         modifier = modifier,
+        enabled = enabled,
         size = DearbyButtonSize.Large,
         contentPadding = ActionPadding,
     ) { ActionLabel(label, icon) }

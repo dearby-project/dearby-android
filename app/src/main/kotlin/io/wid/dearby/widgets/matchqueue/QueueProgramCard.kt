@@ -2,36 +2,31 @@ package io.wid.dearby.widgets.matchqueue
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Paid
-import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -42,49 +37,53 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.wid.dearby.R
-import io.wid.dearby.entities.matchqueue.QueueProgram
-import io.wid.dearby.entities.matchqueue.QueueSample
+import io.wid.dearby.entities.activity.ActivityLabels
+import io.wid.dearby.entities.matchqueue.QueueItem
 import io.wid.dearby.entities.matchqueue.queueDday
 import io.wid.dearby.entities.program.ProgramKind
+import io.wid.dearby.entities.program.hostName
+import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.entities.program.ui.programKindIcon
+import io.wid.dearby.shared.lib.EndOfDay
+import io.wid.dearby.shared.lib.SeoulZone
+import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.rememberNow
+import java.time.LocalDateTime
 
 private val CardShape = RoundedCornerShape(20.dp)
 private val Glass = Color.White.copy(alpha = 0.22f)
 private const val LEAVE_MILLIS = 200
 private const val FLY_SPAN = 1.1f
-private val SwipeDistance = 60.dp
 
 /**
- * 맞춤 대기열의 프로그램 카드(시안 ㉒): 커버 전면 + 아래 스크림, 그 위에 종류 · 조직 → 프로그램 이름 28/700 → 유리 태그 칩 → 마감 D-day 캡슐.
- * 커버가 없으면 브랜드 색 바탕 위쪽 가운데에 흰 상자의 로고 76을 둔다. 두 번 누르면 [onFollow], 위로 쓸어 넘기면 [onSkip].
- * [leaving]이 되면 위로 날아가고(0.2초) 끝나면 [onLeft]를 부른다. 제스처는 숨은 동작이라 같은 동작이 아래 행동 줄 버튼에도 있다
+ * 맞춤 대기열의 카드 한 장(시안 ㉒): 커버 전면 + 아래 스크림, 그 위에 종류 · 여는 쪽 → 활동 이름 → 유리 칩(활동 기간 · 장소 ·
+ * 이유 칩에 없는 분야, 두 줄까지) → 마감 D-day 캡슐 · ⓘ. 커버가 없으면 브랜드 색 바탕에 로고. 한 번 누르면 [onOpen], 두 번 누르면 [onLike].
+ * 넘기는 것은 바깥의 세로 페이저가 맡는다. [leaving]이 되면 위로 날아가고(0.2초) 끝나면 [onLeft]를 부른다.
+ * 제스처는 숨은 동작이라 같은 동작이 아래 행동 줄과 TalkBack 사용자 지정 동작에도 있다
  */
 @Composable
 fun QueueProgramCard(
-    program: QueueProgram,
+    item: QueueItem,
     leaving: Boolean,
-    onFollow: () -> Unit,
+    onLike: () -> Unit,
     onSkip: () -> Unit,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onLeft: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val fly = remember(program.id) { Animatable(0f) }
+    val program = item.program
+    val fly = remember(item.id) { Animatable(0f) }
     val left = rememberUpdatedState(onLeft)
     LaunchedEffect(leaving) {
         if (leaving) {
@@ -92,10 +91,8 @@ fun QueueProgramCard(
             left.value()
         }
     }
-    val swipe = with(LocalDensity.current) { SwipeDistance.toPx() }
-    val coverLabel = stringResource(R.string.queue_cover_of, program.title)
     val skipLabel = stringResource(R.string.queue_action_skip)
-    val followLabel = stringResource(R.string.queue_action_follow)
+    val likeLabel = stringResource(R.string.queue_action_like)
     val dismissLabel = stringResource(R.string.queue_action_dismiss)
     val infoLabel = stringResource(R.string.queue_info)
     Box(
@@ -111,8 +108,8 @@ fun QueueProgramCard(
                         onSkip()
                         true
                     },
-                    CustomAccessibilityAction(followLabel) {
-                        onFollow()
+                    CustomAccessibilityAction(likeLabel) {
+                        onLike()
                         true
                     },
                     CustomAccessibilityAction(dismissLabel) {
@@ -126,20 +123,11 @@ fun QueueProgramCard(
                 )
             }
             .clip(CardShape)
-            .background(Color(program.color ?: DEFAULT_COLOR))
-            .pointerInput(program.id) {
-                detectTapGestures(onTap = { onOpen() }, onDoubleTap = { onFollow() })
-            }
-            .pointerInput(program.id) {
-                var dragged = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { dragged = 0f },
-                    onDragEnd = { if (dragged < -swipe) onSkip() },
-                    onVerticalDrag = { _, delta -> dragged += delta },
-                )
+            .pointerInput(item.id) {
+                detectTapGestures(onTap = { onOpen() }, onDoubleTap = { onLike() })
             },
     ) {
-        Cover(program, coverLabel)
+        QueueCover(program, logoSize = 76.dp, modifier = Modifier.matchParentSize())
         Column(
             Modifier
                 .align(Alignment.BottomStart)
@@ -154,19 +142,20 @@ fun QueueProgramCard(
                 .padding(start = 18.dp, end = 18.dp, top = 40.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            KindLine(program)
+            KindLine(item)
             Text(
-                program.title,
+                item.activity.name,
                 style = MaterialTheme.typography.headlineLarge,
                 color = Color.White,
             )
-            if (program.tags.isNotEmpty()) {
+            val chips = chips(item)
+            if (chips.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     maxLines = 2,
                 ) {
-                    program.tags.forEach { TagChip(it.icon, it.text) }
+                    chips.forEach { TagChip(it.first, it.second) }
                 }
             }
             Row(
@@ -174,7 +163,7 @@ fun QueueProgramCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Deadline(program)
+                Deadline(item)
                 Spacer(Modifier.weight(1f))
                 IconButton(
                     onClick = onOpen,
@@ -192,35 +181,29 @@ fun QueueProgramCard(
     }
 }
 
-private const val DEFAULT_COLOR = 0xFF007F80
-
+// 카드의 유리 칩: 활동 기간 · 장소 · 이유 칩에 없는 분야(공백 · 가운뎃점을 빼고 견준다)
 @Composable
-private fun Cover(program: QueueProgram, label: String) {
-    if (program.cover != null) {
-        Image(
-            painterResource(program.cover),
-            contentDescription = label,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-    } else if (program.logo != null) {
-        Box(Modifier.fillMaxSize().padding(top = 96.dp), contentAlignment = Alignment.TopCenter) {
-            Image(
-                painterResource(program.logo),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(76.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(10.dp),
-            )
+private fun chips(item: QueueItem): List<Pair<ImageVector?, String>> {
+    val now by rememberNow()
+    val today = seoulToday(now)
+    val reasons = item.reasons.map(::squash)
+    return buildList {
+        ActivityLabels.headPeriod(item.activity.period, today)?.let {
+            add(Icons.Outlined.DateRange to it)
         }
+        item.activity.place?.let { place ->
+            (place.short ?: place.name)?.takeIf { it.isNotBlank() }
+                ?.let { add(Icons.Outlined.Place to it) }
+        }
+        item.fields.filter { squash(it.name) !in reasons }.forEach { add(null to it.name) }
     }
 }
 
+private fun squash(text: String) = text.filter { it.isLetterOrDigit() }.lowercase()
+
 @Composable
-private fun KindLine(program: QueueProgram) {
+private fun KindLine(item: QueueItem) {
+    val program = item.program
     Row(
         Modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -237,18 +220,9 @@ private fun KindLine(program: QueueProgram) {
             style = MaterialTheme.typography.labelMedium,
             color = Color.White.copy(alpha = 0.8f),
         )
-        if (program.logo != null) {
-            Image(
-                painterResource(program.logo),
-                contentDescription = null,
-                modifier = Modifier.size(
-                    16.dp,
-                ).clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.background),
-            )
-        }
+        ProgramThumbnail(program, 16.dp)
         Text(
-            program.organization,
+            program.hostName ?: program.name,
             style = MaterialTheme.typography.labelMedium,
             color = Color.White.copy(alpha = 0.8f),
         )
@@ -256,7 +230,7 @@ private fun KindLine(program: QueueProgram) {
 }
 
 @Composable
-private fun TagChip(icon: String?, text: String) {
+private fun TagChip(icon: ImageVector?, text: String) {
     Row(
         Modifier.clip(
             RoundedCornerShape(percent = 50),
@@ -264,24 +238,23 @@ private fun TagChip(icon: String?, text: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        tagIcon(icon)?.let {
+        icon?.let {
             Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
         }
         Text(text, style = MaterialTheme.typography.labelMedium, color = Color.White)
     }
 }
 
-// 마감(모집 중) 또는 시작(모집 예정)을 D-day 캡슐로. 모집 예정은 "마감" 없이 같은 D-day만 쓴다(시안 배지 규칙)
+// 모집 마감을 D-day 캡슐로. 마감 시각을 모르면 그날 23:59다. 마감을 모르면 캡슐이 없다
 @Composable
-private fun Deadline(program: QueueProgram) {
-    val text = when {
-        program.deadline != null ->
-            stringResource(R.string.queue_deadline, queueDday(program.deadline, QueueSample.NOW))
-
-        program.opensAt != null -> queueDday(program.opensAt, QueueSample.NOW)
-
-        else -> return
-    }
+private fun Deadline(item: QueueItem) {
+    val now by rememberNow()
+    val to = item.activity.recruitment.to ?: return
+    val target = LocalDateTime.of(to.date, to.time ?: EndOfDay)
+    val text = stringResource(
+        R.string.queue_deadline,
+        queueDday(target, now.atZone(SeoulZone).toLocalDateTime()),
+    )
     Row(
         Modifier.clip(
             RoundedCornerShape(percent = 50),
@@ -302,13 +275,4 @@ private fun Deadline(program: QueueProgram) {
             fontWeight = FontWeight.Bold,
         )
     }
-}
-
-private fun tagIcon(name: String?): ImageVector? = when (name) {
-    "eligibility" -> Icons.Outlined.School
-    "period" -> Icons.Outlined.DateRange
-    "free" -> Icons.Outlined.Paid
-    "benefit" -> Icons.Outlined.AutoAwesome
-    "field" -> Icons.Outlined.Category
-    else -> null
 }

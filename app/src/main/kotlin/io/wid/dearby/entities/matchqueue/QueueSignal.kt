@@ -3,35 +3,44 @@ package io.wid.dearby.entities.matchqueue
 import java.time.Duration
 
 /**
- * 맞춤 대기열이 서버에 보낼 신호(시안 "맞춤 대기열 화면", 계약 "맞춤 대기열"). 프로그램 id 기준이다.
- * 신호를 받는 서버 API가 아직 없어 [send]는 아무것도 하지 않는다: 화면은 이것만 부르고, API가 생기면 이 함수만 채운다
+ * 맞춤 대기열이 서버에 남기는 반응(서버 recommendation.md "신호"). 활동 id 기준이다.
+ * 직접 누르는 것은 [LIKE] · [DISMISS] · [LESS_FIELD] · [HIDE_PROGRAM] · [INELIGIBLE], 화면이 저절로 남기는 것은
+ * [COMPLETE] · [SKIP_EARLY] · [OPEN_DETAIL]이다
  */
-enum class QueueSignal {
-    /** 관심 없음 */
-    DISMISS,
+enum class QueueSignal(val code: String) {
+    /** 관심 있어요(다시 누르면 `DELETE kind=LIKE`) */
+    LIKE("LIKE"),
 
-    /** 건너뛰기: 카드를 본 지 [SKIP_EARLY_WITHIN] 안 */
-    SKIP_EARLY,
+    /** 관심 없어요 */
+    DISMISS("DISMISS"),
 
-    /** 건너뛰기: 그보다 오래 본 뒤 */
-    COMPLETE,
+    /** 분야 덜 보기(+ 그 카드 `fields`의 id) */
+    LESS_FIELD("LESS_FIELD"),
 
-    /** 팔로우(프로그램 팔로우) */
-    LIKE,
+    /** 이 시리즈 숨기기: 같은 시리즈의 카드가 함께 빠진다 */
+    HIDE_PROGRAM("HIDE_PROGRAM"),
 
-    /** 카드나 ⓘ를 눌러 프로그램 화면을 봄 */
-    OPEN_DETAIL,
+    /** 지원 자격이 안 돼요 */
+    INELIGIBLE("INELIGIBLE"),
 
-    /** ⋯ 메뉴의 "이 분야는 덜 보기" */
-    LESS_FIELD,
+    /** 넘김: 카드를 본 지 [SKIP_EARLY_WITHIN] 뒤 */
+    COMPLETE("COMPLETE"),
+
+    /** 넘김: 카드를 본 지 [SKIP_EARLY_WITHIN] 안 */
+    SKIP_EARLY("SKIP_EARLY"),
+
+    /** 카드나 ⓘ를 눌러 프로그램 화면을 봄(본 수에 세지 않는다) */
+    OPEN_DETAIL("OPEN_DETAIL"),
     ;
 
-    companion object {
-        /** 건너뛰기를 [SKIP_EARLY]로 보는 시간 */
-        val SKIP_EARLY_WITHIN: Duration = Duration.ofSeconds(3)
+    /** 카드를 묶음에서 빼는 반응(서버가 다음에 읽을 때 거른다) */
+    val removes: Boolean get() = this == DISMISS || this == INELIGIBLE || this == HIDE_PROGRAM
 
-        /** 신호를 보낸다. 지금은 보낼 곳이 없다 */
-        @Suppress("UNUSED_PARAMETER")
-        fun send(signal: QueueSignal, programId: String) = Unit
+    /** 본 것으로 세는 반응(서버와 같다. [OPEN_DETAIL]은 세지 않는다) */
+    val counts: Boolean get() = this != OPEN_DETAIL
+
+    companion object {
+        /** 넘김을 [SKIP_EARLY]로 보는 시간 */
+        val SKIP_EARLY_WITHIN: Duration = Duration.ofSeconds(3)
     }
 }
