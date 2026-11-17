@@ -56,15 +56,8 @@ object MyActivityCardLabels {
     private fun whatOf(item: MyActivity): String? {
         val next = item.next ?: return null
         return when (next.type) {
-            NextType.Schedule -> {
-                val title = item.resolved.schedules.find { it.id == next.scheduleId }
-                val selection = title?.phase == SchedulePhase.Selection
-                when {
-                    title == null -> "일정"
-                    selection && title.title.contains("발표") -> "발표"
-                    else -> title.title
-                }
-            }
+            NextType.Schedule ->
+                item.resolved.schedules.find { it.id == next.scheduleId }?.title ?: "일정"
 
             NextType.RecruitmentStart -> "모집 시작"
 
@@ -129,24 +122,41 @@ object MyActivityCardLabels {
         }
     }
 
-    /**
-     * 참가 중 카드의 한 줄: 과제가 있으면 `3주차 과제 4개 중 1개를 냈어요`(챕터가 없으면 `과제 4개 중 …`), 없으면 다음 일정
-     * `다음 일정 12월 23일 (수) 22:00`. 둘 다 없으면 null
-     */
-    fun participatingLine(item: MyActivity, tasks: ActivityTasks?, today: LocalDate): String? {
-        if (tasks != null) {
-            val head = tasks.chapter?.let { "$it 과제" } ?: "과제"
-            return "$head ${tasks.total}개 중 ${tasks.submitted}개를 냈어요"
-        }
+    /** 지원 중 카드의 정보 줄 `적성진단 11월 21일 (토) · 온라인`: 다음 일정의 이름과 날짜 · 장소. 다음 일정이 없으면 null */
+    fun nextInfo(
+        item: MyActivity,
+        today: LocalDate,
+        genericSchedule: Boolean = false,
+    ): Pair<String, String>? {
         val next = item.next ?: return null
         val label = when (next.type) {
-            NextType.Schedule, NextType.PeriodStart -> "다음 일정"
-            NextType.PeriodEnd -> "종료"
+            NextType.Schedule ->
+                if (genericSchedule) "다음 일정" else whatOf(item) ?: return null
+
+            NextType.PeriodStart -> if (genericSchedule) "다음 일정" else "활동 시작"
+
+            NextType.RecruitmentStart -> "모집 시작"
+
             NextType.RecruitmentEnd -> "마감"
-            else -> return null
+
+            NextType.PeriodEnd -> "종료"
+
+            NextType.Unknown -> return null
         }
-        return "$label ${ActivityLabels.momentText(next.at, today)}"
+        val date = ActivityLabels.momentText(next.at, today)
+        val place = ActivityLabels.placeLine(item.resolved.place)
+        return label to listOfNotNull(date, place).joinToString(" · ")
     }
+
+    /** 참가 중 카드의 과제 줄 값: `3주차 4개 중 1개를 냈어요`(챕터가 없으면 `4개 중 …`) */
+    fun taskValue(tasks: ActivityTasks): String {
+        val head = tasks.chapter?.let { "$it " }.orEmpty()
+        return "$head${tasks.total}개 중 ${tasks.submitted}개를 냈어요"
+    }
+
+    /** 참가 중 카드의 진행 막대: 지원 · 선발 · 활동 일정 가운데 보이는 칸(트랙이 없으면 null) */
+    fun participatingCells(item: MyActivity, now: Instant): List<StageCell>? =
+        MyActivityTrack.of(item, now)?.cells?.map { StageCell(it.name, it.state) }
 
     /** 참가 중 카드의 배지 `D-4 · 과제`: 아직 내지 않은 과제의 마감과 다음 일정 가운데 가까운 날짜 */
     fun participatingBadge(item: MyActivity, tasks: ActivityTasks?, now: Instant): CardBadge? {
