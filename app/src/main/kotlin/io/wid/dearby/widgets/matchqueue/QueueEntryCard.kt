@@ -48,7 +48,7 @@ import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.cardFill
-import io.wid.dearby.shared.ui.dearbyHairline
+import io.wid.dearby.shared.ui.dearbyCardBorder
 import io.wid.dearby.shared.ui.httpsOrNull
 import io.wid.dearby.shared.ui.isDearbyDark
 
@@ -83,7 +83,7 @@ fun QueueEntryCard(
         } else {
             MaterialTheme.colorScheme.primaryContainer
         },
-        border = dearbyHairline(),
+        border = dearbyCardBorder(),
         onClick = if (signedIn) onOpen else onSignIn,
     ) {
         Row(

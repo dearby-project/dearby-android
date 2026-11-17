@@ -57,6 +57,7 @@ import io.wid.dearby.shared.ui.LogoTile
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.cardFill
+import io.wid.dearby.shared.ui.dearbyCardBorder
 import java.time.Instant
 import java.time.LocalDate
 
@@ -203,7 +204,7 @@ internal fun CardSurface(content: @Composable () -> Unit) {
         ),
         shape = MaterialTheme.shapes.medium,
         color = cardFill(),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = dearbyCardBorder(),
     ) {
         content()
     }

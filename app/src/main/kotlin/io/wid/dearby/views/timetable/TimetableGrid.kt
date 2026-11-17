@@ -44,7 +44,7 @@ import io.wid.dearby.entities.timetable.TimetableItem
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.cardFill
 import io.wid.dearby.shared.ui.controlFill
-import io.wid.dearby.shared.ui.dearbyHairline
+import io.wid.dearby.shared.ui.dearbyCardBorder
 import io.wid.dearby.shared.ui.isDearbyDark
 import io.wid.dearby.shared.ui.mintFill
 import kotlin.math.roundToInt
@@ -225,7 +225,7 @@ private fun ItemCell(
             .clickable(onClick = onClick),
         shape = shape,
         color = fill,
-        border = dearbyHairline(),
+        border = dearbyCardBorder(),
     ) {
         Column(
             Modifier.padding(horizontal = 8.dp, vertical = 6.dp),

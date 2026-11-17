@@ -43,7 +43,7 @@ import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTextField
 import io.wid.dearby.shared.ui.EntrySheetFrame
 import io.wid.dearby.shared.ui.cardFill
-import io.wid.dearby.shared.ui.dearbyHairline
+import io.wid.dearby.shared.ui.dearbyCardBorder
 import io.wid.dearby.shared.ui.isDearbyDark
 
 /**
@@ -180,7 +180,7 @@ private fun Found(
         Surface(
             shape = MaterialTheme.shapes.small,
             color = cardFill(),
-            border = dearbyHairline(),
+            border = dearbyCardBorder(),
         ) {
             RelatedAppLabel(
                 app.toApp(resolvedName.ifEmpty { app.url.removePrefix("https://") }),

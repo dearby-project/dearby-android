@@ -46,7 +46,7 @@ fun DearbyTile(
         color = fill,
         contentColor = (if (on) colors.onPrimaryContainer else colors.onSurface)
             .copy(alpha = alpha),
-        border = dearbyHairline(),
+        border = dearbyCardBorder(),
     ) {
         Column(
             Modifier.fillMaxSize()
