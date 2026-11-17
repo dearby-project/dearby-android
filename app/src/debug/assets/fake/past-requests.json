@@ -1,0 +1,62 @@
+{
+ "items": [
+  {
+   "id": "9b1f0000-0000-4000-8000-000000000001",
+   "name": "코드잇 해커톤 2024",
+   "organization": null,
+   "organizationName": "코드잇",
+   "kind": "HACKATHON",
+   "from": "2024-03",
+   "to": "2024-04",
+   "url": null,
+   "completed": true,
+   "status": "PENDING",
+   "activityId": null,
+   "activity": null,
+   "reason": null,
+   "createdAt": "2026-11-17T05:12:00Z",
+   "decidedAt": null
+  },
+  {
+   "id": "9b1f0000-0000-4000-8000-000000000002",
+   "name": "동네 독서 모임",
+   "organization": null,
+   "organizationName": "한솔도서관",
+   "kind": "STUDY",
+   "from": "2025-09",
+   "to": "2025-12",
+   "url": null,
+   "completed": false,
+   "status": "REJECTED",
+   "activityId": null,
+   "activity": null,
+   "reason": "공개된 활동이 아니라서 목록에 올리지 않았어요",
+   "createdAt": "2026-11-17T05:20:00Z",
+   "decidedAt": "2026-11-17T09:00:00Z"
+  },
+  {
+   "id": "9b1f0000-0000-4000-8000-000000000004",
+   "name": "SSAFY 14기",
+   "organization": {
+    "id": "08580000-0000-4000-8000-000000000001",
+    "name": "디어바이"
+   },
+   "organizationName": "디어바이",
+   "kind": "BOOTCAMP",
+   "from": "2024-01",
+   "to": "2024-12",
+   "url": null,
+   "completed": true,
+   "status": "LINKED",
+   "activityId": "86d00000-0000-4000-8000-000000000001",
+   "activity": {
+    "id": "86d00000-0000-4000-8000-000000000001",
+    "name": "개발 부트캠프 14기"
+   },
+   "reason": null,
+   "createdAt": "2026-11-16T05:12:00Z",
+   "decidedAt": "2026-11-17T09:00:00Z"
+  }
+ ],
+ "totalCount": 3
+}

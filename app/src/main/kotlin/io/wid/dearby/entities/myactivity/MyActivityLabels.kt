@@ -7,6 +7,7 @@ import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.TrackLine
 import io.wid.dearby.entities.program.ProgramKind
+import io.wid.dearby.entities.project.period
 import io.wid.dearby.shared.lib.EndOfDay
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.StartOfDay
@@ -53,6 +54,9 @@ object MyActivityLabels {
         val status = item.status ?: return null
         val pending = item.approvalStatus == ApprovalStatus.Pending
         val rejected = item.approvalStatus == ApprovalStatus.Rejected
+        // 호스트가 연 활동에 "참여했어요"로 낸 요청은 기간이 끝나도 호스트가 보기 전까지 확인을 기다린다
+        if (item.confirmationRequest && pending) return StatusLine(status, CONFIRMING)
+        if (item.confirmationRequest && rejected) return StatusLine(status, CONFIRM_REJECTED)
         val text = when (status) {
             MyActivityStatus.Participating -> "참여 중"
             MyActivityStatus.Waiting -> "대기 중"
@@ -62,6 +66,35 @@ object MyActivityLabels {
             MyActivityStatus.Unknown -> return null
         }
         return StatusLine(status, text)
+    }
+
+    /** 개인 기록(목록에 없는 지난 활동)의 상태 줄: 기간으로 정한 `참여 중` · `대기 중` · `끝남`. 모르면 null */
+    fun personalStatus(item: PersonalActivity): StatusLine? {
+        val status = item.status ?: return null
+        val text = when (status) {
+            MyActivityStatus.Participating -> "참여 중"
+            MyActivityStatus.Waiting -> "대기 중"
+            MyActivityStatus.Ended -> "끝남"
+            else -> return null
+        }
+        return StatusLine(status, text)
+    }
+
+    /** 개인 기록 행의 기간 줄 값: `2024년 3월 ~ 4월`. 끝 달이 없으면 `~ 진행 중` */
+    fun personalPeriod(record: PersonalRecord): String = period(record.from, record.to)
+
+    /** 개인 기록 행을 화면 읽기로 읽는 글: 이름 → 상태 → 기간 → 수료 · 본인이 기록함 → 조직 → 종류 */
+    fun personalSpoken(item: PersonalActivity): String {
+        val record = item.personal
+        val parts = mutableListOf(record.name)
+        personalStatus(item)?.let { parts += it.text }
+        parts += personalPeriod(record)
+        if (record.completed) parts += COMPLETION
+        parts += SELF_RECORDED
+        if (record.rejected) parts += "반려됐어요"
+        record.organizationLabel?.let { parts += it }
+        ProgramKind.label(record.kind)?.let { parts += it }
+        return parts.joinToString(", ")
     }
 
     private fun selectingName(item: MyActivity): String {
@@ -236,5 +269,8 @@ object MyActivityLabels {
 
     private const val PROGRESS = "진행 중"
     const val COMPLETION = "수료"
+    const val RECORD = "기록"
     const val SELF_RECORDED = "본인이 기록함"
+    const val CONFIRMING = "확인 기다리는 중"
+    const val CONFIRM_REJECTED = "확인 거절됨"
 }

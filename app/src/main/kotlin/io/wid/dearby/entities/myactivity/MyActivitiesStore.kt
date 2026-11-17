@@ -66,10 +66,11 @@ class MyActivitiesStore(
                 onSuccess = { page ->
                     _state.value = MyActivitiesState(
                         phase = ActivityFeedState.Phase.Loaded,
-                        items = page.items,
+                        // 홈은 활동으로만 그린다(개인 기록은 참여 이력 · 프로필에서 본다)
+                        items = page.activities,
                         tasks = _state.value.tasks,
                     )
-                    loadTasks(page.items, started)
+                    loadTasks(page.activities, started)
                     true
                 },
                 onFailure = { error ->

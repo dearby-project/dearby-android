@@ -29,8 +29,8 @@ class MyActivityApi(private val api: ApiClient) {
      * 참여 이력(시안 ⑧-0): 담은 활동 전부(끝난 활동 · 찜 포함)를 서버 날짜순(`sort=DATE`, 과거가 위)으로, 쪽을 모두 이어 받는다.
      * 한 사용자가 담는 활동은 수십 건이라 보통 한 번이다. 쪽 사이에 분이 바뀌어 겹친 활동은 먼저 받은 쪽만 둔다
      */
-    suspend fun history(): List<MyActivity> {
-        val all = LinkedHashMap<String, MyActivity>()
+    suspend fun history(): List<MyActivityItem> {
+        val all = LinkedHashMap<String, MyActivityItem>()
         var page = 0
         do {
             val result: MyActivityPage = api.get(
@@ -41,7 +41,7 @@ class MyActivityApi(private val api: ApiClient) {
                     "size" to HISTORY_PAGE_SIZE.toString(),
                 ),
             )
-            result.items.forEach { all.putIfAbsent(it.activityId, it) }
+            result.items.forEach { all.putIfAbsent(it.rowKey, it) }
             page++
         } while (result.items.size == HISTORY_PAGE_SIZE && all.size < result.totalCount)
         return all.values.toList()
@@ -97,11 +97,30 @@ class MyActivityApi(private val api: ApiClient) {
         return api.decode(api.send(if (on) "PUT" else "DELETE", path))
     }
 
+    /**
+     * "참여했어요"(participation.md "참여했어요"): 수집한 활동이면 참가 확정 + [completed]면 본인 수료, 호스트가 연 활동이면 호스트에게
+     * 참여 확인 요청(`confirmationRequest`, `approvalStatus: PENDING`)이다. 내 활동을 돌려준다. 모집 중인 호스트 활동은 409 `USE_APPLICATION`,
+     * 대기 중인 신청이 있으면 409 `APPLICATION_EXISTS`, 거절된 신청 · 요청이 있으면 409 `APPLICATION_REJECTED`, 이벤트에 수료는 409 `NOT_PROGRAM`
+     */
+    suspend fun attend(activityId: String, completed: Boolean): MyActivity {
+        require(isUuid(activityId))
+        return api.put("/v1/my-activities/$activityId/attendance", AttendanceBody(completed))
+    }
+
+    /** "참여했어요"를 거둔다(수집한 활동의 참가 확정과 본인 수료). 호스트 활동이면 409 `APP_JOIN_ACTIVITY`(요청은 [delete]로 뺀다) */
+    suspend fun unattend(activityId: String): MyActivity {
+        require(isUuid(activityId))
+        return api.decode(api.send("DELETE", "/v1/my-activities/$activityId/attendance"))
+    }
+
     companion object {
         const val PAGE_SIZE = 20
         const val HISTORY_PAGE_SIZE = 100
     }
 }
+
+@Serializable
+private data class AttendanceBody(val completed: Boolean)
 
 @Serializable
 private data class StageRecordBody(val statusOptionId: String)

@@ -86,6 +86,10 @@ data object BookmarkedActivitiesRoute
 @Serializable
 data object MyActivityHistoryRoute
 
+/** 지난 활동 추가(참여 이력 · 내 프로필 활동 기록, 반려 알림). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
+@Serializable
+data object PastActivityAddRoute
+
 /**
  * 받은 명함 상세(명함 탭의 받은 명함 줄 · 찍어서 받은 직후). 탭 막대가 숨고 세션이 끝나면 닫힌다. [id]는 건넨 기록의 id이고
  * [justReceived]면 "○○님의 명함을 받았어요"를 한 번 알린다

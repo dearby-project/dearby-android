@@ -1,0 +1,41 @@
+{
+ "activityId": null,
+ "saveType": "APPLIED",
+ "trackIds": [],
+ "savedAt": "2026-11-17T05:12:00Z",
+ "status": "ENDED",
+ "selectionStatus": "DONE",
+ "date": "2024-03-01",
+ "approvalStatus": null,
+ "resolved": {
+  "period": {
+   "from": {
+    "date": "2024-03-01"
+   },
+   "to": {
+    "date": "2024-04-28"
+   }
+  },
+  "schedules": []
+ },
+ "activity": null,
+ "kind": "PERSONAL",
+ "selfRecorded": true,
+ "completion": {
+  "completedAt": "2026-11-17T05:12:00Z",
+  "recordedBy": "SELF"
+ },
+ "personal": {
+  "id": "9b1f0000-0000-4000-8000-000000000001",
+  "name": "코드잇 해커톤 2024",
+  "organization": null,
+  "organizationName": "코드잇",
+  "kind": "HACKATHON",
+  "from": "2024-03",
+  "to": "2024-04",
+  "url": null,
+  "completed": true,
+  "requestStatus": "PENDING",
+  "reason": null
+ }
+}

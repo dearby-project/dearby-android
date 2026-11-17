@@ -32,11 +32,16 @@ class ActivityApi(private val api: ApiClient) {
 
     /**
      * 이름 검색(서버 discover.md "검색"): 공개 프로그램의 활동 가운데 이름에 그 글자가 든 것의 첫 쪽.
-     * 모집 중 → 모집 예정 → 지난 활동 순이다. 100자를 넘으면 400이라 부르는 쪽이 자른다
+     * 모집 중 → 모집 예정 → 지난 활동 순이다. 100자를 넘으면 400이라 부르는 쪽이 자른다.
+     * [includeEnded]는 지난 3년 한도를 풀어 오래전에 끝난 활동 · 지난 기수까지 찾고 시리즈 이름도 본다(지난 활동 추가, discover.md "검색")
      */
-    suspend fun search(query: String): ActivityPage = api.get(
+    suspend fun search(query: String, includeEnded: Boolean = false): ActivityPage = api.get(
         "/v1/activities",
-        query = mapOf("q" to query, "size" to PAGE_SIZE.toString()),
+        query = buildMap {
+            put("q", query)
+            put("size", PAGE_SIZE.toString())
+            if (includeEnded) put("includeEnded", "true")
+        },
         authenticated = false,
     )
 

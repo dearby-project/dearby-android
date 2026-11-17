@@ -87,7 +87,7 @@ app/src/main/kotlin/io/wid/dearby/
   app/        DearbyApplication(앱 범위 객체 조립 AppGraph) · MainActivity(edge to edge, singleTask, 링크 · 로그인 콜백 받기)
               · DearbyApp(테마 + 탭 막대 + 이동 + 로그인 · 프로필 만들기 시트 조립)
     navigation/  Routes(탭 루트 라우트 · 다른 사람 프로필 · 프로젝트 상세 · 활동 상세 · 프로그램 · 조직 라우트) · DeepLink(dearby:// · 디스코드 콜백 해석) · GitHubCallback(GitHub 인가 콜백 쿼리)
-  views/      탭 루트 네 화면: home(홈) · discover(발견 탭) · openactivities(지원할 수 있는 활동의 전체 목록) · cards(QR 탭: 내 QR · 찍기) · contacts(연락처 탭: 받은 명함 목록 · 찾기) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드) · receivedcard(받은 명함 상세) · mycards(내 명함 관리 · 명함 고치기)
+  views/      탭 루트 네 화면: home(홈) · discover(발견 탭) · openactivities(지원할 수 있는 활동의 전체 목록) · pastrecord(지난 활동 추가) · cards(QR 탭: 내 QR · 찍기) · contacts(연락처 탭: 받은 명함 목록 · 찾기) · profile(내 프로필 탭) · 안쪽 화면 activity(활동 상세) · program(프로그램 화면) · organization(조직 화면) · userprofile(다른 사람 프로필) · projectdetail(프로젝트 상세) · profileedit(프로필 수정 · 프로젝트 묶음) · settings(설정 · 계정 · 권한 · 화면 모드) · receivedcard(받은 명함 상세) · mycards(내 명함 관리 · 명함 고치기)
   widgets/    tabbar: 탭 막대(DearbyTab, DearbyTabBar(떠 있는 유리 알약. 스크롤하면 숨는다), DearbyTabScaffold) · activitylist: ActivityRow(활동 목록 행. 지난 활동 스타일 포함. 왼쪽 열의 썸네일 세로 가운데를 글 열의 세로 가운데에 맞춘다: `shared/ui/RowThumbnailAlignment`의 `DearbyThumbnailCenter`, 내 활동 행 · 프로그램 행 · 자리 표시 행도 같다) · ActivityRowPlaceholder · programlist: ProgramRow(조직 화면의 프로그램 행) · organizationlist: OrganizationRow(하위 조직 행) · loadstate: LoadFailureRow · MoreFooter · DetailStatus(다시 시도 줄 · 더 보기 줄 · 상세 상태 자리)
   features/
     auth/          로그인 시트와 제공자별 흐름 · 설정의 연결(SignInController · LoginSheet · Pkce)
@@ -97,6 +97,7 @@ app/src/main/kotlin/io/wid/dearby/
     createprofile/ 처음 프로필 만들기(ProfileOnboarding · CreateProfileSheet)
     inquiry/       지원팀 문의 시트(InquiryApi · InquirySheet)
     recruitmentalert/ "열리면 알림" 걸기 · 풀기(RecruitmentAlertController)와 단추(RecruitmentAlertButton · RecruitmentAlertToggle)
+    pastrecord/    목록에 없는 활동 추가 · 개인 기록 고치기 시트(PastRecordSheet: 이름 · 조직 검색해 고르기 또는 적기 · 종류 · 시작 끝 달 · 링크 · 수료)
     cardexchange/  QR 읽기(QrScanner: CameraX + ZXing) · 화면 밝기 올리기(KeepScreenBright)
   entities/
     session/  Session(로그인 상태 · 토큰 보관 · Bearer 붙이기 · 401 refresh · 로그아웃) · AccountApi(탈퇴)
@@ -110,6 +111,7 @@ app/src/main/kotlin/io/wid/dearby/
     program/  Program(응답 모양: 조직 · 활동 개수) · ProgramKind(종류 글) · ProgramApi(한 건 · 조직별 목록) · ProgramLabels(개수 줄 · 최근 활동 글) · ui/(ProgramThumbnail · ProgramCover · ProgramKindIcon · ProgramKindLabel · ProgramColors)
     card/     Card(명함 · 받은 명함 · 건넨 명함 · 교환 코드의 모양) · CardApi(명함 · 교환 코드 · 교환 · 받은 명함 · 건넨 명함) · CardLabels(만난 곳 글 · 담을 수 있는 항목 · 만난 곳 후보)
               · ExchangeQr(QR에 넣는 주소 만들기 · 읽기 · QR 칸) · ui/QrImage(QR 그리기)
+    pastrecord/ PastRecord(내 등록 요청 · 요청 본문 · 폼 값 PastRecordDraft · 종류 목록 · 글) · PastRecordApi(적기 · 내 요청 · 고치기 · 지우기)
     organization/ Organization(응답 모양. 목록 항목은 상위 사슬이 빈 같은 모양) · OrganizationApi(한 건 · 하위 조직) · OrganizationLogo(썸네일 후보 순서) · ui/OrganizationThumbnail
   shared/
     ui/       DearbyTheme · DearbyColors · DearbyTypography · DearbyShapes · DearbySpacing(여백 토큰) · DearbyShadow(dearbyShadow) · DearbyGlass(DearbyBackdropHost · DearbyGlass) · DearbyFloatingTopBar · DearbyLivePill · DearbyCard(카드 · 그림자 · 가는 선) · DearbyGroup(줄 묶음 · 머리글 · 구분선) · DearbyAddRow · DearbyMotion · ThemeMode
@@ -477,6 +479,19 @@ App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기
 - **가짜 데이터**: `notifications.json` · `unread-count.json` · `notification-settings.json`(PATCH는 보낸 칸을 덮어 돌려줌) · `push-token.json`. 시스템 알림은 `adb -s <에뮬레이터> shell am start -n io.wid.dearby/.app.FakeModeActivity --es notify activity|card|qr|guest`로 서버 푸시와 같은 data의 알림을 띄웁니다.
 - **선발 결과 묻기**(`STAGE_QUESTION`): 시스템 알림에 `통과` · `탈락` 행동을 붙입니다(`app/StageAnswerReceiver`, exported=false). 누르면 내 기록(`GET /v1/my-activities/{activityId}`)에서 `data.scheduleId` 일정의 같은 종류 선택지를 찾아 `PUT /v1/stage-records/{scheduleId}`로 남기고 읽음으로 한 뒤 알림을 걷습니다. 가짜 데이터는 `--es notify stage`. 앱 안에서는 홈 · 참여 이력의 `내 활동` 행 바로 아래(`MyActivityRow`의 `onAnswer`, 시안 ㉖-b · ㉖-e2)와 활동 상세의 일정 카드 위 첫 카드(`StageQuestionCard`, ㉖-b3)에 같은 질문이 있습니다: 선발 중이고 승인 대기가 아닌 활동의 지금 선발 단계가 발표 시각(날짜만 있으면 그날 18:00)을 지났고 내 결과가 없고 `PASSED` · `FAILED` 선택지가 모두 있을 때 `○○ 결과를 남겨 주세요` + `통과`(청록 채움) · `탈락`(흰 면) · `아직 몰라요`(글자, 이 화면을 보는 동안만 접음)입니다(`MyActivityLabels.stageQuestion`). 남기면 `PUT /v1/stage-records/{scheduleId}` 뒤 목록을 다시 받습니다. 시안의 "다음 단계 시작 때 앞 단계 묻기"(㉖-c)와 탈락 뒤 `되돌리기` 토스트는 서버 값 · 계약이 없어 그리지 않았습니다.
 - 만들지 않은 것: 목록 줄 안의 통과 · 탈락 · 아직 몰라요 버튼(서버에 보내는 곳이 아직 없음, #112), 푸시의 그림, 시험 알림 단추.
+
+## 지난 활동 추가
+
+계약 05 "지난 활동 추가"(2026-11-17), 서버 participation.md "지난 활동 추가" · "등록 요청과 개인 기록", discover.md "검색"(`includeEnded=true`), card-exchange.md. Dearby를 쓰기 전에 참여한 활동도 활동 기록에 넣습니다. 새 자동 테스트는 만들지 않았습니다.
+
+- **깨는 변경 대응**(서버 #294): 내 활동 · 프로필 활동 기록 · 명함 활동 기록에서 개인 기록은 `activityId` · `activity`가 null이고 `kind: PERSONAL` + `personal{id, name, organization, organizationName, kind, from, to, url, completed, requestStatus, reason}`로 옵니다. 내 활동 목록은 `kind`를 보고 갈라 읽습니다(`MyActivityItem`: 활동 `MyActivity` · 개인 기록 `PersonalActivity`, `MyActivityItemSerializer`가 `kind`로 고르고 모르는 값은 활동으로 읽음). 홈의 내 활동 묶음은 활동만 그리고(`MyActivityPage.activities`, 개인 기록은 뺌), 참여 이력 · 프로필 활동 탭은 개인 기록 행(`widgets/activitylist/PersonalActivityRow`)을 섞어 그립니다: 왼쪽 열은 종류 라벨 → 조직 첫 글자 타일 → 기간으로 정한 상태(`참여 중` · `대기 중` · `끝남`), 글 열은 조직 → 이름 → `기간`(`2024년 3월 ~ 4월`, 끝이 없으면 `~ 진행 중`) → `수료`(수료했다면) 또는 `기록` 줄의 `본인이 기록함` → 반려됐으면 `반려` 줄(까닭). 줄을 누르면 고치기 시트입니다. 명함의 활동 기록(`CardActivityEntry.activity`가 null일 수 있음)은 받은 사람이 고칠 수 없어 눌러도 열 곳이 없는 줄(이름 · 조직 · 종류 · 기간 · 수료 · 본인이 기록함)입니다.
+- **들어가는 곳**: 참여 이력(`내 활동`) 앱 막대 오른쪽의 `지난 활동 추가`(목록이 비어 있어도 빈 상태의 단추), 내 프로필 활동 탭 맨 아래의 `지난 활동 추가` 줄. 라우트 `PastActivityAddRoute`.
+- **지난 활동 추가 화면**(`views/pastrecord`): ① 검색 칸 → `GET /v1/activities?q=&includeEnded=true`(끝난 활동 · 지난 기수 · 시리즈 이름 포함, 300ms 뒤 한 쪽 20개) → 줄은 활동 목록의 지난 활동 행이고 누르면 활동 상세 ② 줄 아래 `참여했어요`(민트 단추) → `수료했나요?` 시트(`수료했어요` · `수료하지는 않았어요`, 행사(`program.mode == EVENT`)는 수료를 묻지 않고 바로) → `PUT /v1/my-activities/{id}/attendance {completed}`. 수집한 활동이면 `수료로 기록했어요 · 본인이 기록함` / `참여로 기록했어요`와 `거두기`(`DELETE …/attendance`), 호스트가 연 활동이면 참여 확인 요청이라 `확인 기다리는 중`(+ `호스트가 확인하면 참여 기록이 돼요`, `요청 취소` = 내 활동에서 빼기), 호스트가 거절했으면 `호스트가 확인을 거절했어요`. 이미 남긴 기록은 내 활동 이력(`MyActivityApi.history`)에서 읽어 줄에 미리 보입니다. 409 `USE_APPLICATION`(모집 중) · `APPLICATION_EXISTS` · `APPLICATION_REJECTED` · `NOT_PROGRAM`은 스낵바로 알립니다 ③ 아래 `목록에 없는 활동 추가` → 폼 시트(검색어가 이름으로 들어감) ④ `내가 추가한 활동`: `GET /v1/past-activity-requests/me`의 줄마다 상태(`운영자 확인 기다리는 중` · `○○에 이어졌어요`(누르면 그 활동 상세) · `반려됐어요 · 까닭`(빨강)). 대기 · 반려 줄은 누르면 고치기 시트입니다.
+- **폼 시트**(`features/pastrecord/PastRecordSheet`, `EntrySheetFrame`): 활동 이름(100자) · 조직(이름을 치면 `GET /v1/organizations?q=` 후보 다섯, 고르면 `organizationId`와 이름을 보내고, 고르지 않으면 적은 글을 `organizationName`으로) · 종류(칩 열 가지) · 기간(시작 · 끝 달은 프로젝트와 같은 `MonthPickerDialog`, `진행 중`이면 끝 없음, 시작은 이번 달까지, 끝이 시작보다 앞서면 막음) · 링크(선택, https 500자) · `수료했어요`(이벤트 종류는 숨기고 보내지 않음). 만들기 `POST /v1/past-activity-requests`, 고치기 `PUT …/{id}`(같은 본문), 지우기는 휴지통 단추 `DELETE …/{id}`. 이어진 요청은 409 `PAST_ACTIVITY_LINKED`라 고칠 수 없다고 알립니다. 반려된 기록은 시트 위에 까닭과 "이 기록은 내 활동에 그대로 남아요"를 보입니다. 저장 · 지우기가 끝나면 부른 화면이 목록을 다시 받습니다.
+- **상태 줄**: 호스트에게 낸 참여 확인 요청(`confirmationRequest` + `approvalStatus`)은 내 활동 행의 상태 줄이 `확인 기다리는 중`(거절이면 `확인 거절됨`)이고 선발 진행 막대는 없습니다.
+- **알림**(서버 #295): `CONFIRMATION_REQUESTED`(호스트용, 앱에 호스트 화면이 없어 활동 상세) · `CONFIRMATION_RESULT`(확인 · 거절, 활동 상세) · `PAST_ACTIVITY_REQUEST_RESULT`(`data.result`가 `LINKED`면 이은 활동의 상세, `REJECTED`면 지난 활동 추가 화면의 내 요청 목록 `NotificationTarget.PastActivityAdd`). 목록 줄 · 시스템 알림이 같은 규칙입니다(`notificationTarget`). 알림 목록의 그림은 종류와 관계없이 `iconUrl` · 첫 글자라 따로 그리지 않습니다.
+- **가짜 데이터**: `my-activities-home.json`(개인 기록 둘: 대기 · 반려, 호스트 확인을 기다리는 요청 하나), `profile-activities.json`, `received-card.json`(명함의 개인 기록), `search-activities.json`(호스트가 연 지난 기수 둘 · 행사 하나 더), `past-requests.json`(대기 · 반려 · 이어짐), `my-activity-personal.json`, `notifications.json`(새 알림 셋). `PUT …/attendance`는 `eeee…` 활동이면 확인 요청, 그 밖은 본인 기록 참가 확정(`"completed":true`면 본인 수료)으로 답하고 `DELETE`는 처음 기록을 돌려줍니다.
+- 아직 없는 것: 검색 결과 더 보기(첫 쪽 20개만), 호스트 쪽 참여 확인 요청 화면(웹에서 한다).
 
 ## 시간표
 

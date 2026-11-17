@@ -540,6 +540,28 @@ private class FakeServer(
 
             path.endsWith("/card-gifts") -> "card-gift"
 
+            // 지난 활동 추가의 "참여했어요"(`PUT …/attendance`): 호스트가 연 활동(eeee…)이면 참여 확인 요청(확인 기다리는 중), 그 밖은
+            // 본인 기록 참가 확정(`completed`면 본인 수료 포함). 거두기(`DELETE`)는 처음 기록을 돌려준다
+            path.endsWith("/attendance") -> {
+                if (request.method == "DELETE") return ok(request, read("my-activity"))
+                val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
+                val completed = body.contains("\"completed\":true")
+                val patch = if (path.startsWith("/v1/my-activities/eeee")) {
+                    """{"status":"SELECTING","approvalStatus":"PENDING","confirmationRequest":true,"requestedCompletion":$completed}"""
+                } else if (completed) {
+                    """{"attendedAt":"${Instant.now()}","selfRecorded":true,"completion":{"completedAt":"${Instant.now()}","recordedBy":"SELF"}}"""
+                } else {
+                    """{"attendedAt":"${Instant.now()}","selfRecorded":true}"""
+                }
+                return ok(request, merged(read("my-activity"), patch))
+            }
+
+            // 지난 활동 등록 요청: 목록은 고정(대기 · 반려 · 이어짐 하나씩), 적기 · 고치기는 개인 기록, 지우기는 204
+            path == "/v1/past-activity-requests/me" -> "past-requests"
+
+            path.startsWith("/v1/past-activity-requests") ->
+                if (request.method == "DELETE") "" else "my-activity-personal"
+
             // 수료 본인 기록: 남기면 수료(본인이 기록함), 지우면 처음 기록
             path.endsWith("/completion") ->
                 if (request.method == "PUT") "my-activity-completed" else "my-activity"

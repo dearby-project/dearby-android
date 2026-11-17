@@ -352,7 +352,7 @@ class CardsViewModel(
     private suspend fun prepare() = preparing.withLock {
         if (prepared) return@withLock
         // 만난 곳 후보(참여 중인 활동)는 받지 못해도 QR은 띄운다(날짜만 남는다)
-        val participating = runCatching { myActivities.forProfile().participating }
+        val participating = runCatching { myActivities.forProfile().participatingActivities }
             .getOrElse { if (it is CancellationException) throw it else emptyList() }
         val ongoing = participating.ongoingToday(Instant.now())
         // 오늘 진행 중인 활동이 하나면 그 활동이 만난 곳이다. 여럿이면 화면에서 고른다

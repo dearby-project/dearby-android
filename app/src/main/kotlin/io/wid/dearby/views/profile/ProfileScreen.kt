@@ -55,11 +55,18 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.myactivity.MyActivity
+import io.wid.dearby.entities.myactivity.MyActivityItem
+import io.wid.dearby.entities.myactivity.PersonalActivity
+import io.wid.dearby.entities.myactivity.PersonalRecord
 import io.wid.dearby.entities.myactivity.ProfileActivitiesState
+import io.wid.dearby.entities.organization.OrganizationApi
+import io.wid.dearby.entities.pastrecord.PastRecordApi
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.profile.ui.ProfileSummary
 import io.wid.dearby.entities.project.MyProjectsState
 import io.wid.dearby.entities.project.ui.ProjectRow
+import io.wid.dearby.features.pastrecord.PastRecordSheet
+import io.wid.dearby.shared.ui.DearbyAddRow
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyGroup
@@ -72,6 +79,7 @@ import io.wid.dearby.shared.ui.DearbyTabRootScaffold
 import io.wid.dearby.shared.ui.LocalTabBarInset
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.MyActivityRow
+import io.wid.dearby.widgets.activitylist.PersonalActivityRow
 import io.wid.dearby.widgets.notificationbell.NotificationBell
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -91,6 +99,9 @@ fun ProfileScreen(
     profile: MyProfileState,
     projects: MyProjectsState,
     activities: ProfileActivitiesState,
+    pastRecords: PastRecordApi,
+    organizations: OrganizationApi,
+    onAddPast: () -> Unit,
     onSignIn: () -> Unit,
     onCreateProfile: () -> Unit,
     onRetry: () -> Unit,
@@ -110,6 +121,7 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     val now = rememberNow()
     var tab by rememberSaveable { mutableStateOf(ProfileTab.Activities) }
+    var editingPast by remember { mutableStateOf<PersonalRecord?>(null) }
     val showMessage: (String) -> Unit = { message ->
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -145,6 +157,16 @@ fun ProfileScreen(
         },
         snackbarHost = { DearbySnackbarHost(snackbar) },
     ) { padding ->
+        // 개인 기록(목록에 없는 지난 활동)을 누르면 고치기 시트. 끝나면 활동 섹션을 다시 받는다
+        editingPast?.let { record ->
+            PastRecordSheet(
+                original = record,
+                api = pastRecords,
+                organizations = organizations,
+                onChanged = onRetryActivities,
+                onDismiss = { editingPast = null },
+            )
+        }
         if (signedIn && profile == MyProfileState.Missing) {
             DearbyEmptyState(
                 icon = Icons.Outlined.AccountCircle,
@@ -198,6 +220,8 @@ fun ProfileScreen(
                                     now,
                                     onRetryActivities,
                                     onOpenActivity,
+                                    onAddPast,
+                                    onEditPast = { editingPast = it },
                                 )
 
                             ProfileTab.Projects ->
@@ -289,6 +313,8 @@ private fun LazyListScope.activitiesSection(
     now: State<Instant>,
     onRetry: () -> Unit,
     onOpenActivity: (String) -> Unit,
+    onAddPast: () -> Unit,
+    onEditPast: (PersonalRecord) -> Unit,
 ) {
     when (state.phase) {
         ActivityFeedState.Phase.Loaded -> {
@@ -309,8 +335,19 @@ private fun LazyListScope.activitiesSection(
                 participating,
                 now,
                 onOpenActivity,
+                onEditPast,
             )
-            sectionRows("x", R.string.profile_section_past, past, now, onOpenActivity)
+            sectionRows("x", R.string.profile_section_past, past, now, onOpenActivity, onEditPast)
+            // 지난 활동 추가: 이 앱을 쓰기 전에 참여한 활동도 기록에 넣는다
+            item(key = "past-add") {
+                DearbyGroup(Modifier.padding(top = 24.dp)) {
+                    DearbyAddRow(
+                        title = stringResource(R.string.past_add_open),
+                        enabled = true,
+                        onClick = onAddPast,
+                    )
+                }
+            }
         }
 
         ActivityFeedState.Phase.Failed -> item(key = "activities-failed") {
@@ -325,9 +362,10 @@ private fun LazyListScope.activitiesSection(
 private fun LazyListScope.sectionRows(
     keyPrefix: String,
     title: Int,
-    items: List<MyActivity>,
+    items: List<MyActivityItem>,
     now: State<Instant>,
     onOpenActivity: (String) -> Unit,
+    onEditPast: (PersonalRecord) -> Unit,
 ) {
     if (items.isEmpty()) return
     item(key = "$keyPrefix-title") {
@@ -337,19 +375,27 @@ private fun LazyListScope.sectionRows(
             modifier = Modifier.padding(top = 24.dp, bottom = 2.dp).semantics { heading() },
         )
     }
-    itemsIndexed(items, key = { _, item -> "$keyPrefix:${item.activityId}" }) { index, item ->
+    itemsIndexed(items, key = { _, item -> "$keyPrefix:${item.rowKey}" }) { index, item ->
         if (index > 0) {
             HorizontalDivider(
                 Modifier.padding(start = 76.dp),
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
         }
-        MyActivityRow(
-            item,
-            now,
-            onClick = { onOpenActivity(item.activityId) },
-            horizontalPadding = 0.dp,
-        )
+        when (item) {
+            is MyActivity -> MyActivityRow(
+                item,
+                now,
+                onClick = { onOpenActivity(item.activityId) },
+                horizontalPadding = 0.dp,
+            )
+
+            is PersonalActivity -> PersonalActivityRow(
+                item,
+                onClick = { onEditPast(item.personal) },
+                horizontalPadding = 0.dp,
+            )
+        }
     }
 }
 

@@ -30,5 +30,85 @@
    }
   }
  ],
- "past": []
+ "past": [
+  {
+   "activityId": null,
+   "saveType": "APPLIED",
+   "trackIds": [],
+   "savedAt": "2026-11-17T05:12:00Z",
+   "status": "ENDED",
+   "selectionStatus": "DONE",
+   "date": "2024-03-01",
+   "approvalStatus": null,
+   "resolved": {
+    "period": {
+     "from": {
+      "date": "2024-03-01"
+     },
+     "to": {
+      "date": "2024-04-28"
+     }
+    },
+    "schedules": []
+   },
+   "activity": null,
+   "kind": "PERSONAL",
+   "selfRecorded": true,
+   "completion": {
+    "completedAt": "2026-11-17T05:12:00Z",
+    "recordedBy": "SELF"
+   },
+   "personal": {
+    "id": "9b1f0000-0000-4000-8000-000000000001",
+    "name": "코드잇 해커톤 2024",
+    "organization": null,
+    "organizationName": "코드잇",
+    "kind": "HACKATHON",
+    "from": "2024-03",
+    "to": "2024-04",
+    "url": null,
+    "completed": true,
+    "requestStatus": "PENDING",
+    "reason": null
+   }
+  },
+  {
+   "activityId": null,
+   "saveType": "APPLIED",
+   "trackIds": [],
+   "savedAt": "2026-11-17T05:20:00Z",
+   "status": "ENDED",
+   "selectionStatus": "DONE",
+   "date": "2025-09-01",
+   "approvalStatus": null,
+   "resolved": {
+    "period": {
+     "from": {
+      "date": "2025-09-01"
+     },
+     "to": {
+      "date": "2025-12-28"
+     }
+    },
+    "schedules": []
+   },
+   "activity": null,
+   "kind": "PERSONAL",
+   "selfRecorded": true,
+   "completion": null,
+   "personal": {
+    "id": "9b1f0000-0000-4000-8000-000000000002",
+    "name": "동네 독서 모임",
+    "organization": null,
+    "organizationName": "한솔도서관",
+    "kind": "STUDY",
+    "from": "2025-09",
+    "to": "2025-12",
+    "url": null,
+    "completed": false,
+    "requestStatus": "REJECTED",
+    "reason": "공개된 활동이 아니라서 목록에 올리지 않았어요"
+   }
+  }
+ ]
 }

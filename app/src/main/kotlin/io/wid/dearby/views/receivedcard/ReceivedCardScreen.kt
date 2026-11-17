@@ -83,6 +83,7 @@ import io.wid.dearby.entities.card.title
 import io.wid.dearby.entities.card.ui.CardPickerSheet
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.MyActivityLabels
+import io.wid.dearby.entities.pastrecord.PastRecordLabels
 import io.wid.dearby.entities.profile.EmploymentStatus
 import io.wid.dearby.entities.profile.LineKind
 import io.wid.dearby.entities.profile.LinkGroup
@@ -783,16 +784,35 @@ private fun ActivityGroup(
                     done.date?.parenthesizedText(today),
                 ).joinToString(" ")
             }
-            InfoRow(
-                headline = entry.activity.title(),
-                supporting = listOfNotNull(
-                    completion,
-                    selfRecorded.takeIf {
-                        entry.selfRecorded || entry.completion?.selfRecorded == true
+            val own = selfRecorded.takeIf {
+                entry.selfRecorded || entry.completion?.selfRecorded == true
+            }
+            val personal = entry.personal
+            val activity = entry.activity
+            if (personal != null) {
+                // 목록에 없는 지난 활동의 개인 기록: 조직 · 종류 · 기간과 수료, 본인이 적은 것이라 열 곳이 없다
+                InfoRow(
+                    headline = personal.name,
+                    supporting = listOfNotNull(
+                        PastRecordLabels.summary(
+                            personal.organizationLabel,
+                            personal.kind,
+                            personal.from,
+                            personal.to,
+                        ),
+                        MyActivityLabels.COMPLETION.takeIf { personal.completed },
+                        selfRecorded,
+                    ).joinToString(" · "),
+                )
+            } else if (activity != null) {
+                InfoRow(
+                    headline = activity.title(),
+                    supporting = listOfNotNull(completion, own).joinToString(" · ").ifEmpty {
+                        null
                     },
-                ).joinToString(" · ").ifEmpty { null },
-                onClick = { onOpenActivity(entry.activity.id) },
-            )
+                    onClick = { onOpenActivity(activity.id) },
+                )
+            }
         }
     }
 }
