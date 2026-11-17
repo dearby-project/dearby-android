@@ -86,7 +86,11 @@ internal fun ReportSheet(prompt: BlockPrompt, person: Person) {
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
-                stringResource(R.string.report_description, person.handle),
+                if (prompt.reportingInvitation != null) {
+                    stringResource(R.string.report_invitation_description, person.name)
+                } else {
+                    stringResource(R.string.report_description, person.handle)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -180,9 +184,15 @@ private fun reasonText(reason: ReportReason): Int = when (reason) {
 }
 
 @StringRes
-internal fun reportFailureText(error: Exception): Int = when {
+internal fun reportFailureText(error: Exception, invitation: Boolean = false): Int = when {
     error is IOException -> R.string.failure_network
-    error is ApiException && error.code == "REPORT_ALREADY_PENDING" -> R.string.report_pending
+
+    error is ApiException && error.code == "REPORT_ALREADY_PENDING" ->
+        if (invitation) R.string.report_invitation_pending else R.string.report_pending
+
+    error is ApiException && invitation && error.status == 404 -> R.string.report_invitation_gone
+
     error is ApiException && error.code == "PROFILE_NOT_FOUND" -> R.string.report_not_found
+
     else -> R.string.report_failed
 }

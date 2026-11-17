@@ -69,6 +69,7 @@ import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.application.ApplicationAnswer
 import io.wid.dearby.entities.application.ApplicationApi
 import io.wid.dearby.entities.assignment.AssignmentApi
+import io.wid.dearby.entities.block.BlockStore
 import io.wid.dearby.entities.calendar.CalendarFileApi
 import io.wid.dearby.entities.contactshare.ContactShareApi
 import io.wid.dearby.entities.contactshare.MyContactShare
@@ -84,6 +85,8 @@ import io.wid.dearby.entities.team.TeamState
 import io.wid.dearby.entities.team.TeamStore
 import io.wid.dearby.entities.timetable.Timetable
 import io.wid.dearby.entities.timetable.TimetableApi
+import io.wid.dearby.features.block.Person
+import io.wid.dearby.features.block.rememberBlockPrompt
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.features.joinactivity.ApplicationDone
 import io.wid.dearby.features.joinactivity.ApplicationMode
@@ -158,6 +161,8 @@ fun ActivityDetailScreen(
     applications: ApplicationApi? = null,
     /** 팀(서버 team.md). null이면 팀 카드 · 팀으로 지원이 없다 */
     teams: TeamStore? = null,
+    /** 받은 팀 초대 메시지의 신고와 그 뒤 차단 묻기. null이면 신고 단추가 없다 */
+    blocks: BlockStore? = null,
     onOpenTeam: () -> Unit = {},
     onOpenTeamFind: () -> Unit = {},
 ) {
@@ -213,6 +218,7 @@ fun ActivityDetailScreen(
     val teamHooks = teams?.let { store ->
         TeamHooks(
             store = store,
+            blocks = blocks,
             state = teamStates?.get(activityId) ?: TeamState(),
             userId = userId,
             requireSignIn = requireSignIn,
@@ -285,6 +291,7 @@ fun ActivityDetailScreen(
 // 팀 카드와 참여 막대의 팀 동작
 private class TeamHooks(
     val store: TeamStore,
+    val blocks: BlockStore?,
     val state: TeamState,
     val userId: String?,
     val requireSignIn: suspend () -> Boolean,
@@ -388,6 +395,8 @@ private fun ActivityDetailContent(
             actions.saveMessageShown()
         }
     }
+    // 받은 팀 초대 메시지의 신고(보낸 뒤 아직 차단하지 않은 사람이면 차단도 묻는다)
+    val blockPrompt = team?.blocks?.let { rememberBlockPrompt(it, showMessage) }
     val joinBar = application?.takeIf { state.activity?.joinsInApp() == true }
     val cta = state.activity?.takeIf { joinBar == null }?.let(::callToAction)
     val barShown = cta != null || joinBar != null
@@ -493,6 +502,17 @@ private fun ActivityDetailContent(
                                         showMessage = showMessage,
                                         onOpenTeam = hooks.onOpenTeam,
                                         onOpenFind = hooks.onOpenFind,
+                                        onReport = blockPrompt?.let { prompt ->
+                                            { invitation ->
+                                                prompt.reportInvitation(
+                                                    invitation.id,
+                                                    Person(
+                                                        invitation.sender.handle.orEmpty(),
+                                                        invitation.sender.displayName,
+                                                    ),
+                                                )
+                                            }
+                                        },
                                     )
                                 }
                             }

@@ -53,6 +53,9 @@ class BlockPrompt internal constructor(
     /** 신고 시트를 연 사람 */
     internal var reporting by mutableStateOf<Person?>(null)
 
+    /** 신고하는 것이 그 사람이 보낸 팀 초대 · 합류 요청의 메시지면 그 초대 id(아니면 프로필 신고) */
+    internal var reportingInvitation by mutableStateOf<String?>(null)
+
     /** 보내는 중인 핸들(차단 · 풀기) */
     var busy by mutableStateOf<String?>(null)
         private set
@@ -74,6 +77,17 @@ class BlockPrompt internal constructor(
 
     fun report(person: Person) {
         reportError = null
+        reportingInvitation = null
+        reporting = person
+    }
+
+    /**
+     * 받은 팀 초대 · 합류 요청([invitationId])의 메시지를 신고한다(서버 report.md "팀 초대"). 보낸 뒤 [person]을 아직 차단하지 않았으면
+     * 프로필 신고처럼 차단도 묻는다(핸들을 모르면 묻지 않는다)
+     */
+    fun reportInvitation(invitationId: String, person: Person) {
+        reportError = null
+        reportingInvitation = invitationId
         reporting = person
     }
 
@@ -100,17 +114,23 @@ class BlockPrompt internal constructor(
         reportError = null
         launch {
             try {
-                store.report(person.handle, reason, detail)
+                val invitationId = reportingInvitation
+                if (invitationId != null) {
+                    store.reportInvitation(invitationId, reason, detail)
+                } else {
+                    store.report(person.handle, reason, detail)
+                }
                 reporting = null
+                reportingInvitation = null
                 showMessage(texts(R.string.report_done, ""))
-                if (!isBlocked(person.handle)) {
+                if (person.handle.isNotEmpty() && !isBlocked(person.handle)) {
                     afterReport = true
                     asking = person
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                reportError = reportFailureText(e)
+                reportError = reportFailureText(e, invitation = reportingInvitation != null)
             } finally {
                 sendingReport = false
             }
@@ -147,7 +167,7 @@ fun rememberBlockPrompt(
     val currentShow by rememberUpdatedState(showMessage)
     val currentBlocked by rememberUpdatedState(onBlocked)
     LaunchedEffect(store) { store.ensureLoaded() }
-    // 회전해도 열린 확인 · 시트가 남게 [핸들, 이름, 종류]로 저장한다
+    // 회전해도 열린 확인 · 시트가 남게 [핸들, 이름, 종류, 초대 id]로 저장한다
     var saved by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val prompt = remember(store) {
         BlockPrompt(
@@ -161,6 +181,7 @@ fun rememberBlockPrompt(
             saved?.let { (handle, name, kind) ->
                 val person = Person(handle, name)
                 if (kind == "report") {
+                    prompt.reportingInvitation = saved?.getOrNull(3)
                     prompt.reporting = person
                 } else {
                     prompt.afterReport = kind == "after"
@@ -170,7 +191,9 @@ fun rememberBlockPrompt(
         }
     }
     LaunchedEffect(prompt.asking, prompt.reporting, prompt.afterReport) {
-        saved = prompt.reporting?.let { listOf(it.handle, it.name, "report") }
+        saved = prompt.reporting?.let {
+            listOfNotNull(it.handle, it.name, "report", prompt.reportingInvitation)
+        }
             ?: prompt.asking?.let {
                 listOf(it.handle, it.name, if (prompt.afterReport) "after" else "block")
             }
