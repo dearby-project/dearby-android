@@ -1,6 +1,7 @@
 package io.wid.dearby.views.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ViewTimeline
 import androidx.compose.material3.Icon
@@ -20,9 +22,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
@@ -59,25 +64,43 @@ internal fun TodaySection(
     onOpenLiveSettings: () -> Unit = {},
 ) {
     if (cards.isEmpty()) return
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        DearbyMintButton(onClick = onOpenMyTimetable) {
-            if (cards.any { it.live }) {
-                Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.error, CircleShape))
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = DearbySpacing.gutter, vertical = 8.dp)) {
+            DearbyMintButton(onClick = onOpenMyTimetable) {
+                if (cards.any { it.live }) {
+                    Box(
+                        Modifier.size(
+                            8.dp,
+                        ).background(MaterialTheme.colorScheme.error, CircleShape),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Icon(
+                    Icons.Outlined.ViewTimeline,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
                 Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.home_today_timetable))
             }
-            Icon(
-                Icons.Outlined.ViewTimeline,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.home_today_timetable))
         }
-        cards.take(2).forEach { card ->
-            TodayCardView(card, today, onOpenTimetable, live, onPin, onOpenLiveSettings)
+        // 구역 소제목(시안 14): `오늘`과 날짜가 한 줄에
+        HomeSectionHeader(
+            stringResource(R.string.home_today_title),
+            stringResource(
+                R.string.home_today_date,
+                today.monthValue,
+                today.dayOfMonth,
+                today.weekdayText(),
+            ),
+        )
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            cards.take(2).forEach { card ->
+                TodayCardView(card, onOpenTimetable, live, onPin, onOpenLiveSettings)
+            }
         }
     }
 }
@@ -85,7 +108,6 @@ internal fun TodaySection(
 @Composable
 private fun TodayCardView(
     card: TodayCard,
-    today: LocalDate,
     onOpenTimetable: (String, Boolean) -> Unit,
     live: LiveEventState,
     onPin: (String, Boolean) -> Unit,
@@ -96,85 +118,101 @@ private fun TodayCardView(
     DearbyCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().clickable { onOpenTimetable(block.activityId, false) }
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(
-                        R.string.home_today,
-                        today.monthValue,
-                        today.dayOfMonth,
-                        today.weekdayText(),
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                if (block.changed) {
-                    OccurrenceMarkBadge(OccurrenceMark.Changed)
-                    Spacer(Modifier.width(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        listOfNotNull(block.activityName, block.title).joinToString(" · "),
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val line = listOfNotNull(
+                        listOfNotNull(
+                            block.from?.time?.clockText(),
+                            block.to?.time?.clockText(),
+                        ).joinToString(" ~ ").ifEmpty { null },
+                        block.place?.let {
+                            ActivityLabels.nonEmpty(it.name)
+                                ?: ActivityLabels.nonEmpty(it.short)
+                        },
+                    ).joinToString(" · ")
+                    if (line.isNotEmpty()) {
+                        Text(
+                            line,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (card.state == "ENDED") {
+                        Text(
+                            stringResource(R.string.home_today_ended),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                if (block.makeup) {
-                    DearbyBadge(ScheduleChanges.MAKEUP, kind = DearbyBadgeKind.Mint)
-                    Spacer(Modifier.width(6.dp))
+                Row(
+                    Modifier.padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (block.changed) OccurrenceMarkBadge(OccurrenceMark.Changed)
+                    if (block.makeup) {
+                        DearbyBadge(
+                            ScheduleChanges.MAKEUP,
+                            kind = DearbyBadgeKind.Mint,
+                        )
+                    }
+                    if (card.live) DearbyBadge(stringResource(R.string.home_today_live))
                 }
-                if (card.live) DearbyBadge(stringResource(R.string.home_today_live))
             }
-            Text(
-                listOfNotNull(block.activityName, block.title).joinToString(" · "),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val line = listOfNotNull(
-                listOfNotNull(block.from?.time?.clockText(), block.to?.time?.clockText())
-                    .joinToString(" ~ ").ifEmpty { null },
-                block.place?.let {
-                    ActivityLabels.nonEmpty(it.name)
-                        ?: ActivityLabels.nonEmpty(it.short)
-                },
-            ).joinToString(" · ")
-            if (line.isNotEmpty()) {
-                Text(
-                    line,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (card.state == "ENDED") {
-                Text(
-                    stringResource(R.string.home_today_ended),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            card.current?.let {
-                NowLine(R.string.home_today_now, it) { onOpenTimetable(block.activityId, true) }
-            }
-            card.next?.let {
-                NowLine(R.string.home_today_next, it) { onOpenTimetable(block.activityId, true) }
+            if (card.current != null || card.next != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    card.current?.let {
+                        NowLine(R.string.home_today_now, it, current = true) {
+                            onOpenTimetable(block.activityId, true)
+                        }
+                    }
+                    card.next?.let {
+                        NowLine(R.string.home_today_next, it, current = false) {
+                            onOpenTimetable(block.activityId, true)
+                        }
+                    }
+                }
             }
             if (!block.cancelled) PinRow(block.activityId, live, onPin, onOpenLiveSettings)
         }
     }
 }
 
-// `지금` · `다음` 한 줄: 제목(고를 시간대면 "고를 항목 n개"와 고르기)과 시각
+// `지금` · `다음` 한 줄(시안 14): 36dp 칩(지금은 민트 면, 다음은 선), 제목(고를 시간대면 "고를 항목 n개"), 시각, 오른쪽에 고르기
 @Composable
-private fun NowLine(label: Int, entry: TimetableEntry, onChoose: () -> Unit) {
+private fun NowLine(label: Int, entry: TimetableEntry, current: Boolean, onChoose: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        val colors = MaterialTheme.colorScheme
         Text(
             stringResource(label),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.width(36.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (current) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(36.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .then(
+                    if (current) {
+                        Modifier.background(colors.primaryContainer)
+                    } else {
+                        Modifier.border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+                    },
+                )
+                .padding(vertical = 5.dp),
         )
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 if (entry.isChoice) {
                     stringResource(R.string.timetable_choice_count, entry.count ?: 0)
@@ -182,6 +220,7 @@ private fun NowLine(label: Int, entry: TimetableEntry, onChoose: () -> Unit) {
                     entry.item?.title.orEmpty()
                 },
                 style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -924,7 +924,13 @@
     <string name="my_timetable_failed">시간표를 불러오지 못했어요</string>
     <string name="my_timetable_empty">이번 주에는 일정이 없어요</string>
     <string name="home_today_timetable">오늘 시간표</string>
-    <string name="home_today">오늘 · %1$d월 %2$d일 %3$s</string>
+    <string name="home_today_title">오늘</string>
+    <string name="home_today_date">%1$d월 %2$d일 %3$s</string>
+    <string name="home_applying_title">지원 중</string>
+    <string name="home_applying_sub">발표가 가까운 순</string>
+    <string name="home_participating_title">참가 중</string>
+    <string name="home_card_pending">승인 대기</string>
+    <string name="home_card_pending_note">결과가 나오면 알려 드려요.</string>
     <string name="home_today_pin">잠금 화면에 띄우기</string>
     <string name="home_today_unpin">그만 띄우기</string>
     <string name="home_today_pin_off_system">잠금 화면에 띄우려면 알림을 켜 주세요</string>

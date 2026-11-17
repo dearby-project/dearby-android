@@ -180,7 +180,7 @@ class AppGraph(app: Application) {
 
     // 홈의 내 활동 묶음(로그인한 사용자). 로그아웃하면 비운다
     val myActivityApi = MyActivityApi(api)
-    val myActivities = MyActivitiesStore(myActivityApi, scope)
+    val myActivities = MyActivitiesStore(myActivityApi, scope, assignmentApi)
     val profileActivities = ProfileActivitiesStore(myActivityApi, scope)
 
     // 명함 탭: 내 명함 · QR 교환 · 받은 명함. 화면마다 ViewModel이 불러온다(앱 범위에 쥐는 내용이 없어 로그아웃 때 비울 것이 없다)

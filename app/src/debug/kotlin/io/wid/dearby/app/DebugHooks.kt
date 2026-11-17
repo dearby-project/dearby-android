@@ -605,7 +605,14 @@ private class FakeServer(
 
             path == "/v1/identities/me" -> "empty-list"
 
-            path == "/v1/my-activities" -> "empty-list"
+            // 홈의 지원 중 · 참가 중 카드(`status=` 쿼리): 선발 3단계 · 승인 대기 · 과제가 있는 활동 · 다음 일정만 있는 활동.
+            // scenario `emptymine`이면 비어 있다
+            path == "/v1/my-activities" ->
+                if (url.queryParameter("status") != null && scenario != "emptymine") {
+                    "my-activities-home"
+                } else {
+                    "empty-list"
+                }
 
             // 내 기록: 테크 컨퍼런스(86d0…)만 지원함으로 담겨 있다
             path == "/v1/my-activities/86d00000-0000-4000-8000-000000000001" -> "my-activity"
