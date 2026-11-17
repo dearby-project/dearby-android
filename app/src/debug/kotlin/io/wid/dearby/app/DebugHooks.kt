@@ -42,6 +42,9 @@ private const val PREFS = "debug_fake"
 // 앱 참여 신청 가짜 활동
 private const val JOIN = "eeee0000-0000-4000-8000-000000000001"
 
+// 바깥에서 지원하는 가짜 활동(테크 컨퍼런스, 수집한 활동의 팀)
+private const val CONF = "86d00000-0000-4000-8000-000000000001"
+
 private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
 internal fun debugStorage(app: Application, real: SecureStorage): SecureStorage =
@@ -197,6 +200,9 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
     private var inviteAnswered = false
     private val reportedInvitations = mutableSetOf<String>()
 
+    // 수집한 활동의 팀(테크 컨퍼런스): scenario `collected`면 처음부터 내가 팀장인 팀이 있다. 만들면 생기고 나가거나 해체하면 없다
+    private var collectedTeam = scenario == "collected"
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val url = request.url
@@ -265,6 +271,30 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
                 "team-opt-out-on"
             } else {
                 "team-opt-out"
+            }
+
+            path == "/v1/my-teams/$CONF" -> if (collectedTeam) "team-collected" else null
+
+            path == "/v1/activities/$CONF/teams" && request.method == "POST" -> {
+                collectedTeam = true
+                "team-collected"
+            }
+
+            path == "/v1/activities/$CONF/team-settings" -> "team-settings-none"
+
+            // 팀 기록: 지원함은 팀원 모두에게, 단계 결과는 이서준을 건너뛴다(내 활동에서 뺀 팀원)
+            path.startsWith("/v1/teams/") && path.endsWith("/record") -> "team-record-result"
+
+            path.startsWith("/v1/teams/") && path.endsWith("/stage-records") ->
+                "team-record-result-stage"
+
+            path.startsWith("/v1/teams/7a000000-0000-4000-8000-000000000003") -> {
+                if (request.method == "DELETE") {
+                    collectedTeam = false
+                    ""
+                } else {
+                    "team-collected"
+                }
             }
 
             path.startsWith("/v1/teams/") -> when {

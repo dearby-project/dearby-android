@@ -185,6 +185,28 @@ class TeamStore(private val api: TeamApi) {
         set(activityId) { it.copy(myTeam = updated) }
     }
 
+    /**
+     * 수집한 활동의 팀 기록(팀장): [scheduleId]가 없으면 지원함([trackIds]), 있으면 그 단계의 결과([statusOptionId], null이면 지우기).
+     * 실패는 그대로 던진다. 가는 중이면(다른 요청) null
+     */
+    suspend fun record(
+        activityId: String,
+        trackIds: List<String>? = null,
+        scheduleId: String? = null,
+        statusOptionId: String? = null,
+    ): TeamRecordResult? {
+        var result: TeamRecordResult? = null
+        change(activityId) {
+            val team = state(activityId).myTeam ?: return@change
+            result = when {
+                scheduleId == null -> api.record(team.id, trackIds)
+                statusOptionId == null -> api.clearStage(team.id, scheduleId)
+                else -> api.recordStage(team.id, scheduleId, statusOptionId)
+            }
+        }
+        return result
+    }
+
     fun clear() {
         generation++
         _states.value = emptyMap()

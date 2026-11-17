@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.Activity
+import io.wid.dearby.entities.activity.JoinMode
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.myactivity.ApprovalStatus
 import io.wid.dearby.entities.myactivity.MyActivity
@@ -77,7 +78,9 @@ fun TeamSection(
     /** 받은 초대 · 합류 요청의 메시지 신고(보낸 뒤 차단도 묻는다). null이면 신고 단추가 없다 */
     onReport: ((TeamInvitation) -> Unit)? = null,
 ) {
-    if (!state.visible) return
+    // 바깥에서 지원하는 활동(수집한 활동)은 팀 설정 없이 지원 전 팀을 꾸린다(서버 team.md "수집한 활동의 팀")
+    val external = activity.joinMode == JoinMode.External
+    if (!state.visible && !external) return
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val text: (Int, Array<out Any>) -> String = { res, args -> context.getString(res, *args) }
@@ -86,7 +89,9 @@ fun TeamSection(
     val settings = state.settings
     val formationOpen = settings?.formationOpen == true
     val participant = record?.approvalStatus == ApprovalStatus.Approved
-    val canCreate = state.myTeam == null && if (formationOpen) {
+    val canCreate = state.myTeam == null && if (external) {
+        activity.recruitmentStatus != RecruitmentStatus.Closed
+    } else if (formationOpen) {
         participant
     } else {
         settings?.mode?.acceptsTeams == true && record?.approvalStatus == null &&
@@ -102,7 +107,13 @@ fun TeamSection(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     .semantics { heading() },
             )
-            modeLine(state, seoulToday(now))?.let {
+            (
+                if (external) {
+                    stringResource(R.string.team_mode_external)
+                } else {
+                    modeLine(state, seoulToday(now))
+                }
+                )?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
@@ -285,7 +296,7 @@ private fun TeamRow(team: Team, leader: Boolean, onClick: () -> Unit) {
             Text(
                 listOfNotNull(
                     stringResource(R.string.team_member_count, team.members.size),
-                    teamStatusLabel(team.status),
+                    if (team.selfRecorded) null else teamStatusLabel(team.status),
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

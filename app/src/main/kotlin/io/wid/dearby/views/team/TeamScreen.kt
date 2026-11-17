@@ -52,6 +52,8 @@ import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.application.ApplicationApi
 import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.card.ReceivedCard
+import io.wid.dearby.entities.myactivity.MyActivity
+import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.profile.ui.Avatar
 import io.wid.dearby.entities.profile.ui.ContactList
 import io.wid.dearby.entities.team.Team
@@ -66,6 +68,7 @@ import io.wid.dearby.features.joinactivity.TeamApplyOption
 import io.wid.dearby.features.team.TeamEditSheet
 import io.wid.dearby.features.team.TeamInviteSheet
 import io.wid.dearby.features.team.TeamInvitee
+import io.wid.dearby.features.team.TeamRecordSheet
 import io.wid.dearby.features.team.attempt
 import io.wid.dearby.features.team.teamStatusLabel
 import io.wid.dearby.shared.ui.DearbyBadge
@@ -98,6 +101,8 @@ fun TeamScreen(
     activity: Activity?,
     cards: CardApi,
     applications: ApplicationApi,
+    /** 수집한 활동의 팀 기록에서 팀장 자신의 내 활동(단계와 지금 값) */
+    myActivities: MyActivityApi,
     onOpenReceived: (String) -> Unit,
     onOpenProfile: (String) -> Unit,
     /** QR 탭(명함 주고받기) */
@@ -141,6 +146,15 @@ fun TeamScreen(
     }
 
     var editing by rememberSaveable { mutableStateOf(false) }
+    var recording by rememberSaveable { mutableStateOf(false) }
+    // 팀 기록 시트를 열 때 팀장 자신의 내 활동을 받는다(없으면 null: 아직 담지 않음). 받은 뒤에 시트를 연다
+    // (빈 시트를 먼저 열면 내용이 늘어나도 시트 높이가 따라오지 않는다)
+    val myRecord by produceState<Pair<Boolean, MyActivity?>>(false to null, recording) {
+        if (!recording) return@produceState
+        value = false to null
+        value = true to runCatching { myActivities.get(activityId) }
+            .getOrElse { if (it is CancellationException) throw it else null }
+    }
     var inviting by rememberSaveable { mutableStateOf(false) }
     var confirm by rememberSaveable { mutableStateOf<String?>(null) }
     var removingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -307,6 +321,7 @@ fun TeamScreen(
                 enabled = !state.working,
                 onInvite = { inviting = true },
                 onEdit = { editing = true },
+                onRecord = { recording = true },
                 onApply = {
                     val target = activity ?: return@Actions
                     applyModel.open(
@@ -335,6 +350,22 @@ fun TeamScreen(
         }
     }
 
+    if (recording && team != null && myRecord.first) {
+        TeamRecordSheet(
+            team = team,
+            record = myRecord.second,
+            loading = false,
+            onRecord = { scheduleId, optionId ->
+                store.record(
+                    activityId,
+                    trackIds = myRecord.second?.trackIds,
+                    scheduleId = scheduleId,
+                    statusOptionId = optionId,
+                )
+            },
+            onDismiss = { recording = false },
+        )
+    }
     if (editing && team != null) {
         TeamEditSheet(
             title = stringResource(R.string.team_edit),
@@ -495,7 +526,14 @@ private fun Head(team: Team) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            teamStatusLabel(team.status)?.let { DearbyBadge(it, kind = DearbyBadgeKind.Mint) }
+            if (team.selfRecorded) {
+                DearbyBadge(
+                    stringResource(R.string.team_origin_collected),
+                    kind = DearbyBadgeKind.Outline,
+                )
+            } else {
+                teamStatusLabel(team.status)?.let { DearbyBadge(it, kind = DearbyBadgeKind.Mint) }
+            }
             when (team.origin) {
                 "IN_ACTIVITY" -> DearbyBadge(
                     stringResource(R.string.team_origin_in_activity),
@@ -513,6 +551,13 @@ private fun Head(team: Team) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (team.selfRecorded) {
+            Text(
+                stringResource(R.string.team_collected_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -650,11 +695,20 @@ private fun Actions(
     enabled: Boolean,
     onInvite: () -> Unit,
     onEdit: () -> Unit,
+    onRecord: () -> Unit,
     onApply: () -> Unit,
     onCancelApplication: () -> Unit,
     onLeave: () -> Unit,
 ) {
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // 수집한 활동의 팀: 팀장이 팀의 기록(지원함 · 단계 결과)을 남긴다. 마감과 관계없이 언제나
+        if (leader && team.selfRecorded) {
+            DearbyButton(
+                onClick = onRecord,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.team_record_title)) }
+        }
         if (leader && team.editable) {
             if (!team.isFull) {
                 DearbyOutlineButton(
@@ -673,7 +727,7 @@ private fun Actions(
                 Text(stringResource(R.string.team_edit_action))
             }
         }
-        if (leader && team.preApply && team.forming &&
+        if (leader && team.preApply && team.forming && !team.selfRecorded &&
             activity?.recruitmentStatus == RecruitmentStatus.Open
         ) {
             DearbyButton(

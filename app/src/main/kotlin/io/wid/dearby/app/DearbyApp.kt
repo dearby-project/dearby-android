@@ -842,6 +842,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 ?.activity,
                             cards = graph.cardApi,
                             applications = graph.applications,
+                            myActivities = graph.myActivityApi,
                             onOpenReceived = { id ->
                                 navController.open(ReceivedCardRoute(id), entry)
                             },

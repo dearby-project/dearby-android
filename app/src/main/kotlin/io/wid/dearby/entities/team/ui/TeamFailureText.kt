@@ -77,6 +77,16 @@ fun teamFailureText(error: Throwable): Int {
 
         "PROFILE_NOT_FOUND" -> R.string.team_e_no_profile
 
+        "NOT_APPLIED" -> R.string.team_e_record_not_applied
+
+        "STAGE_NOT_IN_MY_SCHEDULES" -> R.string.team_e_record_not_mine
+
+        "MY_ACTIVITY_NOT_FOUND" -> R.string.team_e_record_not_applied
+
+        "APP_JOIN_ACTIVITY" -> R.string.team_e_app_join
+
+        "NOT_APP_JOIN" -> R.string.team_e_not_app_join
+
         else -> when (error.status) {
             400 -> R.string.team_e_input
             429 -> R.string.failure_too_many_requests
