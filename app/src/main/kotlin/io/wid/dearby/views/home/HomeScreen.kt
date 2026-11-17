@@ -214,6 +214,10 @@ fun HomeScreen(
                                 onOpenTimetable,
                                 live = liveState,
                                 onPin = { id, on -> liveEvent?.pin(id, on) },
+                                summaryOf = { id ->
+                                    mineState.items.firstOrNull { it.activityId == id }?.activity
+                                        ?: open.find(id)
+                                },
                                 onOpenLiveSettings = {
                                     // 시스템 알림이 꺼져 있으면 시스템 설정, "행사 진행 중 표시"가 꺼져 있으면 앱의 알림 설정
                                     if (liveState.permitted) {
@@ -353,7 +357,7 @@ private fun LazyListScope.mineSection(
                     }
                     applying.forEach { item ->
                         item(key = "m:${item.activityId}") {
-                            ApplyingCard(item, now.value, onClick = {
+                            ApplyingCard(item, today, now.value, onClick = {
                                 onOpenActivity(item.activityId)
                             })
                         }

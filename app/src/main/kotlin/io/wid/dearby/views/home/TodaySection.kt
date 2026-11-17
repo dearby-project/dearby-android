@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ViewTimeline
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityLabels
+import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.OccurrenceMark
 import io.wid.dearby.entities.activity.ScheduleChanges
 import io.wid.dearby.entities.activity.ui.OccurrenceMarkBadge
@@ -43,6 +45,7 @@ import io.wid.dearby.shared.lib.weekdayText
 import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
 import io.wid.dearby.shared.ui.DearbyCard
+import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbyMintButton
 import io.wid.dearby.shared.ui.DearbySpacing
 import java.time.LocalDate
@@ -62,6 +65,7 @@ internal fun TodaySection(
     live: LiveEventState = LiveEventState(),
     onPin: (activityId: String, on: Boolean) -> Unit = { _, _ -> },
     onOpenLiveSettings: () -> Unit = {},
+    summaryOf: (String) -> ActivitySummary? = { null },
 ) {
     if (cards.isEmpty()) return
     Column(Modifier.fillMaxWidth()) {
@@ -95,19 +99,32 @@ internal fun TodaySection(
             ),
         )
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().padding(vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             cards.take(2).forEach { card ->
-                TodayCardView(card, onOpenTimetable, live, onPin, onOpenLiveSettings)
+                TodayCardView(
+                    card,
+                    summaryOf(card.block.activityId),
+                    onOpenTimetable,
+                    live,
+                    onPin,
+                    onOpenLiveSettings,
+                )
             }
         }
     }
 }
 
+/**
+ * 오늘 카드(시안 23): 왼쪽 64 폭 열(종류, 썸네일, 진행 중이면 LIVE 알약), 오른쪽 글 열(조직 · 시리즈, 바뀐 일정 · 보강 배지, 이름,
+ * `오늘 10:00 ~ 18:00` · `장소 …` 줄), 구분선 아래 `지금` · `다음` 줄. 종류 · 썸네일 · 조직은 같은 활동의 내 활동 응답에서 가져온다([summary]).
+ * 카드를 누르면 그 활동의 내 일정, `고르기`는 전체로 간다
+ */
 @Composable
 private fun TodayCardView(
     card: TodayCard,
+    summary: ActivitySummary?,
     onOpenTimetable: (String, Boolean) -> Unit,
     live: LiveEventState,
     onPin: (String, Boolean) -> Unit,
@@ -115,75 +132,70 @@ private fun TodayCardView(
 ) {
     // 고친 회차면 `바뀐 일정`(바꾼 제목 · 장소는 서버가 칸에 넣어 준다), 보강 일정이면 `보강`
     val block = card.block
-    DearbyCard(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.fillMaxWidth().clickable { onOpenTimetable(block.activityId, false) }
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+    val name = listOfNotNull(block.activityName, block.title).joinToString(" · ")
+    val time = listOfNotNull(block.from?.time?.clockText(), block.to?.time?.clockText())
+        .joinToString(" ~ ").ifEmpty { null }
+    val place = block.place?.let {
+        ActivityLabels.nonEmpty(it.name) ?: ActivityLabels.nonEmpty(it.short)
+    }
+    val spoken = listOfNotNull(
+        name,
+        if (card.live) stringResource(R.string.home_today_live) else null,
+        time?.let { "오늘 $it" },
+        place?.let { "장소 $it" },
+    ).joinToString(", ")
+    CardFrame({ onOpenTimetable(block.activityId, false) }, spoken) {
+        CardBody(summary?.program, name, live = card.live) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val trailing: @Composable () -> Unit = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (block.changed) OccurrenceMarkBadge(OccurrenceMark.Changed)
+                        if (block.makeup) {
+                            DearbyBadge(ScheduleChanges.MAKEUP, kind = DearbyBadgeKind.Mint)
+                        }
+                    }
+                }
+                if (summary != null) {
+                    OrgLine(summary.program, trailing)
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        trailing()
+                    }
+                }
+                CardTitle(name)
+                time?.let { DearbyMetaLine(R.drawable.ic_meta_calendar, "오늘", it) }
+                place?.let { DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it) }
+                if (card.state == "ENDED") {
                     Text(
-                        listOfNotNull(block.activityName, block.title).joinToString(" · "),
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        stringResource(R.string.home_today_ended),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    val line = listOfNotNull(
-                        listOfNotNull(
-                            block.from?.time?.clockText(),
-                            block.to?.time?.clockText(),
-                        ).joinToString(" ~ ").ifEmpty { null },
-                        block.place?.let {
-                            ActivityLabels.nonEmpty(it.name)
-                                ?: ActivityLabels.nonEmpty(it.short)
-                        },
-                    ).joinToString(" · ")
-                    if (line.isNotEmpty()) {
-                        Text(
-                            line,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (card.state == "ENDED") {
-                        Text(
-                            stringResource(R.string.home_today_ended),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Row(
-                    Modifier.padding(top = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (block.changed) OccurrenceMarkBadge(OccurrenceMark.Changed)
-                    if (block.makeup) {
-                        DearbyBadge(
-                            ScheduleChanges.MAKEUP,
-                            kind = DearbyBadgeKind.Mint,
-                        )
-                    }
-                    if (card.live) DearbyBadge(stringResource(R.string.home_today_live))
                 }
             }
-            if (card.current != null || card.next != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    card.current?.let {
-                        NowLine(R.string.home_today_now, it, current = true) {
-                            onOpenTimetable(block.activityId, true)
-                        }
-                    }
-                    card.next?.let {
-                        NowLine(R.string.home_today_next, it, current = false) {
-                            onOpenTimetable(block.activityId, true)
-                        }
-                    }
-                }
-            }
-            if (!block.cancelled) PinRow(block.activityId, live, onPin, onOpenLiveSettings)
         }
+        if (card.current != null || card.next != null) {
+            Column(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    thickness = 0.5.dp,
+                )
+                card.current?.let {
+                    NowLine(R.string.home_today_now, it, current = true) {
+                        onOpenTimetable(block.activityId, true)
+                    }
+                }
+                card.next?.let {
+                    NowLine(R.string.home_today_next, it, current = false) {
+                        onOpenTimetable(block.activityId, true)
+                    }
+                }
+            }
+        }
+        if (!block.cancelled) PinRow(block.activityId, live, onPin, onOpenLiveSettings)
     }
 }
 
