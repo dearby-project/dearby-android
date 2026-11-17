@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -111,6 +114,7 @@ import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.rememberNow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -206,6 +210,12 @@ fun ActivityDetailScreen(
     val applicationModel = applications?.let { api ->
         viewModel { ApplicationViewModel(activityId, api) }
     }
+    // 이 활동을 관리하는 사람(웹 · iOS와 같은 판정)에게는 참여 막대 대신 안내 한 줄. 못 받으면 관리자가 아닌 것으로 둔다
+    val manages by produceState(false, activityId, signedIn, applications) {
+        value = signedIn && applications != null &&
+            runCatching { applications.managesActivity(activityId) }
+                .getOrElse { if (it is CancellationException) throw it else false }
+    }
     // 팀: 화면에 돌아올 때마다(팀 화면에서 바꿨을 수 있다) 다시 받는다
     val userId = (session.collectAsState().value as? SessionState.SignedIn)?.userId
     val teamStates = teams?.states?.collectAsState()?.value
@@ -226,6 +236,7 @@ fun ActivityDetailScreen(
         )
     }
     ActivityDetailContent(
+        manages = manages,
         team = teamHooks,
         application = applicationModel?.let {
             JoinActions(
@@ -332,6 +343,8 @@ private class DetailActions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActivityDetailContent(
+    /** 내가 관리하는 활동이다: 참여 막대 대신 웹에서 관리한다는 한 줄 */
+    manages: Boolean,
     team: TeamHooks?,
     application: JoinActions?,
     state: ActivityDetailUiState,
@@ -512,7 +525,18 @@ private fun ActivityDetailContent(
                 }
             }
             val joinActivity = state.activity
-            if (joinBar != null && joinActivity != null && applicationState != null) {
+            if (joinBar != null && joinActivity != null && manages) {
+                DearbyFloatingBar(onHeightChanged = { barHeight = it }) {
+                    Text(
+                        stringResource(R.string.apply_host_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .wrapContentHeight(Alignment.CenterVertically),
+                    )
+                }
+            } else if (joinBar != null && joinActivity != null && applicationState != null) {
                 DearbyFloatingBar(onHeightChanged = { barHeight = it }) {
                     JoinBar(
                         activity = joinActivity,

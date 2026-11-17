@@ -414,6 +414,7 @@
     <string name="apply_join_approval">참여 신청</string>
     <string name="apply_upcoming">모집 예정</string>
     <string name="apply_closed">모집 마감</string>
+    <string name="apply_host_note">내가 관리하는 활동이에요. 신청자 관리는 웹에서 해요</string>
     <string name="apply_status_pending">승인 대기 중</string>
     <string name="apply_status_approved">참여 확정</string>
     <string name="apply_status_rejected">참여하지 못했어요</string>
