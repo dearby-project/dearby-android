@@ -9,6 +9,10 @@
         android:required="false" />
     <!-- 푸시 알림(Android 13+). 알림이 필요한 동작("열리면 알림"을 처음 걸 때) 바로 뒤에 묻는다(README "푸시") -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 행사 진행 중 알림(README "행사 진행 중 알림"): Android 16의 진행 상황 중심 알림(Live Updates)으로 올려 달라고 요청한다 -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- 같은 알림을 항목 경계 시각에 맞춰 고친다. 사용자가 허용하지 않았으면(Android 14+ 기본) 시스템이 조금 미루는 알람을 쓴다 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <!-- 백업 규칙: 로그인 토큰을 둔 secure.xml을 백업 · 기기 이전에서 뺀다(API 31 이상 dataExtractionRules, 30 이하 fullBackupContent) -->
     <application
@@ -85,6 +89,14 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="io.wid.dearby.action.STAGE_ANSWER" />
+            </intent-filter>
+        </receiver>
+        <!-- 행사 진행 중 알림의 경계 알람(이 앱의 AlarmManager만 보낸다) -->
+        <receiver
+            android:name=".app.LiveEventReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="io.wid.dearby.action.LIVE_EVENT_TICK" />
             </intent-filter>
         </receiver>
         <!-- FCM 받기: 서버는 Android에 data 메시지만 보내고 앱이 시스템 알림을 그린다(서버 notification.md "페이로드") -->

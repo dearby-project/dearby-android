@@ -7,11 +7,21 @@ import android.content.res.AssetManager
 import android.os.Bundle
 import android.os.Process
 import androidx.core.content.edit
+import io.wid.dearby.entities.activity.ActivityMoment
+import io.wid.dearby.entities.activity.ActivityPlace
 import io.wid.dearby.entities.notification.OCCURRENCE_CANCELLED
 import io.wid.dearby.entities.notification.OCCURRENCE_SKIPPED
+import io.wid.dearby.entities.timetable.DayTime
+import io.wid.dearby.entities.timetable.TimetableBlock
+import io.wid.dearby.entities.timetable.TimetableEntry
+import io.wid.dearby.entities.timetable.TimetableItem
+import io.wid.dearby.entities.timetable.TodayCard
+import io.wid.dearby.entities.timetable.TodayCards
 import io.wid.dearby.features.push.PushNotifications
 import io.wid.dearby.shared.lib.EmailLinkAuth
 import io.wid.dearby.shared.lib.EmailLinkSession
+import io.wid.dearby.shared.lib.SeoulZone
+import io.wid.dearby.shared.lib.clockText
 import io.wid.dearby.shared.storage.SecureStorage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -29,6 +39,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 // Debug 빌드에만 있는 화면 확인용 가짜 데이터(README "가짜 데이터로 화면 보기"). 켜면 로그인한 것처럼 시작하고 서버 요청을 하나도
@@ -53,7 +64,11 @@ internal fun debugStorage(app: Application, real: SecureStorage): SecureStorage 
 internal fun debugHttpClient(app: Application): OkHttpClient =
     if (prefs(app).getBoolean("on", false)) {
         OkHttpClient.Builder()
-            .addInterceptor(FakeServer(app.assets, prefs(app).getString("scenario", null)))
+            .addInterceptor(
+                FakeServer(app.assets, prefs(app).getString("scenario", null)) {
+                    prefs(app).getString("live", null)
+                },
+            )
             .build()
     } else {
         OkHttpClient()
@@ -88,6 +103,15 @@ class FakeModeActivity : Activity() {
             finish()
             return
         }
+        // 행사 진행 중 알림 확인: --es live before|live|soon|ended|off 로 지금 시각에 맞춘 오늘 카드를 넣는다(README "행사 진행 중 알림")
+        intent.getStringExtra("live")?.let {
+            val live = (application as DearbyApplication).graph.liveEvent
+            val sample = sampleToday(it)
+            prefs(this).edit(commit = true) { putString("live", it.takeIf { sample != null }) }
+            sample?.let(live::update) ?: live.clear()
+            finish()
+            return
+        }
         prefs(this).edit(commit = true) {
             putBoolean("on", intent.getBooleanExtra("on", true))
             putString("scenario", intent.getStringExtra("scenario"))
@@ -95,6 +119,72 @@ class FakeModeActivity : Activity() {
         finishAndRemoveTask()
         Process.killProcess(Process.myPid())
     }
+}
+
+// 테크 컨퍼런스(cccc…)의 오늘: 키노트 → 세션 → 고를 시간대 → 점심 → 세션. [kind]에 따라 지금이 어디쯤인지 옮긴다
+private fun sampleToday(kind: String): TodayCards? {
+    val now = LocalDateTime.now(SeoulZone).withSecond(0).withNano(0)
+    val first = when (kind) {
+        "before" -> now.plusMinutes(40)
+
+        "live" -> now.minusMinutes(60)
+
+        // 1분 뒤 다음 줄로 넘어간다(경계 알람 확인)
+        "soon" -> now.minusMinutes(99)
+
+        "ended" -> now.minusMinutes(241)
+
+        else -> return null
+    }
+    fun moment(at: LocalDateTime) = ActivityMoment(at.toLocalDate(), at.toLocalTime())
+    fun dayTime(at: LocalDateTime) = DayTime(0, at.toLocalTime().clockText())
+    val plan = listOf(
+        Triple(0L, 40L, "오프닝 키노트"),
+        Triple(50L, 100L, "검색 품질을 숫자로 관리하기"),
+        Triple(110L, 150L, null),
+        Triple(150L, 200L, "점심"),
+        Triple(200L, 240L, "모바일 앱의 라이브 업데이트"),
+    )
+    val entries = plan.mapIndexed { index, (from, to, title) ->
+        val start = first.plusMinutes(from)
+        val end = first.plusMinutes(to)
+        val item = title?.let {
+            TimetableItem(
+                id = "7f000000-0000-4000-8000-00000000010$index",
+                kind = if (it == "점심") "BREAK" else "ITEM",
+                title = it,
+                start = dayTime(start),
+                end = dayTime(end),
+                place = ActivityPlace(
+                    name = if (index ==
+                        0
+                    ) {
+                        "1홀"
+                    } else {
+                        "2홀"
+                    },
+                ).takeIf { _ -> it != "점심" },
+            )
+        }
+        TimetableEntry(
+            type = if (item == null) "CHOICE" else "ITEM",
+            start = dayTime(start),
+            end = dayTime(end),
+            startAt = moment(start),
+            endAt = moment(end),
+            item = item,
+            count = if (item == null) 3 else null,
+        )
+    }
+    val block = TimetableBlock(
+        activityId = "cccc0000-0000-4000-8000-000000000001",
+        activityName = "테크 컨퍼런스 2026",
+        from = moment(first),
+        to = moment(first.plusMinutes(240)),
+        place = ActivityPlace(name = "코엑스 그랜드볼룸"),
+        entries = entries,
+    )
+    return TodayCards(now.toLocalDate().toString(), listOf(TodayCard(block, "LIVE")))
 }
 
 private fun sampleNotification(kind: String): Map<String, String> = when (kind) {
@@ -181,8 +271,12 @@ private class FakeSessionStorage(private val real: SecureStorage) : SecureStorag
 // [scenario]가 있으면 코드 상태를 처음 물을 때 한 번 "찍혔다"고 답한다(찍힘 알림 카드 확인용).
 // 찍기는 코드가 `bad`로 시작하면 못 쓰는 코드, `self`로 시작하면 내 QR, `blocked`로 시작하면 차단한 사람의 QR이다.
 // 받아 둔 명함 옮기기는 코드가 `fail`로 시작하면 400 GUEST_CLAIM_INVALID, `none`으로 시작하면 0장, 그 밖은 2장이다
-private class FakeServer(private val assets: AssetManager, private val scenario: String?) :
-    Interceptor {
+private class FakeServer(
+    private val assets: AssetManager,
+    private val scenario: String?,
+    // 행사 진행 중 알림 확인으로 넣은 오늘(--es live). 있으면 오늘 카드도 그것을 준다(앱이 앞에 와 새로 받아도 바뀌지 않게)
+    private val liveSample: () -> String?,
+) : Interceptor {
     private var polls = 0
     private var shareShown = false
 
@@ -504,7 +598,13 @@ private class FakeServer(private val assets: AssetManager, private val scenario:
 
             path.startsWith("/v1/timetable-picks/") -> "pick-result"
 
-            path == "/v1/timetables/me/today" -> "today"
+            path == "/v1/timetables/me/today" -> {
+                val sample = liveSample()?.let(::sampleToday)
+                if (sample != null) {
+                    return ok(request, Json.encodeToString(TodayCards.serializer(), sample))
+                }
+                "today"
+            }
 
             path == "/v1/timetables/me" -> "my-timetable"
 

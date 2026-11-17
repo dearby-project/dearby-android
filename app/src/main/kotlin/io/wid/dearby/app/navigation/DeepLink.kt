@@ -80,6 +80,12 @@ sealed interface DeepLink {
      */
     data class AffiliationLink(val link: String) : DeepLink
 
+    /**
+     * 행사 진행 중 알림을 눌렀다(README "행사 진행 중 알림"): 그 활동의 시간표 "내 일정". 주소가 아니라 알림 intent의 extra로 오고
+     * id는 UUID 모양만 받는다
+     */
+    data class MySchedule(val activityId: String) : DeepLink
+
     /** 아직 받는 화면이 없는 경로이거나 모양이 틀린 주소. 이동 없이 무시한다 */
     data object Unrecognized : DeepLink
 

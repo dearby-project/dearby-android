@@ -475,6 +475,19 @@ App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기
 - **알림**: `OCCURRENCE_CANCELLED`(회차 취소) · `OCCURRENCE_SKIPPED`(쉬는 날이 생김)는 목록 줄 · 시스템 알림 모두 그 활동 상세를 엽니다(`notificationTarget`의 기본 규칙). `CLUB_REQUEST_RESULT`는 승인이면 그 동아리의 조직 화면, 거절이면 설정 › 소속(내 요청 상태)을 엽니다. 선발 결과 묻기(`STAGE_QUESTION`)의 통과 · 탈락 버튼은 알림 data의 `passedStatusOptionId` · `failedStatusOptionId`를 남기고(옛 알림은 내 기록에서 같은 종류를 찾는다), 탈락 선택지가 없는 일정이면 탈락 버튼을 두지 않습니다.
 - 만들지 않은 것: 태그로 걸러 보기, 여러 날을 잇는 주간 격자(지금은 날마다 목록), 반복 일정의 회차별 날짜(첫 회차 기준 `startAt`), 시간표 알림.
 
+## 행사 진행 중 알림
+
+계약 02 "잠금 화면의 진행 중 표시"(2026-11-17 결정, iOS 라이브 액티비티에 해당). 홈의 "오늘" 카드와 같은 데이터(`GET /v1/timetables/me/today`)로 잠금 화면 · 알림 창에 진행 중 알림 하나를 띄웁니다(`features/liveevent`).
+
+- **내용**(`LiveEventText`): 제목은 활동 이름(일정 이름이 있으면 ` · 일정 이름`), 본문은 지금 항목과 장소(`지금 검색 품질을 숫자로 관리하기 · 2홀`, 시작 전에는 `15:05 오프닝 키노트 · 1홀`), 둘째 줄은 다음 항목과 시각(`다음 15:55 …`). 머리에는 `바뀐 일정` · `보강`(칸의 `changed` · `makeup`)과 크로노미터(`setUsesChronometer` · `setChronometerCountDown`)가 무엇까지인지(`시작까지` · `다음까지` · `끝까지`)를 붙입니다. 고를 시간대는 제목 대신 `고를 항목 n개`(계약 규칙). 시간표가 없는 칸은 시각과 장소만. 끝나면 `끝났어요`.
+- **모양**: Android 16(API 36)+는 `NotificationCompat.ProgressStyle`(내 일정 줄마다 칸, 일정 사이는 옅은 칸, 줄의 시작에 점, 지나간 마지막 경계까지 채움)과 Live Updates 승격 요청(`setRequestPromotedOngoing`, 매니페스트 `POST_PROMOTED_NOTIFICATIONS`)이라 상태 표시줄에 남은 시간 칩이 붙습니다. 그 아래는 같은 글의 일반 진행 중 알림(`BigTextStyle`). 채널은 `행사 진행 중`(기본 중요도: 낮음은 잠금 화면에서 숨으므로, 소리 · 진동 없음, 잠금 화면 공개).
+- **때**(`planLiveEvent`, 순수 함수): 그날 첫 일정 시작 1시간 전부터 마지막 일정이 끝날 때까지, 끝난 뒤 10분 동안 `끝났어요`(시스템 시간 제한 `setTimeoutAfter`로 사라짐). 서버의 `state` · `current` · `next`는 받은 순간의 값이라 쓰지 않고 칸의 `entries`(그날의 내 일정, `startAt` · `endAt`)와 `from` · `to`(서울 시각)로 지금을 다시 셉니다. 대상이 여럿이면 진행 중인 것, 가장 먼저 시작하는 것, 방금 끝난 것 순으로 하나. 취소한 회차와 시각을 모르는 칸은 뺍니다. 날짜가 바뀌면 띄우지 않습니다.
+- **고치는 때**: 앱이 앞에 올 때(`MainActivity.onResume` → `AppGraph.refreshToday`)와 홈에 올 때 오늘 카드를 받으면(`TodayStore`의 `onLoaded`) 기기(`SharedPreferences` `live_event`)에 두고 그립니다. 다음 경계(시작 1시간 전 · 항목의 시작 · 끝 · 끝난 뒤 10분)에 `AlarmManager`로 깨어나 둔 카드로 다시 그립니다(`app/LiveEventReceiver`, exported=false, 서버를 부르지 않음). 정확한 알람 권한(`SCHEDULE_EXACT_ALARM`, 앱이 묻지 않음)이 있으면 `setExactAndAllowWhileIdle`, 없으면 `setWindow`(Android 14+는 창이 10분까지 늘어남. 크로노미터는 알람과 상관없이 흐름). 서버 푸시로 고치지 않습니다: 시간표가 바뀌거나 회차가 취소되면 앱이 다음에 열릴 때 고칩니다(계약).
+- **끄는 곳**: 설정 › 알림의 `행사 당일 › 행사 진행 중 표시`(서버 `notification-settings`의 `eventInProgress`, 서버는 저장만 하고 기기마다 같게 둔다). 로그인할 때와 설정 화면에서 받거나 바꿀 때 기기에 두고, 꺼져 있거나 시스템 알림이 꺼져 있으면 띄우지 않습니다. 로그아웃하면 둔 카드와 알림 · 알람을 지웁니다.
+- **누르면**: 그 활동의 시간표 "내 일정"(`DeepLink.MySchedule` → `TimetableRoute(id, "MINE")`, 홈의 오늘 카드와 같음). 알림 intent의 extra로 오고 id는 UUID 모양만 받습니다.
+- **가짜 데이터**: `adb -s <에뮬레이터> shell am start -n io.wid.dearby/.app.FakeModeActivity --es live before|live|soon|ended|off`가 지금 시각에 맞춘 테크 컨퍼런스의 오늘(키노트 → 세션 → 고를 시간대 → 점심 → 세션)을 넣습니다(`soon`은 1분 뒤 다음 줄로 넘어가 경계 알람을 확인). 넣은 동안은 가짜 서버의 오늘 카드도 같은 것을 줍니다.
+- 만들지 않은 것: 서버 푸시로 고치기, 기기를 다시 켰을 때 알람 되살리기(앱을 열면 다시 예약), 정확한 알람 권한 묻기.
+
 ## 프로그램과 조직 화면
 
 활동 상세의 주최 줄과 서로를 잇는 안쪽 화면 둘입니다(시안 ⑤ ⑥ ⑦, 웹 [docs/flows/program.md](https://github.com/fixabley/dearby-web/blob/main/docs/flows/program.md)와 같은 흐름). 라우트는 `ProgramRoute(programId)` · `OrganizationRoute(organizationId)`로 탭 막대가 숨고, id가 UUID 모양이 아니면 요청 없이 "찾을 수 없는 …"입니다. 모두 로그인 없이 부르고 Bearer를 붙이지 않습니다. 화면 하나마다 ViewModel(`ProgramViewModel` · `OrganizationViewModel`)이 `StateFlow<UiState>`를 주고, 이어 받는 목록은 `shared/lib/PagedFeed`가 맡습니다.

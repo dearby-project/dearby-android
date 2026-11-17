@@ -11,6 +11,7 @@ private data class ReadBody(val read: Boolean)
 private data class SettingsPatch(
     val newRecruitment: Boolean? = null,
     val stageQuestion: Boolean? = null,
+    val eventInProgress: Boolean? = null,
 )
 
 @Serializable
@@ -49,9 +50,10 @@ class NotificationApi(private val api: ApiClient) {
     suspend fun updateSettings(
         newRecruitment: Boolean? = null,
         stageQuestion: Boolean? = null,
+        eventInProgress: Boolean? = null,
     ): NotificationSettings = api.patch(
         "/v1/notification-settings/me",
-        SettingsPatch(newRecruitment, stageQuestion),
+        SettingsPatch(newRecruitment, stageQuestion, eventInProgress),
     )
 
     /**
