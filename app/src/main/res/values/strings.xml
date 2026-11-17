@@ -958,8 +958,8 @@
     <string name="timetable_title">시간표</string>
     <string name="timetable_mine">내 일정</string>
     <string name="timetable_all">전체</string>
-    <string name="timetable_grid">격자</string>
-    <string name="timetable_list">목록</string>
+    <string name="timetable_grid">격자로 보기</string>
+    <string name="timetable_list">목록으로 보기</string>
     <string name="timetable_mine_note">공통 항목과 내 트랙, 내가 담은 항목만 보여요</string>
     <string name="timetable_not_chosen">아직 고르지 않았어요</string>
     <string name="timetable_choice_count">고를 항목 %1$d개</string>
@@ -1324,7 +1324,7 @@
     <string name="schedule_cal_due_title">과제 · %1$s</string>
     <string name="schedule_cal_spoken_schedule">일정 %1$d개</string>
     <string name="schedule_cal_spoken_deadline">과제 마감 %1$d개</string>
-    <string name="schedule_cal_view_calendar">달력</string>
-    <string name="schedule_cal_view_list">목록</string>
+    <string name="schedule_cal_view_calendar">달력으로 보기</string>
+    <string name="schedule_cal_view_list">목록으로 보기</string>
     <string name="schedule_cal_view_label">일정 보기</string>
 </resources>

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -59,7 +61,8 @@ import io.wid.dearby.shared.ui.DearbyBadgeKind
 import io.wid.dearby.shared.ui.DearbyCard
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyMintButton
-import io.wid.dearby.shared.ui.DearbySegmented
+import io.wid.dearby.shared.ui.DearbyViewOption
+import io.wid.dearby.shared.ui.DearbyViewToggle
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.mintFill
 import java.time.Instant
@@ -450,29 +453,36 @@ private fun ScheduleCard(
         val links = timeline.schedules.mapNotNull { schedule ->
             webUrlOrNull(schedule.onlineUrl)?.let { schedule.title to it }
         }
-        TimelineCard(title) {
+        TimelineCard(
+            title,
+            // 보기 전환(달력 · 목록): 내용은 같고 모양만 바뀌므로 제목 줄 오른쪽의 아이콘 단추다
+            trailing = if (calendar) {
+                {
+                    DearbyViewToggle(
+                        options = listOf(
+                            DearbyViewOption(
+                                ScheduleView.Calendar,
+                                Icons.Outlined.CalendarMonth,
+                                stringResource(R.string.schedule_cal_view_calendar),
+                            ),
+                            DearbyViewOption(
+                                ScheduleView.List,
+                                Icons.AutoMirrored.Outlined.FormatListBulleted,
+                                stringResource(R.string.schedule_cal_view_list),
+                            ),
+                        ),
+                        selected = view,
+                        onSelect = { view = it },
+                    )
+                }
+            } else {
+                null
+            },
+        ) {
             DearbyBadge(
                 stringResource(R.string.timeline_activity),
                 kind = DearbyBadgeKind.Mint,
             )
-            if (calendar) {
-                DearbySegmented(
-                    options = ScheduleView.entries,
-                    selected = view,
-                    onSelect = { view = it },
-                    label = {
-                        stringResource(
-                            if (it ==
-                                ScheduleView.Calendar
-                            ) {
-                                R.string.schedule_cal_view_calendar
-                            } else {
-                                R.string.schedule_cal_view_list
-                            },
-                        )
-                    },
-                )
-            }
             if (calendar && view == ScheduleView.Calendar) {
                 ScheduleMonthCalendar(timeline.schedules, holidays, deadlines, today)
             } else {
