@@ -50,6 +50,7 @@ import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
+import io.wid.dearby.entities.myactivity.MyActivityCardLabels
 import io.wid.dearby.entities.timetable.TodayCard
 import io.wid.dearby.features.liveevent.LiveEventNotifier
 import io.wid.dearby.features.liveevent.LiveEventState
@@ -72,6 +73,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 
 private const val PLACEHOLDER_ROWS = 3
 
@@ -123,7 +125,9 @@ fun HomeScreen(
     val today by remember { derivedStateOf { seoulToday(now.value) } }
     val listState = rememberLazyListState()
     val minePhaseLoaded = mineState.phase == ActivityFeedState.Phase.Loaded
-    val showQueue = !signedIn || (minePhaseLoaded && mineState.items.isEmpty())
+    // 계약 "맞춤 대기열의 자리": 오늘 · 지원 중 · 참가 중이 모두 비어 있을 때만 홈에도 보여 준다
+    val showQueue = !signedIn ||
+        (minePhaseLoaded && mineState.items.isEmpty() && todayCards.isEmpty())
     // 대기열 카드는 내 활동을 받은 뒤에 맨 위에 끼어든다. 목록은 보이던 첫 줄을 붙들어 끼어든 줄이 위로
     // 가려지므로, 아직 맨 위 근처면 맨 위로 되돌린다(아래로 내려가 읽는 중이면 건드리지 않는다)
     LaunchedEffect(showQueue) {
@@ -237,6 +241,8 @@ fun HomeScreen(
                         signedIn = signedIn,
                         state = mineState,
                         now = now,
+                        today = today,
+                        todayIds = todayCards.map { it.block.activityId }.toSet(),
                         onOpenAll = onOpenMyActivities,
                         onOpenActivity = onOpenActivity,
                         onRetry = { scope.launch { mine.refresh() } },
@@ -303,6 +309,8 @@ private fun LazyListScope.mineSection(
     signedIn: Boolean,
     state: MyActivitiesState,
     now: State<Instant>,
+    today: LocalDate,
+    todayIds: Set<String>,
     onOpenAll: () -> Unit,
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
@@ -333,15 +341,38 @@ private fun LazyListScope.mineSection(
                     )
                 }
             } else {
-                state.items.forEachIndexed { index, item ->
-                    item(key = "m:${item.activityId}") {
-                        if (index > 0) {
-                            HorizontalDivider(
-                                Modifier.padding(start = DearbySpacing.gutter + 76.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
+                // 지원 중(발표가 가까운 순) · 참가 중(오늘 카드에 나오지 않은 확정된 활동)을 활동마다 그림자 카드로(시안 14)
+                val applying = MyActivityCardLabels.applying(state.items)
+                val participating = MyActivityCardLabels.participating(state.items, todayIds)
+                if (applying.isNotEmpty()) {
+                    item(key = "m-applying-title") {
+                        HomeSectionHeader(
+                            stringResource(R.string.home_applying_title),
+                            stringResource(R.string.home_applying_sub),
+                        )
+                    }
+                    applying.forEach { item ->
+                        item(key = "m:${item.activityId}") {
+                            ApplyingCard(item, now.value, onClick = {
+                                onOpenActivity(item.activityId)
+                            })
+                        }
+                    }
+                }
+                if (participating.isNotEmpty()) {
+                    item(key = "m-participating-title") {
+                        HomeSectionHeader(stringResource(R.string.home_participating_title))
+                    }
+                    participating.forEach { item ->
+                        item(key = "m:${item.activityId}") {
+                            ParticipatingCard(
+                                item,
+                                state.tasks[item.activityId],
+                                today,
+                                now.value,
+                                onClick = { onOpenActivity(item.activityId) },
                             )
                         }
-                        MyActivityRow(item, now, onClick = { onOpenActivity(item.activityId) })
                     }
                 }
             }

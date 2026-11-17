@@ -1,0 +1,292 @@
+{
+ "items": [
+  {
+   "activityId": "86d00000-0000-4000-8000-000000000011",
+   "saveType": "APPLIED",
+   "trackIds": [],
+   "status": "SELECTING",
+   "selectionStatus": "REMAINING",
+   "currentStageId": "5a000012-0000-4000-8000-000000000012",
+   "next": {
+    "type": "SCHEDULE",
+    "scheduleId": "5a000012-0000-4000-8000-000000000012",
+    "at": {
+     "date": "{{D+3}}"
+    }
+   },
+   "date": "{{D+3}}",
+   "resolved": {
+    "schedules": [
+     {
+      "id": "5a000011-0000-4000-8000-000000000011",
+      "phase": "SELECTION",
+      "title": "서류",
+      "from": {
+       "date": "{{D-6}}"
+      },
+      "statusOptions": []
+     },
+     {
+      "id": "5a000012-0000-4000-8000-000000000012",
+      "phase": "SELECTION",
+      "title": "코딩테스트 발표",
+      "from": {
+       "date": "{{D+3}}"
+      },
+      "statusOptions": []
+     },
+     {
+      "id": "5a000013-0000-4000-8000-000000000013",
+      "phase": "SELECTION",
+      "title": "면접",
+      "from": {
+       "date": "{{D+9}}"
+      },
+      "statusOptions": []
+     }
+    ]
+   },
+   "approvalStatus": null,
+   "activity": {
+    "id": "86d00000-0000-4000-8000-000000000011",
+    "programId": "79c60000-0000-4000-8000-000000000011",
+    "name": "개발 부트캠프 14기",
+    "recruitment": {
+     "from": {
+      "date": "2026-11-01"
+     },
+     "to": {
+      "date": "2026-12-10"
+     }
+    },
+    "period": {
+     "from": {
+      "date": "2026-12-20",
+      "time": "10:00"
+     },
+     "to": {
+      "date": "2026-12-20",
+      "time": "18:00"
+     }
+    },
+    "place": {
+     "name": "코엑스 그랜드볼룸",
+     "address": "서울 강남구 영동대로 513",
+     "short": "서울 강남"
+    },
+    "recruitmentStatus": "CLOSED",
+    "program": {
+     "id": "79c60000-0000-4000-8000-000000000011",
+     "name": "개발",
+     "kind": "BOOTCAMP",
+     "description": "만드는 사람들이 모이는 하루",
+     "organization": {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "디어바이",
+      "initial": "디",
+      "ancestors": []
+     }
+    }
+   }
+  },
+  {
+   "activityId": "eeee0000-0000-4000-8000-000000000012",
+   "saveType": "APPLIED",
+   "trackIds": [],
+   "status": "SELECTING",
+   "selectionStatus": "REMAINING",
+   "currentStageId": null,
+   "date": "{{D+20}}",
+   "resolved": {
+    "schedules": []
+   },
+   "approvalStatus": "PENDING",
+   "activity": {
+    "id": "eeee0000-0000-4000-8000-000000000012",
+    "programId": "79c60000-0000-4000-8000-000000000012",
+    "name": "겨울 해커톤 2027",
+    "recruitment": {
+     "from": {
+      "date": "2026-11-01"
+     },
+     "to": {
+      "date": "2026-12-10"
+     }
+    },
+    "period": {
+     "from": {
+      "date": "2026-12-20",
+      "time": "10:00"
+     },
+     "to": {
+      "date": "2026-12-20",
+      "time": "18:00"
+     }
+    },
+    "place": {
+     "name": "코엑스 그랜드볼룸",
+     "address": "서울 강남구 영동대로 513",
+     "short": "서울 강남"
+    },
+    "recruitmentStatus": "CLOSED",
+    "program": {
+     "id": "79c60000-0000-4000-8000-000000000012",
+     "name": "겨울",
+     "kind": "HACKATHON",
+     "description": "만드는 사람들이 모이는 하루",
+     "organization": {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "디어바이",
+      "initial": "디",
+      "ancestors": []
+     }
+    }
+   }
+  },
+  {
+   "activityId": "86d00000-0000-4000-8000-000000000013",
+   "saveType": "APPLIED",
+   "trackIds": [],
+   "status": "PARTICIPATING",
+   "selectionStatus": "DONE",
+   "next": {
+    "type": "SCHEDULE",
+    "scheduleId": "5a000014-0000-4000-8000-000000000014",
+    "at": {
+     "date": "{{D+4}}",
+     "time": "22:00"
+    }
+   },
+   "date": "{{D+4}}",
+   "resolved": {
+    "schedules": [
+     {
+      "id": "5a000014-0000-4000-8000-000000000014",
+      "phase": "ACTIVITY",
+      "title": "정규 세션",
+      "from": {
+       "date": "{{D+4}}",
+       "time": "22:00"
+      },
+      "statusOptions": []
+     }
+    ]
+   },
+   "approvalStatus": null,
+   "activity": {
+    "id": "86d00000-0000-4000-8000-000000000013",
+    "programId": "79c60000-0000-4000-8000-000000000013",
+    "name": "데이터베이스 직접 구현 스터디 2기",
+    "recruitment": {
+     "from": {
+      "date": "2026-11-01"
+     },
+     "to": {
+      "date": "2026-12-10"
+     }
+    },
+    "period": {
+     "from": {
+      "date": "2026-12-20",
+      "time": "10:00"
+     },
+     "to": {
+      "date": "2026-12-20",
+      "time": "18:00"
+     }
+    },
+    "place": {
+     "name": "코엑스 그랜드볼룸",
+     "address": "서울 강남구 영동대로 513",
+     "short": "서울 강남"
+    },
+    "recruitmentStatus": "OPEN",
+    "program": {
+     "id": "79c60000-0000-4000-8000-000000000013",
+     "name": "데이터베이스",
+     "kind": "STUDY",
+     "description": "만드는 사람들이 모이는 하루",
+     "organization": {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "디어바이",
+      "initial": "디",
+      "ancestors": []
+     }
+    }
+   }
+  },
+  {
+   "activityId": "aaaa0000-0000-4000-8000-000000000014",
+   "saveType": "APPLIED",
+   "trackIds": [],
+   "status": "WAITING",
+   "selectionStatus": "DONE",
+   "next": {
+    "type": "SCHEDULE",
+    "scheduleId": "5a000015-0000-4000-8000-000000000015",
+    "at": {
+     "date": "{{D+37}}",
+     "time": "22:00"
+    }
+   },
+   "date": "{{D+37}}",
+   "resolved": {
+    "schedules": [
+     {
+      "id": "5a000015-0000-4000-8000-000000000015",
+      "phase": "ACTIVITY",
+      "title": "입과식",
+      "from": {
+       "date": "{{D+37}}",
+       "time": "22:00"
+      },
+      "statusOptions": []
+     }
+    ]
+   },
+   "approvalStatus": null,
+   "activity": {
+    "id": "aaaa0000-0000-4000-8000-000000000014",
+    "programId": "79c60000-0000-4000-8000-000000000014",
+    "name": "SSAFY 15기",
+    "recruitment": {
+     "from": {
+      "date": "2026-11-01"
+     },
+     "to": {
+      "date": "2026-12-10"
+     }
+    },
+    "period": {
+     "from": {
+      "date": "2026-12-20",
+      "time": "10:00"
+     },
+     "to": {
+      "date": "2026-12-20",
+      "time": "18:00"
+     }
+    },
+    "place": {
+     "name": "코엑스 그랜드볼룸",
+     "address": "서울 강남구 영동대로 513",
+     "short": "서울 강남"
+    },
+    "recruitmentStatus": "OPEN",
+    "program": {
+     "id": "79c60000-0000-4000-8000-000000000014",
+     "name": "SSAFY",
+     "kind": "BOOTCAMP",
+     "description": "만드는 사람들이 모이는 하루",
+     "organization": {
+      "id": "08580000-0000-4000-8000-000000000001",
+      "name": "삼성",
+      "initial": "디",
+      "ancestors": []
+     }
+    }
+   }
+  }
+ ],
+ "totalCount": 4
+}
