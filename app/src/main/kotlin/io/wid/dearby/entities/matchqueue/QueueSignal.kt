@@ -4,12 +4,12 @@ import java.time.Duration
 
 /**
  * 맞춤 대기열이 서버에 남기는 반응(서버 recommendation.md "신호"). 활동 id 기준이다.
- * 직접 누르는 것은 [LIKE] · [DISMISS] · [LESS_FIELD] · [HIDE_PROGRAM] · [INELIGIBLE], 화면이 저절로 남기는 것은
+ * 직접 누르는 것은 [BOOKMARK](찜) · [DISMISS] · [LESS_FIELD] · [HIDE_PROGRAM] · [INELIGIBLE], 화면이 저절로 남기는 것은
  * [COMPLETE] · [SKIP_EARLY] · [OPEN_DETAIL]이다
  */
 enum class QueueSignal(val code: String) {
-    /** 관심 있어요(다시 누르면 `DELETE kind=LIKE`) */
-    LIKE("LIKE"),
+    /** 찜(`PUT /v1/bookmarks/{activityId}`, 다시 누르면 `DELETE`). 신호 API로 보내지 않는다 */
+    BOOKMARK("BOOKMARK"),
 
     /** 관심 없어요 */
     DISMISS("DISMISS"),

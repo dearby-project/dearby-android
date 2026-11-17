@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.AddCircle
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -95,7 +95,7 @@ fun SaveActions(
                             R.string.activity_save_applied
 
                     SaveType.Bookmarked ->
-                        Icons.Filled.Favorite to
+                        Icons.Filled.Bookmark to
                             R.string.activity_save_bookmarked
 
                     else -> Icons.Outlined.AddCircle to R.string.activity_save_add
@@ -127,7 +127,7 @@ fun SaveActions(
                         ) { pick(SaveType.Applied) }
                     }
                     Choice(
-                        Icons.Outlined.FavoriteBorder,
+                        Icons.Outlined.BookmarkBorder,
                         R.string.activity_save_bookmark,
                         R.string.activity_save_bookmark_hint,
                         saved == SaveType.Bookmarked,

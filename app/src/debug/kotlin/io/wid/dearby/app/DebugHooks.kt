@@ -322,7 +322,7 @@ private class FakeServer(
         val url = request.url
         val path = url.encodedPath
         if (path.startsWith("/v1/discover/queue") || path == "/v1/me/recommendation-signals" ||
-            path == "/v1/me/liked-activities"
+            path.startsWith("/v1/bookmarks/")
         ) {
             return queue.handle(request)
         }

@@ -101,6 +101,8 @@ fun LazyListScope.activityFeedItems(
     below: (@Composable (ActivitySummary) -> Unit)? = null,
     /** false면 날짜 소제목 없이 서버 순서대로 그리고 줄에 날짜를 쓴다(발견, 웹과 같다) */
     dayHeaders: Boolean = true,
+    /** 줄을 감싼다(찜한 활동의 밀어서 찜 취소). 줄을 넣고 빼는 움직임을 위해 받은 modifier를 감싸는 쪽에 건다 */
+    rowWrapper: (@Composable (ActivitySummary, Modifier, @Composable () -> Unit) -> Unit)? = null,
 ) {
     when (state.phase) {
         ActivityFeedState.Phase.Loaded -> {
@@ -130,11 +132,18 @@ fun LazyListScope.activityFeedItems(
                                 color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
-                        ActivityRow(
-                            activity,
-                            onClick = { onOpenActivity(activity.id) },
-                            showDate = !dayHeaders,
-                        )
+                        val row: @Composable () -> Unit = {
+                            ActivityRow(
+                                activity,
+                                onClick = { onOpenActivity(activity.id) },
+                                showDate = !dayHeaders,
+                            )
+                        }
+                        if (rowWrapper != null) {
+                            rowWrapper(activity, Modifier.animateItem(), row)
+                        } else {
+                            row()
+                        }
                         below?.invoke(activity)
                         // 목록 끝 행이 나타나면 다음 쪽을 이어 받는다
                         if (limit == null && activity.id == lastId) {

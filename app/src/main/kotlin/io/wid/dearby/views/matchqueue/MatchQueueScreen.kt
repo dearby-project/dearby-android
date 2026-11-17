@@ -23,10 +23,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.CircularProgressIndicator
@@ -178,7 +178,7 @@ private fun QueueBody(
             val index = before?.let { b -> items.indexOfFirst { it.id == b } } ?: -1
             if (index >= 0 && pager.settledPage > index) {
                 val item = items[index]
-                if (!item.liked && quiet.add(item.id)) {
+                if (!item.bookmarked && quiet.add(item.id)) {
                     val early = SystemClock.elapsedRealtime() - shownAt <
                         QueueSignal.SKIP_EARLY_WITHIN.toMillis()
                     store.react(
@@ -220,11 +220,11 @@ private fun QueueBody(
     fun like(toggle: Boolean) {
         val item = current ?: return
         if (leavingId != null) return
-        if (item.liked) {
-            if (toggle) store.unlike(item.id)
+        if (item.bookmarked) {
+            if (toggle) store.unbookmark(item.id)
         } else {
             quiet.add(item.id)
-            store.react(item.id, QueueSignal.LIKE)
+            store.react(item.id, QueueSignal.BOOKMARK)
             go(1)
         }
     }
@@ -276,7 +276,7 @@ private fun QueueBody(
                             R.string.queue_end_title
                         },
                         sub = R.string.queue_end_sub,
-                        liked = items.filter { it.liked },
+                        bookmarked = items.filter { it.bookmarked },
                         onOpenActivity = onOpenActivity,
                     )
                 } else {
@@ -293,7 +293,7 @@ private fun QueueBody(
             }
             ActionRow(
                 ended = ended,
-                liked = current?.liked == true,
+                bookmarked = current?.bookmarked == true,
                 refilling = state.refilling,
                 refillFailed = state.refillFailed,
                 onDismiss = { leave(QueueSignal.DISMISS) },
@@ -471,11 +471,11 @@ private fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-// 행동 줄: 카드 단계는 관심 없음 · 건너뛰기 · 관심 있어요(하트), 끝 화면은 더 받기 · 홈으로. 더 받기는 늘 누를 수 있다(받는 동안만 막는다)
+// 행동 줄: 카드 단계는 관심 없음 · 건너뛰기 · 찜(북마크), 끝 화면은 더 받기 · 홈으로. 더 받기는 늘 누를 수 있다(받는 동안만 막는다)
 @Composable
 private fun ActionRow(
     ended: Boolean,
-    liked: Boolean,
+    bookmarked: Boolean,
     refilling: Boolean,
     refillFailed: Boolean,
     onDismiss: () -> Unit,
@@ -484,7 +484,7 @@ private fun ActionRow(
     onRefill: () -> Unit,
     onHome: () -> Unit,
 ) {
-    val likedState = stringResource(R.string.queue_liked_state)
+    val bookmarkedState = stringResource(R.string.queue_bookmarked_state)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter).padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -512,10 +512,12 @@ private fun ActionRow(
                 Modifier.weight(1f),
             )
             FilledAction(
-                R.string.queue_like,
-                if (liked) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                R.string.queue_bookmark,
+                if (bookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                 onLike,
-                Modifier.weight(1f).semantics { if (liked) stateDescription = likedState },
+                Modifier.weight(1f).semantics {
+                    if (bookmarked) stateDescription = bookmarkedState
+                },
             )
         }
     }
