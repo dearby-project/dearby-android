@@ -48,12 +48,12 @@ import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramCoverThumbnail
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.ui.DearbyBadge
-import io.wid.dearby.shared.ui.DearbyCard
 import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.LogoTile
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
+import io.wid.dearby.shared.ui.cardFill
 import java.time.Instant
 import java.time.LocalDate
 
@@ -167,11 +167,20 @@ internal fun ParticipatingCard(
     }
 }
 
-/** 카드 틀(시안 23): 그림자 면, 안쪽 14, 카드 전체가 하나의 버튼(화면 읽기는 [spoken] 한 덩어리) */
+/**
+ * 카드 틀(시안 23): 그림자 없이 평평한 면과 얇은 테두리(앱의 구분선 색 `outlineVariant`, 2026-11-17 결정 "그림자 · 유리 없이 평평한 면 + 얇은 테두리"),
+ * 안쪽 14, 카드 전체가 하나의 버튼(화면 읽기는 [spoken] 한 덩어리)
+ */
 @Composable
 internal fun CardFrame(onClick: () -> Unit, spoken: String, content: @Composable () -> Unit) {
-    DearbyCard(
-        Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter, vertical = 5.dp),
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(
+            horizontal = DearbySpacing.gutter,
+            vertical = 5.dp,
+        ),
+        shape = MaterialTheme.shapes.medium,
+        color = cardFill(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             Modifier.fillMaxWidth()
