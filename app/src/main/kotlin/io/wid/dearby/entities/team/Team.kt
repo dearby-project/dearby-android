@@ -2,6 +2,7 @@ package io.wid.dearby.entities.team
 
 import io.wid.dearby.entities.activity.ActivityRange
 import io.wid.dearby.entities.application.ApplicationAnswer
+import io.wid.dearby.entities.profile.Contact
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.ApiException
 import io.wid.dearby.shared.lib.isUuid
@@ -53,7 +54,10 @@ fun teamSizeText(min: Int?, max: Int?): String? = when {
     else -> null
 }
 
-/** 팀원(늘 보이는 것만. 연락처는 팀 응답에 없다) */
+/**
+ * 팀원. [contacts] · [receivedCardId]는 지원 전 팀을 그 팀원이 볼 때 나를 뺀 팀원에게만 실린다(서버 team.md "팀원의 연락처", #279):
+ * 그 팀원의 공개 연락처와 내게 건넨 명함의 연락처, 그 팀원이 내게 건넨 명함. 실리지 않으면 null
+ */
 @Serializable
 data class TeamMember(
     val userId: String,
@@ -61,6 +65,8 @@ data class TeamMember(
     val name: String? = null,
     val imageUrl: String? = null,
     val leader: Boolean = false,
+    val contacts: List<Contact>? = null,
+    val receivedCardId: String? = null,
 ) {
     val displayName: String get() = name ?: handle ?: "알 수 없는 사람"
 }

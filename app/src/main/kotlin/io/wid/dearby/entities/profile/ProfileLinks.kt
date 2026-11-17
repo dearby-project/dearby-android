@@ -80,7 +80,21 @@ fun ProfileContent.linkGroups(): List<Pair<LinkGroup, List<LinkItem>>> {
 }
 
 /** 이메일 · 전화 줄(응답의 순서대로). 값이 비었으면 뺀다 */
-fun ProfileContent.contactLines(): List<ContactLine> = contacts.mapNotNull { contact ->
+fun ProfileContent.contactLines(): List<ContactLine> = contacts.contactLines()
+
+/** 연락처 목록만 있을 때(팀원의 연락처 등)의 로고 칸: 디스코드 · LINE · WhatsApp · Instagram(서비스 순서). 주소를 만들 수 없으면 뺀다 */
+fun List<Contact>.contactLinkItems(): List<LinkItem> {
+    val byKind = linkedMapOf<ServiceKind, LinkItem>()
+    for (contact in this) {
+        val kind = contactKind(contact.type) ?: continue
+        val href = contactHref(kind, contact) ?: continue
+        byKind[kind] = LinkItem(kind, kind.action, href)
+    }
+    return ServiceKind.entries.mapNotNull(byKind::get)
+}
+
+/** 연락처 목록의 이메일 · 전화 줄(목록의 순서대로). 값이 비었으면 뺀다 */
+fun List<Contact>.contactLines(): List<ContactLine> = mapNotNull { contact ->
     val value = contact.value?.trim()?.takeIf(String::isNotEmpty) ?: return@mapNotNull null
     when (contact.type) {
         "email" -> ContactLine(LineKind.Email, value, "mailto:" + encode(value).replace("%40", "@"))

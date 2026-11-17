@@ -53,6 +53,7 @@ import io.wid.dearby.entities.application.ApplicationApi
 import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.card.ReceivedCard
 import io.wid.dearby.entities.profile.ui.Avatar
+import io.wid.dearby.entities.profile.ui.ContactList
 import io.wid.dearby.entities.team.Team
 import io.wid.dearby.entities.team.TeamMember
 import io.wid.dearby.entities.team.TeamState
@@ -99,6 +100,8 @@ fun TeamScreen(
     applications: ApplicationApi,
     onOpenReceived: (String) -> Unit,
     onOpenProfile: (String) -> Unit,
+    /** QR 탭(명함 주고받기) */
+    onOpenQr: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -204,11 +207,11 @@ fun TeamScreen(
                         canManage = leader && team.editable && member.userId != userId,
                         enabled = !state.working,
                         onOpen = {
-                            val card = received.firstOrNull {
+                            val card = member.receivedCardId ?: received.firstOrNull {
                                 it.profile.handle.equals(member.handle, true)
-                            }
+                            }?.id
                             when {
-                                card != null -> onOpenReceived(card.id)
+                                card != null -> onOpenReceived(card)
                                 member.handle != null -> onOpenProfile(member.handle)
                             }
                         },
@@ -221,6 +224,10 @@ fun TeamScreen(
                         },
                         onRemove = { removingId = member.userId },
                     )
+                    // 지원 전 팀은 나를 뺀 팀원의 연락처가 실린다(활동 안 · 호스트 팀은 null)
+                    if (member.userId != userId && member.contacts != null) {
+                        MemberContacts(member, show, onOpenQr)
+                    }
                 }
             }
             Text(
@@ -235,6 +242,12 @@ fun TeamScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
+            // 활동 안 · 호스트 팀은 연락처가 자동으로 공개되지 않아 명함 주고받기를 권한다
+            if (!team.preApply) {
+                TextButton(onClick = onOpenQr) {
+                    Text(stringResource(R.string.team_exchange_cards))
+                }
+            }
             if (leader && team.invitations.isNotEmpty()) {
                 DearbyGroupHeader(stringResource(R.string.team_pending))
                 DearbyGroup {
@@ -590,6 +603,41 @@ private fun MemberRow(
             }
         } else {
             Box(Modifier.padding(end = 12.dp))
+        }
+    }
+}
+
+/**
+ * 팀원 줄 아래의 연락처(서버 team.md "팀원의 연락처"): 공개 연락처와 내게 건넨 명함의 연락처. 그 팀원이 아직 명함을 건네지 않았으면
+ * 명함 주고받기를 권한다(QR 탭)
+ */
+@Composable
+private fun MemberContacts(
+    member: TeamMember,
+    showMessage: (String) -> Unit,
+    onOpenQr: () -> Unit,
+) {
+    val contacts = member.contacts.orEmpty()
+    Column(Modifier.fillMaxWidth().padding(start = 52.dp, end = 4.dp, bottom = 8.dp)) {
+        ContactList(contacts, showMessage)
+        if (contacts.isEmpty()) {
+            Text(
+                stringResource(R.string.team_contacts_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+            )
+        }
+        if (member.receivedCardId == null) {
+            Text(
+                stringResource(R.string.team_card_missing, member.displayName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 12.dp),
+            )
+            TextButton(onClick = onOpenQr) {
+                Text(stringResource(R.string.team_exchange_cards))
+            }
         }
     }
 }

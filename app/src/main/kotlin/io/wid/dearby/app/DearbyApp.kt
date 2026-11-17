@@ -848,6 +848,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenProfile = { handle ->
                                 navController.open(UserProfileRoute(handle), entry)
                             },
+                            onOpenQr = { navController.openTab(DearbyTab.Qr) },
                             onBack = { navController.back(entry) },
                         )
                     }
