@@ -74,6 +74,7 @@ import io.wid.dearby.widgets.activitylist.FeedSectionTitle
 import io.wid.dearby.widgets.activitylist.MyActivityRow
 import io.wid.dearby.widgets.activitylist.activityFeedItems
 import io.wid.dearby.widgets.matchqueue.MatchQueueCard
+import io.wid.dearby.widgets.notificationbell.NotificationBell
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -303,26 +304,6 @@ fun HomeScreen(
                     },
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun NotificationBell(unread: Int, onClick: () -> Unit) {
-    val label = if (unread > 0) {
-        stringResource(R.string.notifications_bell_unread, unread)
-    } else {
-        stringResource(R.string.notifications_title)
-    }
-    IconButton(onClick = onClick) {
-        BadgedBox(
-            badge = {
-                if (unread > 0) {
-                    Badge { Text(if (unread > 99) "99+" else unread.toString()) }
-                }
-            },
-        ) {
-            Icon(Icons.Outlined.Notifications, contentDescription = label)
         }
     }
 }
