@@ -56,7 +56,9 @@ private val Body = style(15, FontWeight.Normal, 24f) // 본문 15/400
 private val Caption = style(13, FontWeight.Normal, 18.2f) // 보조 13/400
 private val Control = style(13, FontWeight.SemiBold, 18.2f) // 컨트롤 라벨 13/600
 private val Badge = style(12, FontWeight.Bold, 12f) // 배지 12/700
-private val Micro = style(11, FontWeight.Normal, 13.2f) // 마이크로 11/400(굵게 쓸 곳은 fontWeight만 바꾼다)
+
+// 마이크로 12/400: 판단에 쓰는 라벨은 12sp 이상(2026-11-17 결정). 굵게 쓸 곳은 fontWeight만 바꾼다
+private val Micro = style(12, FontWeight.Normal, 14.4f)
 
 /**
  * | 웹 계층 | Material 3 칸 |
@@ -70,7 +72,7 @@ private val Micro = style(11, FontWeight.Normal, 13.2f) // 마이크로 11/400(�
  * | caption 보조 13/400 | bodySmall |
  * | caption 600 컨트롤 라벨 13/600 (작은 버튼 · 칩 · 탭 · 링크) | labelLarge · titleSmall |
  * | badge 배지 12/700 | labelMedium (탭 막대 라벨은 NavigationBar 기본 칸이 이것이라 Medium 굵기로 바꿔 12/500) |
- * | micro 마이크로 11/400 | labelSmall |
+ * | micro 마이크로 12/400 | labelSmall |
  */
 internal val DearbyTypography =
     Typography(

@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -173,15 +176,7 @@ internal fun ParticipatingCard(
  */
 @Composable
 internal fun CardFrame(onClick: () -> Unit, spoken: String, content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(
-            horizontal = DearbySpacing.gutter,
-            vertical = 5.dp,
-        ),
-        shape = MaterialTheme.shapes.medium,
-        color = cardFill(),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    CardSurface {
         Column(
             Modifier.fillMaxWidth()
                 .clickable(
@@ -195,6 +190,22 @@ internal fun CardFrame(onClick: () -> Unit, spoken: String, content: @Composable
         ) {
             content()
         }
+    }
+}
+
+/** 카드 면: 라이트는 흰 면(페이지 바탕은 옅은 회색), 다크는 한 단계 밝은 면, 얇은 테두리. 누르는 영역은 안쪽이 정한다 */
+@Composable
+internal fun CardSurface(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(
+            horizontal = DearbySpacing.gutter,
+            vertical = 5.dp,
+        ),
+        shape = MaterialTheme.shapes.medium,
+        color = cardFill(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        content()
     }
 }
 
@@ -288,13 +299,23 @@ internal fun OrgLine(program: Program, trailing: @Composable () -> Unit = {}) {
 
 @Composable
 internal fun CardTitle(name: String) {
-    Text(
-        name,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-    )
+    // 다른 화면(활동 상세 · 시간표)으로 가는 카드라 이름 끝에 chevron을 둔다
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            name,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+    }
 }
 
 // 승인 대기 알약: 선만(회색 테두리, 보조 글자)

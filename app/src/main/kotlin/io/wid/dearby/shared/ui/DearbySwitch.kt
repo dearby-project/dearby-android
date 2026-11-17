@@ -18,7 +18,7 @@ fun dearbySwitchColors(): SwitchColors {
         checkedThumbColor = OnTealFill,
         checkedBorderColor = Color.Transparent,
         checkedIconColor = TealFill,
-        uncheckedTrackColor = MaterialTheme.colorScheme.background,
+        uncheckedTrackColor = cardFill(),
         uncheckedBorderColor = muted,
         uncheckedThumbColor = muted,
     )

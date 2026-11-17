@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material3.CircularProgressIndicator
@@ -403,6 +407,13 @@ private fun AllList(
 @Composable
 private fun PickButton(item: TimetableItem, busy: Boolean, onClick: () -> Unit) {
     DearbyMintButton(onClick = onClick, enabled = !busy, mint = item.picked) {
+        // 담기는 북마크 모양(2026-11-17 결정: 하트는 "관심 있어요" 한 뜻만)
+        Icon(
+            if (item.picked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(6.dp))
         Text(
             stringResource(if (item.picked) R.string.timetable_picked else R.string.timetable_pick),
         )
@@ -631,6 +642,16 @@ private fun ItemSheet(
                         } else {
                             R.string.timetable_pick_full
                         }
+                        Icon(
+                            if (item.picked) {
+                                Icons.Filled.Bookmark
+                            } else {
+                                Icons.Outlined.BookmarkBorder
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
                         Text(stringResource(label))
                     }
                 } else {

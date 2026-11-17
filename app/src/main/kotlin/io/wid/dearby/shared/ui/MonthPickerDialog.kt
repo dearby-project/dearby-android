@@ -95,7 +95,7 @@ fun MonthPickerDialog(
                         for (m in rowStart + 1..rowStart + 3) {
                             val selected = shown == year && m == month
                             val description = stringResource(R.string.year_month_label, shown, m)
-                            val modifier = Modifier.weight(1f).height(44.dp)
+                            val modifier = Modifier.weight(1f).height(48.dp)
                                 .semantics {
                                     contentDescription = description
                                     role = Role.RadioButton

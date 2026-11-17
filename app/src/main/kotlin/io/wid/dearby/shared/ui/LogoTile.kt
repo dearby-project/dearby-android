@@ -77,7 +77,7 @@ fun LogoTile(
                 modifier = Modifier.fillMaxSize()
                     .then(
                         if (loaded) {
-                            Modifier.background(MaterialTheme.colorScheme.background)
+                            Modifier.background(cardFill())
                         } else {
                             Modifier
                         },

@@ -27,9 +27,11 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityChoices
 import io.wid.dearby.entities.activity.ActivityHead
 import io.wid.dearby.entities.activity.ActivityLabels
+import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.entities.program.ui.ProgramCover
 import io.wid.dearby.entities.program.ui.programKindIcon
+import io.wid.dearby.shared.lib.ddayWithWhat
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
@@ -129,7 +131,12 @@ private fun Badges(head: ActivityHead, now: Instant) {
         if (line != null && remaining != null) {
             Surface(shape = CircleShape, color = TealFill, contentColor = OnTealFill) {
                 Text(
-                    remaining,
+                    // 늘 `D-23 · 모집 마감`, 14일을 넘게 남았으면 날짜
+                    ddayWithWhat(
+                        remaining,
+                        if (head.status == RecruitmentStatus.Open) "모집 마감" else "모집 시작",
+                        now,
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         .semantics { contentDescription = line.spoken },

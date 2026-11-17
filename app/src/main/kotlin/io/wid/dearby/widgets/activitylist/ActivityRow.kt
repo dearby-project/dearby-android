@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -153,6 +156,7 @@ fun ActivityRow(
                         }
                 }
             }
+            RowChevron()
         }
     }
 }
@@ -200,5 +204,16 @@ private fun Bar(fraction: Float, height: Dp, color: Color) {
     Box(
         Modifier.fillMaxWidth(fraction).height(height)
             .background(color, MaterialTheme.shapes.extraSmall),
+    )
+}
+
+// 다른 화면(활동 상세)으로 가는 줄의 오른쪽 끝 chevron: 글 열과 같은 세로 가운데에 놓는다
+@Composable
+internal fun RowScope.RowChevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.alignBy { it.measuredHeight / 2 },
     )
 }

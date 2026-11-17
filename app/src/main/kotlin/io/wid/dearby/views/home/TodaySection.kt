@@ -25,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -144,58 +147,80 @@ private fun TodayCardView(
         time?.let { "오늘 $it" },
         place?.let { "장소 $it" },
     ).joinToString(", ")
-    CardFrame({ onOpenTimetable(block.activityId, false) }, spoken) {
-        CardBody(summary?.program, name, live = card.live) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                val trailing: @Composable () -> Unit = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (block.changed) OccurrenceMarkBadge(OccurrenceMark.Changed)
-                        if (block.makeup) {
-                            DearbyBadge(ScheduleChanges.MAKEUP, kind = DearbyBadgeKind.Mint)
+    // 카드 전체가 아니라 윗부분(종류 · 이름 · 시각 · 장소)만 그 활동의 내 일정으로 가는 버튼이다. 고르기와 잠금 화면 단추는 따로 눌린다
+    CardSurface {
+        Column(
+            Modifier.fillMaxWidth().padding(bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .clickable(
+                        onClickLabel = stringResource(R.string.activity_open_timetable),
+                        role = Role.Button,
+                    ) { onOpenTimetable(block.activityId, false) }
+                    .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp)
+                    .clearAndSetSemantics { contentDescription = spoken },
+            ) {
+                CardBody(summary?.program, name, live = card.live) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val trailing: @Composable () -> Unit = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (block.changed) OccurrenceMarkBadge(OccurrenceMark.Changed)
+                                if (block.makeup) {
+                                    DearbyBadge(ScheduleChanges.MAKEUP, kind = DearbyBadgeKind.Mint)
+                                }
+                            }
+                        }
+                        if (summary != null) {
+                            OrgLine(summary.program, trailing)
+                        } else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                trailing()
+                            }
+                        }
+                        CardTitle(name)
+                        time?.let { DearbyMetaLine(R.drawable.ic_meta_calendar, "오늘", it) }
+                        place?.let {
+                            DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
+                        }
+                        if (card.state == "ENDED") {
+                            Text(
+                                stringResource(R.string.home_today_ended),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
-                if (summary != null) {
-                    OrgLine(summary.program, trailing)
-                } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        trailing()
-                    }
-                }
-                CardTitle(name)
-                time?.let { DearbyMetaLine(R.drawable.ic_meta_calendar, "오늘", it) }
-                place?.let { DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it) }
-                if (card.state == "ENDED") {
-                    Text(
-                        stringResource(R.string.home_today_ended),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            }
+            if (card.current != null || card.next != null) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        thickness = 0.5.dp,
                     )
-                }
-            }
-        }
-        if (card.current != null || card.next != null) {
-            Column(
-                Modifier.fillMaxWidth().padding(top = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    thickness = 0.5.dp,
-                )
-                card.current?.let {
-                    NowLine(R.string.home_today_now, it, current = true) {
-                        onOpenTimetable(block.activityId, true)
+                    card.current?.let {
+                        NowLine(R.string.home_today_now, it, current = true) {
+                            onOpenTimetable(block.activityId, true)
+                        }
                     }
-                }
-                card.next?.let {
-                    NowLine(R.string.home_today_next, it, current = false) {
-                        onOpenTimetable(block.activityId, true)
+                    card.next?.let {
+                        NowLine(R.string.home_today_next, it, current = false) {
+                            onOpenTimetable(block.activityId, true)
+                        }
                     }
                 }
             }
+            if (!block.cancelled) {
+                Box(Modifier.padding(horizontal = 14.dp)) {
+                    PinRow(block.activityId, live, onPin, onOpenLiveSettings)
+                }
+            }
         }
-        if (!block.cancelled) PinRow(block.activityId, live, onPin, onOpenLiveSettings)
     }
 }
 

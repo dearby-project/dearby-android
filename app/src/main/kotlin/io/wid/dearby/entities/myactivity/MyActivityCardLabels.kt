@@ -7,6 +7,7 @@ import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.shared.lib.EndOfDay
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.StartOfDay
+import io.wid.dearby.shared.lib.ddayWithWhat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -74,7 +75,8 @@ object MyActivityCardLabels {
     private fun badgeAt(at: Instant, what: String, now: Instant): CardBadge? {
         val value = countdownText(now.epochSecond, at.epochSecond) ?: return null
         val spoken = if (value.startsWith("D-")) "${value.removePrefix("D-")}일 후" else value
-        return CardBadge("$value · $what", "$spoken $what")
+        // 늘 `D-n · 무엇`, 14일을 넘게 남았으면 날짜(`12월 24일 · 입과식`)
+        return CardBadge(ddayWithWhat(value, what, at, now), "$spoken $what")
     }
 
     /** 지원 중 카드의 배지 `D-3 · 발표`. 다음 일정이 없거나 이미 지났으면 null(앱 참여 승인 대기에는 다음 일정이 없다) */
