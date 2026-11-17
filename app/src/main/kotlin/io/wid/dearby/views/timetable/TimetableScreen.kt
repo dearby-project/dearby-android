@@ -22,10 +22,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EventNote
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -80,6 +82,8 @@ import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.DearbyViewOption
+import io.wid.dearby.shared.ui.DearbyViewToggle
 import io.wid.dearby.shared.ui.dearbySheetOutline
 import io.wid.dearby.shared.ui.rememberNow
 import kotlinx.coroutines.launch
@@ -128,6 +132,29 @@ fun TimetableScreen(model: TimetableViewModel, onBack: () -> Unit, modifier: Mod
         topBar = {
             TopAppBar(
                 title = { DearbyScreenTitle(stringResource(R.string.timetable_title)) },
+                // 보기 전환(격자 · 목록): 내용은 같고 모양만 바뀌므로 제목 줄 오른쪽의 아이콘 단추다. 전체를 볼 때 격자를 그릴 수 있으면 있다
+                actions = {
+                    if (state.gridAvailable &&
+                        (state.mode == TimetableMode.All || !state.participant)
+                    ) {
+                        DearbyViewToggle(
+                            options = listOf(
+                                DearbyViewOption(
+                                    TimetableView.Grid,
+                                    Icons.Outlined.GridView,
+                                    stringResource(R.string.timetable_grid),
+                                ),
+                                DearbyViewOption(
+                                    TimetableView.List,
+                                    Icons.AutoMirrored.Outlined.FormatListBulleted,
+                                    stringResource(R.string.timetable_list),
+                                ),
+                            ),
+                            selected = state.view,
+                            onSelect = model::setView,
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -227,7 +254,7 @@ fun TimetableScreen(model: TimetableViewModel, onBack: () -> Unit, modifier: Mod
     }
 }
 
-// 화면 머리: 활동 이름 · 날짜, 모드 전환(참가자만), 보기 전환(전체에서 격자를 그릴 수 있을 때), 날짜 칩(쪽이 여럿일 때)
+// 화면 머리: 활동 이름 · 날짜, 모드 전환(참가자만), 날짜 칩(쪽이 여럿일 때). 보기 전환(격자 · 목록)은 앱 막대의 아이콘 단추다
 @Composable
 private fun Header(state: TimetableUiState, today: LocalDate, model: TimetableViewModel) {
     val page = state.currentPage
@@ -271,24 +298,6 @@ private fun Header(state: TimetableUiState, today: LocalDate, model: TimetableVi
             )
         }
         if (state.mode == TimetableMode.All || !state.participant) {
-            if (state.gridAvailable) {
-                DearbySegmented(
-                    options = listOf(TimetableView.Grid, TimetableView.List),
-                    selected = state.view,
-                    onSelect = model::setView,
-                    label = {
-                        stringResource(
-                            if (it ==
-                                TimetableView.Grid
-                            ) {
-                                R.string.timetable_grid
-                            } else {
-                                R.string.timetable_list
-                            },
-                        )
-                    },
-                )
-            }
             if (state.pages.size > 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     itemsIndexed(state.pages) { index, p ->

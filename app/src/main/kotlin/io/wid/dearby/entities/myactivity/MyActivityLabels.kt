@@ -271,6 +271,8 @@ object MyActivityLabels {
     const val COMPLETION = "수료"
     const val RECORD = "기록"
     const val SELF_RECORDED = "본인이 기록함"
-    const val CONFIRMING = "확인 기다리는 중"
+
+    // 상태 줄은 64dp 열이라 짧게 쓴다(지난 활동 추가 화면에는 "확인 기다리는 중"으로 풀어 쓴다)
+    const val CONFIRMING = "확인 중"
     const val CONFIRM_REJECTED = "확인 거절됨"
 }
