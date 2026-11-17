@@ -6,6 +6,7 @@ import io.wid.dearby.entities.activity.ActivityFailure
 import io.wid.dearby.entities.activity.toActivityFailure
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.MyActivityDay
+import io.wid.dearby.entities.myactivity.StageQuestion
 import io.wid.dearby.entities.myactivity.groupedByDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -48,6 +49,23 @@ class MyActivityHistoryViewModel(private val api: MyActivityApi) : ViewModel() {
                 if (_uiState.value !is MyActivityHistoryUiState.Loaded) {
                     _uiState.value = MyActivityHistoryUiState.Failed(e.toActivityFailure())
                 }
+            }
+        }
+    }
+
+    /** 행 아래 선발 결과 질문의 답(true면 통과): 남기고 목록을 다시 받는다. 실패해도 조용하다(상세에서 다시 남길 수 있다) */
+    fun answer(question: StageQuestion, passed: Boolean) {
+        viewModelScope.launch {
+            try {
+                api.recordStage(
+                    question.scheduleId,
+                    if (passed) question.passedOptionId else question.failedOptionId,
+                )
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 상세에서 다시 남긴다
             }
         }
     }

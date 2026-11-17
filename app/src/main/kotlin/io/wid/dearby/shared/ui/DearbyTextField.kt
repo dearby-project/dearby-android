@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 /**
- * 시트의 입력 칸(웹 Field + Input): 채움 없이 바탕색, 모서리 12의 1dp 테두리, 글자 17/400(bodyLarge).
- * Material 3 OutlinedTextField 그대로라 라벨은 테두리 위로 올라가고 초점은 청록 2dp 선이다.
+ * 입력 칸(시안 `.search`): 옅은 트랙색(`--fill`) 면에 모서리 12, 테두리 없음, 글자 17/400(bodyLarge).
+ * Material 3 OutlinedTextField 그대로라 라벨은 위로 올라가고 초점은 청록 2dp 선, 오류는 오류색 선이다.
  * 색 · 모서리가 화면마다 달라지지 않게 시트의 입력 칸은 모두 이것을 쓴다
  */
 @Composable
@@ -53,15 +53,16 @@ fun DearbyTextField(
     )
 }
 
-/** 테두리 입력 칸 색: 면은 비우고(바탕색이 비친다) 테두리는 테두리색(웹 border), 초점은 청록 */
+/** 입력 칸 색: 면은 트랙색, 쉬는 상태의 테두리는 없고 초점은 청록 */
 @Composable
 fun dearbyOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = Color.Transparent,
-    unfocusedContainerColor = Color.Transparent,
-    errorContainerColor = Color.Transparent,
-    disabledContainerColor = Color.Transparent,
+    focusedContainerColor = trackFill(),
+    unfocusedContainerColor = trackFill(),
+    errorContainerColor = trackFill(),
+    disabledContainerColor = trackFill(),
     focusedBorderColor = MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    unfocusedBorderColor = Color.Transparent,
+    disabledBorderColor = Color.Transparent,
 )
 
 /** 묶음 카드 안에 놓는 입력 칸: 면도 밑줄도 없다(카드의 바탕색과 선이 칸을 감싼다. 웹 FieldGroup 안의 Input) */

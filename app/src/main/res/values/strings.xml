@@ -779,6 +779,10 @@
     <string name="timeline_online_link">%1$s 온라인 링크</string>
 
     <!-- 선발 결과 본인 기록(외부 활동, iOS와 같은 문구) -->
+    <string name="stage_question_title">%1$s 결과를 남겨 주세요</string>
+    <string name="stage_pass">통과</string>
+    <string name="stage_fail">탈락</string>
+    <string name="stage_unknown">아직 몰라요</string>
     <string name="stage_record_title">내 기록</string>
     <string name="stage_record_note">결과는 내가 남겨요. 주최 측이 확인한 것은 아니에요</string>
     <string name="stage_record_passed">합격</string>

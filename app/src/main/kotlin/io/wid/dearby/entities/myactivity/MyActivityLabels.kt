@@ -4,6 +4,7 @@ import io.wid.dearby.core.countdownText
 import io.wid.dearby.core.daysUntil
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.RecruitmentStatus
+import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.TrackLine
 import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.shared.lib.EndOfDay
@@ -29,6 +30,14 @@ data class NextLine(
     val value: String,
     val spoken: String,
     val emphasized: Boolean = true,
+)
+
+/** 선발 결과 묻기(시안 ㉖-b): 발표 시각이 지났는데 아직 결과를 남기지 않은 선발 단계. 통과 · 탈락 선택지 id를 함께 든다 */
+data class StageQuestion(
+    val scheduleId: String,
+    val title: String,
+    val passedOptionId: String,
+    val failedOptionId: String,
 )
 
 /**
@@ -191,6 +200,33 @@ object MyActivityLabels {
         MyActivityTrack.of(item, now)?.let { parts += it.spoken }
         return parts.joinToString(", ")
     }
+
+    /**
+     * 행 아래 선발 결과 질문. 선발 중이고 승인 대기가 아닌 활동의 지금 선발 단계가 발표 시각(날짜만 있으면 그날 18:00)을 지났고
+     * 내 결과가 없고 `PASSED` · `FAILED` 선택지가 모두 있을 때만 있다(그 밖의 상태 `OTHER`는 상세에서 고른다)
+     */
+    fun stageQuestion(item: MyActivity, now: Instant): StageQuestion? {
+        if (item.status != MyActivityStatus.Selecting ||
+            item.approvalStatus == ApprovalStatus.Pending ||
+            item.approvalStatus == ApprovalStatus.Rejected
+        ) {
+            return null
+        }
+        val stage = item.currentStageId?.let { id -> item.resolved.schedules.find { it.id == id } }
+            ?: return null
+        if (stage.phase != SchedulePhase.Selection || stage.record != null) return null
+        val passed = stage.statusOptions.firstOrNull { it.kind == "PASSED" } ?: return null
+        val failed = stage.statusOptions.firstOrNull { it.kind == "FAILED" } ?: return null
+        val at = stage.from ?: return null
+        val announced = LocalDateTime.of(
+            at.date,
+            at.time ?: ANNOUNCE_TIME,
+        ).atZone(SeoulZone).toInstant()
+        if (now.isBefore(announced)) return null
+        return StageQuestion(stage.id, stage.title, passed.id, failed.id)
+    }
+
+    private val ANNOUNCE_TIME: java.time.LocalTime = java.time.LocalTime.of(18, 0)
 
     private const val PROGRESS = "진행 중"
     const val COMPLETION = "수료"

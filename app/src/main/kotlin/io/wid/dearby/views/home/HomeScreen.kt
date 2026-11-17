@@ -55,6 +55,7 @@ import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityCardLabels
 import io.wid.dearby.entities.myactivity.MyActivityStatus
+import io.wid.dearby.entities.myactivity.StageQuestion
 import io.wid.dearby.entities.timetable.TodayCard
 import io.wid.dearby.features.liveevent.LiveEventNotifier
 import io.wid.dearby.features.liveevent.LiveEventState
@@ -146,6 +147,7 @@ fun HomeScreen(
     }
     val refreshFailed = stringResource(R.string.home_refresh_failed)
     val seeAllOpen = stringResource(R.string.home_open_see_all)
+    val stageFailed = stringResource(R.string.stage_record_failed_network)
 
     // 화면이 나타날 때: 처음이거나 실패했거나 오래됐을 때만 받는다(상세에서 돌아올 때마다 목록 순서가 바뀌지 않게)
     LaunchedEffect(Unit) {
@@ -276,6 +278,18 @@ fun HomeScreen(
                     onRetry = { scope.launch { mine.refresh() } },
                     hiddenIds = todayCards.map { it.block.activityId }.toSet(),
                     liveIds = todayCards.filter { it.live }.map { it.block.activityId }.toSet(),
+                    onAnswer = { question, passed ->
+                        scope.launch {
+                            val ok = mine.recordStage(
+                                question.scheduleId,
+                                if (passed) question.passedOptionId else question.failedOptionId,
+                            )
+                            if (!ok) {
+                                snackbar.currentSnackbarData?.dismiss()
+                                snackbar.showSnackbar(stageFailed)
+                            }
+                        }
+                    },
                 )
                 // 지원할 수 있는 활동: 처음 다섯 줄과 "모두 보기"(전체 목록 화면). 지금 모집 중인 목록은 홈에만 있다
                 item(key = "o-title") {
@@ -319,6 +333,7 @@ private fun LazyListScope.mineSection(
     onOpenAll: () -> Unit,
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
+    onAnswer: (StageQuestion, Boolean) -> Unit,
 ) {
     // 로그인했을 때만 `내 활동 ›`이 참여 이력으로 간다(로그아웃 상태는 갈 곳이 없다)
     item(key = "m-title") {
@@ -360,6 +375,7 @@ private fun LazyListScope.mineSection(
                             now,
                             onClick = { onOpenActivity(item.activityId) },
                             live = item.activityId in liveIds,
+                            onAnswer = onAnswer,
                             taskLine = state.tasks[item.activityId]
                                 ?.takeIf { item.isParticipating() }
                                 ?.let(MyActivityCardLabels::taskValue),
