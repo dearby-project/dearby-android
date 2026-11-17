@@ -2,6 +2,7 @@ package io.wid.dearby.entities.team
 
 import io.wid.dearby.entities.activity.ActivityRange
 import io.wid.dearby.entities.application.ApplicationAnswer
+import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.profile.Contact
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.ApiException
@@ -118,6 +119,11 @@ data class Team(
     val maxMembers: Int? = null,
     /** 지금 팀원이 팀을 고칠 수 있다(모집 마감 전 · 활동 안 팀 꾸리기 기간) */
     val editable: Boolean = false,
+    /**
+     * 바깥에서 지원하는 활동(수집한 활동)의 팀이다(서버 team.md "수집한 활동의 팀", #283). 앱으로 지원하지 않고 팀장이 팀의 기록
+     * (지원함 · 단계 결과)을 남기면 팀원 모두의 내 활동에 같은 기록이 담긴다. [status]는 늘 `FORMING`이다
+     */
+    val selfRecorded: Boolean = false,
 ) {
     val preApply: Boolean get() = origin == "PRE_APPLY"
     val forming: Boolean get() = status == "FORMING"
@@ -132,6 +138,23 @@ data class Team(
 
 @Serializable
 private data class TeamList(val items: List<Team> = emptyList())
+
+/**
+ * 팀 기록 결과(`PUT /v1/teams/{id}/record` · `…/stage-records`): [myActivity]는 팀장 자신의 내 활동, [appliedUserIds]는 남긴 사람,
+ * [skippedUserIds]는 남길 수 없어 건너뛴 팀원(지원함이 아님 · 그 단계가 그 사람의 구분에 없음 · 내 활동에서 뺌)
+ */
+@Serializable
+data class TeamRecordResult(
+    val myActivity: MyActivity,
+    val appliedUserIds: List<String> = emptyList(),
+    val skippedUserIds: List<String> = emptyList(),
+)
+
+@Serializable
+private data class TeamRecordBody(val trackIds: List<String>? = null)
+
+@Serializable
+private data class TeamStageBody(val scheduleId: String, val statusOptionId: String)
 
 @Serializable
 data class TeamInbox(
@@ -290,6 +313,26 @@ class TeamApi(private val api: ApiClient) {
 
     suspend fun cancelApplication(teamId: String): Team =
         api.decode(api.send("DELETE", "/v1/teams/${id(teamId)}/application"))
+
+    /** 수집한 활동의 팀: 팀장과 지금 팀원 모두의 기록을 지원함으로(팀장) */
+    suspend fun record(teamId: String, trackIds: List<String>?): TeamRecordResult =
+        api.put("/v1/teams/${id(teamId)}/record", TeamRecordBody(trackIds))
+
+    /** 수집한 활동의 팀: 선발 단계의 결과를 팀원 모두에게 남긴다(팀장) */
+    suspend fun recordStage(teamId: String, scheduleId: String, statusOptionId: String) =
+        api.put<TeamStageBody, TeamRecordResult>(
+            "/v1/teams/${id(teamId)}/stage-records",
+            TeamStageBody(id(scheduleId), id(statusOptionId)),
+        )
+
+    /** 수집한 활동의 팀: 선발 단계의 결과를 팀원 모두에게서 지운다(대기로, 팀장) */
+    suspend fun clearStage(teamId: String, scheduleId: String): TeamRecordResult = api.decode(
+        api.send(
+            "DELETE",
+            "/v1/teams/${id(teamId)}/stage-records",
+            query = mapOf("scheduleId" to id(scheduleId)),
+        ),
+    )
 
     // 서버가 준 id만 경로에 넣는다(경로 조각에 `/` 등이 들어가지 않게 글자를 본다)
     private fun id(value: String): String {
