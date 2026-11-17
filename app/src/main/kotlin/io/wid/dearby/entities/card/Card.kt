@@ -2,6 +2,7 @@ package io.wid.dearby.entities.card
 
 import io.wid.dearby.entities.category.CategoryRef
 import io.wid.dearby.entities.myactivity.Completion
+import io.wid.dearby.entities.myactivity.PersonalRecord
 import io.wid.dearby.entities.profile.Contact
 import io.wid.dearby.entities.profile.CurrentJob
 import io.wid.dearby.entities.profile.ProfileContent
@@ -96,13 +97,16 @@ data class CardProgram(val name: String? = null)
 
 /**
  * 명함에 담긴 활동 기록의 한 줄. [selfRecorded]는 주최 측이 승인한 신청이 아니라 본인이 남긴 기록이다.
- * [completion]은 수료 표시(서버 #266, 내 활동의 수료와 같은 모양)이고 수료가 아니면 null이다
+ * [completion]은 수료 표시(서버 #266, 내 활동의 수료와 같은 모양)이고 수료가 아니면 null이다.
+ * 목록에 없는 지난 활동의 개인 기록(`kind: PERSONAL`)은 [activity]가 null이고 값은 [personal]에 있다(서버 card-exchange.md)
  */
 @Serializable
 data class CardActivityEntry(
-    val activity: CardActivity,
+    val activity: CardActivity? = null,
     val selfRecorded: Boolean = false,
     val completion: Completion? = null,
+    val kind: String = "ACTIVITY",
+    val personal: PersonalRecord? = null,
 )
 
 /**

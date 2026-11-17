@@ -31,6 +31,7 @@ import io.wid.dearby.entities.myactivity.ProfileActivitiesStore
 import io.wid.dearby.entities.notification.NotificationApi
 import io.wid.dearby.entities.notification.NotificationStore
 import io.wid.dearby.entities.organization.OrganizationApi
+import io.wid.dearby.entities.pastrecord.PastRecordApi
 import io.wid.dearby.entities.profile.MyProfileStore
 import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.program.ProgramApi
@@ -182,6 +183,9 @@ class AppGraph(app: Application) {
     val myActivityApi = MyActivityApi(api)
     val myActivities = MyActivitiesStore(myActivityApi, scope, assignmentApi)
     val profileActivities = ProfileActivitiesStore(myActivityApi, scope)
+
+    // 지난 활동 추가의 등록 요청 · 개인 기록 고치기(내 활동 · 내 프로필 · 지난 활동 추가 화면). 화면마다 부르고 앱 범위에 쥐는 내용은 없다
+    val pastRecordApi = PastRecordApi(api)
 
     // 명함 탭: 내 명함 · QR 교환 · 받은 명함. 화면마다 ViewModel이 불러온다(앱 범위에 쥐는 내용이 없어 로그아웃 때 비울 것이 없다)
     val cardApi = CardApi(api)

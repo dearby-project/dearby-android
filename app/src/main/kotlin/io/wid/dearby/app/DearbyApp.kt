@@ -52,6 +52,7 @@ import io.wid.dearby.app.navigation.NotificationsRoute
 import io.wid.dearby.app.navigation.OpenActivitiesRoute
 import io.wid.dearby.app.navigation.OrganizationRoute
 import io.wid.dearby.app.navigation.ParticipantsRoute
+import io.wid.dearby.app.navigation.PastActivityAddRoute
 import io.wid.dearby.app.navigation.PermissionsRoute
 import io.wid.dearby.app.navigation.ProfileEditRoute
 import io.wid.dearby.app.navigation.ProfileRoute
@@ -100,6 +101,7 @@ import io.wid.dearby.views.openactivities.OpenActivitiesScreen
 import io.wid.dearby.views.organization.OrganizationScreen
 import io.wid.dearby.views.participants.ParticipantsScreen
 import io.wid.dearby.views.participants.ParticipantsViewModel
+import io.wid.dearby.views.pastrecord.PastActivityAddScreen
 import io.wid.dearby.views.profile.ProfileScreen
 import io.wid.dearby.views.profileedit.ProfileEditScreen
 import io.wid.dearby.views.program.ProgramScreen
@@ -465,11 +467,26 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     composable<MyActivityHistoryRoute> { entry ->
                         MyActivityHistoryScreen(
                             api = graph.myActivityApi,
+                            pastRecords = graph.pastRecordApi,
+                            organizations = graph.organizationApi,
+                            onAddPast = { navController.open(PastActivityAddRoute, entry) },
                             onOpenActivity = { id ->
                                 navController.open(ActivityDetailRoute(id), entry)
                             },
                             onOpenCalendar = {
                                 navController.open(CalendarSubscriptionRoute, entry)
+                            },
+                            onBack = { navController.back(entry) },
+                        )
+                    }
+                    composable<PastActivityAddRoute> { entry ->
+                        PastActivityAddScreen(
+                            activities = graph.activityApi,
+                            myActivities = graph.myActivityApi,
+                            past = graph.pastRecordApi,
+                            organizations = graph.organizationApi,
+                            onOpenActivity = { id ->
+                                navController.open(ActivityDetailRoute(id), entry)
                             },
                             onBack = { navController.back(entry) },
                         )
@@ -745,6 +762,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             profile = myProfile,
                             projects = myProjects,
                             activities = profileActivities,
+                            pastRecords = graph.pastRecordApi,
+                            organizations = graph.organizationApi,
+                            onAddPast = { navController.open(PastActivityAddRoute, entry) },
                             onSignIn = graph.signIn::open,
                             onCreateProfile = graph.onboarding::open,
                             onRetry = graph.onboarding::refresh,
@@ -963,6 +983,10 @@ private fun openNotificationTarget(navController: NavController, target: Notific
         is NotificationTarget.Organization -> navController.navigate(OrganizationRoute(target.id))
 
         NotificationTarget.Affiliations -> navController.navigate(AffiliationsRoute) {
+            launchSingleTop = true
+        }
+
+        NotificationTarget.PastActivityAdd -> navController.navigate(PastActivityAddRoute) {
             launchSingleTop = true
         }
 

@@ -215,7 +215,7 @@ class ReceivedCardViewModel(
             val activities = runCatching { myActivities.forProfile() }
                 .getOrElse { if (it is CancellationException) throw it else null }
             val places = activities?.let { all ->
-                (all.participating + all.past).map { it.meetingPlace() }
+                (all.participatingActivities + all.pastActivities).map { it.meetingPlace() }
             }
             _ui.update { it.copy(places = places ?: emptyList()) }
         }

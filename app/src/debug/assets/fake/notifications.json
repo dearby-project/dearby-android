@@ -1,151 +1,196 @@
 {
-  "items": [
-    {
-      "id": "a0000000-0000-4000-8000-0000000000d1",
-      "type": "NEW_RECRUITMENT",
-      "subject": "PM 부트캠프",
-      "message": "PM 부트캠프의 새 모집이 시작됐어요: SSAFY 15기",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": "aaaa0000-0000-4000-8000-000000000001",
-      "data": {
-        "followed": "PROGRAM",
-        "programId": "79c60000-0000-4000-8000-000000000008"
-      },
-      "createdAt": "{{TODAY}}T12:30:00+09:00",
-      "readAt": null
-    },
-    {
-      "id": "a0000000-0000-4000-8000-0000000000c1",
-      "type": "CLUB_REQUEST_RESULT",
-      "subject": "알고리즘 연구회",
-      "message": "알고리즘 연구회 동아리가 등록됐어요",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": null,
-      "data": {
-        "clubRequestId": "c1000000-0000-4000-8000-000000000001",
-        "result": "APPROVED",
-        "organizationId": "0d250000-0000-4000-8000-000000000004"
-      },
-      "createdAt": "{{TODAY}}T11:00:00+09:00",
-      "readAt": null
-    },
-    {
-      "id": "a0000000-0000-4000-8000-0000000000c2",
-      "type": "CLUB_REQUEST_RESULT",
-      "subject": "밴드 소리",
-      "message": "밴드 소리 동아리 등록 요청이 반려됐어요",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": null,
-      "data": {
-        "clubRequestId": "c1000000-0000-4000-8000-000000000002",
-        "result": "REJECTED"
-      },
-      "createdAt": "{{TODAY}}T10:30:00+09:00",
-      "readAt": null
-    },
-    {
-      "id": "a0000000-0000-4000-8000-0000000000b1",
-      "type": "OCCURRENCE_CANCELLED",
-      "subject": "알고리즘 스터디 12기",
-      "message": "알고리즘 스터디 12기 11월 21일 정규 세션 일정이 취소됐어요",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": "dddd0000-0000-4000-8000-000000000001",
-      "data": {
-        "scheduleId": "5d000000-0000-4000-8000-000000000001",
-        "date": "{{D+4}}"
-      },
-      "createdAt": "{{TODAY}}T10:12:00+09:00",
-      "readAt": null
-    },
-    {
-      "id": "a0000000-0000-4000-8000-0000000000b2",
-      "type": "OCCURRENCE_SKIPPED",
-      "subject": "알고리즘 스터디 12기",
-      "message": "알고리즘 스터디 12기 11월 20일부터 쉬는 날이 생겼어요",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": "dddd0000-0000-4000-8000-000000000001",
-      "data": {},
-      "createdAt": "{{TODAY}}T10:05:00+09:00",
-      "readAt": null
-    },
-    {
-      "id": "a0000000-0000-4000-8000-0000000000a1",
-      "type": "RECRUITMENT_OPENED",
-      "subject": "SSAFY 15기",
-      "message": "SSAFY 15기 모집이 시작됐어요. 지금 지원할 수 있어요",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": "aaaa0000-0000-4000-8000-000000000001",
-      "data": {},
-      "createdAt": "{{TODAY}}T09:00:12+09:00",
-      "readAt": null
-    },
-    {
-      "id": "a0000000-0000-4000-8000-0000000000a2",
-      "type": "CARD_EXCHANGED",
-      "subject": "김하늘",
-      "message": "김하늘님이 명함을 줬어요",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": null,
-      "data": {
-        "kind": "GIVEN",
-        "givenCardId": "3d06a2bf-0000-4000-8000-000000000001",
-        "receivedCardId": "3d06a2bf-0000-4000-8000-000000000001",
-        "handle": "haneul"
-      },
-      "createdAt": "{{TODAY}}T08:41:00+09:00",
-      "readAt": null
-    },
-    {
-      "id": "a0000000-0000-4000-8000-0000000000a3",
-      "type": "CARD_EXCHANGED",
-      "subject": "이도윤",
-      "message": "이도윤님이 내 명함을 받았어요",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": "86d00000-0000-4000-8000-000000000001",
-      "data": {
-        "kind": "RECEIVED",
-        "givenCardId": "3d06a2bf-0000-4000-8000-000000000002",
-        "handle": "doyun"
-      },
-      "createdAt": "{{D-1}}T19:58:49+09:00",
-      "readAt": null
-    },
-    {
-      "id": "a0000000-0000-4000-8000-0000000000a4",
-      "type": "CARD_EXCHANGED",
-      "subject": "가입하지 않은 사람",
-      "message": "가입하지 않은 사람이 내 명함을 받았어요",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": null,
-      "data": {
-        "kind": "RECEIVED",
-        "givenCardId": "3d06a2bf-0000-4000-8000-000000000003",
-        "guest": "true"
-      },
-      "createdAt": "{{D-1}}T14:02:00+09:00",
-      "readAt": "{{D-1}}T15:00:00+09:00"
-    },
-    {
-      "id": "a0000000-0000-4000-8000-0000000000a5",
-      "type": "RECRUITMENT_OPENED",
-      "subject": "테크 컨퍼런스 2026",
-      "message": "테크 컨퍼런스 2026 모집이 시작됐어요. 지금 지원할 수 있어요",
-      "iconUrl": null,
-      "thumbnailUrl": null,
-      "activityId": "86d00000-0000-4000-8000-000000000001",
-      "data": {},
-      "createdAt": "{{D-4}}T10:00:00+09:00",
-      "readAt": "{{D-4}}T11:00:00+09:00"
-    }
-  ],
-  "totalCount": 10
+ "items": [
+  {
+   "id": "a0000000-0000-4000-8000-0000000000d1",
+   "type": "CONFIRMATION_RESULT",
+   "subject": "디어바이 해커톤 2026",
+   "message": "디어바이 해커톤 2026 참여를 호스트가 확인했어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": "eeee0000-0000-4000-8000-000000000002",
+   "data": {
+    "result": "APPROVED",
+    "completed": "true"
+   },
+   "createdAt": "{{TODAY}}T11:40:00+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000d2",
+   "type": "PAST_ACTIVITY_REQUEST_RESULT",
+   "subject": "코드잇 해커톤 2024",
+   "message": "코드잇 해커톤 2024 요청이 활동에 이어졌어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": "86d00000-0000-4000-8000-000000000001",
+   "data": {
+    "pastActivityRequestId": "9b1f0000-0000-4000-8000-000000000001",
+    "result": "LINKED"
+   },
+   "createdAt": "{{TODAY}}T11:35:00+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000d3",
+   "type": "PAST_ACTIVITY_REQUEST_RESULT",
+   "subject": "동네 독서 모임",
+   "message": "동네 독서 모임 요청이 반려됐어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": null,
+   "data": {
+    "pastActivityRequestId": "9b1f0000-0000-4000-8000-000000000002",
+    "result": "REJECTED"
+   },
+   "createdAt": "{{TODAY}}T11:30:00+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000d1",
+   "type": "NEW_RECRUITMENT",
+   "subject": "PM 부트캠프",
+   "message": "PM 부트캠프의 새 모집이 시작됐어요: SSAFY 15기",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": "aaaa0000-0000-4000-8000-000000000001",
+   "data": {
+    "followed": "PROGRAM",
+    "programId": "79c60000-0000-4000-8000-000000000008"
+   },
+   "createdAt": "{{TODAY}}T12:30:00+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000c1",
+   "type": "CLUB_REQUEST_RESULT",
+   "subject": "알고리즘 연구회",
+   "message": "알고리즘 연구회 동아리가 등록됐어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": null,
+   "data": {
+    "clubRequestId": "c1000000-0000-4000-8000-000000000001",
+    "result": "APPROVED",
+    "organizationId": "0d250000-0000-4000-8000-000000000004"
+   },
+   "createdAt": "{{TODAY}}T11:00:00+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000c2",
+   "type": "CLUB_REQUEST_RESULT",
+   "subject": "밴드 소리",
+   "message": "밴드 소리 동아리 등록 요청이 반려됐어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": null,
+   "data": {
+    "clubRequestId": "c1000000-0000-4000-8000-000000000002",
+    "result": "REJECTED"
+   },
+   "createdAt": "{{TODAY}}T10:30:00+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000b1",
+   "type": "OCCURRENCE_CANCELLED",
+   "subject": "알고리즘 스터디 12기",
+   "message": "알고리즘 스터디 12기 11월 21일 정규 세션 일정이 취소됐어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": "dddd0000-0000-4000-8000-000000000001",
+   "data": {
+    "scheduleId": "5d000000-0000-4000-8000-000000000001",
+    "date": "{{D+4}}"
+   },
+   "createdAt": "{{TODAY}}T10:12:00+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000b2",
+   "type": "OCCURRENCE_SKIPPED",
+   "subject": "알고리즘 스터디 12기",
+   "message": "알고리즘 스터디 12기 11월 20일부터 쉬는 날이 생겼어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": "dddd0000-0000-4000-8000-000000000001",
+   "data": {},
+   "createdAt": "{{TODAY}}T10:05:00+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000a1",
+   "type": "RECRUITMENT_OPENED",
+   "subject": "SSAFY 15기",
+   "message": "SSAFY 15기 모집이 시작됐어요. 지금 지원할 수 있어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": "aaaa0000-0000-4000-8000-000000000001",
+   "data": {},
+   "createdAt": "{{TODAY}}T09:00:12+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000a2",
+   "type": "CARD_EXCHANGED",
+   "subject": "김하늘",
+   "message": "김하늘님이 명함을 줬어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": null,
+   "data": {
+    "kind": "GIVEN",
+    "givenCardId": "3d06a2bf-0000-4000-8000-000000000001",
+    "receivedCardId": "3d06a2bf-0000-4000-8000-000000000001",
+    "handle": "haneul"
+   },
+   "createdAt": "{{TODAY}}T08:41:00+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000a3",
+   "type": "CARD_EXCHANGED",
+   "subject": "이도윤",
+   "message": "이도윤님이 내 명함을 받았어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": "86d00000-0000-4000-8000-000000000001",
+   "data": {
+    "kind": "RECEIVED",
+    "givenCardId": "3d06a2bf-0000-4000-8000-000000000002",
+    "handle": "doyun"
+   },
+   "createdAt": "{{D-1}}T19:58:49+09:00",
+   "readAt": null
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000a4",
+   "type": "CARD_EXCHANGED",
+   "subject": "가입하지 않은 사람",
+   "message": "가입하지 않은 사람이 내 명함을 받았어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": null,
+   "data": {
+    "kind": "RECEIVED",
+    "givenCardId": "3d06a2bf-0000-4000-8000-000000000003",
+    "guest": "true"
+   },
+   "createdAt": "{{D-1}}T14:02:00+09:00",
+   "readAt": "{{D-1}}T15:00:00+09:00"
+  },
+  {
+   "id": "a0000000-0000-4000-8000-0000000000a5",
+   "type": "RECRUITMENT_OPENED",
+   "subject": "테크 컨퍼런스 2026",
+   "message": "테크 컨퍼런스 2026 모집이 시작됐어요. 지금 지원할 수 있어요",
+   "iconUrl": null,
+   "thumbnailUrl": null,
+   "activityId": "86d00000-0000-4000-8000-000000000001",
+   "data": {},
+   "createdAt": "{{D-4}}T10:00:00+09:00",
+   "readAt": "{{D-4}}T11:00:00+09:00"
+  }
+ ],
+ "totalCount": 13
 }

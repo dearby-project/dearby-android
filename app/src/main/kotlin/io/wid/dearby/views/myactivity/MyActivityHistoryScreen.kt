@@ -60,10 +60,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.MyActivityDay
 import io.wid.dearby.entities.myactivity.MyActivityLabels
+import io.wid.dearby.entities.myactivity.PersonalActivity
+import io.wid.dearby.entities.myactivity.PersonalRecord
 import io.wid.dearby.entities.myactivity.StageQuestion
+import io.wid.dearby.entities.organization.OrganizationApi
+import io.wid.dearby.entities.pastrecord.PastRecordApi
+import io.wid.dearby.features.pastrecord.PastRecordSheet
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyEmptyState
@@ -75,6 +81,7 @@ import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import io.wid.dearby.widgets.activitylist.MyActivityRow
+import io.wid.dearby.widgets.activitylist.PersonalActivityRow
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -89,6 +96,9 @@ import java.time.ZoneOffset
 @Composable
 fun MyActivityHistoryScreen(
     api: MyActivityApi,
+    pastRecords: PastRecordApi,
+    organizations: OrganizationApi,
+    onAddPast: () -> Unit,
     onOpenActivity: (String) -> Unit,
     onOpenCalendar: () -> Unit,
     onBack: () -> Unit,
@@ -96,6 +106,7 @@ fun MyActivityHistoryScreen(
 ) {
     val model = viewModel { MyActivityHistoryViewModel(api) }
     val state by model.uiState.collectAsState()
+    var editing by remember { mutableStateOf<PersonalRecord?>(null) }
     // 화면이 다시 보일 때마다(상세에서 돌아올 때 포함) 다시 받는다
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -112,9 +123,21 @@ fun MyActivityHistoryScreen(
         onOpenActivity = onOpenActivity,
         onOpenCalendar = onOpenCalendar,
         onAnswer = model::answer,
+        onAddPast = onAddPast,
+        onEditPast = { editing = it },
         onBack = onBack,
         modifier = modifier,
     )
+    // 개인 기록(목록에 없는 지난 활동)을 누르면 고치기 시트. 저장 · 지우기가 끝나면 이력을 다시 받는다
+    editing?.let { record ->
+        PastRecordSheet(
+            original = record,
+            api = pastRecords,
+            organizations = organizations,
+            onChanged = model::refresh,
+            onDismiss = { editing = null },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,6 +149,8 @@ private fun MyActivityHistoryContent(
     onOpenActivity: (String) -> Unit,
     onOpenCalendar: () -> Unit,
     onAnswer: (StageQuestion, Boolean) -> Unit,
+    onAddPast: () -> Unit,
+    onEditPast: (PersonalRecord) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -140,6 +165,12 @@ private fun MyActivityHistoryContent(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back),
                         )
+                    }
+                },
+                actions = {
+                    // 지난 활동 추가(계약 05): 이 앱을 쓰기 전에 참여한 활동을 기록에 넣는 곳
+                    TextButton(onClick = onAddPast) {
+                        Text(stringResource(R.string.past_add_open))
                     }
                 },
             )
@@ -165,10 +196,20 @@ private fun MyActivityHistoryContent(
                             icon = Icons.AutoMirrored.Outlined.EventNote,
                             title = stringResource(R.string.my_activity_history_empty),
                             modifier = content,
+                            actionLabel = stringResource(R.string.past_add_open),
+                            onAction = onAddPast,
                         )
                     } else {
                         val today by remember { derivedStateOf { seoulToday(now.value) } }
-                        HistoryList(state.days, today, now, onOpenActivity, onAnswer, content)
+                        HistoryList(
+                            state.days,
+                            today,
+                            now,
+                            onOpenActivity,
+                            onAnswer,
+                            onEditPast,
+                            content,
+                        )
                     }
             }
             // 캘린더 구독(이미 있는 화면으로 가는 단추, 시안 ⑧-0의 `캘린더 연동` 알약): 목록 위 오른쪽 아래에 뜬다
@@ -205,6 +246,7 @@ private fun HistoryList(
     now: State<Instant>,
     onOpenActivity: (String) -> Unit,
     onAnswer: (StageQuestion, Boolean) -> Unit,
+    onEditPast: (PersonalRecord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val positions = remember(days) { HistoryPositions(days) }
@@ -232,19 +274,24 @@ private fun HistoryList(
                     )
                 }
                 day.items.forEachIndexed { index, item ->
-                    item(key = "a:${item.activityId}") {
+                    item(key = "a:${item.rowKey}") {
                         if (index > 0) {
                             HorizontalDivider(
                                 Modifier.padding(start = DearbySpacing.gutter + 76.dp),
                                 color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
-                        MyActivityRow(
-                            item,
-                            now,
-                            onClick = { onOpenActivity(item.activityId) },
-                            onAnswer = onAnswer,
-                        )
+                        when (item) {
+                            is MyActivity -> MyActivityRow(
+                                item,
+                                now,
+                                onClick = { onOpenActivity(item.activityId) },
+                                onAnswer = onAnswer,
+                            )
+
+                            is PersonalActivity ->
+                                PersonalActivityRow(item, onClick = { onEditPast(item.personal) })
+                        }
                     }
                 }
             }

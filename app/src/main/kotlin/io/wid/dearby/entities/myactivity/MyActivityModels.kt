@@ -7,6 +7,7 @@ import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.ScheduleStatusOption
 import io.wid.dearby.shared.lib.SeoulZone
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -15,6 +16,10 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonContentPolymorphicSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.time.DateTimeException
 import java.time.LocalDate
 
@@ -120,6 +125,72 @@ data class MyActivityResolved(
 )
 
 /**
+ * 내 활동 목록의 한 줄. 활동을 담은 기록([MyActivity])이거나, 목록에 없는 지난 활동을 본인이 적은 개인 기록([PersonalActivity],
+ * 서버 participation.md "등록 요청과 개인 기록", `kind: PERSONAL`)이다. 개인 기록은 `activityId` · `activity`가 null이라 같은 모양으로
+ * 읽을 수 없어 `kind`로 갈라 읽는다(모르는 값은 활동으로 읽는다)
+ */
+@Serializable(with = MyActivityItemSerializer::class)
+sealed interface MyActivityItem {
+    /** 참여 이력의 날짜(서울). 개인 기록은 시작 달 1일이다 */
+    val date: LocalDate
+
+    /** 목록의 열쇠: 활동 id나 개인 기록(요청) id */
+    val rowKey: String
+}
+
+internal object MyActivityItemSerializer :
+    JsonContentPolymorphicSerializer<MyActivityItem>(MyActivityItem::class) {
+    override fun selectDeserializer(element: JsonElement): DeserializationStrategy<MyActivityItem> =
+        if (element.jsonObject["kind"]?.jsonPrimitive?.content == PERSONAL_KIND) {
+            PersonalActivity.serializer()
+        } else {
+            MyActivity.serializer()
+        }
+}
+
+const val PERSONAL_KIND = "PERSONAL"
+
+/** 개인 기록이 고른 조직(조직이 지워졌으면 서버가 null로 보내고 이름만 남는다) */
+@Serializable
+data class PersonalOrganization(val id: String, val name: String)
+
+/**
+ * 개인 기록의 값(서버 participation.md "내 활동"의 `personal`). [id]는 등록 요청의 id(고치기 · 지우기), [from] · [to]는 `yyyy-MM`이고
+ * [to]가 없으면 아직 하는 중이다. [requestStatus]는 `PENDING`(운영자가 보기 전) · `REJECTED`(반려, 까닭은 [reason])다
+ */
+@Serializable
+data class PersonalRecord(
+    val id: String,
+    val name: String,
+    val organization: PersonalOrganization? = null,
+    val organizationName: String? = null,
+    val kind: String,
+    val from: String,
+    val to: String? = null,
+    val url: String? = null,
+    val completed: Boolean = false,
+    val requestStatus: String? = null,
+    val reason: String? = null,
+) {
+    /** 보여 줄 조직 이름: 고른 조직의 지금 이름, 없으면 적은 글 */
+    val organizationLabel: String? get() = organization?.name ?: organizationName
+
+    val rejected: Boolean get() = requestStatus == "REJECTED"
+}
+
+/** 개인 기록 한 줄. 화면은 활동 대신 [personal]의 이름 · 조직 · 종류 · 기간으로 행을 그린다 */
+@Serializable
+data class PersonalActivity(
+    val personal: PersonalRecord,
+    @Serializable(with = IsoDateSerializer::class) override val date: LocalDate,
+    val status: MyActivityStatus? = null,
+    val savedAt: String? = null,
+    val completion: Completion? = null,
+) : MyActivityItem {
+    override val rowKey: String get() = personal.id
+}
+
+/**
  * 내 활동 한 건. 행은 이것 하나로 그린다(종류 · 썸네일 · 조직은 [activity], 상태는 [status], 달력 줄은 [next],
  * 장소 줄은 [resolved]). [savedAt]은 offset이 붙은 ISO 8601 시각 그대로이고, [date]는 참여 이력의 날짜다
  */
@@ -134,7 +205,7 @@ data class MyActivity(
     val endReason: EndReason? = null,
     val currentStageId: String? = null,
     val next: NextSchedule? = null,
-    @Serializable(with = IsoDateSerializer::class) val date: LocalDate,
+    @Serializable(with = IsoDateSerializer::class) override val date: LocalDate,
     val resolved: MyActivityResolved = MyActivityResolved(),
     val approvalStatus: ApprovalStatus? = null,
     val activity: ActivitySummary,
@@ -142,7 +213,19 @@ data class MyActivity(
     val completion: Completion? = null,
     /** 팀으로 낸 신청이면 그 팀(서버 team.md "팀으로 지원하기"). 개인 신청 · 활동 안에서 든 팀은 null */
     val teamId: String? = null,
-)
+    /**
+     * 호스트가 연 활동에 "참여했어요"로 낸 참여 확인 요청인지(participation.md "참여했어요"). 상태는 [approvalStatus]이고
+     * `PENDING`이면 "확인 기다리는 중"이다
+     */
+    val confirmationRequest: Boolean = false,
+    val requestedCompletion: Boolean = false,
+    /** 수집한 활동에 "참여했어요"를 누른 때(본인 기록의 참가 확정). 없으면 null */
+    val attendedAt: String? = null,
+    /** 앱 참여 신청이 아닌 본인 기록인지(화면의 "본인이 기록함") */
+    val selfRecorded: Boolean = false,
+) : MyActivityItem {
+    override val rowKey: String get() = activityId
+}
 
 /** 수료 표시: 호스트가 표시했거나(`HOST`) 수집한 활동에서 본인이 남겼다(`SELF`, 화면은 "본인이 기록함") */
 @Serializable
@@ -158,7 +241,10 @@ data class Completion(val completedAt: String, val recordedBy: String = "HOST") 
 
 /** `GET /v1/my-activities`의 한 쪽. [totalCount]는 쪽과 관계없는 조건에 맞는 수다 */
 @Serializable
-data class MyActivityPage(val items: List<MyActivity>, val totalCount: Int)
+data class MyActivityPage(val items: List<MyActivityItem>, val totalCount: Int) {
+    /** 담은 활동만(개인 기록은 뺀다): 홈의 묶음처럼 활동으로만 그리는 곳이 쓴다 */
+    val activities: List<MyActivity> get() = items.filterIsInstance<MyActivity>()
+}
 
 /**
  * `GET /v1/profiles/me/activities`: 프로필 활동 탭의 두 섹션(시안 ㉗-a). 둘 다 참가자인 활동만이다.
@@ -166,9 +252,15 @@ data class MyActivityPage(val items: List<MyActivity>, val totalCount: Int)
  */
 @Serializable
 data class ProfileActivities(
-    val participating: List<MyActivity> = emptyList(),
-    val past: List<MyActivity> = emptyList(),
-)
+    val participating: List<MyActivityItem> = emptyList(),
+    val past: List<MyActivityItem> = emptyList(),
+) {
+    /** 활동으로 담은 것만(개인 기록은 뺀다): 만난 곳 후보처럼 활동이 있어야 하는 곳이 쓴다 */
+    val participatingActivities: List<MyActivity>
+        get() = participating.filterIsInstance<MyActivity>()
+
+    val pastActivities: List<MyActivity> get() = past.filterIsInstance<MyActivity>()
+}
 
 // 열거 직렬화: 서버의 대문자 이름을 읽고, 모르는 값은 Unknown으로 받는다
 
