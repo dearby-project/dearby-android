@@ -41,6 +41,7 @@ import io.wid.dearby.app.navigation.CardEditRoute
 import io.wid.dearby.app.navigation.ContactsRoute
 import io.wid.dearby.app.navigation.DeepLink
 import io.wid.dearby.app.navigation.DiscoverRoute
+import io.wid.dearby.app.navigation.FollowsRoute
 import io.wid.dearby.app.navigation.HomeRoute
 import io.wid.dearby.app.navigation.JobRoute
 import io.wid.dearby.app.navigation.MatchQueueRoute
@@ -107,6 +108,7 @@ import io.wid.dearby.views.settings.AffiliationsScreen
 import io.wid.dearby.views.settings.AffiliationsViewModel
 import io.wid.dearby.views.settings.BlockedUsersScreen
 import io.wid.dearby.views.settings.CalendarSubscriptionScreen
+import io.wid.dearby.views.settings.FollowsScreen
 import io.wid.dearby.views.settings.NotificationSettingsScreen
 import io.wid.dearby.views.settings.PermissionsScreen
 import io.wid.dearby.views.settings.SettingsScreen
@@ -539,6 +541,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 programId = entry.toRoute<ProgramRoute>().programId,
                                 programs = graph.programApi,
                                 activities = graph.activityApi,
+                                follows = graph.followApi,
+                                signedIn = signedIn,
+                                requireSignIn = graph.signIn::requireSignIn,
                                 onBack = { navController.back(entry) },
                                 onOpenOrganization = { id ->
                                     navController.open(OrganizationRoute(id), entry)
@@ -554,6 +559,9 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             organizationId = entry.toRoute<OrganizationRoute>().organizationId,
                             organizations = graph.organizationApi,
                             programs = graph.programApi,
+                            follows = graph.followApi,
+                            signedIn = signedIn,
+                            requireSignIn = graph.signIn::requireSignIn,
                             onBack = { navController.back(entry) },
                             onOpenOrganization = { id ->
                                 navController.open(OrganizationRoute(id), entry)
@@ -752,6 +760,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenAffiliations = {
                                 navController.open(AffiliationsRoute, entry)
                             },
+                            onOpenFollows = { navController.open(FollowsRoute, entry) },
                             onOpenBlocks = { navController.open(BlockedUsersRoute, entry) },
                             onSignOut = graph::signOut,
                         )
@@ -864,6 +873,16 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             activityId = entry.toRoute<TeamFindRoute>().activityId,
                             store = graph.teams,
                             userId = (session as? SessionState.SignedIn)?.userId,
+                            onBack = { navController.back(entry) },
+                        )
+                    }
+                    composable<FollowsRoute> { entry ->
+                        FollowsScreen(
+                            store = graph.follows,
+                            onOpenOrganization = { id ->
+                                navController.open(OrganizationRoute(id), entry)
+                            },
+                            onOpenProgram = { id -> navController.open(ProgramRoute(id), entry) },
                             onBack = { navController.back(entry) },
                         )
                     }

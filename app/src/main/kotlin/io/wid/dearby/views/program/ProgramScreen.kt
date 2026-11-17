@@ -24,10 +24,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityApi
+import io.wid.dearby.entities.follow.FollowApi
 import io.wid.dearby.entities.program.ProgramApi
 import io.wid.dearby.shared.lib.DetailState
 import io.wid.dearby.shared.lib.dearbyWebUrl
@@ -58,7 +62,7 @@ import kotlinx.coroutines.launch
 /**
  * 프로그램 화면(시안 ⑤ ⑥): 머리(배너 · 로고 · 이름 · 조직 줄 · 종류 · 태그 · 개수) → 활동 세 묶음 → 공식 사이트.
  * `GET /v1/programs/{id}`와 `GET /v1/activities?programId=`를 로그인 없이 병렬로 받는다. 없는 프로그램(404)은 글 하나만 둔다.
- * 아래로 당겨 다시 받고, 오른쪽 위 공유는 웹 주소를 보낸다. 탭 막대는 숨는 안쪽 화면이다. 불러오기는 [ProgramViewModel]이 맡는다
+ * 머리의 `팔로우` 단추는 로그인하지 않았으면 로그인부터 한다(실패하면 되돌리고 알린다). 아래로 당겨 다시 받고, 오른쪽 위 공유는 웹 주소를 보낸다. 탭 막대는 숨는 안쪽 화면이다. 불러오기는 [ProgramViewModel]이 맡는다
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,12 +70,17 @@ fun ProgramScreen(
     programId: String,
     programs: ProgramApi,
     activities: ActivityApi,
+    follows: FollowApi,
+    signedIn: Boolean,
+    requireSignIn: suspend () -> Boolean,
     onBack: () -> Unit,
     onOpenOrganization: (String) -> Unit,
     onOpenActivity: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val model = viewModel(key = programId) { ProgramViewModel(programId, programs, activities) }
+    val model = viewModel(key = programId) {
+        ProgramViewModel(programId, programs, activities, follows, requireSignIn)
+    }
     val state by model.uiState.collectAsState()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -83,6 +92,16 @@ fun ProgramScreen(
             snackbar.showSnackbar(message)
         }
     }
+    // 로그인하거나 로그아웃하면 머리의 `following`을 다시 받는다(처음 그릴 때는 이미 받는 중이다)
+    var seenSignedIn by remember { mutableStateOf(signedIn) }
+    LaunchedEffect(signedIn) {
+        if (signedIn != seenSignedIn) {
+            seenSignedIn = signedIn
+            model.onSessionChanged()
+        }
+    }
+    val followFailed = stringResource(R.string.follow_failed)
+    val unfollowFailed = stringResource(R.string.unfollow_failed)
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -133,7 +152,16 @@ fun ProgramScreen(
                         ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    ProgramHeadView(program, onOpenOrganization)
+                    ProgramHeadView(
+                        program,
+                        onOpenOrganization,
+                        onToggleFollow = {
+                            model.toggleFollow { unfollow ->
+                                notify(if (unfollow) unfollowFailed else followFailed)
+                            }
+                        },
+                        followBusy = state.followBusy,
+                    )
                     ProgramActivityGroups(
                         state = state.activities,
                         counts = program.activityCounts,

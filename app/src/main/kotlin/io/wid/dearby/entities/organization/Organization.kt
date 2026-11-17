@@ -37,6 +37,10 @@ data class Organization(
     val childCount: Int? = null,
     /** 발견의 조직 목록에만 온다: 모집 중이거나 모집 예정인 공개 활동 수(화면의 "활동 n개") */
     val activityCount: Int? = null,
+    /** 조직 한 건(`GET /v1/organizations/{id}`)에만 온다: 팔로워 수(서버 follow.md). 그 밖의 응답에는 없어 0이다 */
+    val followerCount: Int = 0,
+    /** 조직 한 건에만 온다: 내가 팔로우했는지. 비로그인이거나 한 건이 아니면 null */
+    val following: Boolean? = null,
 )
 
 /** `GET /v1/organizations/{id}/children`의 한 쪽. [totalCount]는 쪽과 관계없는 바로 아래 하위 조직 수다 */

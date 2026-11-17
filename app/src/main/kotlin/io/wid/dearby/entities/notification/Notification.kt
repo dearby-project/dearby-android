@@ -82,7 +82,7 @@ sealed interface NotificationTarget {
  * 알림 종류 · 활동 · data로 열 곳을 정한다(서버 notification.md "종류"):
  * - `CARD_EXCHANGED`: 가입하지 않은 사람(`guest`)이면 QR 탭, `receivedCardId`가 있으면 그 받은 명함(`GIVEN`과 옛 교환 알림은 늘
  *   있다), `RECEIVED`인데 아직 받은 명함이 없으면 상대의 프로필(`handle`), 그것도 없으면 QR 탭
- * - 그 밖(`RECRUITMENT_OPENED` · `SELECTION_RESULT` · 회차 취소 `OCCURRENCE_CANCELLED` · 쉬는 날 `OCCURRENCE_SKIPPED` · 모르는 종류 포함):
+ * - 그 밖(`RECRUITMENT_OPENED` · 팔로우한 곳의 새 모집 `NEW_RECRUITMENT` · `SELECTION_RESULT` · 회차 취소 `OCCURRENCE_CANCELLED` · 쉬는 날 `OCCURRENCE_SKIPPED` · 모르는 종류 포함):
  *   `activityId`가 있으면 그 활동 상세(일정 카드에 취소 · 쉬는 날이 보인다).
  *   과제 알림(`ASSIGNMENT_POSTED` · `ASSIGNMENT_DUE`)은 상세에서 `data.assignmentId`의 과제를 띄운다
  * - `CLUB_REQUEST_RESULT`: 승인(`result` `APPROVED`)이면 그 동아리(`organizationId`)의 조직 화면, 거절이면 설정 › 소속(내 요청 상태)
@@ -126,6 +126,12 @@ fun notificationTarget(
 
 const val CARD_EXCHANGED = "CARD_EXCHANGED"
 const val RECRUITMENT_OPENED = "RECRUITMENT_OPENED"
+
+/**
+ * 팔로우한 조직 · 시리즈의 새 모집(서버 follow.md "새 모집 알림"). `activityId`는 모집이 시작된 활동이고 누르면 그 활동 상세다
+ * (목록 줄과 시스템 알림이 같다). `data.followed`(`PROGRAM` · `ORGANIZATION`) · `programId` · `organizationId`는 화면이 쓰지 않는다
+ */
+const val NEW_RECRUITMENT = "NEW_RECRUITMENT"
 
 /** 동아리 등록 요청의 승인 · 거절(`data.clubRequestId` · `result` · 승인이면 `organizationId`) */
 const val CLUB_REQUEST_RESULT = "CLUB_REQUEST_RESULT"

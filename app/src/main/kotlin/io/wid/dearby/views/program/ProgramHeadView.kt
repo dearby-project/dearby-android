@@ -48,6 +48,8 @@ import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.entities.program.ui.brandTint
 import io.wid.dearby.entities.program.ui.programKindIcon
+import io.wid.dearby.features.follow.FollowButton
+import io.wid.dearby.features.follow.FollowerCountLine
 import io.wid.dearby.shared.ui.DearbyBannerHead
 import io.wid.dearby.shared.ui.DearbyCountLine
 import io.wid.dearby.shared.ui.DearbyDropdownMenu
@@ -55,16 +57,28 @@ import io.wid.dearby.shared.ui.DearbyDropdownMenu
 /**
  * 프로그램 화면의 머리(시안 ⑤ ⑥): 배너(커버, 없으면 브랜드 색)와 배너에 걸친 로고 → 이름 → 조직 줄 → 종류 줄 → 태그 칩 → 개수 줄.
  * 조직 줄은 상위 조직이 없으면 바로 조직 화면으로, 있으면 이 조직부터 위로의 사슬을 메뉴로 보인다.
- * 팔로우(서버 #107)와 소개 글(시안에 칸이 없다)은 그리지 않는다
+ * 팔로우 단추는 로고 줄 오른쪽에, 팔로워 수는 개수 줄 위에 둔다. 소개 글(시안에 칸이 없다)은 그리지 않는다
  */
 @Composable
 fun ProgramHeadView(
     program: Program,
     onOpenOrganization: (String) -> Unit,
+    onToggleFollow: () -> Unit,
+    followBusy: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        DearbyBannerHead(coverUrl = program.cover?.url, tint = program.brandTint()) {
+        DearbyBannerHead(
+            coverUrl = program.cover?.url,
+            tint = program.brandTint(),
+            action = {
+                FollowButton(
+                    following = program.following == true,
+                    onClick = onToggleFollow,
+                    enabled = !followBusy,
+                )
+            },
+        ) {
             ProgramThumbnail(program, it)
         }
         Text(
@@ -101,8 +115,9 @@ fun ProgramHeadView(
                 program.tags.forEach { TagChip(it.name) }
             }
         }
+        FollowerCountLine(program.followerCount, Modifier.padding(top = 4.dp))
         val counts = ProgramLabels.programCounts(program.activityCounts)
-        if (counts.isNotEmpty()) DearbyCountLine(counts, Modifier.padding(top = 12.dp))
+        if (counts.isNotEmpty()) DearbyCountLine(counts, Modifier.padding(top = 4.dp))
     }
 }
 

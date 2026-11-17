@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "a0000000-0000-4000-8000-0000000000d1",
+      "type": "NEW_RECRUITMENT",
+      "subject": "PM 부트캠프",
+      "message": "PM 부트캠프의 새 모집이 시작됐어요: SSAFY 15기",
+      "iconUrl": null,
+      "thumbnailUrl": null,
+      "activityId": "aaaa0000-0000-4000-8000-000000000001",
+      "data": {
+        "followed": "PROGRAM",
+        "programId": "79c60000-0000-4000-8000-000000000008"
+      },
+      "createdAt": "{{TODAY}}T12:30:00+09:00",
+      "readAt": null
+    },
+    {
       "id": "a0000000-0000-4000-8000-0000000000c1",
       "type": "CLUB_REQUEST_RESULT",
       "subject": "알고리즘 연구회",
@@ -132,5 +147,5 @@
       "readAt": "{{D-4}}T11:00:00+09:00"
     }
   ],
-  "totalCount": 9
+  "totalCount": 10
 }
