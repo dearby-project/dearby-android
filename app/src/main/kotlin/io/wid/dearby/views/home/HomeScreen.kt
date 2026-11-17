@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,11 +23,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -37,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -50,14 +52,19 @@ import io.wid.dearby.entities.activity.ui.message
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
+import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityCardLabels
+import io.wid.dearby.entities.myactivity.MyActivityStatus
 import io.wid.dearby.entities.timetable.TodayCard
 import io.wid.dearby.features.liveevent.LiveEventNotifier
 import io.wid.dearby.features.liveevent.LiveEventState
 import io.wid.dearby.shared.lib.seoulToday
-import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbyBackdropHost
+import io.wid.dearby.shared.ui.DearbyFloatingTopBar
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.DearbyTopBarHeight
+import io.wid.dearby.shared.ui.LocalTabBarInset
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.views.settings.appNotificationSettings
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
@@ -107,6 +114,7 @@ fun HomeScreen(
     onOpenTimetable: (activityId: String, choose: Boolean) -> Unit = { _, _ -> },
     liveEvent: LiveEventNotifier? = null,
     onOpenNotificationSettings: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val openState by open.state.collectAsState()
     val mineState by mine.state.collectAsState()
@@ -172,117 +180,128 @@ fun HomeScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    DearbyScreenTitle(
-                        stringResource(R.string.tab_home),
-                        Modifier.padding(start = DearbySpacing.titleInset),
-                    )
-                },
-                actions = {
-                    // 알림(로그인했을 때만): 종 아이콘에 안 읽은 수 배지(Material BadgedBox, 100개부터 99+)
-                    if (onOpenNotifications !=
-                        null
-                    ) {
+    // 떠 있는 앱 막대(시안 `.nav`): 목록이 막대 아래로 지나가고 위 가장자리에서 바래며, 단추 알약만 유리로 뜬다
+    DearbyBackdropHost(
+        modifier = modifier.fillMaxSize(),
+        overlay = {
+            DearbyFloatingTopBar(
+                title = stringResource(R.string.tab_home),
+                actions = if (onOpenNotifications != null) {
+                    {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                Icons.Outlined.Settings,
+                                contentDescription = stringResource(R.string.settings_open),
+                            )
+                        }
                         NotificationBell(unreadCount, onOpenNotifications)
                     }
+                } else {
+                    null
                 },
             )
+            DearbySnackbarHost(
+                snackbar,
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = LocalTabBarInset.current),
+            )
         },
-        snackbarHost = { DearbySnackbarHost(snackbar) },
-        // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            PullToRefreshBox(isRefreshing = refreshing, onRefresh = refreshAll) {
-                LazyColumn(
-                    Modifier.fillMaxSize(),
-                    state = listState,
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                ) {
-                    // 맨 위 "오늘"(계약 "홈의 오늘과 내 활동"): 빠른 단추 `오늘 시간표`와 오늘 카드. 오늘 걸친 칸이 없으면 둘 다 없다.
-                    // `QR 교환`은 QR 탭이 탭 막대에 생겨 뺐다
-                    if (todayCards.isNotEmpty()) {
-                        item(key = "today") {
-                            TodaySection(
-                                todayCards,
-                                today,
-                                onOpenMyTimetable,
-                                onOpenTimetable,
-                                live = liveState,
-                                onPin = { id, on -> liveEvent?.pin(id, on) },
-                                summaryOf = { id ->
-                                    mineState.items.firstOrNull { it.activityId == id }?.activity
-                                        ?: open.find(id)
-                                },
-                                onOpenLiveSettings = {
-                                    // 시스템 알림이 꺼져 있으면 시스템 설정, "행사 진행 중 표시"가 꺼져 있으면 앱의 알림 설정
-                                    if (liveState.permitted) {
-                                        onOpenNotificationSettings()
-                                    } else {
-                                        context.startActivity(appNotificationSettings(context))
-                                    }
-                                },
-                            )
-                        }
-                    }
-                    // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보여 준다
-                    // (로그아웃 상태 포함. 받는 중에는 깜빡이지 않게 그리지 않는다)
-                    if (showQueue) {
-                        item(key = "queue") {
-                            MatchQueueCard(
-                                store = queue,
-                                signedIn = signedIn,
-                                onOpen = onOpenQueue,
-                                onSignIn = onSignIn,
-                            )
-                        }
-                    }
-                    mineSection(
-                        signedIn = signedIn,
-                        state = mineState,
-                        now = now,
-                        today = today,
-                        todayIds = todayCards.map { it.block.activityId }.toSet(),
-                        onOpenAll = onOpenMyActivities,
-                        onOpenActivity = onOpenActivity,
-                        onRetry = { scope.launch { mine.refresh() } },
-                    )
-                    // 지원할 수 있는 활동: 처음 다섯 줄과 "모두 보기"(전체 목록 화면). 지금 모집 중인 목록은 홈에만 있다
-                    item(key = "o-title") {
-                        FeedSectionTitle(
-                            stringResource(R.string.home_open_title),
-                            stringResource(R.string.home_open_sub),
+    ) {
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = refreshAll,
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = rememberPullToRefreshState(),
+                    isRefreshing = refreshing,
+                    modifier = Modifier.align(
+                        Alignment.TopCenter,
+                    ).padding(top = DearbyTopBarHeight),
+                )
+            },
+        ) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = PaddingValues(
+                    top = DearbyTopBarHeight,
+                    bottom = 24.dp + LocalTabBarInset.current,
+                ),
+            ) {
+                // 맨 위 "오늘"(계약 "홈의 오늘과 내 활동"): 빠른 단추 `오늘 시간표`와 오늘 카드. 오늘 걸친 칸이 없으면 둘 다 없다.
+                // `QR 교환`은 QR 탭이 탭 막대에 생겨 뺐다
+                if (todayCards.isNotEmpty()) {
+                    item(key = "today") {
+                        TodaySection(
+                            todayCards,
+                            today,
+                            onOpenMyTimetable,
+                            onOpenTimetable,
+                            live = liveState,
+                            onPin = { id, on -> liveEvent?.pin(id, on) },
+                            summaryOf = { id ->
+                                mineState.items.firstOrNull { it.activityId == id }?.activity
+                                    ?: open.find(id)
+                            },
+                            onOpenLiveSettings = {
+                                // 시스템 알림이 꺼져 있으면 시스템 설정, "행사 진행 중 표시"가 꺼져 있으면 앱의 알림 설정
+                                if (liveState.permitted) {
+                                    onOpenNotificationSettings()
+                                } else {
+                                    context.startActivity(appNotificationSettings(context))
+                                }
+                            },
                         )
                     }
-                    activityFeedItems(
-                        keyPrefix = "o",
-                        state = openState,
-                        status = open.status,
-                        today = { today },
-                        onOpenActivity = onOpenActivity,
-                        onRetry = { scope.launch { open.refresh() } },
-                        onLoadMore = open::loadMore,
-                        onRetryMore = open::retryLoadMore,
-                        limit = DiscoverApi.PREVIEW_SIZE,
-                        seeAllLabel = seeAllOpen,
-                        onSeeAll = onOpenAllActivities,
-                        empty = {
-                            FeedEmptyLine(
-                                Icons.Outlined.Inbox,
-                                stringResource(R.string.home_open_empty),
-                            )
-                        },
-                    )
-                    // 아래 막대가 숨은 만큼은 안전 영역을 챙긴다. 바깥 NavHost가 소비한 만큼은 빠져(막대가 보이면 0,
-                    // 완전히 숨으면 내비게이션 막대 높이 전체) 두 번 더해지지 않는다
-                    item(key = "bottom-inset") {
-                        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                }
+                // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보여 준다
+                // (로그아웃 상태 포함. 받는 중에는 깜빡이지 않게 그리지 않는다)
+                if (showQueue) {
+                    item(key = "queue") {
+                        MatchQueueCard(
+                            store = queue,
+                            signedIn = signedIn,
+                            onOpen = onOpenQueue,
+                            onSignIn = onSignIn,
+                        )
                     }
                 }
+                mineSection(
+                    signedIn = signedIn,
+                    state = mineState,
+                    now = now,
+                    onOpenAll = onOpenMyActivities,
+                    onOpenActivity = onOpenActivity,
+                    onRetry = { scope.launch { mine.refresh() } },
+                    hiddenIds = todayCards.map { it.block.activityId }.toSet(),
+                    liveIds = todayCards.filter { it.live }.map { it.block.activityId }.toSet(),
+                )
+                // 지원할 수 있는 활동: 처음 다섯 줄과 "모두 보기"(전체 목록 화면). 지금 모집 중인 목록은 홈에만 있다
+                item(key = "o-title") {
+                    FeedSectionTitle(
+                        stringResource(R.string.home_open_title),
+                        stringResource(R.string.home_open_sub),
+                    )
+                }
+                activityFeedItems(
+                    keyPrefix = "o",
+                    state = openState,
+                    status = open.status,
+                    today = { today },
+                    onOpenActivity = onOpenActivity,
+                    onRetry = { scope.launch { open.refresh() } },
+                    onLoadMore = open::loadMore,
+                    onRetryMore = open::retryLoadMore,
+                    limit = DiscoverApi.PREVIEW_SIZE,
+                    seeAllLabel = seeAllOpen,
+                    onSeeAll = onOpenAllActivities,
+                    empty = {
+                        FeedEmptyLine(
+                            Icons.Outlined.Inbox,
+                            stringResource(R.string.home_open_empty),
+                        )
+                    },
+                )
             }
         }
     }
@@ -308,13 +327,14 @@ private fun NotificationBell(unread: Int, onClick: () -> Unit) {
     }
 }
 
-// 내 활동 묶음: 제목만 두고(보조 줄 없음) 행은 서버가 정한 상태 순 그대로 둔다. 로그아웃 상태도 빈 표시만 둔다(로그인 안내는 맞춤 대기열 카드가 맡는다)
+// 내 활동 묶음(시안 ①): `내 활동 ›` 아래에 간결 행을 서버가 정한 상태 순 그대로 둔다. 오늘 카드에 나온 활동([hiddenIds])은 빼고,
+// 오늘 진행 중이면([liveIds]) LIVE 알약을 붙인다. 로그아웃 상태도 빈 표시만 둔다(로그인 안내는 맞춤 대기열 카드가 맡는다)
 private fun LazyListScope.mineSection(
     signedIn: Boolean,
     state: MyActivitiesState,
     now: State<Instant>,
-    today: LocalDate,
-    todayIds: Set<String>,
+    hiddenIds: Set<String>,
+    liveIds: Set<String>,
     onOpenAll: () -> Unit,
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
@@ -336,8 +356,9 @@ private fun LazyListScope.mineSection(
         return
     }
     when (state.phase) {
-        ActivityFeedState.Phase.Loaded ->
-            if (state.items.isEmpty()) {
+        ActivityFeedState.Phase.Loaded -> {
+            val rows = state.items.filter { it.activityId !in hiddenIds }
+            if (rows.isEmpty()) {
                 item(key = "m-empty") {
                     FeedEmptyLine(
                         Icons.AutoMirrored.Outlined.EventNote,
@@ -345,41 +366,27 @@ private fun LazyListScope.mineSection(
                     )
                 }
             } else {
-                // 지원 중(발표가 가까운 순) · 참가 중(오늘 카드에 나오지 않은 확정된 활동)을 활동마다 그림자 카드로(시안 14)
-                val applying = MyActivityCardLabels.applying(state.items)
-                val participating = MyActivityCardLabels.participating(state.items, todayIds)
-                if (applying.isNotEmpty()) {
-                    item(key = "m-applying-title") {
-                        HomeSectionHeader(
-                            stringResource(R.string.home_applying_title),
-                            stringResource(R.string.home_applying_sub),
-                        )
-                    }
-                    applying.forEach { item ->
-                        item(key = "m:${item.activityId}") {
-                            ApplyingCard(item, today, now.value, onClick = {
-                                onOpenActivity(item.activityId)
-                            })
-                        }
-                    }
-                }
-                if (participating.isNotEmpty()) {
-                    item(key = "m-participating-title") {
-                        HomeSectionHeader(stringResource(R.string.home_participating_title))
-                    }
-                    participating.forEach { item ->
-                        item(key = "m:${item.activityId}") {
-                            ParticipatingCard(
-                                item,
-                                state.tasks[item.activityId],
-                                today,
-                                now.value,
-                                onClick = { onOpenActivity(item.activityId) },
+                rows.forEachIndexed { index, item ->
+                    item(key = "m:${item.activityId}") {
+                        if (index > 0) {
+                            HorizontalDivider(
+                                Modifier.padding(start = DearbySpacing.gutter + 76.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
+                        MyActivityRow(
+                            item,
+                            now,
+                            onClick = { onOpenActivity(item.activityId) },
+                            live = item.activityId in liveIds,
+                            taskLine = state.tasks[item.activityId]
+                                ?.takeIf { item.isParticipating() }
+                                ?.let(MyActivityCardLabels::taskValue),
+                        )
                     }
                 }
             }
+        }
 
         ActivityFeedState.Phase.Failed -> item(key = "m-failed") {
             FeedFailure(state.failure?.message().orEmpty(), onRetry)
@@ -393,3 +400,6 @@ private fun LazyListScope.mineSection(
             }
     }
 }
+
+private fun MyActivity.isParticipating() =
+    status == MyActivityStatus.Participating || status == MyActivityStatus.Waiting

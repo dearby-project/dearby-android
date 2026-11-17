@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -59,34 +60,10 @@ fun QueueEnd(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
-        Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
-            val shape = MaterialTheme.shapes.large
-            val card = Modifier.size(112.dp, 148.dp)
-            // 자리를 옮기고 기울인 뒤에 모양을 자른다(자르기를 먼저 하면 가운데에서 기울지 않은 채 잘린다)
-            Box(
-                card.offset(x = (-22).dp, y = 8.dp).rotate(-8f).clip(shape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-            )
-            Box(
-                card.offset(x = 22.dp, y = 8.dp).rotate(8f).clip(shape)
-                    .background(cardFill())
-                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape),
-            )
-            Box(
-                Modifier.size(72.dp).background(TealFill, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Outlined.Check,
-                    contentDescription = null,
-                    tint = OnTealFill,
-                    modifier = Modifier.size(40.dp),
-                )
-            }
-        }
+        QueueArt(Modifier.clearAndSetSemantics {})
         Text(
             stringResource(title),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )

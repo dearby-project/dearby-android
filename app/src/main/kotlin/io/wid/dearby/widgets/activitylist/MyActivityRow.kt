@@ -35,6 +35,7 @@ import io.wid.dearby.entities.myactivity.ui.myActivityStatusColor
 import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.lib.seoulToday
+import io.wid.dearby.shared.ui.DearbyLivePill
 import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyThumbnailCenter
@@ -44,6 +45,8 @@ import java.time.Instant
 
 // 상태 이름이 썸네일 폭(64)보다 길면 좌우로 6씩까지만 나가고 그 위는 말줄임이다
 private val StatusMaxWidth = ThumbnailSize + 12.dp
+
+private const val TASK = "과제"
 
 /**
  * 내 활동 행(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고 → 상태 줄(원 글리프 + 이름, 가운데),
@@ -59,6 +62,10 @@ fun MyActivityRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = DearbySpacing.gutter,
+    /** 오늘 진행 중이면 썸네일 열 맨 아래에 LIVE 알약을 둔다 */
+    live: Boolean = false,
+    /** 참가 중 활동의 과제 줄 값(`3주차 4개 중 1개를 냈어요`). 없으면 줄을 그리지 않는다 */
+    taskLine: String? = null,
 ) {
     val activity = item.activity
     val status = MyActivityLabels.status(item)
@@ -111,6 +118,7 @@ fun MyActivityRow(
                         )
                     }
                 }
+                if (live) DearbyLivePill(Modifier.align(Alignment.CenterHorizontally))
             }
             Column(
                 Modifier.weight(1f).alignBy { it.measuredHeight / 2 },
@@ -138,6 +146,7 @@ fun MyActivityRow(
                         emphasized = it.emphasized,
                     )
                 }
+                taskLine?.let { DearbyMetaLine(R.drawable.ic_meta_seal, TASK, it) }
                 MyActivityLabels.placeLine(item)?.let {
                     DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
                 }
@@ -151,7 +160,6 @@ fun MyActivityRow(
                 // 글 열 맨 아래. 왼쪽 열이 더 높아도 트랙은 글 바로 아래에 붙는다
                 track?.let { ProgressTrackView(it, Modifier.padding(top = 3.dp)) }
             }
-            RowChevron()
         }
     }
 }

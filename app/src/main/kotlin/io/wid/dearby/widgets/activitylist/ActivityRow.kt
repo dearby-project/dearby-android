@@ -156,7 +156,6 @@ fun ActivityRow(
                         }
                 }
             }
-            RowChevron()
         }
     }
 }
@@ -204,16 +203,5 @@ private fun Bar(fraction: Float, height: Dp, color: Color) {
     Box(
         Modifier.fillMaxWidth(fraction).height(height)
             .background(color, MaterialTheme.shapes.extraSmall),
-    )
-}
-
-// 다른 화면(활동 상세)으로 가는 줄의 오른쪽 끝 chevron: 글 열과 같은 세로 가운데에 놓는다
-@Composable
-internal fun RowScope.RowChevron() {
-    Icon(
-        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.alignBy { it.measuredHeight / 2 },
     )
 }

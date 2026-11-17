@@ -52,10 +52,8 @@ fun DearbyChip(
                     when {
                         selected -> Modifier.border(2.dp, colors.primary, CircleShape)
 
-                        // 라이트의 안 고른 칩은 테두리 없는 옅은 면, 다크는 선만
-                        isDearbyDark() -> Modifier.border(1.dp, outline, CircleShape)
-
-                        else -> Modifier
+                        // 라이트의 안 고른 칩은 흰 면에 그림자는 두르지 않고 옅은 선, 다크는 선만
+                        else -> Modifier.border(1.dp, outline, CircleShape)
                     },
                 )
                 .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })

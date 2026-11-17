@@ -44,15 +44,18 @@ import io.wid.dearby.entities.matchqueue.MatchQueueState
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.matchqueue.QueueItem
 import io.wid.dearby.entities.matchqueue.QueueLoad
+import io.wid.dearby.shared.ui.DearbyElevation
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.cardFill
-import io.wid.dearby.shared.ui.dearbyCardBorder
+import io.wid.dearby.shared.ui.dearbyShadow
 import io.wid.dearby.shared.ui.httpsOrNull
 import io.wid.dearby.shared.ui.isDearbyDark
 
+// 시안 `.qc`: 135도 민트 그라데이션. 다크는 청록 16%에서 카드 면(#202427)으로
 private val LightGradient = Brush.linearGradient(listOf(Color(0xFFE3F3F2), Color(0xFFF4F8F8)))
+private val DarkGradient = Brush.linearGradient(listOf(Color(0x292FB3B4), Color(0xFF202427)))
 private val ThumbWidth = 34.dp
 private val ThumbHeight = 44.dp
 private val ThumbOverlap = 12.dp
@@ -75,20 +78,15 @@ fun QueueEntryCard(
     val shape = MaterialTheme.shapes.large
     Surface(
         modifier = modifier.fillMaxWidth()
-            .padding(horizontal = DearbySpacing.gutter, vertical = 8.dp),
+            .padding(horizontal = DearbySpacing.gutter, vertical = 8.dp)
+            .dearbyShadow(shape),
         shape = shape,
-        // 웹 QueueCard: 라이트는 민트 그라데이션(#E3F3F2 → #F4F8F8), 다크는 카드 면(#171A1B). 그림자 없이 얇은 테두리
-        color = if (dark) {
-            cardFill()
-        } else {
-            MaterialTheme.colorScheme.primaryContainer
-        },
-        border = dearbyCardBorder(),
+        color = if (dark) cardFill() else MaterialTheme.colorScheme.primaryContainer,
         onClick = if (signedIn) onOpen else onSignIn,
     ) {
         Row(
             Modifier
-                .then(if (dark) Modifier else Modifier.background(LightGradient))
+                .background(if (dark) DarkGradient else LightGradient)
                 .padding(horizontal = DearbySpacing.rowInset, vertical = 18.dp)
                 // 화면 읽기에는 카드 전체가 한 덩어리 버튼이다
                 .clearAndSetSemantics { contentDescription = "$title, $sub" },
@@ -123,6 +121,7 @@ fun QueueEntryCard(
                     style = MaterialTheme.typography.labelLarge,
                     color = OnTealFill,
                     modifier = Modifier
+                        .dearbyShadow(RoundedCornerShape(percent = 50), DearbyElevation.Teal)
                         .clip(RoundedCornerShape(percent = 50))
                         .background(TealFill)
                         .padding(horizontal = 14.dp, vertical = 7.dp),

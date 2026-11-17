@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ViewTimeline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,6 +42,10 @@ import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.OccurrenceMark
 import io.wid.dearby.entities.activity.ScheduleChanges
 import io.wid.dearby.entities.activity.ui.OccurrenceMarkBadge
+import io.wid.dearby.entities.program.Program
+import io.wid.dearby.entities.program.ProgramKind
+import io.wid.dearby.entities.program.ui.ProgramCoverThumbnail
+import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.entities.timetable.TimetableEntry
 import io.wid.dearby.entities.timetable.TodayCard
 import io.wid.dearby.features.liveevent.LiveEventState
@@ -48,9 +54,14 @@ import io.wid.dearby.shared.lib.weekdayText
 import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
 import io.wid.dearby.shared.ui.DearbyCard
+import io.wid.dearby.shared.ui.DearbyLivePill
 import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbyMintButton
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.LogoTile
+import io.wid.dearby.shared.ui.cardFill
+import io.wid.dearby.shared.ui.dearbyShadow
+import io.wid.dearby.widgets.activitylist.FeedSectionTitle
 import java.time.LocalDate
 
 /**
@@ -91,8 +102,8 @@ internal fun TodaySection(
                 Text(stringResource(R.string.home_today_timetable))
             }
         }
-        // 구역 소제목(시안 14): `오늘`과 날짜가 한 줄에
-        HomeSectionHeader(
+        // 구역 소제목(시안 `h2` + `sub2`): `오늘`과 날짜
+        FeedSectionTitle(
             stringResource(R.string.home_today_title),
             stringResource(
                 R.string.home_today_date,
@@ -314,5 +325,98 @@ private fun PinRow(
                 Text(stringResource(R.string.home_today_pin_open_settings))
             }
         }
+    }
+}
+
+/** 카드 면: 라이트는 흰 면에 부드러운 그림자, 다크는 카드 면에 0.5dp 선. 누르는 영역은 안쪽이 정한다 */
+@Composable
+private fun CardSurface(content: @Composable () -> Unit) {
+    val shape = MaterialTheme.shapes.medium
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(
+            horizontal = DearbySpacing.gutter,
+            vertical = 6.dp,
+        ).dearbyShadow(shape),
+        shape = shape,
+        color = cardFill(),
+    ) {
+        content()
+    }
+}
+
+/** 두 열: 왼쪽 64 폭(종류 11/600, 64 썸네일, 아래 [live]면 LIVE 알약), 오른쪽 글 열([text]) */
+@Composable
+private fun CardBody(
+    program: Program?,
+    name: String,
+    live: Boolean = false,
+    text: @Composable () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+        Column(
+            Modifier.width(64.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            program?.let { ProgramKind.label(it.kind) }?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (program != null) {
+                ProgramCoverThumbnail(program, 64.dp)
+            } else {
+                LogoTile(emptyList(), null, name.take(1), 64.dp)
+            }
+            if (live) DearbyLivePill()
+        }
+        Column(Modifier.weight(1f)) { text() }
+    }
+}
+
+/** 조직 줄: 16 조직 로고와 "조직 · 시리즈"(13 회색, 한 줄 말줄임), 오른쪽 끝 [trailing](배지) */
+@Composable
+private fun OrgLine(program: Program, trailing: @Composable () -> Unit = {}) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        Row(
+            Modifier.weight(1f).padding(top = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProgramThumbnail(program, 16.dp)
+            Text(
+                ActivityLabels.hostLine(program),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        trailing()
+    }
+}
+
+@Composable
+private fun CardTitle(name: String) {
+    // 다른 화면(시간표)으로 가는 카드라 이름 끝에 chevron을 둔다
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            name,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }

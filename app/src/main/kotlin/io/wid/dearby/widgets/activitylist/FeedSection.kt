@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -44,22 +45,24 @@ private const val PLACEHOLDER_ROWS = 3
 
 // 홈 · 발견 · 전체 목록이 함께 쓰는 묶음 부품: 큰 제목과 보조 줄, 날짜 소제목과 활동 행, 이어 받기, 빈 묶음, 불러오지 못했을 때
 
-/** 큰 섹션 제목(시안 `h2`, 17/600)과 보조 줄. [onClick]이 있으면 제목 뒤에 꺾쇠가 붙은 이동 버튼이다(`내 활동 ›`) */
+/** 큰 섹션 제목(시안 `h2`, 22/700)과 보조 줄(`sub2`). [onClick]이 있으면 제목 뒤에 꺾쇠가 붙은 이동 버튼이다(`내 활동 ›`) */
 @Composable
 fun FeedSectionTitle(title: String, sub: String? = null, onClick: (() -> Unit)? = null) {
-    val tap = onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
+    val tap = onClick?.let {
+        Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = it)
+    } ?: Modifier
     Column(
         Modifier.fillMaxWidth().padding(
             start = DearbySpacing.gutter,
             end = DearbySpacing.gutter,
             top = 16.dp,
-            bottom = 4.dp,
+            bottom = 6.dp,
         ),
     ) {
         Row(tap, verticalAlignment = Alignment.CenterVertically) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { heading() },
             )
             if (onClick != null) {
@@ -67,6 +70,7 @@ fun FeedSectionTitle(title: String, sub: String? = null, onClick: (() -> Unit)? 
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 2.dp).size(20.dp),
                 )
             }
         }
