@@ -501,6 +501,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 calendarFiles = graph.calendarFiles,
                                 applications = graph.applications,
                                 teams = graph.teams,
+                                blocks = graph.blocks,
                                 onOpenTeam = { navController.open(TeamRoute(id), entry) },
                                 onOpenTeamFind = { navController.open(TeamFindRoute(id), entry) },
                                 // 로그인하지 않았으면 로그인 뒤 캘린더 구독으로(웹과 같다)

@@ -114,6 +114,10 @@ class BlockStore(private val api: BlockApi, private val reports: ReportApi) {
     suspend fun report(handle: String, reason: ReportReason, detail: String?) =
         reports.reportProfile(handle, reason, detail)
 
+    /** 받은 팀 초대 · 합류 요청의 메시지를 신고한다. 서버 오류는 그대로 던진다 */
+    suspend fun reportInvitation(invitationId: String, reason: ReportReason, detail: String?) =
+        reports.reportTeamInvitation(invitationId, reason, detail)
+
     fun clear() {
         generation++
         _state.value = BlocksState.Loading
