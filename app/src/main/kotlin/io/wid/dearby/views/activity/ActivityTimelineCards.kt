@@ -59,6 +59,7 @@ import io.wid.dearby.shared.ui.DearbyBadgeKind
 import io.wid.dearby.shared.ui.DearbyCard
 import io.wid.dearby.shared.ui.DearbyGroup
 import io.wid.dearby.shared.ui.DearbyMintButton
+import io.wid.dearby.shared.ui.DearbySegmented
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.mintFill
 import java.time.Instant
@@ -81,6 +82,7 @@ internal fun ActivityTimelineCards(
     onChoose: () -> Unit,
     onOpenLink: (String) -> Unit,
     holidays: List<ActivityHoliday> = emptyList(),
+    deadlines: List<ScheduleDeadline> = emptyList(),
 ) {
     val choice = timeline.trackChoice
     val chosen = ActivityTimelineLabels.chosenTrackText(choice)
@@ -94,11 +96,24 @@ internal fun ActivityTimelineCards(
                 SelectionCard(activity, timeline, today, now, onChoose)
             }
         }
-        ScheduleCard(timeline, holidays, today, onChoose, onOpenLink)
+        ScheduleCard(
+            timeline,
+            holidays,
+            today,
+            onChoose,
+            onOpenLink,
+            // 달력은 날짜 있는 일정이 있는 프로그램에만(이벤트는 시간표로 본다, 계약 "활동의 시간표")
+            calendar =
+            activity.program.mode != "EVENT" && timeline.schedules.any { it.from != null },
+            deadlines = deadlines,
+        )
     }
 }
 
 /** 받는 동안의 일정 카드 자리 */
+// 일정 카드의 보기: 달력(기본) · 목록(타임라인 줄)
+private enum class ScheduleView { Calendar, List }
+
 @Composable
 internal fun TimelineLoadingCard() {
     TimelineCard(stringResource(R.string.activity_section_schedule)) {
@@ -420,7 +435,10 @@ private fun ScheduleCard(
     today: LocalDate,
     onChoose: () -> Unit,
     onOpenLink: (String) -> Unit,
+    calendar: Boolean,
+    deadlines: List<ScheduleDeadline>,
 ) {
+    var view by rememberSaveable { mutableStateOf(ScheduleView.Calendar) }
     val rows = ActivityTimelineLabels.activityRows(
         timeline.period,
         timeline.schedules,
@@ -437,7 +455,29 @@ private fun ScheduleCard(
                 stringResource(R.string.timeline_activity),
                 kind = DearbyBadgeKind.Mint,
             )
-            Rows(rows)
+            if (calendar) {
+                DearbySegmented(
+                    options = ScheduleView.entries,
+                    selected = view,
+                    onSelect = { view = it },
+                    label = {
+                        stringResource(
+                            if (it ==
+                                ScheduleView.Calendar
+                            ) {
+                                R.string.schedule_cal_view_calendar
+                            } else {
+                                R.string.schedule_cal_view_list
+                            },
+                        )
+                    },
+                )
+            }
+            if (calendar && view == ScheduleView.Calendar) {
+                ScheduleMonthCalendar(timeline.schedules, holidays, deadlines, today)
+            } else {
+                Rows(rows)
+            }
             if (ActivityTimelineLabels.isSelecting(timeline.selection)) {
                 Text(
                     stringResource(R.string.timeline_calendar_note),

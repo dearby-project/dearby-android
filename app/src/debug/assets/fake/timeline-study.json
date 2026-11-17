@@ -99,7 +99,7 @@
    "makeup": false,
    "exceptions": [
     {
-     "date": "{{D-5}}",
+     "date": "{{D-6}}",
      "cancelled": true,
      "title": null,
      "fromTime": null,
@@ -119,7 +119,7 @@
      "onlineUrl": null
     },
     {
-     "date": "{{D+2}}",
+     "date": "{{D+8}}",
      "cancelled": false,
      "title": "특강: 그래프 탐색",
      "fromTime": null,
@@ -128,7 +128,7 @@
      "onlineUrl": null
     },
     {
-     "date": "{{D+4}}",
+     "date": "{{D+6}}",
      "cancelled": true,
      "title": null,
      "fromTime": null,
@@ -159,6 +159,119 @@
    "repeat": null,
    "occurrences": null,
    "makeup": true,
+   "exceptions": []
+  },
+  {
+   "id": "5d000000-0000-4000-8000-000000000010",
+   "phase": "ACTIVITY",
+   "title": "해커톤 합숙",
+   "from": {
+    "date": "{{D+3}}"
+   },
+   "to": {
+    "date": "{{D+9}}"
+   },
+   "dateLabel": null,
+   "statusOptions": [],
+   "place": null,
+   "onlineUrl": null,
+   "repeat": null,
+   "occurrences": null,
+   "replaces": null,
+   "replacesScheduleId": null,
+   "makeup": false,
+   "exceptions": []
+  },
+  {
+   "id": "5d000000-0000-4000-8000-000000000011",
+   "phase": "ACTIVITY",
+   "title": "코드 리뷰 데이",
+   "from": {
+    "date": "{{D+1}}",
+    "time": "10:00"
+   },
+   "to": {
+    "date": "{{D+1}}",
+    "time": "12:00"
+   },
+   "dateLabel": null,
+   "statusOptions": [],
+   "place": null,
+   "onlineUrl": null,
+   "repeat": null,
+   "occurrences": null,
+   "replaces": null,
+   "replacesScheduleId": null,
+   "makeup": false,
+   "exceptions": []
+  },
+  {
+   "id": "5d000000-0000-4000-8000-000000000012",
+   "phase": "ACTIVITY",
+   "title": "멘토링",
+   "from": {
+    "date": "{{D+1}}",
+    "time": "13:00"
+   },
+   "to": {
+    "date": "{{D+1}}",
+    "time": "14:00"
+   },
+   "dateLabel": null,
+   "statusOptions": [],
+   "place": null,
+   "onlineUrl": null,
+   "repeat": null,
+   "occurrences": null,
+   "replaces": null,
+   "replacesScheduleId": null,
+   "makeup": false,
+   "exceptions": []
+  },
+  {
+   "id": "5d000000-0000-4000-8000-000000000013",
+   "phase": "ACTIVITY",
+   "title": "회고",
+   "from": {
+    "date": "{{D+1}}",
+    "time": "15:00"
+   },
+   "to": {
+    "date": "{{D+1}}",
+    "time": "16:00"
+   },
+   "dateLabel": null,
+   "statusOptions": [],
+   "place": null,
+   "onlineUrl": null,
+   "repeat": null,
+   "occurrences": null,
+   "replaces": null,
+   "replacesScheduleId": null,
+   "makeup": false,
+   "exceptions": []
+  },
+  {
+   "id": "5d000000-0000-4000-8000-000000000014",
+   "phase": "ACTIVITY",
+   "title": "스터디 모임 공지와 운영 점검 회의",
+   "from": {
+    "date": "{{D+1}}",
+    "time": "17:00"
+   },
+   "to": {
+    "date": "{{D+1}}",
+    "time": "18:00"
+   },
+   "dateLabel": null,
+   "statusOptions": [],
+   "place": null,
+   "onlineUrl": null,
+   "repeat": null,
+   "occurrences": null,
+   "replaces": null,
+   "replacesScheduleId": null,
+   "makeup": false,
    "exceptions": []
   }
  ]
