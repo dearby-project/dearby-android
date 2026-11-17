@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -101,17 +102,21 @@ import io.wid.dearby.features.joinactivity.joinsInApp
 import io.wid.dearby.features.team.TeamEditSheet
 import io.wid.dearby.features.team.TeamSection
 import io.wid.dearby.features.team.attempt
+import io.wid.dearby.shared.lib.dearbyWebUrl
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.seoulToday
+import io.wid.dearby.shared.lib.shareLink
 import io.wid.dearby.shared.lib.webUrlOrNull
 import io.wid.dearby.shared.ui.DearbyButton
 import io.wid.dearby.shared.ui.DearbyButtonSize
+import io.wid.dearby.shared.ui.DearbyCoverScaffold
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyFloatingBar
 import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.DearbyTopBarHeight
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
 import io.wid.dearby.shared.ui.dearbyDialogOutline
@@ -452,23 +457,20 @@ private fun ActivityDetailContent(
         }
     }
 
-    Scaffold(
+    DearbyCoverScaffold(
+        onBack = onBack,
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { DearbyScreenTitle(stringResource(R.string.activity_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
-            )
+        actions = {
+            IconButton(
+                onClick = { context.shareLink(dearbyWebUrl("/activities/${state.activity?.id}")) },
+                enabled = state.activity != null,
+            ) {
+                Icon(
+                    Icons.Outlined.Share,
+                    contentDescription = stringResource(R.string.share),
+                )
+            }
         },
-        // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         // 고정 버튼과 알림은 Scaffold 막대가 아니라 콘텐츠 위에 겹친다(시안 "하단 CTA는 플로팅")
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -743,7 +745,7 @@ private fun Content(
             .padding(
                 start = DearbySpacing.gutter,
                 end = DearbySpacing.gutter,
-                top = 8.dp,
+                top = DearbyTopBarHeight,
                 bottom = 24.dp + bottom,
             ),
         verticalArrangement = Arrangement.spacedBy(16.dp),

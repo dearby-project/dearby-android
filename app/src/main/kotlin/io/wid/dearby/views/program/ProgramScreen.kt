@@ -52,9 +52,11 @@ import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.shareLink
 import io.wid.dearby.shared.lib.webUrlOrNull
 import io.wid.dearby.shared.ui.DearbyCard
+import io.wid.dearby.shared.ui.DearbyCoverScaffold
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
+import io.wid.dearby.shared.ui.DearbyTopBarHeight
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.loadstate.DetailStatus
 import kotlinx.coroutines.launch
@@ -102,36 +104,24 @@ fun ProgramScreen(
     }
     val followFailed = stringResource(R.string.follow_failed)
     val unfollowFailed = stringResource(R.string.unfollow_failed)
-    Scaffold(
+    DearbyCoverScaffold(
+        onBack = onBack,
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { DearbyScreenTitle(stringResource(R.string.program_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
-                actions = {
-                    if (state.head is DetailState.Loaded) {
-                        IconButton(
-                            onClick = { context.shareLink(dearbyWebUrl("/programs/$programId")) },
-                        ) {
-                            Icon(
-                                Icons.Outlined.Share,
-                                contentDescription = stringResource(R.string.share),
-                            )
-                        }
-                    }
-                },
-            )
+        actions = if (state.head is DetailState.Loaded) {
+            {
+                IconButton(
+                    onClick = { context.shareLink(dearbyWebUrl("/programs/$programId")) },
+                ) {
+                    Icon(
+                        Icons.Outlined.Share,
+                        contentDescription = stringResource(R.string.share),
+                    )
+                }
+            }
+        } else {
+            null
         },
         snackbarHost = { DearbySnackbarHost(snackbar) },
-        // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         DetailStatus(
             state = state.head,
@@ -147,7 +137,7 @@ fun ProgramScreen(
                         .padding(
                             start = DearbySpacing.gutter,
                             end = DearbySpacing.gutter,
-                            top = 8.dp,
+                            top = DearbyTopBarHeight,
                             bottom = 24.dp,
                         ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),

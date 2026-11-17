@@ -20,7 +20,7 @@ import io.wid.dearby.R
 import io.wid.dearby.shared.ui.DearbyMintButton
 
 /**
- * 팔로우 단추(작은 캡슐): 팔로우하지 않았으면 바탕색 면에 `+ 팔로우`, 팔로우 중이면 민트 면에 `✓ 팔로잉`. 면 색 · 아이콘 · 글이 함께
+ * 팔로우 단추(작은 캡슐): 팔로우하지 않았으면 민트 면에 `+ 팔로우`(시안 ⑦), 팔로우 중이면 바탕색 면에 `✓ 팔로잉`. 면 색 · 아이콘 · 글이 함께
  * 바뀐다(색만으로 알리지 않는다). 로그아웃이면 [following]이 false로 와 `팔로우`로 보이고 누르면 로그인부터 한다
  */
 @Composable
@@ -30,7 +30,7 @@ fun FollowButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    DearbyMintButton(onClick = onClick, modifier = modifier, enabled = enabled, mint = following) {
+    DearbyMintButton(onClick = onClick, modifier = modifier, enabled = enabled, mint = !following) {
         Icon(
             if (following) Icons.Outlined.Check else Icons.Outlined.Add,
             contentDescription = null,
