@@ -27,6 +27,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -236,6 +237,16 @@ private fun sampleNotification(kind: String): Map<String, String> = when (kind) 
         "body" to "",
     )
 
+    "follow" -> mapOf(
+        "type" to "NEW_RECRUITMENT",
+        "notificationId" to "a0000000-0000-4000-8000-0000000000d1",
+        "activityId" to "aaaa0000-0000-4000-8000-000000000001",
+        "followed" to "PROGRAM",
+        "programId" to "79c60000-0000-4000-8000-000000000008",
+        "title" to "PM 부트캠프",
+        "body" to "PM 부트캠프의 새 모집이 시작됐어요: SSAFY 15기",
+    )
+
     "qr", "guest" -> mapOf(
         "type" to "CARD_EXCHANGED",
         "notificationId" to "a0000000-0000-4000-8000-0000000000a3",
@@ -284,6 +295,11 @@ private class FakeServer(
     private val blocked = mutableListOf(
         """{"handle":"doyun2","name":"이도윤","imageUrl":null,"blockedAt":"2026-11-16T03:40:12Z"}""",
     )
+
+    // 팔로우: 처음에는 컴퓨터공학과(조직) · PM 부트캠프(시리즈)만 팔로우 중이다. 팔로우 · 취소를 이 실행 동안 기억한다.
+    // scenario `followfail`이면 팔로우 · 취소가 500으로 실패한다(되돌림 확인)
+    private val followedOrganizations = mutableListOf("0d250000-0000-4000-8000-000000000002")
+    private val followedPrograms = mutableListOf("79c60000-0000-4000-8000-000000000008")
 
     // 앱 참여 신청(eeee…): 신청하면 대기, 취소하면 없음. 부산 캠퍼스는 정원이 찼다(409 TRACK_FULL)
     private var joinApplied = scenario == "formation"
@@ -470,6 +486,33 @@ private class FakeServer(
             // 차단한 사람은 참가자 목록에서 빠진다(서버와 같다)
             path.endsWith("/contact-list") ->
                 return ok(request, withoutBlocked(read("contact-list")))
+
+            path.startsWith("/v1/organization-follows/") ->
+                return follow(request, followedOrganizations, path.substringAfterLast('/'))
+
+            path.startsWith("/v1/program-follows/") ->
+                return follow(request, followedPrograms, path.substringAfterLast('/'))
+
+            path == "/v1/follows/me" -> return ok(request, myFollows())
+
+            // 조직 · 프로그램 한 건: 팔로워 수와 내가 팔로우했는지가 붙는다
+            request.method == "GET" && path.count { it == '/' } == 3 &&
+                path.startsWith("/v1/organizations/") -> {
+                val id = path.substringAfterLast('/')
+                return ok(
+                    request,
+                    withFollow(read(organizationFile(id)), id, followedOrganizations),
+                )
+            }
+
+            request.method == "GET" && path.count { it == '/' } == 3 &&
+                path.startsWith("/v1/programs/") -> {
+                val id = path.substringAfterLast('/')
+                val program = programs().firstOrNull {
+                    it.jsonObject["id"]?.jsonPrimitive?.content == id
+                } ?: return problem(request, 404, "PROGRAM_NOT_FOUND")
+                return ok(request, withFollow(program.toString(), id, followedPrograms))
+            }
 
             path == "/v1/blocks/me" -> return ok(
                 request,
@@ -715,6 +758,55 @@ private class FakeServer(
             .body((body ?: "").toResponseBody("application/json".toMediaType()))
             .build()
     }
+
+    private fun organizationFile(id: String): String = when {
+        id == "0d250000-0000-4000-8000-000000000001" -> "organization-univ"
+        id.startsWith("0d250000") -> "organization-dept"
+        else -> "organization-dearby"
+    }
+
+    private fun programs() = Json.parseToJsonElement(read("search-programs"))
+        .jsonObject["items"]?.jsonArray.orEmpty()
+
+    // 팔로워 수: 아이디마다 고정된 값에 내가 팔로우했으면 1을 더한다
+    private fun followerCount(id: String, followed: Boolean) =
+        20 + (id.hashCode().toLong() and 0xffff).toInt() % 300 + if (followed) 1 else 0
+
+    private fun withFollow(body: String, id: String, followed: List<String>): String {
+        val mine = id in followed
+        return JsonObject(
+            Json.parseToJsonElement(body).jsonObject + mapOf(
+                "followerCount" to JsonPrimitive(followerCount(id, mine)),
+                "following" to JsonPrimitive(mine),
+            ),
+        ).toString()
+    }
+
+    // PUT은 팔로우하고 수를 돌려주고, DELETE는 취소하고 204다
+    private fun follow(request: okhttp3.Request, list: MutableList<String>, id: String): Response {
+        if (scenario == "followfail") return problem(request, 500, "INTERNAL_ERROR")
+        list.remove(id)
+        if (request.method != "PUT") return noContent(request)
+        list.add(0, id)
+        return ok(request, """{"followerCount":${followerCount(id, true)},"following":true}""")
+    }
+
+    private fun myFollows(): String {
+        val organizations = followedOrganizations.map { id ->
+            """{"organization":${read(organizationFile(id)).let { withId(it, id) }},""" +
+                """"followedAt":"2026-11-17T14:51:46+09:00"}"""
+        }
+        val programs = followedPrograms.mapNotNull { id ->
+            programs().firstOrNull { it.jsonObject["id"]?.jsonPrimitive?.content == id }
+        }.map { """{"program":$it,"followedAt":"2026-11-17T14:51:46+09:00"}""" }
+        return """{"organizations":[${organizations.joinToString(",")}],""" +
+            """"programs":[${programs.joinToString(",")}]}"""
+    }
+
+    // 아이디가 다른 조직도 같은 고정 응답을 쓰므로 아이디만 맞춘다
+    private fun withId(body: String, id: String): String = JsonObject(
+        Json.parseToJsonElement(body).jsonObject + ("id" to JsonPrimitive(id)),
+    ).toString()
 
     private fun noContent(request: okhttp3.Request): Response = Response.Builder()
         .request(request)

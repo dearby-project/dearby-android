@@ -3,12 +3,15 @@ package io.wid.dearby.entities.program
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.lib.isUuid
 
-/** 서버 program.md의 공개 조회(로그인 없이. 잘못된 Bearer를 붙이면 조회도 401이라 붙이지 않는다) */
+/**
+ * 서버 program.md의 공개 조회(로그인 없이도 된다. 잘못된 Bearer를 붙이면 조회도 401이라 목록은 붙이지 않는다).
+ * 프로그램 한 건만 로그인했으면 Bearer를 붙인다: 응답의 `following`(내가 팔로우했는지)이 로그인한 사람에게만 온다
+ */
 class ProgramApi(private val api: ApiClient) {
     /** 프로그램 한 건. 없으면 404([io.wid.dearby.shared.api.ApiException]), id는 UUID 모양만 받는다 */
     suspend fun get(id: String): Program {
         require(isUuid(id))
-        return api.get("/v1/programs/$id", authenticated = false)
+        return api.get("/v1/programs/$id")
     }
 
     /**

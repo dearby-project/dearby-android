@@ -2,11 +2,15 @@ package io.wid.dearby.views.organization
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.wid.dearby.entities.follow.FollowApi
 import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.program.ActivityCounts
 import io.wid.dearby.entities.program.Program
 import io.wid.dearby.entities.program.ProgramApi
+import io.wid.dearby.features.follow.FollowFields
+import io.wid.dearby.features.follow.FollowOutcome
+import io.wid.dearby.features.follow.toggleFollow
 import io.wid.dearby.shared.lib.DetailState
 import io.wid.dearby.shared.lib.FeedPage
 import io.wid.dearby.shared.lib.PagedFeed
@@ -32,6 +36,8 @@ data class OrganizationUiState(
     val refreshing: Boolean = false,
     /** 이 조직과 하위 조직에 소속 회원이 등록한 프로그램(등록 순) */
     val registered: DetailState<List<Program>> = DetailState.Loading,
+    /** 팔로우 단추를 누른 요청이 가는 중(그동안 다시 누르지 못한다) */
+    val followBusy: Boolean = false,
 )
 
 /**
@@ -42,11 +48,14 @@ class OrganizationViewModel(
     private val organizationId: String,
     private val organizations: OrganizationApi,
     private val programs: ProgramApi,
+    private val follows: FollowApi,
+    private val requireSignIn: suspend () -> Boolean,
 ) : ViewModel() {
     private val head = MutableStateFlow<DetailState<Organization>>(DetailState.Loading)
     private val counts = MutableStateFlow<ActivityCounts?>(null)
     private val refreshing = MutableStateFlow(false)
     private val registered = MutableStateFlow<DetailState<List<Program>>>(DetailState.Loading)
+    private val followBusy = MutableStateFlow(false)
     val programFeed = PagedFeed(
         scope = viewModelScope,
         pageSize = ProgramApi.PAGE_SIZE,
@@ -75,8 +84,9 @@ class OrganizationViewModel(
             ::OrganizationUiState,
         ),
         registered,
-    ) { state, registered ->
-        state.copy(registered = registered)
+        followBusy,
+    ) { state, registered, busy ->
+        state.copy(registered = registered, followBusy = busy)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OrganizationUiState())
 
     init {
@@ -94,6 +104,40 @@ class OrganizationViewModel(
 
     fun loadRegistered(): Job = viewModelScope.launch {
         registered.load { programs.registeredPrograms(organizationId) }
+    }
+
+    /** 로그인하거나 로그아웃했다: 머리의 `following`을 다시 받는다(팔로우 단추를 누르는 중이면 그 흐름이 직접 받는다) */
+    fun onSessionChanged() {
+        if (!followBusy.value) loadHead()
+    }
+
+    /**
+     * 팔로우 단추: 누르면 바로 바꾸고 실패하면 되돌린다(로그인하지 않았으면 로그인부터). 실패하면 [onFailed]를 부른다(취소하지 못했으면 true)
+     */
+    fun toggleFollow(onFailed: (unfollow: Boolean) -> Unit) {
+        if (followBusy.value) return
+        followBusy.value = true
+        viewModelScope.launch {
+            try {
+                val outcome = head.toggleFollow(
+                    requireSignIn = requireSignIn,
+                    reload = { organizations.get(organizationId) },
+                    fields = { FollowFields(it.followerCount, it.following) },
+                    withFields = { organization, f ->
+                        organization.copy(followerCount = f.followerCount, following = f.following)
+                    },
+                    follow = { follows.followOrganization(organizationId) },
+                    unfollow = { follows.unfollowOrganization(organizationId) },
+                )
+                when (outcome) {
+                    FollowOutcome.FollowFailed -> onFailed(false)
+                    FollowOutcome.UnfollowFailed -> onFailed(true)
+                    else -> Unit
+                }
+            } finally {
+                followBusy.value = false
+            }
+        }
     }
 
     /** 아래로 당겨 머리 · 프로그램 · 하위 조직을 다시 받는다 */

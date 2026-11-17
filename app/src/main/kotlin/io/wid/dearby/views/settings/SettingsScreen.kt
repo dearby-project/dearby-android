@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -80,6 +81,7 @@ fun SettingsScreen(
     onOpenNotifications: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenAffiliations: () -> Unit,
+    onOpenFollows: () -> Unit,
     onOpenBlocks: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -125,6 +127,13 @@ fun SettingsScreen(
                 iconRes = R.drawable.ic_group_school,
                 end = RowEnd.Chevron,
                 onClick = onOpenAffiliations,
+            )
+            DearbyGroupDivider()
+            SettingsRow(
+                title = stringResource(R.string.settings_follows),
+                icon = Icons.Outlined.PersonAdd,
+                end = RowEnd.Chevron,
+                onClick = onOpenFollows,
             )
             DearbyGroupDivider()
             SettingsRow(

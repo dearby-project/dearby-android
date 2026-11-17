@@ -16,18 +16,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
+import io.wid.dearby.entities.follow.FollowApi
 import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.program.Program
@@ -39,6 +46,7 @@ import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.shareLink
 import io.wid.dearby.shared.ui.DearbyListCard
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
@@ -47,12 +55,13 @@ import io.wid.dearby.widgets.loadstate.LoadFailureRow
 import io.wid.dearby.widgets.loadstate.MoreFooter
 import io.wid.dearby.widgets.organizationlist.OrganizationRow
 import io.wid.dearby.widgets.programlist.ProgramRow
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private const val PLACEHOLDER_ROWS = 3
 
 /**
- * 조직 화면(시안 ⑦): 머리(배너 · 로고 · 이름 · 경로 줄 · 지역 · 개수) → 프로그램 → 하위 조직.
+ * 조직 화면(시안 ⑦): 머리(배너 · 로고와 팔로우 단추 · 이름 · 경로 줄 · 지역 · 팔로워 수 · 개수) → 프로그램 → 하위 조직.
  * `GET /v1/organizations/{id}`와 그 `/programs`(최근 활동 순) · `/children`을 로그인 없이 병렬로 받고, 두 목록은 20개씩 이어 받는다.
  * 프로그램이나 하위 조직이 없으면 그 묶음은 안내할 동작이 없어 그리지 않는다(시안의 "하위 조직이 없어요" 줄도 같다).
  * 없는 조직(404)은 글 하나만 둔다. 아래로 당겨 다시 받고, 오른쪽 위 공유는 웹 주소를 보낸다. 불러오기는 [OrganizationViewModel]이 맡는다
@@ -63,16 +72,31 @@ fun OrganizationScreen(
     organizationId: String,
     organizations: OrganizationApi,
     programs: ProgramApi,
+    follows: FollowApi,
+    signedIn: Boolean,
+    requireSignIn: suspend () -> Boolean,
     onBack: () -> Unit,
     onOpenOrganization: (String) -> Unit,
     onOpenProgram: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val model = viewModel(key = organizationId) {
-        OrganizationViewModel(organizationId, organizations, programs)
+        OrganizationViewModel(organizationId, organizations, programs, follows, requireSignIn)
     }
     val state by model.uiState.collectAsState()
     val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val followFailed = stringResource(R.string.follow_failed)
+    val unfollowFailed = stringResource(R.string.unfollow_failed)
+    // 로그인하거나 로그아웃하면 머리의 `following`을 다시 받는다(처음 그릴 때는 이미 받는 중이다)
+    var seenSignedIn by remember { mutableStateOf(signedIn) }
+    LaunchedEffect(signedIn) {
+        if (signedIn != seenSignedIn) {
+            seenSignedIn = signedIn
+            model.onSessionChanged()
+        }
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -102,6 +126,7 @@ fun OrganizationScreen(
                 },
             )
         },
+        snackbarHost = { DearbySnackbarHost(snackbar) },
         // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
@@ -130,6 +155,17 @@ fun OrganizationScreen(
                         programCount = state.programs.totalCount.takeIf { programsLoaded },
                         counts = state.counts,
                         onOpenOrganization = onOpenOrganization,
+                        onToggleFollow = {
+                            model.toggleFollow { unfollow ->
+                                scope.launch {
+                                    snackbar.currentSnackbarData?.dismiss()
+                                    snackbar.showSnackbar(
+                                        if (unfollow) unfollowFailed else followFailed,
+                                    )
+                                }
+                            }
+                        },
+                        followBusy = state.followBusy,
                     )
                     ProgramsCard(
                         state.programs,

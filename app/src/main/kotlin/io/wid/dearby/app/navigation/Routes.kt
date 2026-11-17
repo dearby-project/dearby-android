@@ -136,6 +136,10 @@ data class TeamRoute(val activityId: String)
 @Serializable
 data class TeamFindRoute(val activityId: String)
 
+/** 설정 › 팔로우한 곳(팔로우한 조직 · 시리즈 목록과 취소) */
+@Serializable
+data object FollowsRoute
+
 /** 설정 › 차단한 사람 */
 @Serializable
 data object BlockedUsersRoute
@@ -153,7 +157,8 @@ fun NavDestination?.isSignedInOnly(): Boolean = this != null &&
             hasRoute<NotificationsRoute>() || hasRoute<NotificationSettingsRoute>() ||
             hasRoute<CalendarSubscriptionRoute>() || hasRoute<MyTimetableRoute>() ||
             hasRoute<ParticipantsRoute>() || hasRoute<AffiliationsRoute>() ||
-            hasRoute<BlockedUsersRoute>() || hasRoute<TeamRoute>() || hasRoute<TeamFindRoute>()
+            hasRoute<BlockedUsersRoute>() || hasRoute<FollowsRoute>() || hasRoute<TeamRoute>() ||
+            hasRoute<TeamFindRoute>()
         )
 
 val DearbyTab.route: Any

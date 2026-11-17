@@ -19,6 +19,8 @@ import io.wid.dearby.entities.calendar.CalendarFileApi
 import io.wid.dearby.entities.card.CardApi
 import io.wid.dearby.entities.category.CategoryApi
 import io.wid.dearby.entities.contactshare.ContactShareApi
+import io.wid.dearby.entities.follow.FollowApi
+import io.wid.dearby.entities.follow.FollowStore
 import io.wid.dearby.entities.identity.IdentityApi
 import io.wid.dearby.entities.identity.IdentityStore
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
@@ -115,6 +117,10 @@ class AppGraph(app: Application) {
 
     // 신고 · 차단(설정 › 차단한 사람, 프로필 · 받은 명함 · 참가자 목록의 메뉴). 로그아웃하면 비운다
     val blocks = BlockStore(BlockApi(api), ReportApi(api))
+
+    // 조직 · 시리즈 팔로우(조직 · 프로그램 화면의 단추, 설정 › 팔로우한 곳). 목록은 로그아웃하면 비운다
+    val followApi = FollowApi(api)
+    val follows = FollowStore(followApi)
 
     // 앱 참여 신청과 지원서 질문(활동 상세의 참여 막대)
     val applications = ApplicationApi(api)
@@ -309,6 +315,7 @@ class AppGraph(app: Application) {
                     github.clear()
                     identities.clear()
                     blocks.clear()
+                    follows.clear()
                     teams.clear()
                     myActivities.clear()
                     profileActivities.clear()

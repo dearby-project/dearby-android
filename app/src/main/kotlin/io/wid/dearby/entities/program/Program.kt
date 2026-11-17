@@ -57,6 +57,10 @@ data class Program(
     val activityCounts: ActivityCounts? = null,
     /** 최근 활동 날짜 `yyyy-MM-dd`. 활동이 없으면 null */
     val latestActivityDate: String? = null,
+    /** 프로그램 한 건(`GET /v1/programs/{id}`)에만 온다: 팔로워 수(서버 follow.md). 그 밖의 응답에는 없어 0이다 */
+    val followerCount: Int = 0,
+    /** 프로그램 한 건에만 온다: 내가 팔로우했는지. 비로그인이거나 한 건이 아니면 null */
+    val following: Boolean? = null,
 )
 
 /** 프로그램 이름 검색의 한 쪽(쓰는 칸만) */
