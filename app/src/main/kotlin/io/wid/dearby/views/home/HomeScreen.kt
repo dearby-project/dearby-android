@@ -53,7 +53,7 @@ import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.myactivity.MyActivitiesState
 import io.wid.dearby.entities.myactivity.MyActivitiesStore
 import io.wid.dearby.entities.myactivity.MyActivity
-import io.wid.dearby.entities.myactivity.MyActivityCardLabels
+import io.wid.dearby.entities.myactivity.MyActivityLabels
 import io.wid.dearby.entities.myactivity.MyActivityStatus
 import io.wid.dearby.entities.myactivity.StageQuestion
 import io.wid.dearby.entities.timetable.TodayCard
@@ -378,7 +378,7 @@ private fun LazyListScope.mineSection(
                             onAnswer = onAnswer,
                             taskLine = state.tasks[item.activityId]
                                 ?.takeIf { item.isParticipating() }
-                                ?.let(MyActivityCardLabels::taskValue),
+                                ?.let(MyActivityLabels::taskValue),
                         )
                     }
                 }

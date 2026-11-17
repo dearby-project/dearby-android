@@ -228,6 +228,12 @@ object MyActivityLabels {
 
     private val ANNOUNCE_TIME: java.time.LocalTime = java.time.LocalTime.of(18, 0)
 
+    /** 참가 중 활동의 과제 줄 값: `3주차 4개 중 1개를 냈어요`(챕터가 없으면 `4개 중 …`) */
+    fun taskValue(tasks: ActivityTasks): String {
+        val head = tasks.chapter?.let { "$it " }.orEmpty()
+        return "$head${tasks.total}개 중 ${tasks.submitted}개를 냈어요"
+    }
+
     private const val PROGRESS = "진행 중"
     const val COMPLETION = "수료"
     const val SELF_RECORDED = "본인이 기록함"
