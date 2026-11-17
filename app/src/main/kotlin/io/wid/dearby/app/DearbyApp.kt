@@ -606,6 +606,11 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 onOpenOrganization = { id ->
                                     navController.open(OrganizationRoute(id), entry)
                                 },
+                                unreadCount = unreadNotifications,
+                                onOpenSettings = { navController.open(SettingsRoute, entry) },
+                                onOpenNotifications = {
+                                    navController.open(NotificationsRoute, entry)
+                                }.takeIf { signedIn },
                             )
                         }
                     }

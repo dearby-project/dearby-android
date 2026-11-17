@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -32,6 +34,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -63,13 +67,15 @@ import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertButton
 import io.wid.dearby.shared.lib.seoulToday
+import io.wid.dearby.shared.ui.DearbyBackdropHost
 import io.wid.dearby.shared.ui.DearbyChip
 import io.wid.dearby.shared.ui.DearbyGroupDivider
 import io.wid.dearby.shared.ui.DearbyListCard
-import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
-import io.wid.dearby.shared.ui.DearbyTextField
+import io.wid.dearby.shared.ui.DearbyTopBarActions
+import io.wid.dearby.shared.ui.DearbyTopBarFrame
+import io.wid.dearby.shared.ui.DearbyTopBarHeight
 import io.wid.dearby.shared.ui.LocalTabBarInset
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRow
@@ -80,6 +86,7 @@ import io.wid.dearby.widgets.activitylist.FeedSectionTitle
 import io.wid.dearby.widgets.activitylist.SeeAllButton
 import io.wid.dearby.widgets.activitylist.activityFeedItems
 import io.wid.dearby.widgets.matchqueue.MatchQueueCard
+import io.wid.dearby.widgets.notificationbell.NotificationBell
 import io.wid.dearby.widgets.organizationlist.OrganizationRow
 import io.wid.dearby.widgets.programlist.ProgramRow
 import kotlinx.coroutines.launch
@@ -104,6 +111,9 @@ fun DiscoverScreen(
     onOpenProgram: (String) -> Unit,
     onOpenOrganization: (String) -> Unit,
     modifier: Modifier = Modifier,
+    unreadCount: Int = 0,
+    onOpenNotifications: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit = {},
 ) {
     val ui by model.ui.collectAsState()
     val upcoming by model.upcoming.state.collectAsState()
@@ -145,22 +155,37 @@ fun DiscoverScreen(
     val seeAll = stringResource(R.string.see_all_of, feedTitle)
     val fieldEmpty = stringResource(R.string.discover_field_empty)
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    DearbyScreenTitle(
-                        stringResource(R.string.tab_discover),
-                        Modifier.padding(start = DearbySpacing.titleInset),
-                    )
-                },
+    var searchActive by remember { mutableStateOf(false) }
+    // 떠 있는 앱 막대(시안 ⑬-A): 검색 칸이 남는 폭을 채우고 오른쪽에 설정 · 알림 유리 알약. 검색을 시작하면 알약은 사라지고 칸이 한 줄 전체로 커진다(⑬-A2)
+    DearbyBackdropHost(
+        modifier = modifier.fillMaxSize(),
+        overlay = {
+            DearbyTopBarFrame {
+                DiscoverSearchBar(
+                    query = ui.query,
+                    onQueryChange = model::onQueryChange,
+                    onActiveChange = { searchActive = it },
+                    modifier = Modifier.weight(1f),
+                )
+                if (onOpenNotifications != null && !searchActive) {
+                    Spacer(Modifier.width(8.dp))
+                    DearbyTopBarActions {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                Icons.Outlined.Settings,
+                                contentDescription = stringResource(R.string.settings_open),
+                            )
+                        }
+                        NotificationBell(unreadCount, onOpenNotifications)
+                    }
+                }
+            }
+            DearbySnackbarHost(
+                snackbar,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = LocalTabBarInset.current),
             )
         },
-        snackbarHost = { DearbySnackbarHost(snackbar) },
-        // 안전 영역은 바깥 DearbyApp이 비웠다(안쪽 Scaffold가 다시 더하지 않게)
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-    ) { padding ->
+    ) {
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = {
@@ -177,13 +202,24 @@ fun DiscoverScreen(
                     }
                 }
             },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = rememberPullToRefreshState(),
+                    isRefreshing = refreshing,
+                    modifier = Modifier.align(
+                        Alignment.TopCenter,
+                    ).padding(top = DearbyTopBarHeight),
+                )
+            },
         ) {
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp + LocalTabBarInset.current),
+                contentPadding = PaddingValues(
+                    top = DearbyTopBarHeight,
+                    bottom = 24.dp + LocalTabBarInset.current,
+                ),
             ) {
-                item(key = "search") { SearchField(ui.query, model::onQueryChange) }
                 if (searching) {
                     searchResults(
                         search = ui.search,
@@ -293,44 +329,9 @@ fun DiscoverScreen(
                         }
                     }
                 }
-                // 아래 막대가 숨은 만큼은 안전 영역을 챙긴다(홈과 같다)
-                item(key = "bottom-inset") {
-                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-                }
             }
         }
     }
-}
-
-// 맨 위 검색 칸: 활동 · 시리즈 · 조직의 이름을 찾는다. 글자를 넣으면 아래 묶음 대신 검색 결과를 보여 준다
-@Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
-    val label = stringResource(R.string.discover_search)
-    val focus = LocalFocusManager.current
-    DearbyTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth()
-            .padding(horizontal = DearbySpacing.gutter, vertical = 4.dp)
-            .semantics { contentDescription = label },
-        placeholder = { Text(label) },
-        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-        trailingIcon = if (query.isNotEmpty()) {
-            {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.discover_search_clear),
-                    )
-                }
-            }
-        } else {
-            null
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-    )
 }
 
 // 모집 예정인 줄 아래의 "열리면 알림" 단추. 글 열의 왼쪽 선(썸네일 64 + 간격 12)에 맞춘다
