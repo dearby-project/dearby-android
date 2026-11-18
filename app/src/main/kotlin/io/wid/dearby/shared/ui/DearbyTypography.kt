@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
@@ -34,6 +35,8 @@ private val KoreanLineBreak =
         wordBreak = LineBreak.WordBreak.Phrase,
     )
 
+private val KoreanLocale = LocaleList("ko-KR")
+
 private fun style(size: Int, weight: FontWeight, lineHeight: Float) = TextStyle(
     fontFamily = Pretendard,
     fontSize = size.sp,
@@ -41,6 +44,8 @@ private fun style(size: Int, weight: FontWeight, lineHeight: Float) = TextStyle(
     lineHeight = lineHeight.sp,
     letterSpacing = 0.sp,
     lineBreak = KoreanLineBreak,
+    // 기기 언어가 한국어가 아니어도 한국어 줄바꿈 규칙(phrase)을 쓴다
+    localeList = KoreanLocale,
 )
 
 // 웹 디자인 시스템의 글자 계층 아홉 가지(styles.css `--text-*`: 크기 · 줄 높이 배율 · 기본 굵기)를 Material 3의 열다섯 칸에 겹쳐 놓는다.

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,10 +50,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -177,6 +181,9 @@ private fun MyActivityHistoryContent(
         },
     ) { padding ->
         val content = Modifier.fillMaxSize().padding(padding)
+        // 떠 있는 "캘린더 구독" 알약의 높이(글자를 키우면 커진다): 목록 끝에 이만큼 비워 마지막 행이 가려지지 않게 한다
+        val density = LocalDensity.current
+        var pillHeight by remember { mutableStateOf(0.dp) }
         Box(Modifier.fillMaxSize()) {
             when (state) {
                 MyActivityHistoryUiState.Loading ->
@@ -209,6 +216,7 @@ private fun MyActivityHistoryContent(
                             onAnswer,
                             onEditPast,
                             content,
+                            endSpace = pillHeight + PillMargin * 2,
                         )
                     }
             }
@@ -218,12 +226,16 @@ private fun MyActivityHistoryContent(
                 Modifier.align(Alignment.BottomEnd).padding(
                     end = DearbySpacing.gutter,
                     bottom =
-                    16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                ),
+                    PillMargin + WindowInsets.navigationBars.asPaddingValues()
+                        .calculateBottomPadding(),
+                ).onSizeChanged { pillHeight = with(density) { it.height.toDp() } },
             )
         }
     }
 }
+
+// 알약과 화면 아래 · 목록 사이의 간격
+private val PillMargin = 16.dp
 
 @Composable
 private fun CalendarPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -248,6 +260,7 @@ private fun HistoryList(
     onAnswer: (StageQuestion, Boolean) -> Unit,
     onEditPast: (PersonalRecord) -> Unit,
     modifier: Modifier = Modifier,
+    endSpace: Dp = 0.dp,
 ) {
     val positions = remember(days) { HistoryPositions(days) }
     // 처음에는 오늘(없으면 그다음 활동) 근처가 맨 위에 온다
@@ -296,6 +309,8 @@ private fun HistoryList(
                 }
             }
             item(key = "bottom-inset") {
+                // 떠 있는 알약이 마지막 행을 가리지 않게 알약 높이만큼 더 비운다
+                Spacer(Modifier.height(endSpace))
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }

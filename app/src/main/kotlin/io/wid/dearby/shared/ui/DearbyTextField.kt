@@ -53,7 +53,7 @@ fun DearbyTextField(
     )
 }
 
-/** 입력 칸 색: 면은 트랙색, 쉬는 상태의 테두리는 없고 초점은 청록 */
+/** 입력 칸 색: 면은 트랙색, 쉬는 상태의 테두리는 3:1 선([fieldBorder]), 초점은 청록 */
 @Composable
 fun dearbyOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = trackFill(),
@@ -61,8 +61,10 @@ fun dearbyOutlinedTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults
     errorContainerColor = trackFill(),
     disabledContainerColor = trackFill(),
     focusedBorderColor = MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = Color.Transparent,
-    disabledBorderColor = Color.Transparent,
+    // 쉬는 상태의 경계선은 3:1(트랙색 면만으로는 흰 바탕과 1.13:1이라 칸이 안 보인다)
+    unfocusedBorderColor = fieldBorder(),
+    errorBorderColor = MaterialTheme.colorScheme.error,
+    disabledBorderColor = fieldBorder().copy(alpha = 0.5f),
 )
 
 /** 묶음 카드 안에 놓는 입력 칸: 면도 밑줄도 없다(카드의 바탕색과 선이 칸을 감싼다. 웹 FieldGroup 안의 Input) */

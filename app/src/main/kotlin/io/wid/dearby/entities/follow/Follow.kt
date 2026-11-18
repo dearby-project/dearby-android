@@ -109,6 +109,24 @@ class FollowStore(private val api: FollowApi) {
         send = { api.unfollowProgram(id) },
     )
 
+    /** 조직 팔로우 취소를 되돌린다(되돌리기 스낵바): 다시 팔로우하고 목록을 새로 받는다. 됐으면 true */
+    suspend fun refollowOrganization(id: String): Boolean = refollow { api.followOrganization(id) }
+
+    /** 시리즈 팔로우 취소를 되돌린다. 됐으면 true */
+    suspend fun refollowProgram(id: String): Boolean = refollow { api.followProgram(id) }
+
+    private suspend fun refollow(send: suspend () -> Unit): Boolean {
+        try {
+            send()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        }
+        load()
+        return true
+    }
+
     private suspend fun unfollow(
         remove: (MyFollows) -> MyFollows,
         send: suspend () -> Unit,

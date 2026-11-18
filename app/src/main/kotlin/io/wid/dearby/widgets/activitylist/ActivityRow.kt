@@ -127,14 +127,15 @@ fun ActivityRow(
                 when (style) {
                     ActivityRowStyle.Recruiting -> {
                         // 글자는 코어가 정한 대로 차례로 놓는다: 이름(굵게) · 값 · 남은 날(청록)
-                        ActivityLabels.rowLine(activity, now, discover = showDate)?.let {
+                        // 남은 날이 있으면 `D-3 · 모집 시작`이 맨 앞이고 날짜가 이어진다(14일을 넘으면 날짜가 배지로 들어간다)
+                        ActivityLabels.rowSchedule(activity, now, discover = showDate)?.let {
                             DearbyMetaLine(
                                 R.drawable.ic_meta_calendar,
                                 it.label,
-                                it.value.orEmpty(),
+                                it.value,
                                 // 큰 글자에서 시작 날짜가 잘리지 않게 줄바꿈한다
                                 wrap = showDate,
-                                trailing = it.remaining,
+                                leading = it.badge,
                             )
                         }
                         ActivityLabels.rowPlace(activity)?.let {

@@ -10,6 +10,7 @@ import io.wid.dearby.shared.lib.EndOfDay
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.StartOfDay
 import io.wid.dearby.shared.lib.clockText
+import io.wid.dearby.shared.lib.ddayWithWhat
 import io.wid.dearby.shared.lib.parenthesizedText
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.toCore
@@ -211,6 +212,52 @@ object ActivityLabels {
             null,
             now.epochSecond,
         )
+    }
+
+    /** 모집 줄의 "무엇": 모집 예정이면 `모집 시작`, 아니면 `마감` */
+    private fun recruitmentWhat(status: RecruitmentStatus) =
+        if (status == RecruitmentStatus.Upcoming) "모집 시작" else "마감"
+
+    /** 남은 날을 세는 기준 시각: 모집 예정은 시작(시각이 없으면 00:00), 그 밖에는 마감(시각이 없으면 23:59). 모르면 null */
+    private fun recruitmentTarget(status: RecruitmentStatus, recruitment: ActivityRange): Instant? {
+        val moment = if (status == RecruitmentStatus.Upcoming) recruitment.from else recruitment.to
+        moment ?: return null
+        val time = moment.time ?: if (status == RecruitmentStatus.Upcoming) StartOfDay else EndOfDay
+        return LocalDateTime.of(moment.date, time).atZone(SeoulZone).toInstant()
+    }
+
+    /**
+     * 모집의 남은 날 배지 글(2026-11-18 결정): `D-3 · 마감` · `D-3 · 모집 시작`, 오늘이면 `오늘 · 마감`, 14일을 넘으면 `12월 24일 (목) · 마감`.
+     * 그 분이 지났거나(응답이 늦은 경우) 모집이 끝났으면 null
+     */
+    fun recruitmentDday(
+        status: RecruitmentStatus,
+        recruitment: ActivityRange,
+        now: Instant,
+    ): String? {
+        if (headLine(status, recruitment, now)?.remaining == null) return null
+        val target = recruitmentTarget(status, recruitment) ?: return null
+        return ddayWithWhat(recruitmentWhat(status), target, now)
+    }
+
+    /** 행의 일정 줄을 그리는 값: [badge]는 맨 앞의 청록 굵은 남은 날 글(없으면 null), 이어서 굵은 [label]과 값 */
+    data class RowSchedule(val badge: String?, val label: String?, val value: String)
+
+    /**
+     * 행의 일정 줄(`D-3 · 모집 시작  11월 20일 (금)`). 남은 날이 있으면 늘 `D-n · 무엇`이 앞에 오고(오늘 · 14일 초과 규칙 포함),
+     * 날짜가 이미 배지에 들어간 경우(14일 초과)는 값을 겹쳐 쓰지 않는다. 글은 [rowLine]의 것에서 가져온다
+     */
+    fun rowSchedule(activity: ActivitySummary, now: Instant, discover: Boolean): RowSchedule? {
+        val line = rowLine(activity, now, discover) ?: return null
+        val remaining = line.remaining
+        val status = activity.recruitmentStatus
+        val target = recruitmentTarget(status, activity.recruitment)
+        if (remaining == null || target == null) {
+            return RowSchedule(null, line.label, line.value.orEmpty())
+        }
+        val badge = ddayWithWhat(recruitmentWhat(status), target, now)
+        val dated = !badge.startsWith("D-") && !badge.startsWith("오늘")
+        return RowSchedule(badge, null, if (dated) "" else line.value.orEmpty())
     }
 
     /** 상태 배지 글. 모집이 끝났거나 모르는 값이면 null(머리의 `모집 … 마감` 줄이 말해 준다) */

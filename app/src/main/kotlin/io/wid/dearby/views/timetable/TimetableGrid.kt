@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -74,6 +75,8 @@ internal fun TimetableGrid(
     val perMinute = 1.7.dp * density.fontScale.coerceIn(1f, 2f)
     // 시각 글자(`10:50`)가 줄을 바꾸지 않게 시간 열도 글자 크기만큼 넓힌다
     val timeWidth = TimeColumnWidth * density.fontScale.coerceIn(1f, 1.8f)
+    // 쉬는 시간 칸 같은 짧은 칸도 글 한 줄은 온전히 들어가게(큰 글자에서 줄이 잘리지 않게) 한 줄 높이 이상으로 둔다
+    val minCell = with(density) { MaterialTheme.typography.bodySmall.lineHeight.toDp() } + 4.dp
     val day = items.minOf { it.start.day }
     val base = day * 24 * 60
     val first = items.minOf { it.start.minutes - base }
@@ -160,7 +163,7 @@ internal fun TimetableGrid(
                                         perMinute * (item.end.minutes - item.start.minutes) -
                                             CellGap * 2
                                         )
-                                        .coerceAtLeast(20.dp),
+                                        .coerceAtLeast(minCell),
                                 )
                             if (item.isBreak) {
                                 BreakCell(item, cellModifier)
@@ -227,23 +230,44 @@ private fun ItemCell(
         shape = shape,
         color = fill,
     ) {
-        Column(
-            Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                item.title,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                listOfNotNull(sub, if (item.picked) picked else null).joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (item.picked) TealFill else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        // 칸 높이는 시간 길이로 정해져 있어, 큰 글자에서는 칸 안에 들어가는 줄 수만큼만 그린다(줄 중간에서 잘리지 않게 아랫글부터 줄인다)
+        BoxWithConstraints {
+            val density = LocalDensity.current
+            val titleLine = with(density) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
+            val subLine = with(density) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
+            val room = maxHeight - 12.dp - 2.dp
+            val subText = listOfNotNull(sub, if (item.picked) picked else null).joinToString(" · ")
+            var titleLines = 3
+            var subLines = if (subText.isEmpty()) 0 else 2
+            fun used() = titleLine * titleLines + subLine * subLines +
+                if (subLines > 0) 2.dp else 0.dp
+            while (used() > room && (subLines > 0 || titleLines > 1)) {
+                if (subLines > 0) subLines-- else titleLines--
+            }
+            Column(
+                Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = titleLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subLines > 0) {
+                    Text(
+                        subText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (item.picked) {
+                            TealFill
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = subLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }

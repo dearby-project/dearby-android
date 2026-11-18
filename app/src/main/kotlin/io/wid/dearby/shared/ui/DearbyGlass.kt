@@ -119,6 +119,8 @@ fun DearbyGlass(
     shape: Shape,
     modifier: Modifier = Modifier,
     style: DearbyGlassStyle = DearbyGlassStyle.Nt7,
+    // false면 면(흐림 · 색 · 선)만 [shape]로 자르고 안쪽 내용은 자르지 않는다: 알림 종의 안 읽은 수 배지가 알약 밖으로 나가도 잘리지 않는다
+    clipContent: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val backdrop = LocalDearbyBackdrop.current
@@ -135,13 +137,13 @@ fun DearbyGlass(
     var position by remember { mutableStateOf(Offset.Zero) }
     Box(
         modifier
-            .dearbyShadow(shape, style.elevation)
-            .clip(shape)
+            .dearbyShadow(shape, style.elevation, clip = clipContent)
+            .then(if (clipContent) Modifier.clip(shape) else Modifier)
             .onGloballyPositioned { position = it.positionInRoot() },
     ) {
         if (blur && backdrop != null) {
             Box(
-                Modifier.matchParentSize()
+                Modifier.matchParentSize().clip(shape)
                     .graphicsLayer {
                         val radius = BLUR_DP.dp.toPx()
                         renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
@@ -154,7 +156,11 @@ fun DearbyGlass(
                     },
             )
         }
-        Box(Modifier.matchParentSize().background(tint).border(style.edgeWidth, edge, shape))
+        Box(
+            Modifier.matchParentSize().clip(
+                shape,
+            ).background(tint).border(style.edgeWidth, edge, shape),
+        )
         content()
     }
 }

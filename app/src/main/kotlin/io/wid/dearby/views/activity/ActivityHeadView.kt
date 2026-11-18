@@ -4,9 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,7 +34,6 @@ import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.entities.program.ui.ProgramCover
 import io.wid.dearby.entities.program.ui.programKindIcon
-import io.wid.dearby.shared.lib.ddayWithWhat
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.OnTealFill
 import io.wid.dearby.shared.ui.TealFill
@@ -75,19 +77,38 @@ fun ActivityHeadView(
                     )
                 }
             }
-            // 조직 · 프로그램 줄: 누르면 프로그램 화면(시안 설명 글)
-            Text(
-                ActivityLabels.hostLine(head.program),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = onOpenProgram?.let {
-                    Modifier.clickable(
+            // 조직 · 프로그램 줄: 누르면 프로그램 화면(시안 설명 글). 눌러지는 줄임을 알리도록 청록 글자와 "›"를 두고 누르는 영역은 48dp다
+            val host = ActivityLabels.hostLine(head.program)
+            if (onOpenProgram != null) {
+                Row(
+                    Modifier.heightIn(min = 48.dp).clickable(
                         onClickLabel = stringResource(R.string.program_open),
                         role = Role.Button,
-                        onClick = it,
+                        onClick = onOpenProgram,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        host,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                } ?: Modifier,
-            )
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            } else {
+                Text(
+                    host,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
                 head.name,
                 style = MaterialTheme.typography.headlineLarge,
@@ -126,17 +147,13 @@ private fun Badges(head: ActivityHead, now: Instant) {
     val badge = ActivityLabels.statusBadge(head.status) ?: return
     // 캡슐의 글과 읽는 글은 코어가 정한다. 남은 시간이 없으면(그 분이 지났다) 캡슐을 그리지 않는다
     val line = ActivityLabels.headLine(head.status, head.recruitment, now)
-    val remaining = line?.remaining
+    // 늘 `D-23 · 마감`(모집 예정은 `모집 시작`), 오늘이면 `오늘 · 마감`, 14일을 넘게 남았으면 날짜
+    val dday = ActivityLabels.recruitmentDday(head.status, head.recruitment, now)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (line != null && remaining != null) {
+        if (line != null && dday != null) {
             Surface(shape = CircleShape, color = TealFill, contentColor = OnTealFill) {
                 Text(
-                    // 늘 `D-23 · 모집 마감`, 14일을 넘게 남았으면 날짜
-                    ddayWithWhat(
-                        remaining,
-                        if (head.status == RecruitmentStatus.Open) "모집 마감" else "모집 시작",
-                        now,
-                    ),
+                    dday,
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         .semantics { contentDescription = line.spoken },

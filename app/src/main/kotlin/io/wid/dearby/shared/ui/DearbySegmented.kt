@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -57,7 +58,9 @@ fun <T> DearbySegmented(
         Box(
             Modifier.offset(x = if (reduce) target else x).width(cell).fillMaxHeight()
                 .dearbyShadow(CircleShape)
-                .background(cardFill(), CircleShape),
+                .background(cardFill(), CircleShape)
+                // 고른 칸의 경계(3:1): 다크에서 카드색과 트랙색은 1.08:1이라 면만으로는 안 갈린다
+                .border(1.dp, fieldBorder(), CircleShape),
         )
         Row(Modifier.fillMaxSize().selectableGroup()) {
             options.forEach { option ->
@@ -73,6 +76,7 @@ fun <T> DearbySegmented(
                     Text(
                         label(option),
                         style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                         color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

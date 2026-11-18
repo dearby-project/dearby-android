@@ -36,11 +36,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,6 +63,8 @@ import io.wid.dearby.entities.activity.ExpandedOccurrence
 import io.wid.dearby.entities.activity.ScheduleOccurrences
 import io.wid.dearby.shared.lib.clockText
 import io.wid.dearby.shared.lib.parenthesizedText
+import io.wid.dearby.shared.ui.CAPPED_FONT_SCALE
+import io.wid.dearby.shared.ui.CapTextScale
 import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
 import io.wid.dearby.shared.ui.OnTealFill
@@ -88,7 +90,19 @@ private val BarHeight = 18.dp
 private val BarGap = 2.dp
 private const val MAX_LANES = 3
 private val MoreHeight = 16.dp
-private val RowHeight = NumberHeight + (BarHeight + BarGap) * MAX_LANES + MoreHeight
+private val NumberCircle = 20.dp
+
+// 칸 안 글자(날짜 · 막대 제목 · "+n")는 배율 1.3배까지만 키우고 칸 높이도 그만큼 키운다: 큰 글자에서도 글자가 칸에 온전히 들어간다
+@Composable
+private fun cellScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, CAPPED_FONT_SCALE)
+
+// 칸 글자: 테마 글자 모양(Pretendard)에 크기 12/14만 맞춘다. 글꼴을 따로 안 정하면 시스템 글꼴로 그려진다
+@Composable
+private fun cellStyle(weight: FontWeight): TextStyle = MaterialTheme.typography.labelSmall.copy(
+    fontSize = 12.sp,
+    lineHeight = 14.sp,
+    fontWeight = weight,
+)
 
 private enum class BarKind { Schedule, Changed, Cancelled, Deadline }
 
@@ -146,23 +160,28 @@ internal fun ScheduleMonthCalendar(
             onPrev = { monthText = month.minusMonths(1).toString() },
             onNext = { monthText = month.plusMonths(1).toString() },
         )
-        WeekdayRow()
-        Column(Modifier.fillMaxWidth().border(BorderStroke(0.5.dp, gridColor()))) {
-            repeat(weekCount) { week ->
-                val days = List(7) { start.plusDays(week * 7L + it) }
-                WeekRow(
-                    days = days,
-                    month = month,
-                    today = today,
-                    selected = selected,
-                    occurrences = occurrences,
-                    holidays = holidays,
-                    deadlines = deadlines,
-                    onPick = {
-                        selectedText = it.toString()
-                        monthText = YearMonth.from(it).toString()
-                    },
-                )
+        // 칸이 정해진 격자라 글자 배율은 1.3배까지만 키운다(칸 높이도 같이 큰다). 아래 날짜 목록은 기기 설정 그대로 키운다
+        CapTextScale {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WeekdayRow()
+                Column(Modifier.fillMaxWidth().border(BorderStroke(0.5.dp, gridColor()))) {
+                    repeat(weekCount) { week ->
+                        val days = List(7) { start.plusDays(week * 7L + it) }
+                        WeekRow(
+                            days = days,
+                            month = month,
+                            today = today,
+                            selected = selected,
+                            occurrences = occurrences,
+                            holidays = holidays,
+                            deadlines = deadlines,
+                            onPick = {
+                                selectedText = it.toString()
+                                monthText = YearMonth.from(it).toString()
+                            },
+                        )
+                    }
+                }
             }
         }
         Legend()
@@ -224,15 +243,23 @@ private fun WeekRow(
     deadlines: List<ScheduleDeadline>,
     onPick: (LocalDate) -> Unit,
 ) {
-    val duePrefix = stringResource(R.string.schedule_cal_due_prefix)
-    val bars = remember(days, occurrences, deadlines) {
-        barsOf(days, occurrences, deadlines, duePrefix)
+    val prefixes = BarPrefixes(
+        due = stringResource(R.string.schedule_cal_due_prefix),
+        changed = stringResource(R.string.schedule_cal_changed),
+        makeup = stringResource(R.string.schedule_cal_makeup),
+        cancelled = stringResource(R.string.schedule_cal_legend_cancelled),
+    )
+    val bars = remember(days, occurrences, deadlines, prefixes) {
+        barsOf(days, occurrences, deadlines, prefixes)
     }
+    val scale = cellScale()
+    val barHeight = BarHeight * scale
+    val rowHeight = NumberHeight * scale + (barHeight + BarGap) * MAX_LANES + MoreHeight * scale
     val hidden = IntArray(7)
     bars.filter { it.lane >= MAX_LANES }.forEach { bar ->
         for (col in bar.first..bar.last) hidden[col]++
     }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(RowHeight)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(rowHeight)) {
         val cell = maxWidth / 7
         Row(Modifier.fillMaxSize()) {
             days.forEachIndexed { col, day ->
@@ -251,18 +278,16 @@ private fun WeekRow(
         }
         bars.filter { it.lane < MAX_LANES }.forEach { bar ->
             val (fill, content) = barColors(bar.kind)
-            val faded = bar.day.all { YearMonth.from(it) != month }
             val left = if (bar.fromPrev) 0.dp else 2.dp
             val right = if (bar.toNext) 0.dp else 2.dp
             Box(
                 Modifier
                     .offset(
                         x = cell * bar.first + left,
-                        y = NumberHeight + (BarHeight + BarGap) * bar.lane,
+                        y = NumberHeight * scale + (barHeight + BarGap) * bar.lane,
                     )
                     .width(cell * (bar.last - bar.first + 1) - left - right)
-                    .height(BarHeight)
-                    .alpha(if (faded) 0.5f else 1f)
+                    .height(barHeight)
                     .background(fill, barShape(bar))
                     .clearAndSetSemantics {},
                 contentAlignment = Alignment.CenterStart,
@@ -270,11 +295,7 @@ private fun WeekRow(
                 Text(
                     bar.title,
                     modifier = Modifier.padding(horizontal = 4.dp),
-                    style = TextStyle(
-                        fontSize = 12.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
+                    style = cellStyle(FontWeight.SemiBold),
                     color = content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -311,11 +332,14 @@ private fun DayCell(
     val colors = MaterialTheme.colorScheme
     val line = gridColor()
     val dayText = day.parenthesizedText(day)
+    // 칸의 읽는 이름: `오늘, 11월 18일 (수), 일정 1개, 바뀐 일정 1개, 과제 마감 1개`(색으로만 가르지 않고 종류별 개수를 읽는다)
     val spoken = listOfNotNull(
+        if (isToday) stringResource(R.string.schedule_cal_today) else null,
         dayText,
         if (holiday != null) stringResource(R.string.schedule_cal_holiday) else null,
         summary.ifEmpty { null },
     ).joinToString(", ")
+    val scale = cellScale()
     Box(
         modifier
             .fillMaxHeight()
@@ -339,21 +363,18 @@ private fun DayCell(
             },
     ) {
         Box(
-            Modifier.align(Alignment.TopCenter).padding(top = 3.dp).size(20.dp)
+            Modifier.align(Alignment.TopCenter).padding(top = 3.dp).size(NumberCircle * scale)
                 .background(if (isToday) TealFill else Color.Transparent, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 day.dayOfMonth.toString(),
-                style = TextStyle(
-                    fontSize = 12.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
+                style = cellStyle(FontWeight.Medium),
+                // 앞뒤 달 숫자도 투명도를 빼고 보조색(4.5:1 이상)으로 둔다
                 color = when {
                     isToday -> OnTealFill
                     inMonth -> colors.onSurface
-                    else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
+                    else -> colors.onSurfaceVariant
                 },
             )
         }
@@ -361,38 +382,55 @@ private fun DayCell(
             Text(
                 stringResource(R.string.schedule_cal_more, more),
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 1.dp),
-                style = TextStyle(
-                    fontSize = 12.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
+                style = cellStyle(FontWeight.SemiBold),
                 color = colors.onSurfaceVariant,
             )
         }
     }
 }
 
-// 그날 보이는 일정 · 마감을 읽는 글(화면 읽기용): `일정 2개, 과제 마감 1개`
+// 그날 보이는 일정 · 마감을 읽는 글(화면 읽기용): `일정 2개, 바뀐 일정 1개, 보강 1개, 취소된 일정 1개, 과제 마감 1개`. 종류별 개수라 색을 못 봐도 안다
 @Composable
 private fun summaryOf(
     day: LocalDate,
     occurrences: List<ExpandedOccurrence>,
     deadlines: List<ScheduleDeadline>,
 ): String {
-    val schedule = occurrences.count { it.covers(day) }
+    val here = occurrences.filter { it.covers(day) }
+    val cancelled = here.count { it.cancelled }
+    val makeup = here.count { !it.cancelled && it.makeup }
+    val changed = here.count { !it.cancelled && !it.makeup && it.changed }
+    val plain = here.size - cancelled - makeup - changed
     val deadline = deadlines.count { it.date == day }
     return listOfNotNull(
-        if (schedule > 0) stringResource(R.string.schedule_cal_spoken_schedule, schedule) else null,
+        if (plain > 0) stringResource(R.string.schedule_cal_spoken_schedule, plain) else null,
+        if (changed > 0) stringResource(R.string.schedule_cal_spoken_changed, changed) else null,
+        if (makeup > 0) stringResource(R.string.schedule_cal_spoken_makeup, makeup) else null,
+        if (cancelled >
+            0
+        ) {
+            stringResource(R.string.schedule_cal_spoken_cancelled, cancelled)
+        } else {
+            null
+        },
         if (deadline > 0) stringResource(R.string.schedule_cal_spoken_deadline, deadline) else null,
     ).joinToString(", ")
 }
+
+/** 막대 글 맨 앞에 붙는 종류 이름: 색만으로 바뀜 · 보강 · 취소를 가르지 않는다 */
+private data class BarPrefixes(
+    val due: String,
+    val changed: String,
+    val makeup: String,
+    val cancelled: String,
+)
 
 // 한 주의 막대: 일정(여러 날이면 이어지는 막대, 주를 넘으면 다음 주에서 이어짐)과 과제 마감. 긴 것부터 줄(lane)을 채운다
 private fun barsOf(
     days: List<LocalDate>,
     occurrences: List<ExpandedOccurrence>,
     deadlines: List<ScheduleDeadline>,
-    duePrefix: String,
+    prefixes: BarPrefixes,
 ): List<Bar> {
     val first = days.first()
     val lastDay = days.last()
@@ -406,9 +444,15 @@ private fun barsOf(
             occurrence.changed || occurrence.makeup -> BarKind.Changed
             else -> BarKind.Schedule
         }
+        val prefix = when {
+            occurrence.cancelled -> "${prefixes.cancelled} "
+            occurrence.makeup -> "${prefixes.makeup} "
+            occurrence.changed -> "${prefixes.changed} "
+            else -> ""
+        }
         bars += Bar(
             kind,
-            occurrence.title,
+            prefix + occurrence.title,
             days.indexOf(from),
             days.indexOf(to),
             fromPrev = occurrence.date.isBefore(first),
@@ -420,7 +464,7 @@ private fun barsOf(
         val col = days.indexOf(deadline.date)
         bars += Bar(
             BarKind.Deadline,
-            "$duePrefix ${deadline.title}",
+            "${prefixes.due} ${deadline.title}",
             col,
             col,
             fromPrev = false,
@@ -626,7 +670,7 @@ private fun timeText(occurrence: ExpandedOccurrence): String {
 
         to != null && to.date != from.date -> listOfNotNull(
             start ?: stringResource(R.string.schedule_cal_all_day),
-            "~ ${to.date.monthValue}/${to.date.dayOfMonth}",
+            "~ ${to.date.parenthesizedText(from.date)}",
             end,
         ).joinToString(" ")
 

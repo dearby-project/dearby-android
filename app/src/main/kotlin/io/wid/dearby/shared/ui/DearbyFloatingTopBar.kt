@@ -96,7 +96,7 @@ fun BoxScope.DearbyTopBarFrame(
 /** 앱 막대 오른쪽의 유리 알약(설정 · 알림 같은 단추 묶음) */
 @Composable
 fun DearbyTopBarActions(actions: @Composable RowScope.() -> Unit) {
-    DearbyGlass(PillShape) {
+    DearbyGlass(PillShape, clipContent = false) {
         Row(
             Modifier.padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -9,7 +9,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ContextualFlowRow
+import androidx.compose.foundation.layout.ContextualFlowRowOverflow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,7 +78,7 @@ private const val FLY_SPAN = 1.1f
  * 넘기는 것은 바깥의 세로 페이저가 맡는다. [leaving]이 되면 위로 날아가고(0.2초) 끝나면 [onLeft]를 부른다.
  * 제스처는 숨은 동작이라 같은 동작이 아래 행동 줄과 TalkBack 사용자 지정 동작에도 있다
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun QueueProgramCard(
     item: QueueItem,
@@ -156,12 +158,17 @@ fun QueueProgramCard(
             )
             val chips = chips(item)
             if (chips.isNotEmpty()) {
-                FlowRow(
+                // 두 줄에 안 들어가는 칩은 말없이 사라지지 않고 "+n" 칩으로 센다
+                ContextualFlowRow(
+                    itemCount = chips.size,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     maxLines = 2,
-                ) {
-                    chips.forEach { TagChip(it.first, it.second) }
+                    overflow = ContextualFlowRowOverflow.expandIndicator {
+                        TagChip(null, "+${totalItemCount - shownItemCount}")
+                    },
+                ) { index ->
+                    chips[index].let { TagChip(it.first, it.second) }
                 }
             }
             Row(
@@ -253,16 +260,12 @@ private fun TagChip(icon: ImageVector?, text: String) {
     }
 }
 
-// 모집 마감을 D-day 캡슐로. 마감 시각을 모르면 그날 23:59다. 마감을 모르면 캡슐이 없다
+// 모집 마감(모집 예정이면 시작)을 D-day 캡슐로 `D-3 · 마감`. 날짜를 모르거나 그 시각이 지났으면 캡슐이 없다
 @Composable
 private fun Deadline(item: QueueItem) {
     val now by rememberNow()
-    val to = item.activity.recruitment.to ?: return
-    val target = LocalDateTime.of(to.date, to.time ?: EndOfDay)
-    val text = stringResource(
-        R.string.queue_deadline,
-        queueDday(target, now.atZone(SeoulZone).toLocalDateTime()),
-    )
+    val text = queueDday(item.activity.recruitmentStatus, item.activity.recruitment, now)
+        ?: return
     Row(
         Modifier.clip(
             RoundedCornerShape(percent = 50),
