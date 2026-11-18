@@ -1,6 +1,7 @@
 package io.wid.dearby.widgets.tabbar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -36,12 +37,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import io.wid.dearby.R
+import io.wid.dearby.shared.ui.CapTextScale
 import io.wid.dearby.shared.ui.DearbyGlass
 import io.wid.dearby.shared.ui.DearbyGlassStyle
 import io.wid.dearby.shared.ui.isDearbyDark
@@ -97,6 +101,8 @@ fun BoxScope.DearbyTabBar(
     LaunchedEffect(density) { state.heightOffsetLimit = -with(density) { MinimizeDistance.toPx() } }
     val limit = state.heightOffsetLimit
     val fraction = if (limit < 0f) (state.heightOffset / limit).coerceIn(0f, 1f) else 0f
+    // 거의 다 줄어든 막대: 보이는 건 고른 탭 하나라 누르면 이동하지 않고 막대를 펼친다(iOS 탭 막대처럼)
+    val minimized = fraction > 0.5f
     val dark = isDearbyDark()
     val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     BoxWithConstraints(
@@ -135,7 +141,19 @@ fun BoxScope.DearbyTabBar(
                         // 줄어들면 고른 탭만 남는다
                         Modifier.weight(1f).alpha(if (isSelected) 1f else 1f - fraction),
                         fraction,
-                    ) { onSelect(tab) }
+                        hidden = minimized && !isSelected,
+                        expandLabel = if (minimized && isSelected) {
+                            stringResource(R.string.tab_bar_expand)
+                        } else {
+                            null
+                        },
+                    ) {
+                        if (minimized) {
+                            if (isSelected) state.heightOffset = 0f
+                        } else {
+                            onSelect(tab)
+                        }
+                    }
                 }
             }
         }
@@ -150,6 +168,8 @@ private fun Tab(
     slot: Dp,
     modifier: Modifier,
     fraction: Float,
+    hidden: Boolean,
+    expandLabel: String?,
     onClick: () -> Unit,
 ) {
     // 측정: 라이트 안 고른 #0F0F0F · 고른 #006B6C, 다크 안 고른 #FDFEFF · 고른 #40C5C6
@@ -160,9 +180,23 @@ private fun Tab(
         else -> Color(0xFF0F0F0F)
     }
     val pill = if (dark) Color(0x8A000000) else Color(0x12000000)
+    val label = stringResource(tab.label)
     Box(
         modifier.fillMaxHeight()
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick),
+            // 줄어들어 보이지 않는 탭은 화면 읽기 · 초점 순서에서도 뺀다
+            .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
+            .then(
+                if (expandLabel != null) {
+                    // 줄어든 막대의 고른 탭은 "탭 막대 펼치기" 단추다
+                    Modifier.clickable(
+                        onClickLabel = expandLabel,
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier.selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (selected) {
@@ -174,25 +208,31 @@ private fun Tab(
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                // 막대가 줄어 라벨이 사라져도 이름이 남도록 아이콘에 라벨을 붙인다(라벨 글자는 화면 읽기에서 뺀다)
                 Icon(
                     tab.icon,
-                    contentDescription = null,
+                    contentDescription = label,
                     modifier = Modifier.requiredSize(tab.iconSize),
                     tint = color,
                 )
             }
-            Text(
-                stringResource(tab.label),
-                modifier = Modifier.alpha(1f - fraction).padding(top = 1.dp),
-                style = TextStyle(
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    fontFamily = MaterialTheme.typography.labelLarge.fontFamily,
-                ),
-                color = color,
-                maxLines = 1,
-            )
+            // 막대 높이가 정해져 있어 라벨의 글자 배율은 1.3배까지만 키운다(그래도 아이콘 · 이름은 화면 읽기로 온전히 전해진다)
+            CapTextScale {
+                Text(
+                    label,
+                    modifier = Modifier.alpha(1f - fraction).padding(top = 1.dp)
+                        .clearAndSetSemantics {},
+                    style = TextStyle(
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = MaterialTheme.typography.labelLarge.fontFamily,
+                    ),
+                    color = color,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
     }
 }

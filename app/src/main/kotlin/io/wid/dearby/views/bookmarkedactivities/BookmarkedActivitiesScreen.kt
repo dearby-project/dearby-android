@@ -19,7 +19,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -67,6 +69,8 @@ fun BookmarkedActivitiesScreen(
     val state by open.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val cancelFailed = stringResource(R.string.bookmark_cancel_failed)
+    val cancelled = stringResource(R.string.bookmark_cancel_done)
+    val undoLabel = stringResource(R.string.undo)
     val now = rememberNow()
     val today by remember { derivedStateOf { seoulToday(now.value) } }
     val scope = rememberCoroutineScope()
@@ -126,7 +130,21 @@ fun BookmarkedActivitiesScreen(
                     rowWrapper = { activity, rowModifier, row ->
                         val cancel: () -> Unit = {
                             scope.launch {
-                                if (!model.cancel(activity.id)) snackbar.showSnackbar(cancelFailed)
+                                snackbar.currentSnackbarData?.dismiss()
+                                val done = model.cancel(activity.id)
+                                if (done == null) {
+                                    snackbar.showSnackbar(cancelFailed)
+                                    return@launch
+                                }
+                                // 되돌리기: 다시 찜하고 목록 제자리에 돌려놓는다
+                                val result = snackbar.showSnackbar(
+                                    cancelled,
+                                    actionLabel = undoLabel,
+                                    duration = SnackbarDuration.Long,
+                                )
+                                if (result == SnackbarResult.ActionPerformed && !done.undo()) {
+                                    snackbar.showSnackbar(cancelFailed)
+                                }
                             }
                         }
                         CancelableRow(rowModifier, cancel, row)

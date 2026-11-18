@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -94,7 +95,9 @@ fun PersonalActivityRow(
                             status.text,
                             style = MaterialTheme.typography.labelMedium,
                             color = myActivityStatusColor(status.status),
-                            maxLines = 1,
+                            // 큰 글자에서는 두 줄로 접는다("승인 대기" → "승인 / 대기")
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

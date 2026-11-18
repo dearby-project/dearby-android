@@ -24,6 +24,13 @@ private val ControlFillDark = Color(0xFF202427)
 @Composable
 fun trackFill(): Color = if (isDearbyDark()) Color(0xFF1A1D1F) else Color(0xFFF1F1F4)
 
+/**
+ * 입력 칸 · 고른 분할 칸처럼 채움 색만으로는 면이 안 갈리는 곳의 경계선(비텍스트 대비 3:1 이상).
+ * 라이트 #86868B는 흰 면 3.62:1 · 트랙 3.21:1, 다크 #6F777C는 바탕 4.15:1 · 트랙 3.72:1 · 카드 3.43:1
+ */
+@Composable
+fun fieldBorder(): Color = if (isDearbyDark()) Color(0xFF6F777C) else Color(0xFF86868B)
+
 /** 라이트 화면 바탕: 흰색 */
 private val LightPage = Color.White
 
@@ -46,18 +53,18 @@ private val MintFillDark = Color(0xFF142B2C)
 fun mintFill(): Color =
     if (isDearbyDark()) MintFillDark else MaterialTheme.colorScheme.primaryContainer
 
-/** 라이트: 바탕 · 카드 #FFFFFF(구분은 그림자), 청록 글자 #007F80, 민트 위 청록 글자 #007172 */
+/** 라이트: 바탕 · 카드 #FFFFFF(구분은 그림자), 청록 글자 #007172, 민트 위 청록 글자 #007172 */
 internal val DearbyLightColors: ColorScheme =
     lightColorScheme(
         // primary는 청록 "글자" 칸(웹 accent-foreground)이다. 채움 면은 TealFill을 쓴다(라이트는 값이 같다)
-        // 청록 글자: 흰 면 위에서 4.5:1 이상이 되게 채움(#007F80)보다 아주 조금 진하다(4.57:1)
-        primary = Color(0xFF007D7E),
+        // 청록 글자: 흰 면 5.83:1 · 회색 묶음 면(#F1F1F4) 5.17:1 · 민트 면 5.01:1로 4.5:1 이상(채움 #007F80은 회색 면 위 4.40:1이라 글자로 쓰지 않는다)
+        primary = Color(0xFF007172),
         onPrimary = Color.White,
         primaryContainer = Color(0xFFE2F1F0),
         // 민트 면 위 청록 글자(웹 mint-foreground): #007F80은 민트 위 대비가 4.16:1이라 조금 진한 값을 쓴다
         onPrimaryContainer = Color(0xFF007172),
         inversePrimary = Color(0xFF2FB3B4),
-        secondary = Color(0xFF007D7E),
+        secondary = Color(0xFF007172),
         onSecondary = Color.White,
         // NavigationBar의 선택 알약 · 진행 막대의 트랙이 이 칸을 쓴다: 민트 바탕 + 민트 위 청록
         secondaryContainer = Color(0xFFE2F1F0),
@@ -79,11 +86,12 @@ internal val DearbyLightColors: ColorScheme =
         surfaceTint = LightPage,
         inverseSurface = Color(0xFF111113),
         inverseOnSurface = Color.White,
-        error = Color(0xFFD93025),
+        // 빨강 글자: 흰 면 5.80:1 · 회색 묶음 면 5.14:1 · 민트 면 4.99:1(웹 #D93025는 회색 면 위 4.23:1)
+        error = Color(0xFFC5221F),
         onError = Color.White,
-        // 웹 Badge destructive의 면: 빨강 10%
-        errorContainer = Color(0x1AD93025),
-        onErrorContainer = Color(0xFFD93025),
+        // 웹 Badge destructive의 면: 빨강 10%(그 위 글자 4.90:1)
+        errorContainer = Color(0x1AC5221F),
+        onErrorContainer = Color(0xFFC5221F),
         // 테두리 · 구분선은 한 값(웹 border)
         outline = Color(0xFFD8D8DC),
         outlineVariant = Color(0xFFD8D8DC),

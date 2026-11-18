@@ -87,7 +87,8 @@ fun ProfileSummary(
                     Text(
                         it,
                         style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
+                        // 큰 글자에서는 두 줄까지 보인다(한 줄로 자르면 "디어바이 · Android · …"처럼 직업이 말없이 사라진다)
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
                     )

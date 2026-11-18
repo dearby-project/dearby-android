@@ -10,7 +10,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,10 +62,23 @@ fun FollowsScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val cancelFailed = stringResource(R.string.unfollow_failed)
-    fun cancel(unfollow: suspend () -> Boolean) {
+    val cancelled = stringResource(R.string.unfollow_done)
+    val undoLabel = stringResource(R.string.undo)
+
+    // 취소하면 "되돌리기"가 있는 스낵바를 띄운다(눌러서 되돌리면 다시 팔로우하고 목록을 새로 받는다)
+    fun cancel(unfollow: suspend () -> Boolean, refollow: suspend () -> Boolean) {
         scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
             if (!unfollow()) {
-                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(cancelFailed)
+                return@launch
+            }
+            val result = snackbar.showSnackbar(
+                cancelled,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed && !refollow()) {
                 snackbar.showSnackbar(cancelFailed)
             }
         }
@@ -120,7 +135,10 @@ fun FollowsScreen(
                                 item,
                                 onOpen = { onOpenOrganization(item.organization.id) },
                                 onCancel = {
-                                    cancel { store.unfollowOrganization(item.organization.id) }
+                                    cancel(
+                                        { store.unfollowOrganization(item.organization.id) },
+                                        { store.refollowOrganization(item.organization.id) },
+                                    )
                                 },
                             )
                         }
@@ -134,7 +152,12 @@ fun FollowsScreen(
                             ProgramFollowRow(
                                 item,
                                 onOpen = { onOpenProgram(item.program.id) },
-                                onCancel = { cancel { store.unfollowProgram(item.program.id) } },
+                                onCancel = {
+                                    cancel(
+                                        { store.unfollowProgram(item.program.id) },
+                                        { store.refollowProgram(item.program.id) },
+                                    )
+                                },
                             )
                         }
                     }

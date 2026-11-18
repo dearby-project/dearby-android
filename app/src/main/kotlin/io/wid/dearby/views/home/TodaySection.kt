@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -249,7 +250,9 @@ private fun NowLine(label: Int, entry: TimetableEntry, current: Boolean, onChoos
             style = MaterialTheme.typography.labelMedium,
             color = if (current) colors.onPrimaryContainer else colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(36.dp)
+            // 큰 글자에서는 칩이 글자만큼 넓어진다(글자를 세로로 접지 않는다)
+            softWrap = false,
+            modifier = Modifier.widthIn(min = 36.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .then(
                     if (current) {
@@ -258,7 +261,7 @@ private fun NowLine(label: Int, entry: TimetableEntry, current: Boolean, onChoos
                         Modifier.border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
                     },
                 )
-                .padding(vertical = 5.dp),
+                .padding(horizontal = 4.dp, vertical = 5.dp),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
@@ -354,7 +357,8 @@ private fun CardBody(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
         Column(
-            Modifier.width(64.dp),
+            // 기본은 썸네일 폭(64dp)이고, 큰 글자에서는 종류 이름과 LIVE 알약이 잘리지 않게 그만큼 넓어진다
+            Modifier.widthIn(min = 64.dp, max = 128.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -364,7 +368,7 @@ private fun CardBody(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

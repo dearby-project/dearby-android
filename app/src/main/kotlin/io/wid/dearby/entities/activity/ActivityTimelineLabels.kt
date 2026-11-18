@@ -80,9 +80,10 @@ object ActivityTimelineLabels {
         val next = selection.next ?: return null
         val time = next.at.time ?: if (next.isAnnouncement) EndOfDay else StartOfDay
         val target = next.at.date.atTime(time).atZone(SeoulZone).toInstant()
-        val remaining = countdownText(now.epochSecond, target.epochSecond) ?: return null
-        // 늘 `D-3 · 발표`, 14일을 넘게 남았으면 날짜
-        return ddayWithWhat(remaining, if (next.isAnnouncement) "발표" else "일정", target, now)
+        // 그 분이 지났으면(응답이 늦은 경우) 없다
+        countdownText(now.epochSecond, target.epochSecond) ?: return null
+        // 늘 `D-3 · 발표`, 오늘이면 `오늘 · 발표`, 14일을 넘게 남았으면 날짜
+        return ddayWithWhat(if (next.isAnnouncement) "발표" else "일정", target, now)
     }
 
     /** 화면 읽기의 진행 막대 한 줄: `3단계 중 2단계, 코딩테스트, 결과 대기` */
@@ -140,23 +141,11 @@ object ActivityTimelineLabels {
             dday = if (applicant) {
                 null
             } else {
-                ActivityLabels.headLine(
+                ActivityLabels.recruitmentDday(
                     activity.recruitmentStatus,
                     activity.recruitment,
                     now,
-                )?.remaining?.let {
-                    ddayWithWhat(
-                        it,
-                        if (activity.recruitmentStatus ==
-                            RecruitmentStatus.Open
-                        ) {
-                            "모집 마감"
-                        } else {
-                            "모집 시작"
-                        },
-                        now,
-                    )
-                }
+                )
             },
         )
     }

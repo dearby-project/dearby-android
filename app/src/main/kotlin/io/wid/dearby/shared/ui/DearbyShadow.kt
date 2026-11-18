@@ -37,6 +37,8 @@ private val TealGlow = Color(0xFF007F80)
 fun Modifier.dearbyShadow(
     shape: Shape,
     elevation: DearbyElevation = DearbyElevation.Card,
+    // Modifier.shadow의 기본처럼 안쪽 내용을 [shape]로 자른다. false면 그림자만 그리고 내용은 자르지 않는다
+    clip: Boolean = true,
 ): Modifier = if (isDearbyDark()) {
     // 탭 막대(iOS 모양)는 유리 면이 직접 윤곽선을 그린다
     if (elevation == DearbyElevation.Tab) this else this.border(0.5.dp, DarkEdge, shape)
@@ -45,6 +47,7 @@ fun Modifier.dearbyShadow(
     this.shadow(
         elevation = elevation.dp,
         shape = shape,
+        clip = clip,
         ambientColor = tint.copy(alpha = elevation.alpha * 0.5f),
         spotColor = tint.copy(alpha = elevation.alpha),
     ).then(

@@ -37,7 +37,7 @@ JDK 25와 Android SDK(플랫폼 37)가 필요합니다. 이 맥에서는 Android
 | `discoverLine` | 발견 · 검색 결과의 활동 행 모집 줄, 활동 상세 머리의 남은 시간 캡슐(`ActivityLabels.headLine`) |
 | `dayHeading` | 날짜 소제목(`ActivityDayHeader`) |
 | `dateText` | `LocalDate.parenthesizedText`(`12월 1일 (화)`)를 쓰는 모든 곳 |
-| `countdownText` · `daysUntil` | 내 활동 행의 다음 일정 줄(`MyActivityLabels.nextLine`), 맞춤 대기열 카드의 마감 캡슐(`queueDday`) |
+| `countdownText` · `daysUntil` | 남은 시간이 지났는지 가리는 데만 씁니다. **글자는 앱의 `shared/lib/Dday.kt`가 정합니다**(2026-11-18 결정): `D-n · 무엇`, 오늘이면 `오늘 · 무엇`, 14일을 넘으면 `12월 24일 (목) · 무엇`(`ddayWithWhat`). 모집 줄의 무엇은 모집 예정이면 `모집 시작`, 아니면 `마감`. 내 활동 행(`MyActivityLabels.nextLine`) · 맞춤 대기열 카드 캡슐(`queueDday`) · 활동 목록 행의 모집 줄(`ActivityLabels.rowSchedule`) · 상세 머리 캡슐(`recruitmentDday`) · 일정 · 과제가 모두 이 함수를 씁니다. 코어의 `countdownText`는 `4시간 19분 후`를 주고 14일 규칙이 없어, 코어를 고치기 전까지 앱이 감쌉니다 |
 | `exchangeUrl` · `exchangeCodeFromUrl` | 명함 QR의 주소 만들기와 읽기(`ExchangeQr`) |
 | `isHandleFormat` · `handleHint` | 핸들 형식 검사와 안내 글(`entities/profile/Handle.kt`) |
 
@@ -161,7 +161,7 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 - **내 명함 관리**: 5장까지, 기본 명함 표시, 명함마다 이름 · 기본 여부 · 담을 항목(지금 프로필에 값이 있는 것만) · 지우기. 항목을 빼거나 받은 사람이 있는 명함을 지울 때는 "상대 화면에서 사라져요"를 먼저 알리고, 지울 때는 다른 명함으로 바꿀지 거둘지 고릅니다(409 `CARD_IN_USE`).
 - **바로가기**: 앱 아이콘을 길게 누르면 `QR 교환`이 나오고(`res/xml/shortcuts.xml`) `dearby://cards`로 QR 탭을 엽니다.
 - **홈의 빠른 단추**: `QR 교환`은 QR 탭이 생겨 뺐습니다. `오늘 시간표`는 아래 "시간표"(오늘 일정이 없으면 단추 없음).
-- **가짜 데이터로 화면 보기(Debug만)**: 로그인 없이 로그인 뒤 화면을 보려면 `adb -s <에뮬레이터> shell am start -n io.wid.dearby/.app.FakeModeActivity --ez on true`로 켜고 앱을 다시 엽니다(끄기는 `--ez on false`). 내 QR이 찍힌 상태는 `--es scenario <이름>`: `redeemed`(처음 받는 사람) · `known`(전에 받은 사이) · `gave`(찍힌 뒤 명함을 줌) · `guest`(가입하지 않은 사람). 옮기기는 코드가 `fail…`이면 실패, `none…`이면 0장, 그 밖은 2장입니다. 켜면 로그인한 것처럼 시작하고 모든 서버 요청에 `app/src/debug/assets/fake`의 고정 응답을 돌려주며 서버로는 아무것도 보내지 않습니다. 코드는 `app/src/debug`에만 있고 Release에는 빈 구현(`app/src/release`)이 들어갑니다.
+- **가짜 데이터로 화면 보기(Debug만)**: (시간표는 테크 컨퍼런스만 항목이 있고 다른 활동은 실제 서버처럼 항목이 없는 200 응답이라 "아직 시간표가 없어요"가 보입니다.) 로그인 없이 로그인 뒤 화면을 보려면 `adb -s <에뮬레이터> shell am start -n io.wid.dearby/.app.FakeModeActivity --ez on true`로 켜고 앱을 다시 엽니다(끄기는 `--ez on false`). 내 QR이 찍힌 상태는 `--es scenario <이름>`: `redeemed`(처음 받는 사람) · `known`(전에 받은 사이) · `gave`(찍힌 뒤 명함을 줌) · `guest`(가입하지 않은 사람). 옮기기는 코드가 `fail…`이면 실패, `none…`이면 0장, 그 밖은 2장입니다. 켜면 로그인한 것처럼 시작하고 모든 서버 요청에 `app/src/debug/assets/fake`의 고정 응답을 돌려주며 서버로는 아무것도 보내지 않습니다. 코드는 `app/src/debug`에만 있고 Release에는 빈 구현(`app/src/release`)이 들어갑니다.
 - 아직 없는 것: 받은 명함 찾기 · 활동별 묶기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. `GET /v1/given-cards`의 모양은 `receiver`가 null · `guest: true`인 게스트 기록까지 읽게 해 두었다), 연락처 앱으로 내보내기. 교환 알림(`CARD_EXCHANGED`)을 누르면 여는 곳은 아래 "푸시와 알림"입니다.
 
 ## 설정
@@ -232,7 +232,7 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 ## 이동과 탭 막대
 
 - 탭 루트(홈 · 발견 · QR · 연락처 · 내 프로필)에서만 아래 탭 막대(`DearbyTabBar`, 시안 `.tabs`의 떠 있는 유리 알약)가 보이고 안쪽 화면에서는 숨깁니다. 새 안쪽 화면은 `app/navigation/Routes.kt`에 라우트를 더하면 막대가 저절로 빠집니다(탭 루트 라우트가 아니므로).
-- 탭 막대는 화면 위에 떠 있어 레이아웃 자리를 차지하지 않습니다(`DearbyTabScaffold`: 화면 `Scaffold` + 겹친 막대). 탭 루트의 목록은 막대 뒤까지 이어지므로 아래 여백에 `LocalTabBarInset`(막대 높이 63 + 12)을 더합니다. 탭 루트에서 내용을 아래로 스크롤하면 막대가 아래로 내려가 숨고 위로 스크롤하면 다시 나옵니다(시안 ①-s: iOS는 작은 캡슐로 줄고 Android는 숨는다). `BottomAppBarDefaults.exitAlwaysScrollBehavior`의 스크롤 상태를 막대의 `translationY`로 옮깁니다. 탭을 바꾸면 막대를 다시 냅니다. 한계: 스크롤이 없는 화면에서는 막대가 숨지 않습니다.
+- 탭 막대는 화면 위에 떠 있어 레이아웃 자리를 차지하지 않습니다(`DearbyTabScaffold`: 화면 `Scaffold` + 겹친 막대). 탭 루트의 목록은 막대 뒤까지 이어지므로 아래 여백에 `LocalTabBarInset`(막대 높이 63 + 12)을 더합니다. 탭 루트에서 내용을 아래로 스크롤하면 막대가 아래로 내려가 숨고 위로 스크롤하면 다시 나옵니다(시안 ①-s: iOS는 작은 캡슐로 줄고 Android는 숨는다). `BottomAppBarDefaults.exitAlwaysScrollBehavior`의 스크롤 상태를 막대의 `translationY`로 옮깁니다. 탭을 바꾸면 막대를 다시 냅니다. 한계: 스크롤이 없는 화면에서는 막대가 숨지 않습니다. 줄어든 막대의 고른 탭은 "탭 막대 펼치기" 단추이고(누르면 이동하지 않고 펼친다) 보이지 않는 탭은 화면 읽기에서 뺍니다. 탭의 이름은 아이콘의 `contentDescription`이고 라벨 글자는 화면 읽기에서 뺍니다.
 - 화면 전환은 모두 0.3초 안입니다. 탭 전환은 Material 3 fade through(`DearbyMotion`: 나감 90ms, 들어옴 210ms + 지연 90ms). 시스템이 하는 전환(예측형 뒤로 가기 등)은 그대로 둡니다. 새 애니메이션도 300ms를 넘기지 않습니다.
 - 탭 이동은 탭마다 상태를 저장하고 복원합니다(`saveState` · `restoreState`).
 
@@ -261,16 +261,19 @@ QR 탭(`views/cards`), 연락처 탭(`views/contacts`)과 받은 명함 상세(`
 | foreground | #111113 | #F2F4F5 | onBackground · onSurface · inverseSurface |
 | muted-foreground | #6E6E73 | #9AA3A8 | onSurfaceVariant(보조 글자 · 안 고른 탭 · 꺾쇠 · 꺼진 스위치의 테두리) |
 | border | #D8D8DC | 흰색 8% | outline · outlineVariant(구분선 · 줄 묶음 · 입력 칸 · 분할 전환 · 소셜 링크 버튼의 테두리) |
-| accent-foreground(바탕 · 카드 위 청록 글자) | #007F80 | #2FB3B4 | primary · secondary(글자 · 아이콘 · 초점 선 · 진행 표시) |
+| accent-foreground(바탕 · 카드 위 청록 글자) | #007172 | #2FB3B4 | primary · secondary(글자 · 아이콘 · 초점 선 · 진행 표시) |
 | primary(청록 채움 면) + primary-foreground | #007F80 + #FFFFFF | 같음 | 상수 `TealFill` · `OnTealFill`(`DearbyButton` · D-day 배지 · 켜진 스위치 · 체크 칸 · 고른 날짜). colorScheme 칸이 아니다 |
 | accent · secondary · segment-thumb(민트 면) | #E2F1F0 | 청록 16% | primaryContainer · secondaryContainer(배지 · 칩 · 탭 알약 · 분할 전환의 고른 칸 · 자리 표시 · 진행 트랙의 남은 칸) |
 | mint(민트 채움 컨트롤) | #E2F1F0 | #142B2C(불투명) | `mintFill()`(담은 상태의 "내 활동에 추가" 타일) |
 | mint-foreground(민트 위 청록 글자) | #007172 | #2FB3B4 | onPrimaryContainer · onSecondaryContainer |
-| destructive | #D93025 | #FF6B5F | error · onErrorContainer. errorContainer는 빨강 10%(웹 Badge destructive) |
+| destructive | #C5221F | #FF6B5F | error · onErrorContainer. errorContainer는 빨강 10%(웹 Badge destructive) |
 | amber(상태 캡션 글자만) | #9A5B00 | #F0B44C | tertiary · onTertiaryContainer |
 | shadow-control의 선 | 검정 3% | 흰색 6% | `dearbyHairline()`(카드 · 떠 있는 컨트롤의 0.5dp 선). 다크의 메뉴 · 대화상자 · 시트도 같은 흰색 6% |
 | toast · toast-action | 검정 85% · #5FD4D2 | #0F1112 + 흰색 15% 선 | `DearbySnackbarHost` 안의 상수 |
 
+  - **글자 청록 · 빨강은 웹보다 조금 진합니다**(2026-11-18 인터페이스 점검): 웹 `accent-foreground` #007F80은 회색 묶음 면(`#F1F1F4`) 위 4.40:1, 웹 `destructive` #D93025는 4.23:1이라 4.5:1에 모자랍니다. Android 라이트의 `primary` · `secondary`는 #007172(흰 5.83 · 회색 면 5.17 · 민트 면 5.01)로, `error` · `onErrorContainer`는 #C5221F(흰 5.80 · 회색 면 5.14 · 민트 면 4.99 · 빨강 10% 배지 위 4.90)로 둡니다. 채움 면(`TealFill`)은 그대로 #007F80입니다. 다크 값은 그대로입니다.
+  - **경계선 3:1**(`fieldBorder()`: 라이트 #86868B · 다크 #6F777C): 입력 칸(`DearbyTextField`)의 쉬는 상태 테두리와 분할 전환의 고른 칸 테두리. 트랙색 면만으로는 흰 바탕 1.13:1(다크 고른 칸은 카드색과 트랙색 1.08:1)이라 칸이 안 보였습니다.
+  - **글자 크기 상한 1.3배**(`CapTextScale`): 칸 크기가 정해진 탭 막대 라벨 · LIVE 알약 · 일정 달력 칸(날짜 · 막대 제목 · "+n", 칸 높이도 같은 배율로 커짐)만 기기의 글자 크기를 1.3배까지만 키웁니다. 그 밖의 글자는 200%까지 그대로 키우고, 고정 폭 틀은 최소 크기 + 늘어남(LIVE 알약 · 지금/다음 칩 · 왼쪽 열) · 두 줄(상태 라벨 · 대기열 단추 · 이유 칩) · "+n"(대기열 태그)로 잘리지 않게 합니다. 시간표 격자 칸은 칸 높이에 들어가는 줄 수만큼만 그립니다.
   - `primary`는 청록 "글자" 칸입니다. 웹 `primary`(#007F80)는 두 모드 모두 채움 면의 색이고 다크 바탕에서 글자로 쓰면 대비가 3.92:1이라, 채움 면은 `TealFill`을 직접 넘기는 공용 부품(`DearbyButton` · `dearbySwitchColors()` · `dearbyCheckboxColors()`)으로만 그립니다. Material 3 기본 채움이 남아 있는 곳(다크의 primary 면)은 `onPrimary`가 바탕색이라 읽히기는 합니다. 라디오 버튼은 채움이 아니라 고리라 기본 색(primary)을 그대로 씁니다.
   - 토큰에 없어 쓰지 않는 값: 웹 `success`(#34C759) · `switch-off`(웹의 iOS식 스위치용. 아래 "스위치"), 호박 채움 면(전에 임의로 정했던 값을 뺐다).
 - 글자: `DearbyTypography.kt`. Pretendard만, 웹의 아홉 계층(크기 · 줄 높이 배율 · 굵기)을 Material 3 열다섯 칸에 겹쳐 놓았고 새 크기를 만들지 않습니다: 화면 제목 26/700 = headlineLarge, 섹션 22/700 = headlineMedium, 소제목 · 고정 CTA 17/600 = titleLarge, 행 안 제목 · 기본 버튼 15/600 = titleMedium, 입력 · 목록 행 17/400 = bodyLarge(TextField 입력 글자와 ListItem 제목의 Material 3 기본 칸), 본문 15/400 = bodyMedium, 보조 13/400 = bodySmall, 컨트롤 13/600 = labelLarge, 배지 12/700 = labelMedium, 마이크로 11/400 = labelSmall(대응표는 파일의 KDoc). ListItem의 보조 글 기본 칸(bodyMedium)은 본문 15라 보조 글에는 bodySmall을 직접 줍니다. 배너 큰 이름 34/800은 쓰는 화면이 없어 두지 않았습니다. 한국어는 단어 중간에서 줄을 바꾸지 않도록 `LineBreak.WordBreak.Phrase`를 모든 칸에 줍니다(한 곳 `KoreanLineBreak`). 이 설정은 Android 13(API 33) 이상에서만 효과가 있고, 한국어에서 어절 단위 줄바꿈이 되는지는 실기기에서 아직 확인하지 못했습니다.
@@ -518,7 +521,7 @@ App Store Connect · Play Console에서 앱 불러오기(웹 전용), 작업 기
 
 - **NT7 시안과의 관계(㉕-d · ㉖-e)**: 진행 중 알림은 시스템이 그리는 Android 16 Live Updates(`ProgressStyle`)이고 이전 버전은 일반 진행 중 알림이라, 시안의 `● LIVE · 8분 남음` 배치는 시스템 글꼴 · 칩 · 진행 막대로 같은 계층(활동 이름 → 지금 → 다음 → 막대 → `그만 띄우기`)만 맞춥니다. 홈 화면 위젯(㉓)은 앱에 위젯 모듈(Glance)이 없어 만들지 않았습니다(Gradle 의존성 추가가 필요한 별도 일). Galaxy Watch(㉔-c~f) · 접는 기기(⑮ 계열)도 하지 않았습니다.
 
-- **UI/UX 평가 반영(2026-11-17)에서 남은 것**: D-n은 늘 `D-n · 무엇`이고 14일을 넘게 남으면 날짜입니다(`ddayWithWhat`). 홈 오늘 카드는 윗부분만 내 일정으로 가는 버튼이고 `고르기` · 잠금 화면 단추는 따로 눌립니다. 판단에 쓰는 라벨은 12sp 이상(`Micro`), 세그먼트 · 월 선택 칸은 48dp, 시간표 담기는 북마크 아이콘, 맞춤 대기열 끝 화면에 "이번 묶음에서 관심 표시한 활동" 목록이 있습니다. (같은 날의 "옅은 카드 면 `#F4F6F6`" · "회색 바탕"은 NT7 시안 결정으로 폐기: 라이트는 흰 바탕 + 그림자 카드.)
+- **UI/UX 평가 반영(2026-11-17)에서 남은 것**: D-n은 늘 `D-n · 무엇`이고 오늘이면 `오늘 · 무엇`, 14일을 넘게 남으면 `12월 24일 (목) · 무엇`입니다(`ddayWithWhat`, 위 "공용 코어" 표). 홈 오늘 카드는 윗부분만 내 일정으로 가는 버튼이고 `고르기` · 잠금 화면 단추는 따로 눌립니다. 판단에 쓰는 라벨은 12sp 이상(`Micro`), 세그먼트 · 월 선택 칸은 48dp, 시간표 담기는 북마크 아이콘, 맞춤 대기열 끝 화면에 "이번 묶음에서 관심 표시한 활동" 목록이 있습니다. (같은 날의 "옅은 카드 면 `#F4F6F6`" · "회색 바탕"은 NT7 시안 결정으로 폐기: 라이트는 흰 바탕 + 그림자 카드.)
 - **진행 중 알림의 창**: 자동으로는 그날 첫 일정 시작 30분 전부터이고, 한 번에 8시간 이하만 띄웁니다(30분 이상 빈 시간에서 끝내고 다음 일정 30분 전에 다시, 빈 시간이 없으면 8시간 안의 마지막 줄에서). 알림에 `그만 띄우기` 동작이 있고 알림을 지워도 같은 뜻이라 그 활동은 그날 다시 띄우지 않습니다(`LiveEventReceiver`).
 
 계약 02 "잠금 화면의 진행 중 표시"(2026-11-17 결정, iOS 라이브 액티비티에 해당). 홈의 "오늘" 카드와 같은 데이터(`GET /v1/timetables/me/today`)로 잠금 화면 · 알림 창에 진행 중 알림 하나를 띄웁니다(`features/liveevent`).

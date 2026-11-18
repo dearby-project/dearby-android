@@ -123,10 +123,10 @@ object AssignmentLabels {
         else -> null
     }
 
-    /** 마감까지 남은 시간(`D-4` · `4시간 19분 후`). 지났으면 null */
+    /** 마감까지 남은 날(`D-4 · 마감` · 오늘이면 `오늘 · 마감`). 지났으면 null */
     fun dday(assignment: Assignment, now: Instant): String? =
         countdownText(now.epochSecond, assignment.dueInstant.epochSecond)
-            ?.let { ddayWithWhat(it, "마감", assignment.dueInstant, now) }
+            ?.let { ddayWithWhat("마감", assignment.dueInstant, now) }
 
     /** `12월 22일 (화) 23:30` */
     fun dueText(assignment: Assignment, today: LocalDate): String = ActivityLabels.momentText(

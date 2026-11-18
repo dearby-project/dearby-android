@@ -5,6 +5,7 @@
     <string name="tab_qr">QR</string>
     <string name="tab_contacts">연락처</string>
     <string name="tab_profile">내 프로필</string>
+    <string name="tab_bar_expand">탭 막대 펼치기</string>
 
     <!-- 로그인 시트. 제공자 버튼 문구는 각 회사의 한국어 행동 문구(웹 · iOS와 같다) -->
     <string name="sign_in">로그인</string>
@@ -169,6 +170,7 @@
     <string name="entry_sheet_save">저장</string>
     <string name="entry_sheet_delete_of">%1$s 지우기</string>
     <string name="entry_sheet_delete">지우기</string>
+    <string name="entry_sheet_fill_required">필수 칸을 채워 주세요</string>
     <string name="entry_sheet_delete_message">프로필에서 빠져요. 다시 넣을 수 있어요</string>
     <string name="entry_sheet_delete_verified_message">지우면 새로 인증해야 다시 넣을 수 있어요</string>
     <string name="entry_sheet_public">공개</string>
@@ -478,8 +480,7 @@
     <string name="queue_info">자세히</string>
     <string name="queue_action_skip">건너뛰기</string>
     <string name="queue_action_bookmark">찜</string>
-    <string name="queue_action_dismiss">관심 없음</string>
-    <string name="queue_deadline">마감 %1$s</string>
+    <string name="queue_action_dismiss">관심 없어요</string>
     <string name="queue_intro_title">오늘 활동 %1$d개를 골랐어요</string>
     <string name="queue_intro_sub">프로필과 활동 기록을 바탕으로</string>
     <string name="queue_intro_start">첫 카드 보기</string>
@@ -491,7 +492,7 @@
     <string name="queue_menu_dismiss">관심 없어요</string>
     <string name="queue_menu_less_field">%1$s 분야 덜 보기</string>
     <string name="queue_menu_hide">이 프로그램 숨기기</string>
-    <string name="queue_dismiss">관심 없음</string>
+    <string name="queue_dismiss">관심 없어요</string>
     <string name="queue_skip">건너뛰기</string>
     <string name="queue_bookmark">찜</string>
     <string name="queue_bookmarked_state">찜함</string>
@@ -501,6 +502,8 @@
     <string name="queue_intro_sub_deadline">마감이 가까운 순으로</string>
     <string name="bookmarked_title">찜한 활동</string>
     <string name="bookmark_cancel">찜 취소</string>
+    <string name="bookmark_cancel_done">찜을 취소했어요</string>
+    <string name="undo">되돌리기</string>
     <string name="bookmark_cancel_failed">찜을 취소하지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="bookmarked_empty">아직 찜한 활동이 없어요. 맞춤 대기열이나 활동 상세에서 북마크를 눌러 보세요</string>
     <string name="queue_end_bookmarked_title">이번 묶음에서 찜한 활동</string>
@@ -748,6 +751,7 @@
     <string name="follow_on">팔로잉</string>
     <string name="follow_count">팔로워 %1$,d명</string>
     <string name="follow_failed">팔로우하지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
+    <string name="unfollow_done">팔로우를 취소했어요</string>
     <string name="unfollow_failed">팔로우를 취소하지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="settings_follows">팔로우한 곳</string>
     <string name="follows_title">팔로우한 곳</string>
@@ -1323,6 +1327,10 @@
     <string name="schedule_cal_due_time">%1$s 마감</string>
     <string name="schedule_cal_due_title">과제 · %1$s</string>
     <string name="schedule_cal_spoken_schedule">일정 %1$d개</string>
+    <string name="schedule_cal_spoken_changed">바뀐 일정 %1$d개</string>
+    <string name="schedule_cal_spoken_makeup">보강 %1$d개</string>
+    <string name="schedule_cal_spoken_cancelled">취소된 일정 %1$d개</string>
+    <string name="schedule_cal_today">오늘</string>
     <string name="schedule_cal_spoken_deadline">과제 마감 %1$d개</string>
     <string name="schedule_cal_view_calendar">달력으로 보기</string>
     <string name="schedule_cal_view_list">목록으로 보기</string>

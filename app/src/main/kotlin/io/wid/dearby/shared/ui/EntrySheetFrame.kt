@@ -1,6 +1,7 @@
 package io.wid.dearby.shared.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -29,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +39,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -87,6 +91,10 @@ fun EntrySheetFrame(
     // 저장했거나 버리기로 했으면 더는 막지 않는다
     var leaving by remember { mutableStateOf(false) }
     val blocked = busy || working
+    // 저장 단추는 늘 켜 둔다(꺼 두면 왜 못 누르는지 알 수 없다): 못 저장할 때 누르면 이유를 알리고 첫 입력 칸으로 초점을 보낸다
+    var missing by remember { mutableStateOf(false) }
+    val contentFocus = remember { FocusRequester() }
+    LaunchedEffect(canSave) { if (canSave) missing = false }
     val guarded by rememberUpdatedState(hasChanges && !leaving)
     val blockedNow by rememberUpdatedState(blocked)
 
@@ -135,7 +143,8 @@ fun EntrySheetFrame(
         modifier = modifier.then(dearbySheetOutline()),
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(
+            // 초점 묶음: 못 저장할 때 첫 입력 칸으로 초점을 보낸다(제목 다음 본문이 단추보다 앞이라 첫 칸이 먼저 걸린다)
+            Modifier.focusRequester(contentFocus).focusGroup().fillMaxWidth().padding(
                 start = DearbySpacing.gutter,
                 end = DearbySpacing.gutter,
                 bottom = 24.dp,
@@ -152,9 +161,14 @@ fun EntrySheetFrame(
             } else {
                 content()
             }
-            if (errorMessage != null) {
+            val shown = errorMessage ?: if (missing) {
+                stringResource(R.string.entry_sheet_fill_required)
+            } else {
+                null
+            }
+            if (shown != null) {
                 Text(
-                    errorMessage,
+                    shown,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -185,9 +199,16 @@ fun EntrySheetFrame(
                         }
                     }
                     DearbyButton(
-                        onClick = { run(onSave) },
+                        onClick = {
+                            if (canSave) {
+                                run(onSave)
+                            } else if (!blocked) {
+                                missing = true
+                                runCatching { contentFocus.requestFocus() }
+                            }
+                        },
                         size = DearbyButtonSize.Large,
-                        enabled = canSave && !blocked,
+                        enabled = !blocked,
                         modifier = Modifier.weight(1f),
                     ) {
                         if (working) {

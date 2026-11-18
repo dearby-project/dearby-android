@@ -671,11 +671,20 @@ private class FakeServer(
 
             path == "/v1/activities" -> "activities"
 
-            // 시간표: 테크 컨퍼런스(cccc…)만 있다(트랙 셋, 확정된 참가자). 담으면 다른 항목과 겹친다고 답한다
-            path.endsWith("/timetable/mine") -> "timetable-mine"
+            // 시간표: 테크 컨퍼런스(cccc…)만 항목이 있다(트랙 셋, 확정된 참가자). 담으면 다른 항목과 겹친다고 답한다.
+            // 그 밖의 활동(알고리즘 스터디 등)은 실제 서버처럼 항목이 없는 시간표(200, 빈 목록)로 답한다(404가 아니다)
+            path.endsWith("/timetable/mine") ->
+                if (path.startsWith(
+                        "/v1/activities/cccc",
+                    )
+                ) {
+                    "timetable-mine"
+                } else {
+                    "timetable-mine-empty"
+                }
 
             path.endsWith("/timetable") ->
-                if (path.startsWith("/v1/activities/cccc")) "timetable-conf" else null
+                if (path.startsWith("/v1/activities/cccc")) "timetable-conf" else "timetable-empty"
 
             path.startsWith("/v1/timetable-picks/") -> "pick-result"
 

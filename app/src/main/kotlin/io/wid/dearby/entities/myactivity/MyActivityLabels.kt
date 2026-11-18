@@ -8,9 +8,11 @@ import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.TrackLine
 import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.entities.project.period
+import io.wid.dearby.shared.lib.DDAY_LIMIT_DAYS
 import io.wid.dearby.shared.lib.EndOfDay
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.StartOfDay
+import io.wid.dearby.shared.lib.ddayWithWhat
 import io.wid.dearby.shared.lib.parenthesizedText
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.lib.weekdayText
@@ -23,11 +25,11 @@ import java.time.temporal.ChronoUnit
 data class StatusLine(val status: MyActivityStatus, val text: String)
 
 /**
- * 달력 줄: 굵은 [label]과 [value]. [value]는 앞으로 올 일정이면 청록 굵은 글자([emphasized]), 끝난 활동이면 보조 글자다.
+ * 달력 줄: 굵은 [label]과 [value]([label]이 없으면 값 하나, 앞으로 올 일정은 `D-3 · 발표`). [value]는 앞으로 올 일정이면 청록 굵은 글자([emphasized]), 끝난 활동이면 보조 글자다.
  * [spoken]은 화면 읽기용(`D-6` 대신 `6일 후`)
  */
 data class NextLine(
-    val label: String,
+    val label: String?,
     val value: String,
     val spoken: String,
     val emphasized: Boolean = true,
@@ -143,10 +145,12 @@ object MyActivityLabels {
             }
         }
         // 남은 시간 글자는 코어의 `countdownText`가 정한다. 그 분이 지났으면(응답이 늦은 경우) 줄을 그리지 않는다
-        val value = countdownText(now.epochSecond, target) ?: return null
-        // 읽는 글: 일수(`D-6`)는 `6일 후`로, 시간 · 분은 보이는 글 그대로
-        val spoken = if (minutes > 24 * 60) "${daysUntil(now.epochSecond, target)}일 후" else value
-        return NextLine(label, value, "$label $spoken")
+        val left = countdownText(now.epochSecond, target) ?: return null
+        // 읽는 글: 일수는 `6일 후`로, 24시간 안은 `4시간 19분 후`
+        val spoken = if (minutes > 24 * 60) "${daysUntil(now.epochSecond, target)}일 후" else left
+        // 보이는 글(2026-11-18 결정): `D-3 · 코딩테스트 발표`, 오늘이면 `오늘 · …`, 14일을 넘으면 `11월 30일 (월) · …`
+        val badge = ddayWithWhat(label, Instant.ofEpochSecond(target), now)
+        return NextLine(null, badge, "$label $spoken")
     }
 
     // 끝난 활동의 달력 줄(시안 ⑧-0): 기간이 끝났으면 `활동 종료 2025년 8월 30일 (토)`, 탈락으로 남겼으면 `서류 발표 탈락`
@@ -163,13 +167,18 @@ object MyActivityLabels {
     fun historyDate(date: LocalDate): String =
         "${date.year}년 ${date.monthValue}월 ${date.dayOfMonth}일 (${date.weekdayText().take(1)})"
 
-    /** 날짜 소제목 오른쪽 글(시안 ⑧-0): 오늘 이후면 `D-5`(오늘은 `D-DAY`), 지난 날짜는 없다. 두 번째는 읽는 글(`5일 후`, 오늘은 `오늘`) */
+    /** 날짜 소제목 오른쪽 글(시안 ⑧-0): 오늘 이후 14일까지 `D-5`(오늘은 `오늘`), 지난 날짜와 14일을 넘는 날짜는 없다. 두 번째는 읽는 글(`5일 후`, 오늘은 `오늘`) */
     fun dayCountdown(date: LocalDate, today: LocalDate): Pair<String, String>? {
         val days = ChronoUnit.DAYS.between(today, date)
         return when {
             days < 0 -> null
-            days == 0L -> "D-DAY" to "오늘"
-            else -> "D-$days" to "${days}일 후"
+
+            days == 0L -> "오늘" to "오늘"
+
+            // 14일을 넘으면 날짜가 소제목에 이미 있어 남은 날을 더하지 않는다
+            days <= DDAY_LIMIT_DAYS -> "D-$days" to "${days}일 후"
+
+            else -> null
         }
     }
 

@@ -55,6 +55,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -321,10 +322,12 @@ private fun CardPage(
     onLeft: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(bottom = 14.dp)) {
-        val cardWidth = minOf(maxWidth, (maxHeight - ReasonRow) * CARD_RATIO)
+        // 큰 글자에서는 이유 칩이 두 줄이 되니 칩 줄도 글자 배율만큼 높인다(카드는 그만큼 줄어든다)
+        val reasonRow = ReasonRow * LocalDensity.current.fontScale.coerceIn(1f, 2f)
+        val cardWidth = minOf(maxWidth, (maxHeight - reasonRow) * CARD_RATIO)
         Column(Modifier.width(cardWidth).align(Alignment.Center)) {
             Box(
-                Modifier.fillMaxWidth().height(ReasonRow),
+                Modifier.fillMaxWidth().height(reasonRow),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 FlowRow(
@@ -379,7 +382,8 @@ private fun ReasonChip(text: String, icon: ImageVector, modifier: Modifier = Mod
             text,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
-            maxLines = 1,
+            // 큰 글자에서는 두 줄로 접는다
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -488,6 +492,39 @@ private fun ActionRow(
     onHome: () -> Unit,
 ) {
     val bookmarkedState = stringResource(R.string.queue_bookmarked_state)
+    // 큰 글자(1.5배부터)에서는 세 칸이 한 줄에 못 들어가니 찜을 위 한 줄에 크게, 관심 없어요 · 건너뛰기를 아래 한 줄에 둔다
+    val stacked = !ended && LocalDensity.current.fontScale >= 1.5f
+    if (stacked) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter)
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FilledAction(
+                R.string.queue_bookmark,
+                if (bookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                onLike,
+                Modifier.fillMaxWidth().semantics {
+                    if (bookmarked) stateDescription = bookmarkedState
+                },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                QuietAction(
+                    R.string.queue_dismiss,
+                    Icons.Outlined.Close,
+                    onDismiss,
+                    Modifier.weight(1f),
+                )
+                QuietAction(
+                    R.string.queue_skip,
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    onSkip,
+                    Modifier.weight(1f),
+                )
+            }
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter).padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -568,6 +605,8 @@ private fun ActionLabel(label: Int, icon: ImageVector?) {
         stringResource(label),
         modifier = Modifier.padding(start = if (icon != null) 4.dp else 0.dp),
         style = MaterialTheme.typography.titleMedium,
-        maxLines = 1,
+        // 큰 글자에서는 두 줄로 접는다(말없이 잘리지 않는다)
+        textAlign = TextAlign.Center,
+        maxLines = 2,
     )
 }
