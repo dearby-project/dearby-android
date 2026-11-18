@@ -9,7 +9,7 @@ navigationCompose = "2.10.2"
 # navigation-compose가 끌어오는 버전과 같게 맞춘다
 lifecycle = "2.11.0"
 okhttp = "5.5.1"
-kotlinxSerialization = "1.12.0"
+kotlinxSerialization = "1.13.0"
 kotlinxCoroutines = "1.11.0"
 credentials = "1.6.0"
 googleId = "1.2.1"
@@ -18,10 +18,10 @@ coil = "3.6.3"
 camerax = "1.6.2"
 zxing = "3.5.4"
 # 코어(vendor/dearby-core)의 생성된 Kotlin 코드가 JNA로 .so를 부른다
-jna = "5.17.0"
+jna = "5.19.1"
 # 푸시(FCM). google-services 플러그인은 app/google-services.json이 있을 때만 붙인다(README "푸시")
-firebaseBom = "35.1.0"
-googleServices = "4.5.0"
+firebaseBom = "35.2.0"
+googleServices = "4.6.0"
 ktlintGradle = "14.2.0"
 # 저장할 때 도는 Homebrew ktlint CLI와 같은 버전
 ktlint = "1.8.0"
