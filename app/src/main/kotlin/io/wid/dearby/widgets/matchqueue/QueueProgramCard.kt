@@ -2,10 +2,9 @@ package io.wid.dearby.widgets.matchqueue
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,11 +73,11 @@ private const val FLY_SPAN = 1.1f
 
 /**
  * 맞춤 대기열의 카드 한 장(시안 ㉒): 커버 전면 + 아래 스크림, 그 위에 종류 · 여는 쪽 → 활동 이름 → 유리 칩(활동 기간 · 장소 ·
- * 이유 칩에 없는 분야, 두 줄까지) → 마감 D-day 캡슐 · ⓘ. 커버가 없으면 브랜드 색 바탕에 로고. 한 번 누르면 [onOpen], 두 번 누르면 [onLike](찜).
+ * 이유 칩에 없는 분야, 두 줄까지) → 마감 D-day 캡슐 · ⓘ. 커버가 없으면 브랜드 색 바탕에 로고. 한 번 누르면 기다림 없이 바로 [onOpen](상세, 2026-11-23 결정: 두 번 눌러 찜은 없앴다. iOS와 같다).
  * 넘기는 것은 바깥의 세로 페이저가 맡는다. [leaving]이 되면 위로 날아가고(0.2초) 끝나면 [onLeft]를 부른다.
- * 제스처는 숨은 동작이라 같은 동작이 아래 행동 줄과 TalkBack 사용자 지정 동작에도 있다
+ * 찜은 아래 행동 줄의 찜 단추와 TalkBack 사용자 지정 동작([onLike])으로만 한다. 숨은 제스처가 아니라 같은 동작이 모두 행동 줄에도 있다
  */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QueueProgramCard(
     item: QueueItem,
@@ -132,8 +131,8 @@ fun QueueProgramCard(
             }
             .dearbyShadow(CardShape)
             .clip(CardShape)
-            // 눌림 표시(리플)가 있는 한 번 누르기 · 두 번 누르기
-            .combinedClickable(onClick = onOpen, onDoubleClick = onLike),
+            // 눌림 표시(리플)가 있는 한 번 누르기: 두 번 누르기를 기다리지 않아 바로 열린다
+            .clickable(onClick = onOpen),
     ) {
         QueueCover(program, logoSize = 76.dp, modifier = Modifier.matchParentSize())
         Column(
