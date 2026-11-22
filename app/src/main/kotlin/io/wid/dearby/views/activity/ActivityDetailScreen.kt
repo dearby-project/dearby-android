@@ -486,6 +486,9 @@ private fun ActivityDetailContent(
                 PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = actions.refresh) {
                     Content(
                         state = state,
+                        // 개설자가 자기 활동에 신청했으면 참여 막대가 호스트 안내뿐이라 담기 메뉴에서 신청을 취소한다
+                        onCancelApplication = joinBar?.takeIf { manages && state.saveLocked }
+                            ?.onCancel,
                         curriculum = curriculum,
                         curriculumModel = curriculumModel,
                         initialAssignmentId = initialAssignmentId,
@@ -693,6 +696,7 @@ private fun ActivityDetailContent(
 @Composable
 private fun Content(
     state: ActivityDetailUiState,
+    onCancelApplication: (() -> Unit)?,
     curriculum: CurriculumState,
     curriculumModel: CurriculumViewModel,
     initialAssignmentId: String?,
@@ -777,6 +781,8 @@ private fun Content(
                 canApply = activity.joinMode == JoinMode.External ||
                     activity.joinMode == JoinMode.Unknown,
                 locked = state.saveLocked,
+                applicationStatus = state.record?.approvalStatus,
+                onCancelApplication = onCancelApplication,
                 confirmRemove = state.removeNeedsConfirm,
                 onSave = actions.save,
                 onRemove = actions.remove,

@@ -306,7 +306,7 @@ private class FakeServer(
     private val followedPrograms = mutableListOf("79c60000-0000-4000-8000-000000000008")
 
     // 앱 참여 신청(eeee…): 신청하면 대기, 취소하면 없음. 부산 캠퍼스는 정원이 찼다(409 TRACK_FULL)
-    private var joinApplied = scenario == "formation"
+    private var joinApplied = scenario == "formation" || scenario == "hostapplied"
 
     // 팀(eeee…): 처음에는 팀이 없고 베타 팀 초대 하나가 와 있다. 만들면 알파(팀장 나 + 김하늘), 지원하면 지원함, 나가거나 해체하면 없음.
     // scenario `formation`이면 활동 안 팀 꾸리기 기간이고 나는 확정된 참가자다
@@ -451,10 +451,11 @@ private class FakeServer(
                 }
             }
 
-            // 내 권한: scenario `host`면 이 활동을 관리하는 사람(참여 막대 대신 안내 한 줄)
+            // 내 권한: scenario `host`면 이 활동을 관리하는 사람(참여 막대 대신 안내 한 줄). `hostapplied`는 그 개설자가 자기 활동에 신청해 둔 상태
+            // (담기 타일이 신청 상태와 "신청 취소"를 연다)
             path.endsWith("/my-permissions") -> return ok(
                 request,
-                if (scenario == "host") {
+                if (scenario == "host" || scenario == "hostapplied") {
                     """{"permissions":["activity.edit","participant.view"],"founder":true}"""
                 } else {
                     """{"permissions":[],"founder":false}"""
