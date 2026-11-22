@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.entities.myactivity.ApprovalStatus
 import io.wid.dearby.entities.myactivity.SaveType
 import io.wid.dearby.shared.ui.DearbyDropdownMenu
 import io.wid.dearby.shared.ui.DearbyTile
@@ -61,6 +63,7 @@ import io.wid.dearby.shared.ui.mintFill
  * 나란히 둔다. 타일이 하나면 가로를 꽉 채운다(캘린더 연동 칸은 캘린더 차례에 붙인다, 조율 세션 결정).
  * 누르면 그 아래로 메뉴(지원함 · 신청했어요, 찜 · 나중에 볼게요)가 열린다. 담았으면 타일이 그 방식(지원했어요 · 찜했어요)으로 바뀌고 민트 면이 되며,
  * 메뉴에 지금 방식의 체크와 맨 아래 빨간 "내 활동에서 빼기"가 붙는다. 지원함에 남긴 선발 결과가 있으면([confirmRemove]) 빼기 전에 묻는다.
+ * 개설자가 자기 활동에 신청한 경우는 참여 막대에 신청 취소가 없어, 잠긴 타일도 눌려 신청 상태와 "신청 취소"가 열린다([onCancelApplication]).
  * 앱 참여 활동은 지원함이 신청으로만 되므로([canApply]가 false) 메뉴에 찜만 두고, 신청해서 담긴 기록([locked])은 누를 수 없다
  * (방식을 바꾸면 서버가 409 `APPLICATION_EXISTS`, 신청 취소는 참여 막대가 맡는다)
  */
@@ -74,6 +77,13 @@ fun SaveActions(
     onSave: (SaveType) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 신청으로 담긴 기록의 상태(승인 대기 · 참여 확정 · 참여하지 못했어요). [onCancelApplication]이 있을 때 메뉴에 적는다 */
+    applicationStatus: ApprovalStatus? = null,
+    /**
+     * 신청을 취소하는 길이 담기 메뉴뿐일 때(개설자가 자기 활동에 신청해 참여 막대가 호스트 안내뿐인 경우) 주어진다. 있으면 잠긴 타일도 눌려
+     * 신청 상태와 빨간 "신청 취소"(확인 대화상자 포함)를 연다
+     */
+    onCancelApplication: (() -> Unit)? = null,
     /**
      * 담기 타일 뒤에 같은 계층으로 놓는 타일들(모집 예정인 활동의 "열리면 알림", "캘린더 구독", "파일로 받기"). 두 칸씩 한 줄에 놓고
      * 남는 하나는 다음 줄을 꽉 채운다(웹 행동 타일 줄과 같다). 받은 Modifier를 타일에 그대로 준다(폭을 똑같이 나누고 높이를 맞춘다)
@@ -82,6 +92,8 @@ fun SaveActions(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
+    var confirmingCancel by rememberSaveable { mutableStateOf(false) }
+    val withdrawable = locked && onCancelApplication != null
     // 타일들은 폭을 똑같이 나누고, 큰 글자에서 한쪽이 두 줄이 되면 높이도 함께 맞춘다
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
@@ -107,7 +119,7 @@ fun SaveActions(
                     on = saved != null,
                     onClick = { open = true },
                     modifier = Modifier.fillMaxSize(),
-                    enabled = enabled && !locked,
+                    enabled = enabled && (!locked || withdrawable),
                     clickLabel = stringResource(R.string.activity_save_choose),
                 )
                 DearbyDropdownMenu(
@@ -118,7 +130,40 @@ fun SaveActions(
                         open = false
                         if (type != saved) onSave(type)
                     }
-                    if (canApply) {
+                    if (withdrawable) {
+                        // 신청으로 담긴 기록: 상태를 적고(거절된 신청이면 그 사실도) 신청 취소만 둔다
+                        val approved = applicationStatus == ApprovalStatus.Approved
+                        val cancelLabel =
+                            if (approved) R.string.apply_cancel_approved else R.string.apply_cancel
+                        Text(
+                            stringResource(
+                                when (applicationStatus) {
+                                    ApprovalStatus.Pending -> R.string.apply_status_pending
+                                    ApprovalStatus.Approved -> R.string.apply_status_approved
+                                    else -> R.string.apply_status_rejected
+                                },
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = {
+                                Text(stringResource(cancelLabel))
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Delete, contentDescription = null)
+                            },
+                            onClick = {
+                                open = false
+                                confirmingCancel = true
+                            },
+                            colors = MenuDefaults.itemColors(
+                                textColor = MaterialTheme.colorScheme.error,
+                                leadingIconColor = MaterialTheme.colorScheme.error,
+                            ),
+                        )
+                    } else if (canApply) {
                         Choice(
                             Icons.AutoMirrored.Outlined.Send,
                             R.string.activity_save_apply,
@@ -126,13 +171,15 @@ fun SaveActions(
                             saved == SaveType.Applied,
                         ) { pick(SaveType.Applied) }
                     }
-                    Choice(
-                        Icons.Outlined.BookmarkBorder,
-                        R.string.activity_save_bookmark,
-                        R.string.activity_save_bookmark_hint,
-                        saved == SaveType.Bookmarked,
-                    ) { pick(SaveType.Bookmarked) }
-                    if (saved != null) {
+                    if (!withdrawable) {
+                        Choice(
+                            Icons.Outlined.BookmarkBorder,
+                            R.string.activity_save_bookmark,
+                            R.string.activity_save_bookmark_hint,
+                            saved == SaveType.Bookmarked,
+                        ) { pick(SaveType.Bookmarked) }
+                    }
+                    if (saved != null && !withdrawable) {
                         HorizontalDivider()
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.activity_save_remove)) },
@@ -161,6 +208,38 @@ fun SaveActions(
                 pair.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
             }
         }
+    }
+    if (confirmingCancel && onCancelApplication != null) {
+        val approved = applicationStatus == ApprovalStatus.Approved
+        val cancelTitle =
+            if (approved) R.string.apply_cancel_approved_title else R.string.apply_cancel_title
+        val cancelLabel = if (approved) R.string.apply_cancel_approved else R.string.apply_cancel
+        AlertDialog(
+            modifier = dearbyDialogOutline(),
+            onDismissRequest = { confirmingCancel = false },
+            title = {
+                Text(stringResource(cancelTitle))
+            },
+            text = { Text(stringResource(R.string.apply_cancel_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingCancel = false
+                        onCancelApplication()
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) {
+                    Text(stringResource(cancelLabel))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingCancel = false }) {
+                    Text(stringResource(R.string.apply_keep))
+                }
+            },
+        )
     }
     if (confirming) {
         AlertDialog(
