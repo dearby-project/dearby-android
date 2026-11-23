@@ -19,12 +19,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -39,7 +45,9 @@ import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivitySchedule
 import io.wid.dearby.entities.activity.ActivityTrack
 import io.wid.dearby.entities.activity.ActivityTrackGroup
+import io.wid.dearby.entities.activity.PlaceGroup
 import io.wid.dearby.entities.activity.SchedulePhase
+import io.wid.dearby.entities.activity.SchedulePlaces
 import io.wid.dearby.entities.activity.ScheduleRow
 import io.wid.dearby.entities.activity.mapTarget
 import io.wid.dearby.entities.activity.ui.trackGroupIcon
@@ -77,6 +85,8 @@ fun ActivityDetailSections(
     onChoose: () -> Unit,
     onOpenProgram: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** 장소 칸이 일정마다 다른 장소를 가를 때 쓰는 일정들(일정 카드가 보여 주는 것과 같은 것) */
+    placeSchedules: List<ActivitySchedule> = emptyList(),
     /** 서버 타임라인으로 그린 선발 과정 · 일정 카드. 있으면 지금의 일정 묶음 자리에 대신 놓는다(없거나 받지 못하면 null) */
     schedule: (@Composable () -> Unit)? = null,
     /** 일정 바로 뒤에 놓는 것(본인 선발 결과 기록) */
@@ -86,7 +96,7 @@ fun ActivityDetailSections(
         if (schedule != null) schedule() else ScheduleSection(activity, choices, today, onChoose)
         afterSchedule()
         EligibilitySection(choices, onChoose)
-        PlaceSection(choices, onChoose)
+        PlaceSection(choices, onChoose, placeSchedules, today)
         HostSection(activity, onOpenLink, onOpenProgram)
         TrackGroupsSection(activity, choices)
         CostSection(choices, onChoose)
@@ -337,31 +347,92 @@ private fun EligibilityLines(
 }
 
 @Composable
-private fun PlaceSection(choices: ActivityChoicesView, onChoose: () -> Unit) {
+private fun PlaceSection(
+    choices: ActivityChoicesView,
+    onChoose: () -> Unit,
+    schedules: List<ActivitySchedule>,
+    today: LocalDate,
+) {
     val place = choices.resolved.place
     val name = ActivityLabels.nonEmpty(place?.name)
     val address = ActivityLabels.nonEmpty(place?.address)
     val short = ActivityLabels.nonEmpty(place?.short)
     val pending = choices.pending.of(Field.Place)
-    if (name == null && address == null && short == null && pending.isEmpty()) return
+    // 일정마다 장소가 다르면(실제 장소가 둘 이상) 활동 장소 아래에 장소 목록(이름 · 그 장소의 일정 수)
+    val groups = remember(schedules, place, today, pending.isEmpty()) {
+        if (pending.isEmpty()) SchedulePlaces.groups(schedules, place, today) else emptyList()
+    }
+    val varies = SchedulePlaces.varies(groups)
+    if (name == null && address == null && short == null && pending.isEmpty() && !varies) return
+    var sheet by remember { mutableStateOf<String?>(null) }
+    groups.firstOrNull { it.key == sheet }?.let { group ->
+        PlaceDetailSheet(group) { sheet = null }
+    }
     SectionCard(stringResource(R.string.activity_section_place)) {
         if (pending.isNotEmpty()) {
             PendingText(pending, "장소를 볼 수 있어요", onChoose)
         } else {
-            Column(Modifier.semantics(mergeDescendants = true) {}) {
-                Text(
-                    name ?: address ?: short.orEmpty(),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (name != null && address != null) {
+            if (name != null || address != null || short != null) {
+                Column(Modifier.semantics(mergeDescendants = true) {}) {
                     Text(
-                        address,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        name ?: address ?: short.orEmpty(),
+                        style = MaterialTheme.typography.titleMedium,
                     )
+                    if (name != null && address != null) {
+                        Text(
+                            address,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                place?.mapTarget()?.let { PlaceMapBlock(it, Modifier.padding(top = 8.dp)) }
             }
-            place?.mapTarget()?.let { PlaceMapBlock(it, Modifier.padding(top = 8.dp)) }
+            if (varies) {
+                PlaceList(groups) { sheet = it.key }
+            }
+        }
+    }
+}
+
+// 일정마다 장소가 달라요 + 장소 목록. 줄 하나가 하나의 단추로 읽힌다(`SK텔레콤 보라매사옥, 일정 3개`). 누르면 그 장소의 시트
+@Composable
+private fun PlaceList(groups: List<PlaceGroup>, onOpen: (PlaceGroup) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            stringResource(R.string.schedule_place_differs),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        groups.forEach { group ->
+            val title = placeTitle(group.place)
+            val count = stringResource(R.string.schedule_place_count, group.count)
+            val spoken = stringResource(R.string.schedule_place_count_for, title, group.count)
+            Row(
+                Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                    .clickable(role = Role.Button) { onOpen(group) }
+                    .clearAndSetSemantics { contentDescription = spoken },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    count,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

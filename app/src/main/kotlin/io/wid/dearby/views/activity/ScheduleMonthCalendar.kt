@@ -58,9 +58,12 @@ import androidx.compose.ui.unit.sp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityHoliday
 import io.wid.dearby.entities.activity.ActivityLabels
+import io.wid.dearby.entities.activity.ActivityPlace
 import io.wid.dearby.entities.activity.ActivitySchedule
 import io.wid.dearby.entities.activity.ExpandedOccurrence
 import io.wid.dearby.entities.activity.ScheduleOccurrences
+import io.wid.dearby.entities.activity.SchedulePlaces
+import io.wid.dearby.entities.activity.ScheduleSheetTarget
 import io.wid.dearby.shared.lib.clockText
 import io.wid.dearby.shared.lib.parenthesizedText
 import io.wid.dearby.shared.ui.CAPPED_FONT_SCALE
@@ -137,6 +140,9 @@ internal fun ScheduleMonthCalendar(
     deadlines: List<ScheduleDeadline>,
     today: LocalDate,
     modifier: Modifier = Modifier,
+    /** 고른 구분으로 해석한 활동 장소(일정에 장소가 없을 때 물려받는다) */
+    activityPlace: ActivityPlace? = null,
+    onOpenLink: (String) -> Unit = {},
 ) {
     val firstMonth = remember(schedules) { ScheduleOccurrences.firstMonth(schedules, today) }
     var monthText by rememberSaveable { mutableStateOf(firstMonth.toString()) }
@@ -154,6 +160,12 @@ internal fun ScheduleMonthCalendar(
     val occurrences = remember(schedules, holidays, start, end) {
         ScheduleOccurrences.occurrencesIn(schedules, holidays, start, end)
     }
+    // 일정마다 장소가 다른 활동에서만 줄에 장소를 보이고, 줄을 누르면 일정 상세 시트가 열린다
+    val varies = remember(schedules, activityPlace, today) {
+        SchedulePlaces.varies(SchedulePlaces.groups(schedules, activityPlace, today))
+    }
+    var sheet by remember { mutableStateOf<ScheduleSheetTarget?>(null) }
+    sheet?.let { ScheduleDetailSheet(it, onOpenLink) { sheet = null } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MonthHeader(
             month,
@@ -185,7 +197,23 @@ internal fun ScheduleMonthCalendar(
             }
         }
         Legend()
-        DayList(selected, today, occurrences, holidays, deadlines)
+        DayList(
+            selected,
+            today,
+            occurrences,
+            holidays,
+            deadlines,
+            varies = varies,
+            activityPlace = activityPlace,
+            onOpen = { occurrence ->
+                sheet = SchedulePlaces.target(
+                    occurrence,
+                    schedules.firstOrNull { it.id == occurrence.scheduleId },
+                    activityPlace,
+                    today,
+                )
+            },
+        )
     }
 }
 
@@ -547,6 +575,9 @@ private fun DayList(
     occurrences: List<ExpandedOccurrence>,
     holidays: List<ActivityHoliday>,
     deadlines: List<ScheduleDeadline>,
+    varies: Boolean,
+    activityPlace: ActivityPlace?,
+    onOpen: (ExpandedOccurrence) -> Unit,
 ) {
     val items = occurrences.filter { it.covers(day) }
     val holiday = holidays.firstOrNull { it.contains(day) }
@@ -581,7 +612,7 @@ private fun DayList(
                 )
             }
         }
-        items.forEach { OccurrenceLine(it) }
+        items.forEach { OccurrenceLine(it, varies, activityPlace) { onOpen(it) } }
         due.forEach { deadline ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -602,8 +633,24 @@ private fun DayList(
 }
 
 @Composable
-private fun OccurrenceLine(occurrence: ExpandedOccurrence) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun OccurrenceLine(
+    occurrence: ExpandedOccurrence,
+    varies: Boolean,
+    activityPlace: ActivityPlace?,
+    onOpen: () -> Unit,
+) {
+    val openLabel = stringResource(R.string.schedule_place_open_sheet)
+    Row(
+        Modifier.fillMaxWidth().then(
+            // 취소한 회차는 열 장소가 없어 눌리지 않는다
+            if (occurrence.cancelled) {
+                Modifier
+            } else {
+                Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
+            },
+        ),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Text(
             timeText(occurrence),
             modifier = Modifier.width(92.dp),
@@ -623,7 +670,12 @@ private fun OccurrenceLine(occurrence: ExpandedOccurrence) {
                 textDecoration = if (occurrence.cancelled) TextDecoration.LineThrough else null,
             )
             val where = listOfNotNull(
-                ActivityLabels.placeLine(occurrence.place),
+                if (varies) {
+                    // 일정마다 장소가 다르면 활동 장소를 물려받은 줄에도 그 장소 이름을 보인다
+                    SchedulePlaces.shortName(SchedulePlaces.resolve(occurrence, activityPlace))
+                } else {
+                    ActivityLabels.placeLine(occurrence.place)
+                },
                 if (occurrence.onlineUrl !=
                     null
                 ) {
@@ -637,6 +689,8 @@ private fun OccurrenceLine(occurrence: ExpandedOccurrence) {
                     where,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
