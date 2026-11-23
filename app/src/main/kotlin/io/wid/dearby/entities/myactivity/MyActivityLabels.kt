@@ -8,31 +8,30 @@ import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.TrackLine
 import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.entities.project.period
-import io.wid.dearby.shared.lib.DDAY_LIMIT_DAYS
 import io.wid.dearby.shared.lib.EndOfDay
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.StartOfDay
 import io.wid.dearby.shared.lib.ddayWithWhat
 import io.wid.dearby.shared.lib.parenthesizedText
 import io.wid.dearby.shared.lib.seoulToday
-import io.wid.dearby.shared.lib.weekdayText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 
 /** 썸네일 아래 상태 줄: 글리프를 고르는 [status]와 이름 */
 data class StatusLine(val status: MyActivityStatus, val text: String)
 
 /**
  * 달력 줄: 굵은 [label]과 [value]([label]이 없으면 값 하나, 앞으로 올 일정은 `D-3 · 발표`). [value]는 앞으로 올 일정이면 청록 굵은 글자([emphasized]), 끝난 활동이면 보조 글자다.
- * [spoken]은 화면 읽기용(`D-6` 대신 `6일 후`)
+ * [spoken]은 화면 읽기용(`D-6` 대신 `6일 후`). [day]는 `D-3`을 센 그 서울 날짜(진행 중인 일정은 오늘)이고, 줄이 어느 날짜 묶음에 드는지 정한다.
+ * 끝난 활동의 줄은 다음 날짜가 아니라 null이다
  */
 data class NextLine(
     val label: String?,
     val value: String,
     val spoken: String,
     val emphasized: Boolean = true,
+    val day: LocalDate? = null,
 )
 
 /** 선발 결과 묻기(시안 ㉖-b): 발표 시각이 지났는데 아직 결과를 남기지 않은 선발 단계. 통과 · 탈락 선택지 id를 함께 든다 */
@@ -139,7 +138,7 @@ object MyActivityLabels {
         val minutes = target / 60 - now.epochSecond.floorDiv(60)
         if (minutes <= 0 && !ending) {
             return if (next.type == NextType.Schedule) {
-                NextLine(label, PROGRESS, "$label $PROGRESS")
+                NextLine(label, PROGRESS, "$label $PROGRESS", day = seoulToday(now))
             } else {
                 null
             }
@@ -149,8 +148,10 @@ object MyActivityLabels {
         // 읽는 글: 일수는 `6일 후`로, 24시간 안은 `4시간 19분 후`
         val spoken = if (minutes > 24 * 60) "${daysUntil(now.epochSecond, target)}일 후" else left
         // 보이는 글(2026-11-18 결정): `D-3 · 코딩테스트 발표`, 오늘이면 `오늘 · …`, 14일을 넘으면 `11월 30일 (월) · …`
-        val badge = ddayWithWhat(label, Instant.ofEpochSecond(target), now)
-        return NextLine(null, badge, "$label $spoken")
+        val targetAt = Instant.ofEpochSecond(target)
+        val badge = ddayWithWhat(label, targetAt, now)
+        // 날짜 묶음이 쓰는 날은 위 `D-3`을 센 그 날짜다
+        return NextLine(null, badge, "$label $spoken", day = seoulToday(targetAt))
     }
 
     // 끝난 활동의 달력 줄(시안 ⑧-0): 기간이 끝났으면 `활동 종료 2025년 8월 30일 (토)`, 탈락으로 남겼으면 `서류 발표 탈락`
@@ -163,23 +164,15 @@ object MyActivityLabels {
         return NextLine("활동 종료", end, "활동 종료 $end", emphasized = false)
     }
 
-    /** 참여 이력 맨 위 고정 헤더의 날짜: `2026년 11월 8일 (일)`. 올해여도 연도를 쓴다 */
-    fun historyDate(date: LocalDate): String =
-        "${date.year}년 ${date.monthValue}월 ${date.dayOfMonth}일 (${date.weekdayText().take(1)})"
-
-    /** 날짜 소제목 오른쪽 글(시안 ⑧-0): 오늘 이후 14일까지 `D-5`(오늘은 `오늘`), 지난 날짜와 14일을 넘는 날짜는 없다. 두 번째는 읽는 글(`5일 후`, 오늘은 `오늘`) */
-    fun dayCountdown(date: LocalDate, today: LocalDate): Pair<String, String>? {
-        val days = ChronoUnit.DAYS.between(today, date)
-        return when {
-            days < 0 -> null
-
-            days == 0L -> "오늘" to "오늘"
-
-            // 14일을 넘으면 날짜가 소제목에 이미 있어 남은 날을 더하지 않는다
-            days <= DDAY_LIMIT_DAYS -> "D-$days" to "${days}일 후"
-
-            else -> null
-        }
+    /**
+     * 날짜 묶음의 소제목(계약 02 "내 활동 줄의 날짜 묶음"): 오늘 `오늘`, 내일 `내일`, 그 밖 `11월 25일 (수)`(올해가 아니면 앞에 해).
+     * 다음 날짜가 없는 줄의 묶음([day]가 null)은 `날짜 없음`이다
+     */
+    fun dayTitle(day: LocalDate?, today: LocalDate): String = when (day) {
+        null -> NO_DAY
+        today -> "오늘"
+        today.plusDays(1) -> "내일"
+        else -> day.parenthesizedText(today)
     }
 
     /**
@@ -277,6 +270,7 @@ object MyActivityLabels {
     }
 
     private const val PROGRESS = "진행 중"
+    private const val NO_DAY = "날짜 없음"
     const val COMPLETION = "수료"
     const val RECORD = "기록"
     const val SELF_RECORDED = "본인이 기록함"

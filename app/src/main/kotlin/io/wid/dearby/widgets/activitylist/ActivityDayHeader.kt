@@ -69,3 +69,27 @@ fun ActivityDayHeader(
         }
     }
 }
+
+/**
+ * 날짜 묶음의 소제목 한 글(`오늘` · `내일` · `11월 25일 (수)` · `날짜 없음`): [ActivityDayHeader]와 같은 자리 · 글자 크기로 [title] 하나만 둔다.
+ * 내 활동 줄의 날짜 묶음(계약 02)이 쓴다
+ */
+@Composable
+fun ActivityDayTitleHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = DearbySpacing.gutter,
+) {
+    Text(
+        title,
+        modifier.fillMaxWidth()
+            .padding(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = 18.dp,
+                bottom = 2.dp,
+            )
+            .semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+    )
+}
