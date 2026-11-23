@@ -26,8 +26,11 @@ sealed interface LocationState {
 
     data object Locating : LocationState
 
-    /** 권한을 거절했거나 위치를 얻지 못했다 */
-    data object Unavailable : LocationState
+    /** 권한을 거절했다 */
+    data object Denied : LocationState
+
+    /** 권한은 있으나 위치를 얻지 못했다 */
+    data object Failed : LocationState
 
     /** 소수 셋째 자리로 줄인 좌표. 이 화면의 메모리에만 있고 저장하지 않는다 */
     data class Ready(val lat: Double, val lng: Double) : LocationState
@@ -63,11 +66,7 @@ class RegionActivitiesViewModel(
 
     init {
         // 내 주변은 화면이 권한을 확인한 뒤 locate를 불러 받는다. 그 밖의 조건은 바로 받는다
-        if (initial is RegionFilter.Nearby) {
-            _ui.update { it.copy(location = LocationState.Locating) }
-        } else {
-            rebuild()
-        }
+        if (initial !is RegionFilter.Nearby) rebuild()
         if (initial !is RegionFilter.Organization) loadRegions()
     }
 
@@ -98,7 +97,7 @@ class RegionActivitiesViewModel(
         feedJob?.cancel()
         store = null
         _feed.value = ActivityFeedState()
-        _ui.update { it.copy(filter = RegionFilter.Nearby, location = LocationState.Locating) }
+        _ui.update { it.copy(filter = RegionFilter.Nearby, location = LocationState.Idle) }
     }
 
     /** 권한이 있다: 위치를 한 번 읽어 목록을 받는다 */
@@ -109,7 +108,7 @@ class RegionActivitiesViewModel(
         locateJob = viewModelScope.launch {
             val found = ApproxLocation.current(app)
             if (found == null) {
-                _ui.update { it.copy(location = LocationState.Unavailable) }
+                _ui.update { it.copy(location = LocationState.Failed) }
             } else {
                 _ui.update { it.copy(location = LocationState.Ready(found.first, found.second)) }
                 rebuild()
@@ -120,7 +119,7 @@ class RegionActivitiesViewModel(
     /** 권한을 거절했다 */
     fun locationDenied() {
         locateJob?.cancel()
-        _ui.update { it.copy(location = LocationState.Unavailable) }
+        _ui.update { it.copy(location = LocationState.Denied) }
     }
 
     fun chooseRadius(km: Int) {

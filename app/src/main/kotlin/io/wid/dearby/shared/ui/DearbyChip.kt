@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -32,6 +34,8 @@ fun DearbyChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 화면 읽기 이름이 글자와 다를 때(`3km` → `반경 3킬로미터`) */
+    spoken: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val outline = if (isDearbyDark()) colors.outlineVariant else ChipOutline
@@ -57,6 +61,13 @@ fun DearbyChip(
                     },
                 )
                 .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+                .then(
+                    if (spoken != null) {
+                        Modifier.semantics { contentDescription = spoken }
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {

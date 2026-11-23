@@ -146,7 +146,7 @@ fun ActivityRow(
                                 R.drawable.ic_group_pin,
                                 ActivityLabels.PLACE,
                                 place,
-                                trailing = distance,
+                                trailing = distance?.let { "· $it" },
                             )
                         } else if (distance != null) {
                             DearbyMetaLine(

@@ -227,7 +227,11 @@ private fun NearbyCard(
             )
         }
         if (more) {
-            SeeAllButton(stringResource(R.string.organization_nearby_all), onOpenAll)
+            SeeAllButton(
+                stringResource(R.string.organization_nearby_all),
+                onOpenAll,
+                label = stringResource(R.string.organization_nearby_more),
+            )
         }
     }
 }

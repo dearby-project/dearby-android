@@ -58,7 +58,7 @@ data class RegionQuery(
                 put("sort", "distance")
             }
 
-            RegionFilter.Online -> put("region", ONLINE_CODE)
+            RegionFilter.Online -> put("online", "true")
 
             is RegionFilter.Province -> put("region", f.city ?: f.province)
 

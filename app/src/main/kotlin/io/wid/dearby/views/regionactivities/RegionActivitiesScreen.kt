@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.LocationOff
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -57,6 +58,7 @@ import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.rememberNow
+import io.wid.dearby.widgets.activitylist.FeedSectionTitle
 import io.wid.dearby.widgets.activitylist.activityFeedItems
 import kotlinx.coroutines.launch
 
@@ -86,7 +88,7 @@ fun RegionActivitiesScreen(
     val request = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> if (granted) model.locate(context) else model.locationDenied() }
-    // "내 주변": 권한이 있으면 바로 읽고 없으면 이때 처음 묻는다
+    // "내 주변": 권한이 있으면 바로 읽는다. 없으면 안내 화면의 "내 위치로 찾기"를 누를 때 처음 묻는다
     val askLocation = {
         if (ApproxLocation.granted(context)) {
             model.locate(context)
@@ -94,13 +96,13 @@ fun RegionActivitiesScreen(
             request.launch(ApproxLocation.PERMISSION)
         }
     }
-    // 회전해도 처음 한 번만 묻는다
+    // 회전해도 처음 한 번만(이미 허용한 기기에서 "내 주변"으로 열렸을 때)
     var asked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (asked) return@LaunchedEffect
         asked = true
-        if (ui.filter is RegionFilter.Nearby && ui.location == LocationState.Locating) {
-            askLocation()
+        if (ui.filter is RegionFilter.Nearby && ApproxLocation.granted(context)) {
+            model.locate(context)
         }
     }
 
@@ -156,7 +158,7 @@ fun RegionActivitiesScreen(
                             regions = ui.regions,
                             onNearby = {
                                 model.chooseNearby()
-                                askLocation()
+                                if (ApproxLocation.granted(context)) model.locate(context)
                             },
                             onChoose = model::choose,
                         )
@@ -168,11 +170,61 @@ fun RegionActivitiesScreen(
                 if (ui.filter is RegionFilter.Nearby || byOrganization) {
                     item(key = "radius") { RadiusChips(ui.radiusKm, model::chooseRadius) }
                 }
+                item(key = "title") {
+                    val radius = ui.radiusKm
+                    val (title, sub) = when (val f = ui.filter) {
+                        RegionFilter.Nearby ->
+                            stringResource(R.string.region_title_nearby) to
+                                stringResource(R.string.region_sub_nearby, radius)
+
+                        RegionFilter.Online ->
+                            stringResource(R.string.region_title_online) to
+                                stringResource(R.string.region_sub_other)
+
+                        is RegionFilter.Province ->
+                            stringResource(R.string.region_title_of, f.city ?: f.province) to
+                                stringResource(R.string.region_sub_other)
+
+                        is RegionFilter.Organization ->
+                            stringResource(R.string.organization_section_nearby) to
+                                stringResource(R.string.region_sub_nearby, radius)
+                    }
+                    FeedSectionTitle(title, sub)
+                }
                 when {
-                    nearbyWaiting && location is LocationState.Unavailable -> item(key = "denied") {
-                        LocationUnavailable(onRetry = {
-                            model.chooseNearby().also { askLocation() }
-                        })
+                    nearbyWaiting && location is LocationState.Idle -> item(key = "prompt") {
+                        DearbyEmptyState(
+                            icon = Icons.Outlined.LocationOn,
+                            title = stringResource(R.string.region_prompt_title),
+                            description = stringResource(R.string.region_prompt_message),
+                            actionLabel = stringResource(R.string.region_prompt_action),
+                            onAction = { askLocation() },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        )
+                    }
+
+                    nearbyWaiting && location is LocationState.Denied -> item(key = "denied") {
+                        DearbyEmptyState(
+                            icon = Icons.Outlined.LocationOff,
+                            title = stringResource(R.string.region_location_title),
+                            description = stringResource(R.string.region_location_message),
+                            actionLabel = stringResource(R.string.region_location_settings),
+                            onAction = { context.openAppSettings() },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+
+                    nearbyWaiting && location is LocationState.Failed -> item(key = "failed") {
+                        DearbyEmptyState(
+                            icon = Icons.Outlined.LocationOff,
+                            title = stringResource(R.string.region_location_title),
+                            description = stringResource(R.string.region_location_failed),
+                            actionLabel = stringResource(R.string.region_location_retry),
+                            onAction = { askLocation() },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
                     }
 
                     nearbyWaiting -> item(key = "locating") {
@@ -199,9 +251,15 @@ fun RegionActivitiesScreen(
                             DearbyEmptyState(
                                 icon = Icons.Outlined.Explore,
                                 title = stringResource(R.string.region_empty),
-                                description = stringResource(R.string.region_empty_hint),
+                                description = stringResource(
+                                    if (byOrganization) {
+                                        R.string.region_empty_hint_org
+                                    } else {
+                                        R.string.region_empty_hint
+                                    },
+                                ),
                                 actionLabel = widerRadius
-                                    ?.takeIf { ui.filter is RegionFilter.Nearby || byOrganization }
+                                    ?.takeIf { ui.filter is RegionFilter.Nearby }
                                     ?.let { stringResource(R.string.region_widen, it) },
                                 onAction = { widerRadius?.let(model::chooseRadius) },
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -267,7 +325,15 @@ private fun CityChips(
     LazyRow(
         contentPadding = PaddingValues(horizontal = DearbySpacing.gutter),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        item(key = "label") {
+            Text(
+                stringResource(R.string.region_cities),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         item(key = "all") {
             DearbyChip(
                 stringResource(R.string.region_all),
@@ -305,28 +371,8 @@ private fun RadiusChips(radiusKm: Int, onChoose: (Int) -> Unit) {
                 stringResource(R.string.region_radius_km, km),
                 selected = km == radiusKm,
                 onClick = { onChoose(km) },
+                spoken = stringResource(R.string.region_radius_spoken, km),
             )
-        }
-    }
-}
-
-// 권한을 거절했거나 위치를 얻지 못했다: 오류로 막지 않고 설정으로 가는 길과 시 · 도 칩으로 찾는 길을 안내한다
-@Composable
-private fun LocationUnavailable(onRetry: () -> Unit) {
-    val context = LocalContext.current
-    DearbyEmptyState(
-        icon = Icons.Outlined.LocationOff,
-        title = stringResource(R.string.region_location_title),
-        description = stringResource(R.string.region_location_message),
-        actionLabel = stringResource(R.string.region_location_settings),
-        onAction = { context.openAppSettings() },
-        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-    )
-    // 설정에서 허용하고 돌아와 다시 시도한다
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        DearbyOutlineButton(onClick = onRetry) {
-            Text(stringResource(R.string.region_location_retry))
         }
     }
 }
