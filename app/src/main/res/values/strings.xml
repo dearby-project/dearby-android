@@ -1027,8 +1027,10 @@
     <string name="home_today_pin_off_system">잠금 화면에 띄우려면 알림을 켜 주세요</string>
     <string name="home_today_pin_off_switch">잠금 화면에 띄우려면 설정에서 \"행사 진행 중 표시\"를 켜 주세요</string>
     <string name="home_today_pin_open_settings">설정 열기</string>
+    <string name="home_today_pin_off_title">잠금 화면 표시가 꺼져 있어요</string>
+    <string name="home_today_pin_off_state">설정에서 꺼져 있음</string>
+    <string name="home_today_pin_close">닫기</string>
     <string name="home_today_live">LIVE</string>
-    <string name="home_today_live_button">Live</string>
     <string name="home_today_now">지금</string>
     <string name="home_today_next">다음</string>
     <string name="home_today_ended">끝났어요</string>
