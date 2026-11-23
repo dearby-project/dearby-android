@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,6 +40,8 @@ import io.wid.dearby.entities.profile.ui.ProfileSummary
 import io.wid.dearby.features.block.BlockMenuItems
 import io.wid.dearby.features.block.Person
 import io.wid.dearby.features.block.rememberBlockPrompt
+import io.wid.dearby.shared.lib.dearbyWebUrl
+import io.wid.dearby.shared.lib.shareLink
 import io.wid.dearby.shared.ui.DearbyDropdownMenu
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyScreenTitle
@@ -79,6 +83,7 @@ private fun UserProfileContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val showMessage: (String) -> Unit = { message ->
@@ -104,6 +109,21 @@ private fun UserProfileContent(
                 },
                 actions = {
                     val found = state as? UserProfileUiState.Found
+                    if (found != null && found.profile.handle.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                context.shareLink(
+                                    found.profile.name,
+                                    dearbyWebUrl("/users/${found.profile.handle}"),
+                                )
+                            },
+                        ) {
+                            Icon(
+                                Icons.Outlined.Share,
+                                contentDescription = stringResource(R.string.share),
+                            )
+                        }
+                    }
                     if (blockPrompt != null && found != null) {
                         Box {
                             IconButton(onClick = { menuOpen = true }) {

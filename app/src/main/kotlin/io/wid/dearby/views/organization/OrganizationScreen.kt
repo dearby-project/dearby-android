@@ -102,11 +102,14 @@ fun OrganizationScreen(
     DearbyCoverScaffold(
         onBack = onBack,
         modifier = modifier,
-        actions = if (state.head is DetailState.Loaded) {
+        actions = (state.head as? DetailState.Loaded)?.let { loaded ->
             {
                 IconButton(
                     onClick = {
-                        context.shareLink(dearbyWebUrl("/organizations/$organizationId"))
+                        context.shareLink(
+                            loaded.value.name,
+                            dearbyWebUrl("/organizations/$organizationId"),
+                        )
                     },
                 ) {
                     Icon(
@@ -115,8 +118,6 @@ fun OrganizationScreen(
                     )
                 }
             }
-        } else {
-            null
         },
         snackbarHost = { DearbySnackbarHost(snackbar) },
     ) { padding ->

@@ -107,10 +107,12 @@ fun ProgramScreen(
     DearbyCoverScaffold(
         onBack = onBack,
         modifier = modifier,
-        actions = if (state.head is DetailState.Loaded) {
+        actions = (state.head as? DetailState.Loaded)?.let { loaded ->
             {
                 IconButton(
-                    onClick = { context.shareLink(dearbyWebUrl("/programs/$programId")) },
+                    onClick = {
+                        context.shareLink(loaded.value.name, dearbyWebUrl("/programs/$programId"))
+                    },
                 ) {
                     Icon(
                         Icons.Outlined.Share,
@@ -118,8 +120,6 @@ fun ProgramScreen(
                     )
                 }
             }
-        } else {
-            null
         },
         snackbarHost = { DearbySnackbarHost(snackbar) },
     ) { padding ->
