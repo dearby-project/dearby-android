@@ -125,7 +125,7 @@ data class LiveEventText(
             if (entry.entry.isChoice) {
                 null
             } else {
-                place(entry.entry.item?.place) ?: place(view.card.block.place)
+                place(entry.entry.item?.place) ?: place(entry.card.block.place)
             }
 
         /** 칸의 장소 */

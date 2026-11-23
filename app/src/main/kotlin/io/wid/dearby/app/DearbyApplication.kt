@@ -54,6 +54,7 @@ import io.wid.dearby.features.push.PushNotifications
 import io.wid.dearby.features.push.PushRegistrar
 import io.wid.dearby.features.recruitmentalert.AlertOutcome
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertController
+import io.wid.dearby.features.todaychanges.TodayChangesStore
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.UploadApi
 import io.wid.dearby.shared.lib.FirebaseEmailLink
@@ -183,6 +184,9 @@ class AppGraph(app: Application) {
     // 홈의 내 활동 묶음(로그인한 사용자). 로그아웃하면 비운다
     val myActivityApi = MyActivityApi(api)
     val myActivities = MyActivitiesStore(myActivityApi, scope, assignmentApi)
+
+    // 홈의 "오늘의 변경": 오늘 걸친 쉬는 날과 오늘 취소된 회차(오늘 카드와 같은 때 받고 로그아웃하면 비운다)
+    val todayChanges = TodayChangesStore(timetableApi, activityApi, myActivityApi, scope)
     val profileActivities = ProfileActivitiesStore(myActivityApi, scope)
 
     // 지난 활동 추가의 등록 요청 · 개인 기록 고치기(내 활동 · 내 프로필 · 지난 활동 추가 화면). 화면마다 부르고 앱 범위에 쥐는 내용은 없다
@@ -240,7 +244,10 @@ class AppGraph(app: Application) {
 
     /** 앱이 앞에 올 때 오늘 카드를 새로 받는다(홈의 "오늘"과 행사 진행 중 알림). 로그인했을 때만 */
     fun refreshToday() {
-        if (signedIn) today.refresh()
+        if (signedIn) {
+            today.refresh()
+            todayChanges.refresh()
+        }
     }
 
     // 알림 설정의 "행사 진행 중 표시"는 서버가 저장만 한다(기기마다 같게). 로그인하면 받아 둔다. 못 받으면 둔 값을 쓴다
@@ -335,6 +342,7 @@ class AppGraph(app: Application) {
                     notifications.clear()
                     push.forget()
                     today.clear()
+                    todayChanges.clear()
                 }
             }
         }

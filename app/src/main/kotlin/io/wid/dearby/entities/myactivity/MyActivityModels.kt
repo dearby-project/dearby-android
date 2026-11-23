@@ -5,6 +5,7 @@ import io.wid.dearby.entities.activity.ActivityPlace
 import io.wid.dearby.entities.activity.ActivityRange
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.SchedulePhase
+import io.wid.dearby.entities.activity.ScheduleRepeat
 import io.wid.dearby.entities.activity.ScheduleStatusOption
 import io.wid.dearby.shared.lib.SeoulZone
 import kotlinx.serialization.DeserializationStrategy
@@ -113,6 +114,8 @@ data class MyActivitySchedule(
     val dateLabel: String? = null,
     val statusOptions: List<ScheduleStatusOption> = emptyList(),
     val record: ScheduleRecord? = null,
+    /** 반복 일정이면 그 규칙(쉬는 날이 회차를 바꾸는 활동인지 가린다) */
+    val repeat: ScheduleRepeat? = null,
 )
 
 /** 고른 구분으로 해석한 값(서버 activity.md "해석 규칙"). 고르지 않았으면 활동의 기본값 그대로다 */
