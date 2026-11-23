@@ -4,6 +4,7 @@ import io.wid.dearby.entities.activity.ActivityFailure
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.toActivityFailure
 import io.wid.dearby.entities.assignment.AssignmentApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow

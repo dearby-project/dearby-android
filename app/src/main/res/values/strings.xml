@@ -500,7 +500,9 @@
     <string name="queue_bookmark">찜</string>
     <string name="queue_bookmarked_state">찜함</string>
     <string name="queue_program_follow_off">시리즈 팔로우</string>
-    <string name="queue_program_follow_on">시리즈 팔로잉</string>
+    <string name="queue_program_follow_on">팔로잉</string>
+    <string name="queue_toggle_on">켜짐</string>
+    <string name="queue_toggle_off">꺼짐</string>
     <string name="queue_card_sub_loading">오늘 고른 활동을 불러오는 중이에요</string>
     <string name="queue_card_sub_failed">불러오지 못했어요. 눌러서 다시 시도</string>
     <string name="queue_card_sub_empty">오늘 고른 활동이 없어요</string>
