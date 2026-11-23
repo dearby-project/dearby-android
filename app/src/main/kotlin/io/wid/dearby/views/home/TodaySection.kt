@@ -17,16 +17,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.ViewTimeline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,12 +64,14 @@ import io.wid.dearby.shared.lib.weekdayText
 import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
 import io.wid.dearby.shared.ui.DearbyCard
+import io.wid.dearby.shared.ui.DearbyLiveIcon
 import io.wid.dearby.shared.ui.DearbyLivePill
 import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbyMintButton
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.LogoTile
 import io.wid.dearby.shared.ui.cardFill
+import io.wid.dearby.shared.ui.dearbyDialogOutline
 import io.wid.dearby.shared.ui.dearbyShadow
 import io.wid.dearby.widgets.activitylist.FeedSectionTitle
 import java.time.LocalDate
@@ -161,7 +170,15 @@ private fun TodayCardView(
         time?.let { "오늘 $it" },
         place?.let { "장소 $it" },
     ).joinToString(", ")
-    // 카드 전체가 아니라 윗부분(종류 · 이름 · 시각 · 장소)만 그 활동의 내 일정으로 가는 버튼이다. 고르기와 잠금 화면 단추는 따로 눌린다
+    // 카드 전체가 아니라 윗부분(종류 · 썸네일 · 이름 · 시각 · 장소)만 그 활동의 내 일정으로 가는 버튼이다. 고르기와 썸네일 아래 Live 아이콘
+    // 단추는 따로 눌린다(안쪽 clickable이 누름을 먼저 받는다). 화면 읽기는 윗부분을 [spoken] 한 덩어리로 읽고 Live 단추는 따로 읽는다:
+    // 윗부분의 글 · 그림은 의미를 지우고(clearAndSetSemantics) Live 단추만 자기 의미를 가진 채 남긴다
+    var explainingOff by remember { mutableStateOf(false) }
+    val liveSlot: (@Composable () -> Unit)? = if (!block.cancelled && card.state != "ENDED") {
+        { LiveButton(block.activityId, live, onPin) { explainingOff = true } }
+    } else {
+        null
+    }
     CardSurface {
         Column(
             Modifier.fillMaxWidth().padding(bottom = 6.dp),
@@ -174,9 +191,9 @@ private fun TodayCardView(
                         role = Role.Button,
                     ) { onOpenTimetable(block.activityId, false) }
                     .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp)
-                    .clearAndSetSemantics { contentDescription = spoken },
+                    .semantics { contentDescription = spoken },
             ) {
-                CardBody(summary?.program, name, live = card.live) {
+                CardBody(summary?.program, name, live = card.live, liveSlot = liveSlot) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         val trailing: @Composable () -> Unit = {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -229,12 +246,17 @@ private fun TodayCardView(
                     }
                 }
             }
-            if (!block.cancelled) {
-                Box(Modifier.padding(horizontal = 14.dp)) {
-                    PinRow(block.activityId, live, onPin, onOpenLiveSettings)
-                }
-            }
         }
+    }
+    if (explainingOff) {
+        LiveOffDialog(
+            live,
+            onOpenSettings = {
+                explainingOff = false
+                onOpenLiveSettings()
+            },
+            onDismiss = { explainingOff = false },
+        )
     }
 }
 
@@ -289,50 +311,51 @@ private fun NowLine(label: Int, entry: TimetableEntry, current: Boolean, onChoos
     }
 }
 
-// 작은 `Live` 토글 단추(계약 "잠금 화면의 진행 중 표시"): 1시간 전 규칙과 상관없이 누르면 바로 띄우고 켜진 모양이 되며, 다시 누르면 내린다.
-// 꺼짐은 바탕색 캡슐 + 방송 아이콘, 켜짐은 민트 캡슐 + 점(`DearbyMintButton`의 mint 켜고 끄기). 화면 읽기 이름은 "잠금 화면에 띄우기" · "그만 띄우기"이고 켜짐은 selected로 알린다.
-// 시스템 알림이 꺼져 있거나 알림 설정의 "행사 진행 중 표시"가 꺼져 있으면 단추 대신 안내와 설정 열기
+/**
+ * 썸네일 바로 아래의 Live 아이콘 단추(계약 "잠금 화면의 진행 중 표시", 2026-11-23 사용자 결정 "프로그램 로고 아래에 Live 로띠 아이콘 버튼").
+ * 썸네일 폭 64 × 48dp 전체가 눌리고 그림은 24dp [DearbyLiveIcon](직접 만든 Lottie)이다.
+ * - 꺼짐: 멈춘 아이콘(보조 글자색). 누르면 30분 전 규칙과 상관없이 그 활동을 바로 띄우고 아이콘이 강조색으로 움직인다(동작 줄이기면 정지). 다시 누르면 내린다
+ * - 시스템 알림이 꺼져 있거나 알림 설정의 "행사 진행 중 표시"가 꺼져 있으면 아이콘을 흐리게 두고, 누르면 켜는 방법과 `설정 열기`를 대화상자로 알린다([onExplainOff])
+ * - 화면 읽기: 이름 "잠금 화면에 띄우기" · "그만 띄우기", 켜짐은 selected, 꺼진 설정이면 상태 설명
+ */
 @Composable
-private fun PinRow(
+private fun LiveButton(
     activityId: String,
     live: LiveEventState,
     onPin: (String, Boolean) -> Unit,
-    onOpenLiveSettings: () -> Unit,
+    onExplainOff: () -> Unit,
 ) {
-    val showing = live.showing == activityId
-    Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (live.permitted && live.enabled) {
-            Spacer(Modifier.weight(1f))
-            val description = stringResource(
-                if (showing) R.string.home_today_unpin else R.string.home_today_pin,
-            )
-            DearbyMintButton(
-                onClick = { onPin(activityId, !showing) },
-                modifier = Modifier.semantics(mergeDescendants = true) {
-                    contentDescription = description
-                    selected = showing
-                },
-                mint = showing,
-            ) {
-                if (showing) {
-                    Box(
-                        Modifier.size(8.dp)
-                            .background(MaterialTheme.colorScheme.onPrimaryContainer, CircleShape),
-                    )
-                } else {
-                    Icon(Icons.Outlined.Sensors, contentDescription = null, Modifier.size(16.dp))
-                }
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    stringResource(R.string.home_today_live_button),
-                    modifier = Modifier.clearAndSetSemantics { },
-                )
+    val available = live.permitted && live.enabled
+    val showing = available && live.showing == activityId
+    val description = stringResource(
+        if (showing) R.string.home_today_unpin else R.string.home_today_pin,
+    )
+    val offState = stringResource(R.string.home_today_pin_off_state)
+    Box(
+        Modifier.size(width = 64.dp, height = 48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button) {
+                if (available) onPin(activityId, !showing) else onExplainOff()
             }
-        } else {
+            .semantics {
+                contentDescription = description
+                selected = showing
+                if (!available) stateDescription = offState
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        DearbyLiveIcon(on = showing, modifier = Modifier.alpha(if (available) 1f else 0.38f))
+    }
+}
+
+/** 잠금 화면 표시가 꺼져 있을 때 Live 아이콘을 누르면 뜨는 안내: 무엇을 켜야 하는지와 `설정 열기` · `닫기` */
+@Composable
+private fun LiveOffDialog(live: LiveEventState, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        modifier = dearbyDialogOutline(),
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.home_today_pin_off_title)) },
+        text = {
             Text(
                 stringResource(
                     if (live.permitted) {
@@ -341,15 +364,17 @@ private fun PinRow(
                         R.string.home_today_pin_off_system
                     },
                 ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
             )
-            DearbyMintButton(onClick = onOpenLiveSettings) {
+        },
+        confirmButton = {
+            TextButton(onClick = onOpenSettings) {
                 Text(stringResource(R.string.home_today_pin_open_settings))
             }
-        }
-    }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.home_today_pin_close)) }
+        },
+    )
 }
 
 /** 카드 면: 라이트는 흰 면에 부드러운 그림자, 다크는 카드 면에 0.5dp 선. 누르는 영역은 안쪽이 정한다 */
@@ -368,12 +393,16 @@ private fun CardSurface(content: @Composable () -> Unit) {
     }
 }
 
-/** 두 열: 왼쪽 64 폭(종류 11/600, 64 썸네일, 아래 [live]면 LIVE 알약), 오른쪽 글 열([text]) */
+/**
+ * 두 열: 왼쪽 64 폭(종류 11/600, 64 썸네일, 바로 아래 [liveSlot](Live 아이콘 단추), [live]면 LIVE 알약), 오른쪽 글 열([text]).
+ * [liveSlot] 말고는 화면 읽기 의미를 지운다(카드가 한 덩어리로 읽는다)
+ */
 @Composable
 private fun CardBody(
     program: Program?,
     name: String,
     live: Boolean = false,
+    liveSlot: (@Composable () -> Unit)? = null,
     text: @Composable () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
@@ -391,16 +420,23 @@ private fun CardBody(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clearAndSetSemantics { },
                 )
             }
-            if (program != null) {
-                ProgramCoverThumbnail(program, 64.dp)
-            } else {
-                LogoTile(emptyList(), null, name.take(1), 64.dp)
+            // 썸네일과 Live 단추는 붙여 둔다(단추의 누르는 영역이 썸네일과 겹치지 않게 바로 아래에서 시작)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.clearAndSetSemantics { }) {
+                    if (program != null) {
+                        ProgramCoverThumbnail(program, 64.dp)
+                    } else {
+                        LogoTile(emptyList(), null, name.take(1), 64.dp)
+                    }
+                }
+                liveSlot?.invoke()
             }
-            if (live) DearbyLivePill()
+            if (live) DearbyLivePill(Modifier.clearAndSetSemantics { })
         }
-        Column(Modifier.weight(1f)) { text() }
+        Column(Modifier.weight(1f).clearAndSetSemantics { }) { text() }
     }
 }
 
