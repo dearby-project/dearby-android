@@ -166,15 +166,17 @@ class MatchQueueStore(
 
     /**
      * 카드에 반응을 남긴다. 묶음을 바로 고친다: 빼는 반응은 카드(관심 없어요 · 시리즈 숨기기는 같은 시리즈 카드 모두)를 빼고,
-     * 그 밖에 본 것으로 세는 반응은 카드를 본 것으로 한다. 서버에는 기다리지 않고 보낸다
+     * 그 밖에 본 것으로 세는 반응은 카드를 본 것으로 한다. 서버에는 기다리지 않고 보낸다.
+     * 자격 안 됨은 시리즈에 다른 후보 기수가 있으면 카드를 남기고, 신호가 닿은 뒤 묶음을 다시 받아 다음 대표로 바꾼다
      */
     fun react(itemId: String, signal: QueueSignal, tagId: String? = null) {
         val item = _state.value.items.firstOrNull { it.id == itemId } ?: return
         if (!isUuid(itemId)) return
         val mine = epoch
+        val removesCard = signal.removesCard(item)
         _state.update { s ->
             val items = when {
-                signal.removes -> s.items.filterNot {
+                removesCard -> s.items.filterNot {
                     it.id == itemId ||
                         (signal.removesProgram && it.program.id == item.program.id)
                 }
@@ -215,8 +217,15 @@ class MatchQueueStore(
                         item.seen,
                     )
 
-                    signal.removes -> load(force = true)
+                    removesCard -> load(force = true)
                 }
+            }
+        }
+        if (signal == QueueSignal.INELIGIBLE && !removesCard) {
+            // 시리즈에 다른 후보가 있으면 카드는 다음 대표로 남는다: 신호가 간 뒤 서버 묶음을 다시 받아 대표를 바꾼다
+            scope.launch {
+                awaitReactions()
+                if (mine == epoch) load(force = true)
             }
         }
     }

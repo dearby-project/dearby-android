@@ -510,6 +510,7 @@
     <string name="queue_end_bookmarked_title">이번 묶음에서 찜한 활동</string>
     <string name="queue_end_title_none">오늘 더 고를 활동이 없어요</string>
     <string name="queue_menu_ineligible">지원 자격이 안 돼요</string>
+    <string name="queue_menu_ineligible_hint">이 기수만 빼고 다른 기수를 보여 줘요</string>
     <string name="queue_refill_again">다시 받기</string>
     <string name="queue_failed">맞춤 대기열을 불러오지 못했어요</string>
     <string name="queue_retry">다시 시도</string>

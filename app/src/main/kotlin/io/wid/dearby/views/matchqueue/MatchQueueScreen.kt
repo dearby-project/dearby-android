@@ -240,6 +240,19 @@ private fun QueueBody(
         }
     }
 
+    // 자격 안 됨: 시리즈에 다른 기수가 있으면 카드를 남기고 다음 카드로 넘어간다(묶음을 다시 받아 대표가 바뀐다). 하나뿐이면 카드가 빠진다
+    fun ineligible() {
+        val item = current ?: return
+        if (leavingId != null) return
+        if (item.activityCount >= 2) {
+            quiet.add(item.id)
+            store.react(item.id, QueueSignal.INELIGIBLE)
+            go(1)
+        } else {
+            leave(QueueSignal.INELIGIBLE)
+        }
+    }
+
     fun lessField(field: QueueField) {
         val item = current ?: return
         if (leavingId != null) return
@@ -265,7 +278,8 @@ private fun QueueBody(
                 moreEnabled = !ended,
                 onClose = onClose,
                 onDismiss = { leave(QueueSignal.DISMISS) },
-                onIneligible = { leave(QueueSignal.INELIGIBLE) },
+                ineligibleKeepsCard = (current?.activityCount ?: 1) >= 2,
+                onIneligible = ::ineligible,
                 onLessField = ::lessField,
             )
             VerticalPager(
@@ -405,6 +419,7 @@ private fun TopRow(
     total: Int,
     fields: List<QueueField>,
     moreEnabled: Boolean,
+    ineligibleKeepsCard: Boolean,
     onClose: () -> Unit,
     onDismiss: () -> Unit,
     onIneligible: () -> Unit,
@@ -459,7 +474,19 @@ private fun TopRow(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.queue_menu_ineligible)) },
+                    text = {
+                        // 시리즈에 다른 기수가 있으면 이 기수만 빠지고 카드는 남는다
+                        Column {
+                            Text(stringResource(R.string.queue_menu_ineligible))
+                            if (ineligibleKeepsCard) {
+                                Text(
+                                    stringResource(R.string.queue_menu_ineligible_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
                     onClick = {
                         menu = false
                         onIneligible()
