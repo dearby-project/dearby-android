@@ -78,6 +78,17 @@ data class OrganizationRoute(val organizationId: String)
 @Serializable
 data object OpenActivitiesRoute
 
+/**
+ * "지역으로 찾기"의 활동 목록(발견의 지역 칩 · 조직 화면의 주변 활동 "모두 보기"). 탭 막대가 숨는다.
+ * [kind]는 처음 고르는 조건: `nearby`(내 주변) · `online` · `region`([region]에 시 · 도) · `organization`([organizationId]의 주변)
+ */
+@Serializable
+data class RegionActivitiesRoute(
+    val kind: String,
+    val region: String? = null,
+    val organizationId: String? = null,
+)
+
 /** 찜한 활동(내 프로필). 탭 막대가 숨고 세션이 끝나면 닫힌다 */
 @Serializable
 data object BookmarkedActivitiesRoute

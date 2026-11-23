@@ -138,8 +138,23 @@ fun ActivityRow(
                                 leading = it.badge,
                             )
                         }
-                        ActivityLabels.rowPlace(activity)?.let {
-                            DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
+                        // 내 주변 · 조직 주변 목록의 줄에는 거리가 장소 줄 끝에 붙는다(`1.2km`)
+                        val distance = activity.distanceKm?.let(ActivityLabels::distance)
+                        val place = ActivityLabels.rowPlace(activity)
+                        if (place != null) {
+                            DearbyMetaLine(
+                                R.drawable.ic_group_pin,
+                                ActivityLabels.PLACE,
+                                place,
+                                trailing = distance?.let { "· $it" },
+                            )
+                        } else if (distance != null) {
+                            DearbyMetaLine(
+                                R.drawable.ic_group_pin,
+                                null,
+                                distance,
+                                emphasized = true,
+                            )
                         }
                         ActivityLabels.rowTrackLines(activity).forEach {
                             DearbyMetaLine(trackGroupIcon(it.icon), it.name, it.values, wrap = true)

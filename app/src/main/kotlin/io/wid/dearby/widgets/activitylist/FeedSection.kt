@@ -188,7 +188,12 @@ fun LazyListScope.activityFeedItems(
 
 /** 묶음 끝의 "모두 보기". [spoken]은 화면 읽기 이름이다(`지원할 수 있는 활동 모두 보기`) */
 @Composable
-fun SeeAllButton(spoken: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SeeAllButton(
+    spoken: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = stringResource(R.string.see_all),
+) {
     TextButton(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter)
@@ -200,7 +205,7 @@ fun SeeAllButton(spoken: String?, onClick: () -> Unit, modifier: Modifier = Modi
                 },
             ),
     ) {
-        Text(stringResource(R.string.see_all))
+        Text(label)
     }
 }
 

@@ -1,5 +1,6 @@
 package io.wid.dearby.entities.activity
 
+import io.wid.dearby.entities.region.RegionQuery
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.lib.isUuid
 import kotlinx.serialization.Serializable
@@ -30,6 +31,23 @@ class DiscoverApi(private val api: ApiClient) {
         val query = buildMap {
             status?.let { put("recruitmentStatus", it.code) }
             fieldId?.let { put("fieldId", it) }
+            put("size", size.toString())
+            cursor?.let { put("cursor", it) }
+        }
+        return api.get("/v1/discover/activities", query = query)
+    }
+
+    /**
+     * 지역 조건([where])의 발견 목록(서버 region-field.md "목록 조건"). 모집 중 먼저, 이어서 모집 예정이고
+     * 내 주변 · 조직 주변이면 가까운 순이다(줄마다 `distanceKm`)
+     */
+    suspend fun activitiesIn(
+        where: RegionQuery,
+        size: Int = PAGE_SIZE,
+        cursor: String? = null,
+    ): DiscoverPage {
+        val query = buildMap {
+            putAll(where.toQuery())
             put("size", size.toString())
             cursor?.let { put("cursor", it) }
         }
