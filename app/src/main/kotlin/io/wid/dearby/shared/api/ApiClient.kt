@@ -119,8 +119,12 @@ class ApiClient(
         send("POST", path, body = json.encodeToString(body), authenticated = authenticated)
     }
 
-    suspend fun delete(path: String, authenticated: Boolean = true) {
-        send("DELETE", path, authenticated = authenticated)
+    suspend fun delete(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+        authenticated: Boolean = true,
+    ) {
+        send("DELETE", path, query = query, authenticated = authenticated)
     }
 
     /**
