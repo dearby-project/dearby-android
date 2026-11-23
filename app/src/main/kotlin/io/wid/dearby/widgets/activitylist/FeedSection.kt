@@ -105,6 +105,8 @@ fun LazyListScope.activityFeedItems(
     below: (@Composable (ActivitySummary) -> Unit)? = null,
     /** false면 날짜 소제목 없이 서버 순서대로 그리고 줄에 날짜를 쓴다(발견, 웹과 같다) */
     dayHeaders: Boolean = true,
+    /** true면 모집이 끝난 줄(발견의 지난 시리즈)을 `지난 기수`와 가장 최근 기수의 때로 그린다 */
+    pastSeries: Boolean = false,
     /** 줄을 감싼다(찜한 활동의 밀어서 찜 취소). 줄을 넣고 빼는 움직임을 위해 받은 modifier를 감싸는 쪽에 건다 */
     rowWrapper: (@Composable (ActivitySummary, Modifier, @Composable () -> Unit) -> Unit)? = null,
 ) {
@@ -141,6 +143,13 @@ fun LazyListScope.activityFeedItems(
                                 activity,
                                 onClick = { onOpenActivity(activity.id) },
                                 showDate = !dayHeaders,
+                                style = if (pastSeries &&
+                                    activity.recruitmentStatus == RecruitmentStatus.Closed
+                                ) {
+                                    ActivityRowStyle.PastSeries
+                                } else {
+                                    ActivityRowStyle.Recruiting
+                                },
                             )
                         }
                         if (rowWrapper != null) {

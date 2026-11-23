@@ -509,6 +509,7 @@
     <string name="queue_bookmarked_state">찜함</string>
     <string name="queue_program_follow_off">시리즈 팔로우</string>
     <string name="queue_program_follow_on">팔로잉</string>
+    <string name="series_follow_hint">다음 기수가 열리면 알림</string>
     <string name="queue_toggle_on">켜짐</string>
     <string name="queue_toggle_off">꺼짐</string>
     <string name="queue_card_sub_loading">오늘 고른 활동을 불러오는 중이에요</string>
@@ -778,7 +779,7 @@
     <string name="region_title_online">온라인 활동</string>
     <string name="region_title_of">%1$s 활동</string>
     <string name="region_sub_nearby">반경 %1$dkm, 가까운 순</string>
-    <string name="region_sub_other">모집 중, 모집 예정 순</string>
+    <string name="region_sub_other">모집 중, 모집 예정, 지난 시리즈 순</string>
     <string name="organization_nearby_more">모두</string>
     <string name="region_failed">활동을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="organization_section_nearby">주변 활동</string>
@@ -786,7 +787,7 @@
     <string name="organization_nearby_sub">이 조직에서 %1$dkm 안, 가까운 순</string>
     <string name="discover_upcoming">곧 모집해요</string>
     <string name="discover_field_title">%1$s 활동</string>
-    <string name="discover_field_sub">모집 중, 모집 예정 순</string>
+    <string name="discover_field_sub">모집 중, 모집 예정, 지난 시리즈 순</string>
     <string name="discover_field_empty">이 분야에는 모집 중이거나 모집 예정인 활동이 없어요</string>
     <string name="discover_organizations">조직</string>
     <string name="discover_activity_count">활동 %1$d개</string>

@@ -66,6 +66,7 @@ import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.organization.Organization
+import io.wid.dearby.features.follow.SeriesFollowRow
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertButton
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.DearbyBackdropHost
@@ -120,6 +121,8 @@ fun DiscoverScreen(
     val ui by model.ui.collectAsState()
     val upcoming by model.upcoming.state.collectAsState()
     val fieldFeed by model.fieldFeed.collectAsState()
+    val followedSeries by model.followedSeries.collectAsState()
+    val seriesBusy by model.seriesBusy.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val now = rememberNow()
@@ -333,11 +336,18 @@ fun DiscoverScreen(
                             null
                         },
                         dayHeaders = false,
+                        pastSeries = true,
                         below = { activity ->
                             AlertRow(
                                 activity = activity,
                                 busy = activity.id in ui.alertBusy,
                                 onToggle = { model.toggleAlert(activity) },
+                            )
+                            SeriesFollowRow(
+                                activity = activity,
+                                followed = activity.program.id in followedSeries,
+                                busy = activity.program.id in seriesBusy,
+                                onToggle = { model.toggleSeriesFollow(activity) },
                             )
                         },
                     )

@@ -49,6 +49,7 @@ import io.wid.dearby.features.affiliation.AffiliationVerifier
 import io.wid.dearby.features.auth.SignInController
 import io.wid.dearby.features.createprofile.ProfileOnboarding
 import io.wid.dearby.features.editproject.GitHubController
+import io.wid.dearby.features.follow.SeriesFollowController
 import io.wid.dearby.features.inquiry.InquiryApi
 import io.wid.dearby.features.liveevent.LiveEventNotifier
 import io.wid.dearby.features.push.PushNotifications
@@ -217,6 +218,10 @@ class AppGraph(app: Application) {
     // "열리면 알림": 로그아웃 상태면 로그인 시트를 먼저 올린다
     val recruitmentAlerts = RecruitmentAlertController(discoverApi) { signIn.requireSignIn() }
 
+    // 발견 목록의 지난 시리즈 줄 "시리즈 팔로우": 로그아웃 상태면 로그인 시트를 먼저 올린다. 로그인하면 아래에서 내 팔로우 목록을 받아 둔다
+    val seriesFollows =
+        SeriesFollowController(followApi, follows, { signIn.requireSignIn() }, scope)
+
     // 맞춤 대기열(홈 · 발견의 카드와 대기열 화면). 서버의 오늘 묶음이고 로그아웃하면 비운다.
     // 모집 예정 카드의 "열리면 알림"은 위 컨트롤러로 걸어 첫 알림 권한 안내가 같이 걸린다
     val matchQueue = MatchQueueStore(matchQueueApi, scope, followApi) { id, on ->
@@ -321,6 +326,7 @@ class AppGraph(app: Application) {
         scope.launch {
             session.state.collect {
                 if (it is SessionState.SignedIn) {
+                    seriesFollows.load()
                     push.sync(signedIn = true)
                     notifications.refreshUnread()
                     syncEventInProgress()

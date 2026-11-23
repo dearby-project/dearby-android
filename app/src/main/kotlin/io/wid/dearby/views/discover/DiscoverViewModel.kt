@@ -14,6 +14,8 @@ import io.wid.dearby.entities.program.Program
 import io.wid.dearby.entities.program.ProgramApi
 import io.wid.dearby.entities.region.Region
 import io.wid.dearby.entities.region.RegionApi
+import io.wid.dearby.features.follow.SeriesFollowController
+import io.wid.dearby.features.follow.messageRes
 import io.wid.dearby.features.recruitmentalert.AlertOutcome
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertController
 import io.wid.dearby.features.recruitmentalert.messageRes
@@ -72,13 +74,20 @@ class DiscoverViewModel(
     val upcoming: ActivityFeedStore,
     private val alerts: RecruitmentAlertController,
     private val regionApi: RegionApi,
+    private val series: SeriesFollowController,
 ) : ViewModel() {
+    /** 내가 팔로우한 시리즈 id(지난 시리즈 줄의 "시리즈 팔로우" 단추) */
+    val followedSeries = series.followed
+
+    /** 팔로우를 보내는 중인 시리즈 id */
+    val seriesBusy = series.busy
+
     private val _ui = MutableStateFlow(DiscoverUiState())
     val ui: StateFlow<DiscoverUiState> = _ui.asStateFlow()
 
     private val _fieldFeed = MutableStateFlow(ActivityFeedState())
 
-    /** 고른 분야의 활동(모집 중 먼저, 이어서 모집 예정) */
+    /** 고른 분야의 활동(모집 중 → 모집 예정 → 지난 시리즈) */
     val fieldFeed: StateFlow<ActivityFeedState> = _fieldFeed.asStateFlow()
 
     private var fieldStore: ActivityFeedStore? = null
@@ -180,6 +189,15 @@ class DiscoverViewModel(
                 outcome.messageRes()?.let { res -> _ui.update { it.copy(notice = res) } }
             } finally {
                 _ui.update { it.copy(alertBusy = it.alertBusy - id) }
+            }
+        }
+    }
+
+    /** 지난 시리즈 줄의 "시리즈 팔로우"를 걸거나 푼다. 로그아웃 상태면 로그인 시트를 먼저 올린다 */
+    fun toggleSeriesFollow(activity: ActivitySummary) {
+        viewModelScope.launch {
+            series.toggle(activity.program.id).messageRes()?.let { res ->
+                _ui.update { it.copy(notice = res) }
             }
         }
     }

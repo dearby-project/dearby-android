@@ -656,6 +656,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 graph.upcomingActivities,
                                 graph.recruitmentAlerts,
                                 graph.regionApi,
+                                graph.seriesFollows,
                             )
                         }
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
@@ -711,7 +712,12 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             else -> RegionFilter.Nearby
                         }
                         val model = viewModel {
-                            RegionActivitiesViewModel(initial, graph.discoverApi, graph.regionApi)
+                            RegionActivitiesViewModel(
+                                initial,
+                                graph.discoverApi,
+                                graph.regionApi,
+                                graph.seriesFollows,
+                            )
                         }
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
                             RegionActivitiesScreen(

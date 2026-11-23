@@ -52,6 +52,9 @@ sealed interface ActivityRowStyle {
     data object Recruiting : ActivityRowStyle
 
     data object Past : ActivityRowStyle
+
+    /** 발견 목록의 지난 시리즈 줄: `지난 기수`와 가장 최근 기수의 때 한 줄(마감 D-n 대신) */
+    data object PastSeries : ActivityRowStyle
 }
 
 /**
@@ -77,6 +80,7 @@ fun ActivityRow(
     val spoken = when (style) {
         ActivityRowStyle.Recruiting -> ActivityLabels.rowSpoken(activity, now, showDate)
         ActivityRowStyle.Past -> PastActivityLabels.rowSpoken(activity, now)
+        ActivityRowStyle.PastSeries -> PastActivityLabels.seriesSpoken(activity, now)
     }
     Box(
         modifier
@@ -160,6 +164,14 @@ fun ActivityRow(
                             DearbyMetaLine(trackGroupIcon(it.icon), it.name, it.values, wrap = true)
                         }
                     }
+
+                    ActivityRowStyle.PastSeries -> DearbyMetaLine(
+                        R.drawable.ic_meta_calendar,
+                        null,
+                        PastActivityLabels.seriesWhen(activity, now).orEmpty(),
+                        wrap = true,
+                        leading = PastActivityLabels.PAST_COHORT,
+                    )
 
                     // 지난 활동은 상태 줄만 둔다(`활동 종료` · `모집 마감`, 굵지 않은 한 줄)
                     ActivityRowStyle.Past ->

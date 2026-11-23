@@ -5,11 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.ActivityFeedStore
+import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.DiscoverApi
 import io.wid.dearby.entities.region.RegionApi
 import io.wid.dearby.entities.region.RegionFilter
 import io.wid.dearby.entities.region.RegionList
 import io.wid.dearby.entities.region.RegionQuery
+import io.wid.dearby.features.follow.SeriesFollowController
+import io.wid.dearby.features.follow.messageRes
 import io.wid.dearby.shared.lib.ApproxLocation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -53,7 +56,28 @@ class RegionActivitiesViewModel(
     initial: RegionFilter,
     private val discover: DiscoverApi,
     private val regionApi: RegionApi,
+    private val series: SeriesFollowController,
 ) : ViewModel() {
+    /** 내가 팔로우한 시리즈 id(지난 시리즈 줄의 "시리즈 팔로우" 단추) */
+    val followedSeries = series.followed
+
+    /** 팔로우를 보내는 중인 시리즈 id */
+    val seriesBusy = series.busy
+
+    private val _notice = MutableStateFlow<Int?>(null)
+
+    /** 알릴 말(문자열 리소스). 보였으면 [noticeShown] */
+    val notice: StateFlow<Int?> = _notice.asStateFlow()
+
+    fun noticeShown() {
+        _notice.value = null
+    }
+
+    /** 지난 시리즈 줄의 "시리즈 팔로우"를 걸거나 푼다. 로그아웃 상태면 로그인 시트를 먼저 올린다 */
+    fun toggleSeriesFollow(activity: ActivitySummary) {
+        viewModelScope.launch { _notice.value = series.toggle(activity.program.id).messageRes() }
+    }
+
     private val _ui = MutableStateFlow(RegionActivitiesUiState(filter = initial))
     val ui: StateFlow<RegionActivitiesUiState> = _ui.asStateFlow()
 
@@ -151,7 +175,15 @@ class RegionActivitiesViewModel(
         if (state.filter is RegionFilter.Nearby && near == null) return
         val where = RegionQuery(state.filter, near, state.radiusKm)
         val next = ActivityFeedStore(
-            { cursor, size -> discover.activitiesIn(where, size = size, cursor = cursor) },
+            { cursor, size ->
+                // 조직 페이지의 "주변 활동"은 모집 중 · 예정만, 그 밖의 조건은 지난 시리즈까지 이어진다
+                discover.activitiesIn(
+                    where,
+                    size = size,
+                    cursor = cursor,
+                    includePast = state.filter !is RegionFilter.Organization,
+                )
+            },
             status = null,
             scope = viewModelScope,
         )
