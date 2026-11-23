@@ -463,15 +463,18 @@ private fun ActivityDetailContent(
     DearbyCoverScaffold(
         onBack = onBack,
         modifier = modifier,
-        actions = {
-            IconButton(
-                onClick = { context.shareLink(dearbyWebUrl("/activities/${state.activity?.id}")) },
-                enabled = state.activity != null,
-            ) {
-                Icon(
-                    Icons.Outlined.Share,
-                    contentDescription = stringResource(R.string.share),
-                )
+        actions = state.activity?.let { activity ->
+            {
+                IconButton(
+                    onClick = {
+                        context.shareLink(activity.name, dearbyWebUrl("/activities/${activity.id}"))
+                    },
+                ) {
+                    Icon(
+                        Icons.Outlined.Share,
+                        contentDescription = stringResource(R.string.share),
+                    )
+                }
             }
         },
     ) { padding ->
