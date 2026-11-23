@@ -58,6 +58,7 @@ import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityLabels
 import io.wid.dearby.entities.myactivity.MyActivityStatus
 import io.wid.dearby.entities.myactivity.StageQuestion
+import io.wid.dearby.entities.myactivity.groupedByNextDay
 import io.wid.dearby.entities.timetable.TodayCard
 import io.wid.dearby.features.liveevent.LiveEventNotifier
 import io.wid.dearby.features.liveevent.LiveEventState
@@ -71,6 +72,7 @@ import io.wid.dearby.shared.ui.LocalTabBarInset
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.shared.ui.rememberReduceMotion
 import io.wid.dearby.views.settings.appNotificationSettings
+import io.wid.dearby.widgets.activitylist.ActivityDayTitleHeader
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
 import io.wid.dearby.widgets.activitylist.FeedEmptyLine
 import io.wid.dearby.widgets.activitylist.FeedFailure
@@ -92,7 +94,7 @@ private const val PLACEHOLDER_ROWS = 3
 /**
  * 홈 탭(시안 ① ②): 앱 막대 `홈` 아래 "내 활동" → "지원할 수 있는 활동"(마감이 가까운 순) → "모집 예정인 활동"(시작이 가까운 순).
  * 세 묶음은 비어도 항상 제목과 함께 보인다. 공개 두 목록은 로그인 없이 병렬로 받고, 날짜 소제목(마감일 · 시작일, 서울 날짜)으로
- * 묶는다. 내 활동은 로그인했을 때만 받고(서버가 정한 상태 순) 날짜 소제목 없이 행만 둔다. 공개 목록은 끝에서 다음 쪽을 이어 받고
+ * 묶는다. 내 활동은 로그인했을 때만 받고 줄마다의 다음 날짜(`D-n · 무엇`과 같은 날)로 묶어 날짜 소제목을 둔다. 공개 목록은 끝에서 다음 쪽을 이어 받고
  * 아래로 당겨 보이는 목록을 모두 다시 받는다. 행을 누르면 활동 상세로 간다.
  *
  * 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(홈 전체 빈 상태는 없다).
@@ -349,7 +351,7 @@ fun HomeScreen(
     }
 }
 
-// 내 활동 묶음(시안 ①): `내 활동 ›` 아래에 간결 행을 서버가 정한 상태 순 그대로 둔다. 맨 위 Live 카드에 나온 활동도 줄에 그대로 남고,
+// 내 활동 묶음(시안 ①): `내 활동 ›` 아래에 간결 행을 줄마다의 다음 날짜로 묶어(날짜 소제목, 같은 날 안은 서버 순서) 둔다. 맨 위 Live 카드에 나온 활동도 줄에 그대로 남고,
 // 오늘 일정이 있는 활동([liveIds])의 줄에는 로고 아래 LIVE 알약 토글([liveSlot])을 붙인다. 로그아웃 상태도 빈 표시만 둔다
 // (로그인 안내는 맞춤 대기열 카드가 맡는다)
 private fun LazyListScope.mineSection(
@@ -391,29 +393,39 @@ private fun LazyListScope.mineSection(
                     )
                 }
             } else {
-                rows.forEachIndexed { index, item ->
-                    item(key = "m:${item.activityId}") {
-                        Column(itemMotion()) {
-                            if (index > 0) {
-                                HorizontalDivider(
-                                    Modifier.padding(start = DearbySpacing.gutter + 76.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant,
+                // 줄마다의 다음 날짜(줄 오른쪽 `D-n · 무엇`과 같은 날)로 묶어 날짜 소제목을 둔다(계약 02 "내 활동 줄의 날짜 묶음")
+                val today = seoulToday(now.value)
+                rows.groupedByNextDay(now.value).forEach { group ->
+                    item(key = "m-day:${group.date}") {
+                        ActivityDayTitleHeader(
+                            MyActivityLabels.dayTitle(group.date, today),
+                            itemMotion(),
+                        )
+                    }
+                    group.items.forEachIndexed { index, item ->
+                        item(key = "m:${item.activityId}") {
+                            Column(itemMotion()) {
+                                if (index > 0) {
+                                    HorizontalDivider(
+                                        Modifier.padding(start = DearbySpacing.gutter + 76.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                    )
+                                }
+                                MyActivityRow(
+                                    item,
+                                    now,
+                                    onClick = { onOpenActivity(item.activityId) },
+                                    liveSlot = if (item.activityId in liveIds) {
+                                        { liveSlot(item.activityId) }
+                                    } else {
+                                        null
+                                    },
+                                    onAnswer = onAnswer,
+                                    taskLine = state.tasks[item.activityId]
+                                        ?.takeIf { item.isParticipating() }
+                                        ?.let(MyActivityLabels::taskValue),
                                 )
                             }
-                            MyActivityRow(
-                                item,
-                                now,
-                                onClick = { onOpenActivity(item.activityId) },
-                                liveSlot = if (item.activityId in liveIds) {
-                                    { liveSlot(item.activityId) }
-                                } else {
-                                    null
-                                },
-                                onAnswer = onAnswer,
-                                taskLine = state.tasks[item.activityId]
-                                    ?.takeIf { item.isParticipating() }
-                                    ?.let(MyActivityLabels::taskValue),
-                            )
                         }
                     }
                 }

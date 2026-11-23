@@ -5,9 +5,8 @@ import androidx.lifecycle.viewModelScope
 import io.wid.dearby.entities.activity.ActivityFailure
 import io.wid.dearby.entities.activity.toActivityFailure
 import io.wid.dearby.entities.myactivity.MyActivityApi
-import io.wid.dearby.entities.myactivity.MyActivityDay
+import io.wid.dearby.entities.myactivity.MyActivityItem
 import io.wid.dearby.entities.myactivity.StageQuestion
-import io.wid.dearby.entities.myactivity.groupedByDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,8 +17,8 @@ import kotlinx.coroutines.launch
 sealed interface MyActivityHistoryUiState {
     data object Loading : MyActivityHistoryUiState
 
-    /** 날짜별로 묶은 참여 이력. 비어 있을 수 있다 */
-    data class Loaded(val days: List<MyActivityDay>) : MyActivityHistoryUiState
+    /** 받은 참여 이력(서버 순서). 날짜 묶음은 남은 시간이 흐르는 화면이 지금 시각으로 묶는다. 비어 있을 수 있다 */
+    data class Loaded(val items: List<MyActivityItem>) : MyActivityHistoryUiState
 
     data class Failed(val failure: ActivityFailure) : MyActivityHistoryUiState
 }
@@ -42,7 +41,7 @@ class MyActivityHistoryViewModel(private val api: MyActivityApi) : ViewModel() {
                 _uiState.value = MyActivityHistoryUiState.Loading
             }
             try {
-                _uiState.value = MyActivityHistoryUiState.Loaded(api.history().groupedByDate())
+                _uiState.value = MyActivityHistoryUiState.Loaded(api.history())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

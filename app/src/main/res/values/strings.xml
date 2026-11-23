@@ -519,7 +519,6 @@
     <string name="home_mine_title">내 활동</string>
     <string name="my_activity_history_title">내 활동</string>
     <string name="my_activity_history_empty">아직 담은 활동이 없어요</string>
-    <string name="my_activity_pick_date">날짜 고르기</string>
     <string name="past_add_title">지난 활동 추가</string>
     <string name="past_add_open">지난 활동 추가</string>
     <string name="past_add_intro">Dearby를 쓰기 전에 참여한 활동도 활동 기록에 넣을 수 있어요. 활동이나 기수 이름으로 찾아 보세요</string>
