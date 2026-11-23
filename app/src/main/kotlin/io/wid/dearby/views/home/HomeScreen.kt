@@ -62,6 +62,7 @@ import io.wid.dearby.entities.myactivity.groupedByNextDay
 import io.wid.dearby.entities.timetable.TodayCard
 import io.wid.dearby.features.liveevent.LiveEventNotifier
 import io.wid.dearby.features.liveevent.LiveEventState
+import io.wid.dearby.features.todaychanges.TodayChanges
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.DearbyBackdropHost
 import io.wid.dearby.shared.ui.DearbyFloatingTopBar
@@ -117,6 +118,7 @@ fun HomeScreen(
     unreadCount: Int = 0,
     onOpenNotifications: (() -> Unit)? = null,
     todayCards: List<TodayCard> = emptyList(),
+    todayChanges: TodayChanges = TodayChanges(),
     onOpenMyTimetable: () -> Unit = {},
     onOpenTimetable: (activityId: String, choose: Boolean) -> Unit = { _, _ -> },
     liveEvent: LiveEventNotifier? = null,
@@ -274,6 +276,17 @@ fun HomeScreen(
                             onStop = { liveEvent?.pin(id, false) },
                             onElapsed = { liveEvent?.render() },
                             modifier = itemMotion(),
+                        )
+                    }
+                }
+                // 오늘의 변경(계약 "Live 카드" 절): Live 카드 아래, 내 활동 줄 위. 오늘 걸친 쉬는 날 줄과 오늘 취소된 회차 카드. 둘 다 없으면 자리가 없다
+                if (signedIn && !todayChanges.isEmpty) {
+                    item(key = "today-changes") {
+                        TodayChangesSection(
+                            todayChanges,
+                            seoulToday(now.value),
+                            onOpenActivity,
+                            itemMotion(),
                         )
                     }
                 }

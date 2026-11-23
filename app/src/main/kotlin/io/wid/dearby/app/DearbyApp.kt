@@ -151,6 +151,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
         val createProfileOpen by graph.onboarding.sheetOpen.collectAsState()
         val unreadNotifications by graph.notifications.unread.collectAsState()
         val todayCards by graph.today.cards.collectAsState()
+        val todayChanges by graph.todayChanges.changes.collectAsState()
         // "열리면 알림"을 걸면 처음 한 번 시스템 알림 권한을 묻는다(알림이 필요한 동작 바로 뒤, README "푸시")
         NotificationPermissionOnAlert(graph)
         val scope = rememberCoroutineScope()
@@ -350,6 +351,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 },
                                 unreadCount = unreadNotifications,
                                 todayCards = todayCards,
+                                todayChanges = todayChanges,
                                 onOpenMyTimetable = { navController.open(MyTimetableRoute, entry) },
                                 liveEvent = graph.liveEvent,
                                 onOpenSettings = { navController.open(SettingsRoute, entry) },
@@ -372,6 +374,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             if (signedIn) {
                                 graph.notifications.refreshUnread()
                                 graph.today.refresh()
+                                graph.todayChanges.refresh()
                             }
                         }
                     }

@@ -21,8 +21,13 @@ enum class LivePhase {
     Ended,
 }
 
-/** 시각을 안 내 일정 한 줄 */
-data class TimedEntry(val entry: TimetableEntry, val start: Instant, val end: Instant)
+/** 시각을 안 내 일정 한 줄. [card]는 이 줄이 속한 칸(한 활동의 칸이 여럿이면 줄마다 다르다) */
+data class TimedEntry(
+    val entry: TimetableEntry,
+    val start: Instant,
+    val end: Instant,
+    val card: TodayCard,
+)
 
 /**
  * 지금 띄울 내용. [current]는 진행 중일 때 지금 걸친 줄(일정 사이 빈 시간이면 null), [next]는 다음에 시작하는 줄(시작 전이면 둘째 줄),
@@ -95,7 +100,10 @@ fun planLiveEvent(
     val today = date.toString()
     val pinned = if (pins.date == today) pins.pinned else emptySet()
     val dismissed = if (pins.date == today) pins.dismissed else emptySet()
-    val spans = cards.flatMap { spans(it, date) }
+    // 활동마다 하나로 묶는다(iOS `plans` · 웹 `livePlans`와 같게): 한 활동의 칸이 하루에 여럿이어도 첫 일정 30분 전부터 마지막 일정이 끝날 때까지가 한 창이라
+    // 칸 사이 빈 시간에 카드가 사라지지도 "시작 전"으로 돌아가지도 않는다(8시간을 넘는 날만 30분 이상 빈 시간에서 나눈다)
+    val spans = cards.filter { !it.block.cancelled }.groupBy { it.block.activityId }
+        .values.flatMap { spans(it, date) }
     val shown = spans.mapNotNull { span ->
         val id = span.card.block.activityId
         val chosen = id in pinned
@@ -161,7 +169,8 @@ private fun view(span: Span, phase: LivePhase, now: Instant): LiveEventView {
             val passed = (entries.flatMap { listOf(it.start, it.end) } + span.start)
                 .filter { it <= now }.maxOrNull() ?: span.start
             LiveEventView(
-                card = span.card,
+                // 한 활동의 칸이 여럿이면 지금(없으면 다음) 줄이 속한 칸으로 그린다
+                card = (current ?: next)?.card ?: span.card,
                 phase = phase,
                 start = span.start,
                 end = span.end,
@@ -191,15 +200,23 @@ private fun view(span: Span, phase: LivePhase, now: Instant): LiveEventView {
 
 // 칸의 오늘 몫(창 하나가 알림 한 번이다). 시간표가 있으면 첫 줄의 시작부터 마지막 줄의 끝까지인데 [MAX_WINDOW]보다 길면
 // [MIN_GAP] 이상 빈 시간에서 나눈다(없으면 8시간째 줄에서). 없으면 칸의 시각(여러 날에 걸친 칸은 오늘 안으로 자른다)이고 8시간을 넘지 않는다
-private fun spans(card: TodayCard, date: LocalDate): List<Span> {
-    val block = card.block
-    if (block.cancelled) return emptyList()
-    val entries = block.entries.mapNotNull { entry ->
+private fun spans(group: List<TodayCard>, date: LocalDate): List<Span> {
+    val timed = group.flatMap { card -> timedEntries(card) }.sortedBy { it.start }
+    // 줄이 없는 칸(전체 시간만 있는 칸)은 따로 칸 시각으로 창을 만든다
+    val bare = group.filter { card -> card.block.entries.none { it.startAt != null } }
+        .flatMap { blockSpans(it, date) }
+    return (if (timed.isEmpty()) emptyList() else windows(timed)) + bare
+}
+
+private fun timedEntries(card: TodayCard): List<TimedEntry> =
+    card.block.entries.mapNotNull { entry ->
         val start = entry.startAt?.instant() ?: return@mapNotNull null
         val end = entry.endAt?.instant() ?: return@mapNotNull null
-        TimedEntry(entry, start, end).takeIf { end > start }
-    }.sortedBy { it.start }
-    if (entries.isNotEmpty()) return windows(card, entries)
+        TimedEntry(entry, start, end, card).takeIf { end > start }
+    }
+
+private fun blockSpans(card: TodayCard, date: LocalDate): List<Span> {
+    val block = card.block
     val dayStart = date.atStartOfDay(SeoulZone).toInstant()
     val dayEnd = date.plusDays(1).atStartOfDay(SeoulZone).toInstant()
     val from = block.from ?: return emptyList()
@@ -218,7 +235,7 @@ private fun spans(card: TodayCard, date: LocalDate): List<Span> {
     return listOfNotNull(Span(card, start, capped, emptyList()).takeIf { capped > start })
 }
 
-private fun windows(card: TodayCard, entries: List<TimedEntry>): List<Span> {
+private fun windows(entries: List<TimedEntry>): List<Span> {
     // i번째 줄 끝과 다음 줄 시작 사이의 빈 시간
     fun gap(i: Int) = Duration.between(entries[i].end, entries[i + 1].start)
     val result = mutableListOf<Span>()
@@ -237,7 +254,7 @@ private fun windows(card: TodayCard, entries: List<TimedEntry>): List<Span> {
             if (gap(cut) >= MIN_GAP) last = cut
         }
         val window = entries.subList(first, last + 1)
-        result += Span(card, window.first().start, window.maxOf { it.end }, window)
+        result += Span(window.first().card, window.first().start, window.maxOf { it.end }, window)
         first = last + 1
     }
     return result

@@ -1050,6 +1050,7 @@
     <string name="live_card_left">남음</string>
     <string name="live_card_starts_in">후 시작</string>
     <string name="live_card_before">시작 전</string>
+    <string name="live_card_in_progress">진행 중</string>
     <string name="live_card_over">종료</string>
     <string name="live_card_all_done">오늘 일정이 모두 끝났어요</string>
     <string name="live_card_move_to">%1$s(으)로 이동</string>

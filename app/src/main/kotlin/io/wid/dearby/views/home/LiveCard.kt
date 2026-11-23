@@ -125,7 +125,15 @@ internal fun LiveCard(
         }
     }
     val content = LiveEventText.of(context, view)
-    val spoken = listOfNotNull(content.title, content.detail ?: content.text, content.sub)
+    // 화면에 보이는 순서로 읽는다: 머리 줄의 상태(`LIVE`는 `진행 중`, `시작 전`, `종료`) → 제목 · 본문 · 부가 줄
+    val status = stringResource(
+        when (view.phase) {
+            LivePhase.Live -> R.string.live_card_in_progress
+            LivePhase.Before -> R.string.live_card_before
+            LivePhase.Ended -> R.string.live_card_over
+        },
+    )
+    val spoken = listOfNotNull(status, content.title, content.detail ?: content.text, content.sub)
         .joinToString(", ")
     val shape = MaterialTheme.shapes.large
     Surface(

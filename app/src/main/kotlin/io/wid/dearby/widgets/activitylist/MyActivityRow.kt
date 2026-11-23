@@ -59,8 +59,6 @@ import java.time.Instant
 // 상태 이름이 썸네일 폭(64)보다 길면 좌우로 6씩까지만 나가고 그 위는 말줄임이다
 private val StatusMaxWidth = ThumbnailSize + 12.dp
 
-private const val TASK = "과제"
-
 /**
  * 내 활동 행(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64dp 로고 → 상태 줄(원 글리프 + 이름, 가운데),
  * 글 열은 조직 · 프로그램 줄 → 활동 이름 → 달력 줄(다음 일정 종류 + 청록 D-day) → 장소 줄 → 구분 줄(아직 고르지 않은 묶음만) → 진행 트랙.
@@ -86,7 +84,7 @@ fun MyActivityRow(
     val status = MyActivityLabels.status(item)
     val next = MyActivityLabels.nextLine(item, now.value)
     val track = MyActivityTrack.of(item, now.value)
-    val spoken = MyActivityLabels.rowSpoken(item, now.value)
+    val spoken = MyActivityLabels.rowSpoken(item, now.value, taskLine)
     val question = if (onAnswer != null) MyActivityLabels.stageQuestion(item, now.value) else null
     Column(modifier.fillMaxWidth()) {
         Box(
@@ -169,7 +167,9 @@ fun MyActivityRow(
                             emphasized = it.emphasized,
                         )
                     }
-                    taskLine?.let { DearbyMetaLine(R.drawable.ic_meta_seal, TASK, it) }
+                    taskLine?.let {
+                        DearbyMetaLine(R.drawable.ic_meta_seal, MyActivityLabels.TASK, it)
+                    }
                     MyActivityLabels.placeLine(item)?.let {
                         DearbyMetaLine(R.drawable.ic_group_pin, ActivityLabels.PLACE, it)
                     }
