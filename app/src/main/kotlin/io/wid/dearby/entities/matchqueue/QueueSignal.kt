@@ -38,7 +38,7 @@ enum class QueueSignal(val code: String) {
      * 후보가 더 있으면 카드가 다음 대표로 남으니 묶음을 다시 받아 바꾼다([MatchQueueStore.react])
      */
     fun removesCard(item: QueueItem): Boolean = when (this) {
-        DISMISS, HIDE_PROGRAM -> true
+        DISMISS, HIDE_PROGRAM, LESS_FIELD -> true
         INELIGIBLE -> item.activityCount <= 1
         else -> false
     }
