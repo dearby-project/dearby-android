@@ -61,6 +61,7 @@ import io.wid.dearby.app.navigation.ProgramRoute
 import io.wid.dearby.app.navigation.ProjectDetailRoute
 import io.wid.dearby.app.navigation.QrRoute
 import io.wid.dearby.app.navigation.ReceivedCardRoute
+import io.wid.dearby.app.navigation.RegionActivitiesRoute
 import io.wid.dearby.app.navigation.SettingsRoute
 import io.wid.dearby.app.navigation.TeamFindRoute
 import io.wid.dearby.app.navigation.TeamRoute
@@ -75,10 +76,12 @@ import io.wid.dearby.entities.card.ClaimNotice
 import io.wid.dearby.entities.notification.NotificationTarget
 import io.wid.dearby.entities.profile.MyProfileState
 import io.wid.dearby.entities.project.MyProjectsState
+import io.wid.dearby.entities.region.RegionFilter
 import io.wid.dearby.entities.session.SessionState
 import io.wid.dearby.features.auth.LoginSheet
 import io.wid.dearby.features.createprofile.CreateProfileSheet
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertTile
+import io.wid.dearby.shared.lib.isUuid
 import io.wid.dearby.shared.ui.DearbyMotion
 import io.wid.dearby.shared.ui.DearbySharedTransitions
 import io.wid.dearby.shared.ui.DearbyTheme
@@ -111,6 +114,8 @@ import io.wid.dearby.views.profileedit.ProfileEditScreen
 import io.wid.dearby.views.program.ProgramScreen
 import io.wid.dearby.views.projectdetail.ProjectDetailScreen
 import io.wid.dearby.views.receivedcard.ReceivedCardScreen
+import io.wid.dearby.views.regionactivities.RegionActivitiesScreen
+import io.wid.dearby.views.regionactivities.RegionActivitiesViewModel
 import io.wid.dearby.views.settings.AccountSettingsScreen
 import io.wid.dearby.views.settings.AffiliationsScreen
 import io.wid.dearby.views.settings.AffiliationsViewModel
@@ -619,6 +624,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         OrganizationScreen(
                             organizationId = entry.toRoute<OrganizationRoute>().organizationId,
                             organizations = graph.organizationApi,
+                            discover = graph.discoverApi,
                             programs = graph.programApi,
                             follows = graph.followApi,
                             signedIn = signedIn,
@@ -628,6 +634,16 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 navController.open(OrganizationRoute(id), entry)
                             },
                             onOpenProgram = { id -> navController.open(ProgramRoute(id), entry) },
+                            onOpenActivity = { id ->
+                                navController.open(ActivityDetailRoute(id), entry)
+                            },
+                            onOpenNearby = {
+                                val id = entry.toRoute<OrganizationRoute>().organizationId
+                                navController.open(
+                                    RegionActivitiesRoute("organization", organizationId = id),
+                                    entry,
+                                )
+                            },
                         )
                     }
                     composable<DiscoverRoute> { entry ->
@@ -639,6 +655,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 graph.organizationApi,
                                 graph.upcomingActivities,
                                 graph.recruitmentAlerts,
+                                graph.regionApi,
                             )
                         }
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
@@ -657,6 +674,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 onOpenOrganization = { id ->
                                     navController.open(OrganizationRoute(id), entry)
                                 },
+                                onOpenRegion = { route -> navController.open(route, entry) },
                                 unreadCount = unreadNotifications,
                                 onOpenSettings = { navController.open(SettingsRoute, entry) },
                                 onOpenNotifications = {
@@ -669,6 +687,34 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                         val model = viewModel { BookmarkedActivitiesViewModel(graph.matchQueueApi) }
                         CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
                             BookmarkedActivitiesScreen(
+                                model = model,
+                                onBack = { navController.back(entry) },
+                                onOpenActivity = { id ->
+                                    navController.open(ActivityDetailRoute(id), entry)
+                                },
+                            )
+                        }
+                    }
+                    composable<RegionActivitiesRoute> { entry ->
+                        val route = entry.toRoute<RegionActivitiesRoute>()
+                        val initial = when (route.kind) {
+                            "online" -> RegionFilter.Online
+
+                            "region" -> route.region?.let { RegionFilter.Province(it) }
+                                ?: RegionFilter.Nearby
+
+                            "organization" ->
+                                route.organizationId
+                                    ?.takeIf { isUuid(it) }?.let { RegionFilter.Organization(it) }
+                                    ?: RegionFilter.Nearby
+
+                            else -> RegionFilter.Nearby
+                        }
+                        val model = viewModel {
+                            RegionActivitiesViewModel(initial, graph.discoverApi, graph.regionApi)
+                        }
+                        CompositionLocalProvider(LocalSharedVisibilityScope provides this) {
+                            RegionActivitiesScreen(
                                 model = model,
                                 onBack = { navController.back(entry) },
                                 onOpenActivity = { id ->

@@ -18,6 +18,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /** 구분 줄 하나: 묶음의 아이콘 키 · 이름 · 항목 이름들 */
 data class TrackLine(val id: String, val icon: String?, val name: String, val values: String)
@@ -65,6 +66,9 @@ object ActivityLabels {
         return placeLine(activity.place)
     }
 
+    /** 내 주변 · 조직 주변 목록의 거리 글자: `1.2km`(서버가 소수 첫째 자리로 준다) */
+    fun distance(km: Double): String = String.format(Locale.ROOT, "%.1fkm", km)
+
     /** 장소 한 줄: 짧은 꼴, 없으면 이름, 없으면 주소 */
     fun placeLine(place: ActivityPlace?): String? =
         nonEmpty(place?.short) ?: nonEmpty(place?.name) ?: nonEmpty(place?.address)
@@ -87,6 +91,7 @@ object ActivityLabels {
         val parts = mutableListOf(activity.name)
         rowLine(activity, now, discover)?.let { parts += it.spoken }
         rowPlace(activity)?.let { parts += "$PLACE $it" }
+        activity.distanceKm?.let { parts += "거리 ${distance(it)}" }
         rowTrackLines(activity).forEach { parts += "${it.name} ${it.values}" }
         parts += hostLine(activity.program)
         ProgramKind.label(activity.program.kind)?.let { parts += it }

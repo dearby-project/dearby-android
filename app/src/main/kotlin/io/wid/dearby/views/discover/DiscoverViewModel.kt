@@ -12,6 +12,8 @@ import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.program.Program
 import io.wid.dearby.entities.program.ProgramApi
+import io.wid.dearby.entities.region.Region
+import io.wid.dearby.entities.region.RegionApi
 import io.wid.dearby.features.recruitmentalert.AlertOutcome
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertController
 import io.wid.dearby.features.recruitmentalert.messageRes
@@ -47,6 +49,8 @@ data class DiscoverUiState(
     /** 고른 분야. 고른 동안에는 "곧 모집해요" 자리에 그 분야의 활동이 오고 조직도 그 분야 것만 남는다 */
     val field: Field? = null,
     val organizations: List<Organization> = emptyList(),
+    /** "지역으로 찾기"의 시 · 도 칩(활동이 많은 순). 받지 못했으면 비어 "내 주변" · "온라인"만 남는다 */
+    val regions: List<Region> = emptyList(),
     val query: String = "",
     val search: DiscoverSearch = DiscoverSearch(),
     /** "열리면 알림"을 걸거나 푸는 중인 활동 */
@@ -67,6 +71,7 @@ class DiscoverViewModel(
     private val organizations: OrganizationApi,
     val upcoming: ActivityFeedStore,
     private val alerts: RecruitmentAlertController,
+    private val regionApi: RegionApi,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(DiscoverUiState())
     val ui: StateFlow<DiscoverUiState> = _ui.asStateFlow()
@@ -86,6 +91,7 @@ class DiscoverViewModel(
         viewModelScope.launch { upcoming.loadIfNeeded() }
         if (_ui.value.fields.isEmpty()) loadFields()
         if (_ui.value.organizations.isEmpty()) loadOrganizations()
+        if (_ui.value.regions.isEmpty()) loadRegions()
     }
 
     /** 로그인 상태가 바뀌면 줄마다의 "열리면 알림" 표시가 달라지므로 목록을 다시 받는다 */
@@ -103,6 +109,7 @@ class DiscoverViewModel(
         val feed = async { fieldStore?.refresh() ?: upcoming.refresh() }
         loadFields()
         loadOrganizations()
+        loadRegions()
         feed.await()
     }
 
@@ -192,6 +199,17 @@ class DiscoverViewModel(
                     // 고른 분야가 목록에서 없어졌어도 고른 것은 그대로 둔다(칩에서만 빠진다)
                     state.copy(fields = fields)
                 }
+            }
+        }
+    }
+
+    // 활동이 있는 시 · 도만, 많은 순으로(활동이 하나도 없는 시 · 도는 칩을 그리지 않는다)
+    private fun loadRegions() {
+        viewModelScope.launch {
+            quietly { regionApi.regions() }?.let { list ->
+                val regions = list.items.filter { it.activityCount > 0 }
+                    .sortedByDescending { it.activityCount }
+                _ui.update { it.copy(regions = regions) }
             }
         }
     }

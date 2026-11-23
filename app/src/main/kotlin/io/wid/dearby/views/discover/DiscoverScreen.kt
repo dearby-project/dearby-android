@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.wid.dearby.R
+import io.wid.dearby.app.navigation.RegionActivitiesRoute
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.ActivitySummary
 import io.wid.dearby.entities.activity.DiscoverApi
@@ -94,7 +95,7 @@ import java.time.LocalDate
 
 /**
  * 발견 탭(계약 "발견"): 공개된 활동과 조직을 둘러본다. 로그인하지 않아도 열린다.
- * 위에서 아래로 검색 → 맞춤 대기열 카드(로그인한 회원만) → 분야로 찾기 → 곧 모집해요(줄마다 "열리면 알림") → 조직.
+ * 위에서 아래로 검색 → 맞춤 대기열 카드(로그인한 회원만) → 분야로 찾기 → 지역으로 찾기(내 주변 · 온라인 · 시 · 도 칩) → 곧 모집해요(줄마다 "열리면 알림") → 조직.
  * 보여 줄 것이 없는 묶음은 그리지 않는다. 지금 모집 중인 활동의 목록은 홈에 있다.
  * 한 줄은 시리즈(프로그램) 하나와 그 대표 회차이고 누르면 대표 회차의 활동 화면으로 간다. 행 · 묶음 제목 · 빈 묶음은 홈과 같은 부품이다.
  * 검색어를 넣으면 묶음 대신 활동 · 시리즈 · 조직의 이름 검색 결과를 보여 준다
@@ -110,6 +111,7 @@ fun DiscoverScreen(
     onOpenActivity: (String) -> Unit,
     onOpenProgram: (String) -> Unit,
     onOpenOrganization: (String) -> Unit,
+    onOpenRegion: (RegionActivitiesRoute) -> Unit,
     modifier: Modifier = Modifier,
     unreadCount: Int = 0,
     onOpenNotifications: (() -> Unit)? = null,
@@ -258,6 +260,40 @@ fun DiscoverScreen(
                                         onClick = { model.selectField(item) },
                                     )
                                 }
+                            }
+                        }
+                    }
+                    // 지역으로 찾기: 칩을 누르면 그 조건의 목록 화면이 열린다(고른 조건은 기억하지 않는다)
+                    item(key = "regions-title") {
+                        FeedSectionTitle(stringResource(R.string.discover_regions))
+                    }
+                    item(key = "regions") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = DearbySpacing.gutter),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            item(key = "nearby") {
+                                DearbyChip(
+                                    label = stringResource(R.string.region_nearby),
+                                    selected = false,
+                                    onClick = { onOpenRegion(RegionActivitiesRoute("nearby")) },
+                                )
+                            }
+                            item(key = "online") {
+                                DearbyChip(
+                                    label = stringResource(R.string.region_online),
+                                    selected = false,
+                                    onClick = { onOpenRegion(RegionActivitiesRoute("online")) },
+                                )
+                            }
+                            items(ui.regions, key = { it.code }) { region ->
+                                DearbyChip(
+                                    label = region.code,
+                                    selected = false,
+                                    onClick = {
+                                        onOpenRegion(RegionActivitiesRoute("region", region.code))
+                                    },
+                                )
                             }
                         }
                     }

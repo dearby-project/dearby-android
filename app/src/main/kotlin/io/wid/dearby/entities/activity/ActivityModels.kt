@@ -388,6 +388,8 @@ data class ActivitySummary(
      * 토큰 없이 불렀거나 다른 목록이면 null이다
      */
     val recruitmentAlert: Boolean? = null,
+    /** 위치로 거른 목록(`near` · `nearOrganizationId`)의 줄에만 온다: 기준점에서 가장 가까운 위치까지의 거리(km, 소수 첫째 자리) */
+    val distanceKm: Double? = null,
 )
 
 /** 발견 목록의 한 쪽. [nextCursor]는 다음 쪽을 읽는 값(뜻을 읽지 않고 그대로 돌려보낸다), 마지막 쪽이면 null이다 */

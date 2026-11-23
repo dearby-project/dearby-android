@@ -37,6 +37,7 @@ import io.wid.dearby.entities.profile.ProfileApi
 import io.wid.dearby.entities.program.ProgramApi
 import io.wid.dearby.entities.project.MyProjectsStore
 import io.wid.dearby.entities.project.ProjectApi
+import io.wid.dearby.entities.region.RegionApi
 import io.wid.dearby.entities.session.AccountApi
 import io.wid.dearby.entities.session.Session
 import io.wid.dearby.entities.session.SessionState
@@ -153,6 +154,7 @@ class AppGraph(app: Application) {
 
     // 발견 목록(서버 discover.md): 프로그램마다 한 줄. 홈은 모집 중의 처음 다섯 줄을, 발견은 모집 예정을 보여 준다
     val discoverApi = DiscoverApi(api)
+    val regionApi = RegionApi(api)
     val openActivities = ActivityFeedStore(
         { cursor, size ->
             discoverApi.activities(RecruitmentStatus.Open, size = size, cursor = cursor)

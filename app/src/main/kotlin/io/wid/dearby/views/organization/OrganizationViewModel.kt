@@ -2,12 +2,17 @@ package io.wid.dearby.views.organization
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.wid.dearby.entities.activity.ActivitySummary
+import io.wid.dearby.entities.activity.DiscoverApi
+import io.wid.dearby.entities.activity.DiscoverPage
 import io.wid.dearby.entities.follow.FollowApi
 import io.wid.dearby.entities.organization.Organization
 import io.wid.dearby.entities.organization.OrganizationApi
 import io.wid.dearby.entities.program.ActivityCounts
 import io.wid.dearby.entities.program.Program
 import io.wid.dearby.entities.program.ProgramApi
+import io.wid.dearby.entities.region.RegionFilter
+import io.wid.dearby.entities.region.RegionQuery
 import io.wid.dearby.features.follow.FollowFields
 import io.wid.dearby.features.follow.FollowOutcome
 import io.wid.dearby.features.follow.toggleFollow
@@ -16,6 +21,7 @@ import io.wid.dearby.shared.lib.FeedPage
 import io.wid.dearby.shared.lib.PagedFeed
 import io.wid.dearby.shared.lib.isUuid
 import io.wid.dearby.shared.lib.load
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +44,10 @@ data class OrganizationUiState(
     val registered: DetailState<List<Program>> = DetailState.Loading,
     /** 팔로우 단추를 누른 요청이 가는 중(그동안 다시 누르지 못한다) */
     val followBusy: Boolean = false,
+    /** "주변 활동": 이 조직의 좌표에서 반경 10km 안의 활동 처음 몇 줄(가까운 순). 받는 중 · 실패 · 조직 위치를 모를 때 · 없을 때는 비어 그리지 않는다 */
+    val nearby: List<ActivitySummary> = emptyList(),
+    /** "주변 활동"에 보인 줄보다 더 있다("모두"로 전체를 연다) */
+    val nearbyMore: Boolean = false,
 )
 
 /**
@@ -47,6 +57,7 @@ data class OrganizationUiState(
 class OrganizationViewModel(
     private val organizationId: String,
     private val organizations: OrganizationApi,
+    private val discover: DiscoverApi,
     private val programs: ProgramApi,
     private val follows: FollowApi,
     private val requireSignIn: suspend () -> Boolean,
@@ -56,6 +67,7 @@ class OrganizationViewModel(
     private val refreshing = MutableStateFlow(false)
     private val registered = MutableStateFlow<DetailState<List<Program>>>(DetailState.Loading)
     private val followBusy = MutableStateFlow(false)
+    private val nearby = MutableStateFlow<DiscoverPage?>(null)
     val programFeed = PagedFeed(
         scope = viewModelScope,
         pageSize = ProgramApi.PAGE_SIZE,
@@ -85,8 +97,15 @@ class OrganizationViewModel(
         ),
         registered,
         followBusy,
-    ) { state, registered, busy ->
-        state.copy(registered = registered, followBusy = busy)
+        nearby,
+    ) { state, registered, busy, near ->
+        state.copy(
+            registered = registered,
+            followBusy = busy,
+            nearby = near?.items.orEmpty(),
+            nearbyMore =
+            near != null && (near.totalCount > near.items.size || near.nextCursor != null),
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OrganizationUiState())
 
     init {
@@ -95,12 +114,30 @@ class OrganizationViewModel(
             programFeed.refresh()
             childFeed.refresh()
             loadRegistered()
+            loadNearby()
         } else {
             head.value = DetailState.NotFound
         }
     }
 
     fun loadHead(): Job = viewModelScope.launch { head.load { organizations.get(organizationId) } }
+
+    /**
+     * 주변 활동: 좌표를 모르는 조직이면 서버가 400 `ORGANIZATION_LOCATION_UNKNOWN`으로 답하고, 그때와 그 밖의 실패 · 빈 목록에서는
+     * 묶음을 그리지 않는다(계약 "조직 페이지")
+     */
+    fun loadNearby(): Job = viewModelScope.launch {
+        nearby.value = try {
+            discover.activitiesIn(
+                RegionQuery(RegionFilter.Organization(organizationId)),
+                size = DiscoverApi.PREVIEW_SIZE,
+            ).takeIf { it.items.isNotEmpty() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     fun loadRegistered(): Job = viewModelScope.launch {
         registered.load { programs.registeredPrograms(organizationId) }
@@ -144,7 +181,13 @@ class OrganizationViewModel(
     fun refresh() {
         if (refreshing.value || !isUuid(organizationId)) return
         refreshing.value = true
-        val jobs = listOf(loadHead(), programFeed.refresh(), childFeed.refresh(), loadRegistered())
+        val jobs = listOf(
+            loadHead(),
+            programFeed.refresh(),
+            childFeed.refresh(),
+            loadRegistered(),
+            loadNearby(),
+        )
         viewModelScope.launch {
             try {
                 jobs.joinAll()
