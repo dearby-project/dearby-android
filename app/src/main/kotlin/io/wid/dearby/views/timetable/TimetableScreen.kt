@@ -61,12 +61,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.Activity
+import io.wid.dearby.entities.activity.ActivityHoliday
 import io.wid.dearby.entities.activity.ActivityLabels
+import io.wid.dearby.entities.activity.ActivityTimeline
 import io.wid.dearby.entities.activity.ScheduleChanges
 import io.wid.dearby.entities.activity.ui.OccurrenceNoteLine
 import io.wid.dearby.entities.timetable.TimetableBlock
 import io.wid.dearby.entities.timetable.TimetableEntry
 import io.wid.dearby.entities.timetable.TimetableItem
+import io.wid.dearby.features.calendaroverlap.CalendarOverlapButton
 import io.wid.dearby.shared.lib.openExternal
 import io.wid.dearby.shared.lib.parenthesizedText
 import io.wid.dearby.shared.lib.seoulToday
@@ -94,12 +97,20 @@ import java.time.LocalDate
  * `격자 | 목록`(격자를 그릴 트랙이 있을 때)과 날짜 칩(여러 날 · 여러 일정일 때).
  * - 전체: 고르는 화면이라 모든 항목의 제목이 보인다. 격자는 [TimetableGrid], 목록은 시작 순서의 줄. 항목을 누르면 시트에서 자세히 보고
  *   골라 담는 항목이면 담거나 뺀다(겹치면 "겹쳐요")
+ * 위쪽에 "내 캘린더와 겹치는지 보기" 단추가 있다([CalendarOverlapButton]): 활동의 일정(공통과 내 트랙)을 기기 캘린더와 비교하고 시간표 항목은 비교하지 않는다
  * - 내 일정: 공통 · 내 구분 · 담은 항목과 고를 시간대(`CHOICE`). 고를 시간대에는 제목 없이 "고를 항목 n개 · 고르기"만 두고 누르면 전체의
  *   그 시간으로 간다(계약 "고르는 화면이 아닌 곳에서는 고를 항목의 제목을 보이지 않는다")
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TimetableScreen(model: TimetableViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun TimetableScreen(
+    model: TimetableViewModel,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** "내 캘린더와 겹치는지 보기"의 재료: 일정 카드가 쓰는 타임라인(고른 트랙의 일정)과 쉬는 날. 타임라인을 받기 전에는 null이라 단추가 없다 */
+    timeline: ActivityTimeline? = null,
+    holidays: List<ActivityHoliday> = emptyList(),
+) {
     val state by model.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var openItemId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -194,7 +205,17 @@ fun TimetableScreen(model: TimetableViewModel, onBack: () -> Unit, modifier: Mod
                 )
 
                 else -> Column(Modifier.fillMaxSize()) {
-                    Header(state, today, model)
+                    val activity = state.activity
+                    Header(
+                        state,
+                        today,
+                        model,
+                        overlap = if (activity != null && timeline != null) {
+                            { CalendarOverlapButton(activity, timeline, holidays) }
+                        } else {
+                            null
+                        },
+                    )
                     if (state.mode == TimetableMode.Mine && state.participant) {
                         MineList(
                             blocks = state.mine?.blocks.orEmpty(),
@@ -256,7 +277,12 @@ fun TimetableScreen(model: TimetableViewModel, onBack: () -> Unit, modifier: Mod
 
 // 화면 머리: 활동 이름 · 날짜, 모드 전환(참가자만), 날짜 칩(쪽이 여럿일 때). 보기 전환(격자 · 목록)은 앱 막대의 아이콘 단추다
 @Composable
-private fun Header(state: TimetableUiState, today: LocalDate, model: TimetableViewModel) {
+private fun Header(
+    state: TimetableUiState,
+    today: LocalDate,
+    model: TimetableViewModel,
+    overlap: (@Composable () -> Unit)?,
+) {
     val page = state.currentPage
     Column(
         Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter),
@@ -297,6 +323,7 @@ private fun Header(state: TimetableUiState, today: LocalDate, model: TimetableVi
                 },
             )
         }
+        overlap?.invoke()
         if (state.mode == TimetableMode.All || !state.participant) {
             if (state.pages.size > 1) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

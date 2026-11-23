@@ -20,14 +20,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.wid.dearby.R
+import io.wid.dearby.features.calendaroverlap.CalendarPermissionMemory
 import io.wid.dearby.shared.lib.openAppSettings
 import io.wid.dearby.shared.ui.DearbyGroup
 
 private enum class CalendarAccess { NotAsked, Allowed, Denied }
 
 /**
- * 권한(시안 ㉗-e): 캘린더 접근의 지금 상태와 시스템 앱 정보 설정으로 가는 줄. 권한은 여기서 묻지 않는다(읽기만, 요청은 겹침 확인 기능의 몫).
- * 앱이 아직 READ_CALENDAR를 선언하지 않았으면 설정에도 이 항목이 없어 "아직 묻지 않음"의 누를 수 없는 줄이다.
+ * 권한(시안 ㉗-e): 캘린더 접근의 지금 상태와 시스템 앱 정보 설정으로 가는 줄. 권한은 여기서 묻지 않는다(읽기만, 요청은 활동의
+ * "내 캘린더와 겹치는지 보기"를 누를 때 한다). 허용하지 않은 채 아직 물은 적이 없으면 "아직 묻지 않음"의 누를 수 없는 줄이다.
  * 사용 통계 · 광고 데이터 공유와 차단한 사람은 결정과 API가 생기면 더한다
  */
 @Composable
@@ -86,10 +87,11 @@ private fun calendarAccess(context: Context): CalendarAccess {
         info.requestedPermissions?.contains(Manifest.permission.READ_CALENDAR) == true
     }.getOrDefault(false)
     return when {
-        !declared -> CalendarAccess.NotAsked
-
-        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
+        declared &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
             PackageManager.PERMISSION_GRANTED -> CalendarAccess.Allowed
+
+        !declared || !CalendarPermissionMemory(context).asked -> CalendarAccess.NotAsked
 
         else -> CalendarAccess.Denied
     }

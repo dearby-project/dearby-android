@@ -91,6 +91,7 @@ import io.wid.dearby.entities.timetable.Timetable
 import io.wid.dearby.entities.timetable.TimetableApi
 import io.wid.dearby.features.block.Person
 import io.wid.dearby.features.block.rememberBlockPrompt
+import io.wid.dearby.features.calendaroverlap.CalendarOverlapButton
 import io.wid.dearby.features.editprofile.rememberSaveFailureText
 import io.wid.dearby.features.joinactivity.ApplicationDone
 import io.wid.dearby.features.joinactivity.ApplicationMode
@@ -132,7 +133,7 @@ import kotlinx.coroutines.launch
  * 목록에서 열었으면 이미 가진 요약([summary])으로 머리를 먼저 그리고 응답이 오면 나머지를 채운다. 없는 활동(404)은 글 하나만 둔다.
  * 구분이 있으면 활동명 아래에서 고르고 화면 값은 고른 구분으로 해석한다. 상태는 [ActivityDetailViewModel]이 맡고 이 진입 Composable만 닿는다.
  * 모집 중이면 아래에 떠 있는 버튼이 신청 링크(없으면 공식 안내)를, 아니면 공식 안내를 연다.
- * 머리 아래 행동 줄에서 지원함 · 찜으로 담고 뺀다([SaveActions]). 탭 막대는 숨는 안쪽 화면이다. 캘린더 · 겹침 확인 · 지도는 뒤 이슈가 더한다
+ * 머리 아래 행동 줄에서 지원함 · 찜으로 담고 뺀다([SaveActions]). 탭 막대는 숨는 안쪽 화면이다. 캘린더 · 지도는 뒤 이슈가 더한다. 행동 줄 바로 아래에 "내 캘린더와 겹치는지 보기"([CalendarOverlapButton], 타임라인을 받은 뒤)
  */
 @Composable
 fun ActivityDetailScreen(
@@ -795,6 +796,19 @@ private fun Content(
                     },
                 ) + calendarTiles.map { tile -> { modifier -> tile(activity, modifier) } },
             )
+            // 일정 카드가 쓰는 타임라인(고른 트랙의 일정)을 받은 뒤에만: 그 일정을 기기 캘린더와 비교한다
+            (timeline as? TimelineState.Loaded)?.timeline?.let { loaded ->
+                CalendarOverlapButton(
+                    activity = activity,
+                    timeline = loaded,
+                    holidays = holidays,
+                    onChooseTrack = if (loaded.trackChoice.required) {
+                        { trackSheetOpen = true }
+                    } else {
+                        null
+                    },
+                )
+            }
         }
         when (val detail = state.detail) {
             is ActivityDetailState.Loaded -> {
