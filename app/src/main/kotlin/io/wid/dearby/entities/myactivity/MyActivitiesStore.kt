@@ -4,8 +4,6 @@ import io.wid.dearby.entities.activity.ActivityFailure
 import io.wid.dearby.entities.activity.ActivityFeedState
 import io.wid.dearby.entities.activity.toActivityFailure
 import io.wid.dearby.entities.assignment.AssignmentApi
-import io.wid.dearby.shared.lib.SeoulZone
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -100,24 +98,8 @@ class MyActivitiesStore(
         if (targets.isEmpty()) return
         scope.launch {
             val now = Instant.now()
-            val today = now.atZone(SeoulZone).toLocalDate()
             val found = targets.mapNotNull { item ->
-                try {
-                    val list = api.mine(item.activityId)
-                    if (list.isEmpty()) return@mapNotNull null
-                    val chapters = try {
-                        api.chapters(item.activityId)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        emptyList()
-                    }
-                    ActivityTasks.of(list, chapters, today, now)?.let { item.activityId to it }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    null
-                }
+                ActivityTasks.load(api, item.activityId, now)?.let { item.activityId to it }
             }.toMap()
             if (started == generation) _state.update { it.copy(tasks = found) }
         }

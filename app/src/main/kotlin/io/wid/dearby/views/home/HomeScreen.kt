@@ -395,7 +395,7 @@ private fun LazyListScope.mineSection(
             } else {
                 // 줄마다의 다음 날짜(줄 오른쪽 `D-n · 무엇`과 같은 날)로 묶어 날짜 소제목을 둔다(계약 02 "내 활동 줄의 날짜 묶음")
                 val today = seoulToday(now.value)
-                rows.groupedByNextDay(now.value).forEach { group ->
+                rows.groupedByNextDay(now.value, state.tasks).forEach { group ->
                     item(key = "m-day:${group.date}") {
                         ActivityDayTitleHeader(
                             MyActivityLabels.dayTitle(group.date, today),

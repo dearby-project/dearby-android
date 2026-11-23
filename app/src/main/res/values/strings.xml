@@ -527,7 +527,7 @@
     <string name="past_add_open">지난 활동 추가</string>
     <string name="past_add_intro">Dearby를 쓰기 전에 참여한 활동도 활동 기록에 넣을 수 있어요. 활동이나 기수 이름으로 찾아 보세요</string>
     <string name="past_search_hint">활동 · 기수 이름으로 찾기</string>
-    <string name="past_search_empty">‘%1$s’에 맞는 활동이 없어요. 아래에서 직접 추가할 수 있어요</string>
+    <string name="past_search_empty">%1$s에 맞는 활동이 없어요. 아래에서 직접 추가할 수 있어요</string>
     <string name="past_search_failed">검색하지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="past_attended">참여했어요</string>
     <string name="past_recorded">참여로 기록했어요</string>
@@ -629,7 +629,7 @@
     <string name="cards_received_title">받은 명함</string>
     <string name="contacts_search">닉네임, 실명, 소속으로 찾기</string>
     <string name="contacts_search_clear">찾는 글 지우기</string>
-    <string name="contacts_search_empty">‘%1$s’에 맞는 연락처가 없어요</string>
+    <string name="contacts_search_empty">%1$s에 맞는 연락처가 없어요</string>
     <string name="cards_received_empty">아직 받은 명함이 없어요</string>
     <string name="cards_received_empty_sub">상대의 QR을 찍어 명함을 받으면 여기에 모여요</string>
     <string name="cards_received_given">명함 줌</string>
@@ -750,7 +750,7 @@
     <string name="discover_empty">아직 모집 중이거나 모집 예정인 활동이 없어요</string>
     <string name="discover_search_activities">활동</string>
     <string name="discover_search_programs">시리즈</string>
-    <string name="discover_search_empty">‘%1$s’에 맞는 활동이나 조직이 없어요</string>
+    <string name="discover_search_empty">%1$s에 맞는 활동이나 조직이 없어요</string>
     <string name="discover_search_failed">검색하지 못했어요. 잠시 뒤 다시 시도해 주세요</string>
     <string name="follow_off">팔로우</string>
     <string name="follow_on">팔로잉</string>
@@ -998,12 +998,14 @@
     <string name="timetable_unpick_full">내 일정에서 빼기</string>
     <string name="timetable_overlap">겹쳐요</string>
     <string name="timetable_overlap_notice">담았어요. 내 다른 일정과 시간이 겹쳐요</string>
-    <string name="timetable_replaced_notice">‘%1$s’ 대신 담았어요</string>
-    <string name="timetable_replaced_many_notice">‘%1$s’ 외 %2$d개 대신 담았어요</string>
-    <string name="timetable_replaced_overlap_notice">‘%1$s’ 대신 담았어요. 내 다른 일정과도 시간이 겹쳐요</string>
-    <string name="timetable_replaced_many_overlap_notice">‘%1$s’ 외 %2$d개 대신 담았어요. 내 다른 일정과도 시간이 겹쳐요</string>
+    <string name="timetable_replaced_notice">%1$s 대신 담았어요</string>
+    <string name="timetable_replaced_many_notice">%1$s 외 %2$d개 대신 담았어요</string>
+    <string name="timetable_replaced_overlap_notice">%1$s 대신 담았어요. 내 다른 일정과도 시간이 겹쳐요</string>
+    <string name="timetable_replaced_many_overlap_notice">%1$s 외 %2$d개 대신 담았어요. 내 다른 일정과도 시간이 겹쳐요</string>
     <string name="timetable_replaced_unknown_notice">다른 항목 대신 담았어요</string>
     <string name="timetable_replaced_unknown_overlap_notice">다른 항목 대신 담았어요. 내 다른 일정과도 시간이 겹쳐요</string>
+    <string name="timetable_undone_notice">되돌렸어요</string>
+    <string name="timetable_undo_failed">되돌리지 못했어요. 다시 시도해 주세요</string>
     <string name="timetable_picked_notice">내 일정에 담았어요</string>
     <string name="timetable_unpicked_notice">내 일정에서 뺐어요</string>
     <string name="timetable_pick_failed">바꾸지 못했어요. 다시 시도해 주세요</string>

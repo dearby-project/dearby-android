@@ -49,6 +49,11 @@ sealed interface TimetableNotice {
 
     data object Unpicked : TimetableNotice
 
+    /** "되돌리기"가 끝났다 */
+    data object Undone : TimetableNotice
+
+    data object UndoFailed : TimetableNotice
+
     /**
      * 같은 시간대에서 [titles]의 항목([replacedIds], 제목을 못 찾으면 [titles]가 빈다)이 [itemId] 대신 빠졌다("○○ 대신 담았어요 · 되돌리기"). [overlap]이면 공통 · 내 트랙
      * 항목과도 겹친다
@@ -286,10 +291,11 @@ class TimetableViewModel(
         viewModelScope.launch {
             try {
                 api.unpick(itemId, restore = replacedIds)
+                local.update { it.copy(notice = TimetableNotice.Undone) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                local.update { it.copy(notice = TimetableNotice.PickFailed) }
+                local.update { it.copy(notice = TimetableNotice.UndoFailed) }
             } finally {
                 local.update { it.copy(busy = it.busy - touched) }
             }

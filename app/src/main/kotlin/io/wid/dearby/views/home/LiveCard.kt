@@ -489,7 +489,7 @@ private fun Ended(activity: String, onStop: () -> Unit) {
 
 /**
  * 내 활동 줄의 로고 아래 `LIVE` 알약 토글(계약 "잠금 화면의 진행 중 표시", 2026-11-23 "Live 비활성화 상태랑 활성화 상태만"):
- * 알약([DearbyLivePill]) 자체가 단추다. 알약 크기는 그대로 두고 누르는 영역만 48dp 이상으로 넓힌다. 켜진 활동의 줄은 켜진 모양이고,
+ * 알약([DearbyLivePill]) 자체가 단추다. 알약 크기는 그대로 두고(줄 높이를 늘리지 않는다) 누르는 영역은 Compose의 기본 최소 누름 영역(48dp)이 넓힌다. 켜진 활동의 줄은 켜진 모양이고,
  * 꺼진 활동을 누르면 30분 전 규칙과 상관없이 그 활동을 바로 띄운다(켜지면 위 Live 카드가 생기고 줄은 그대로 남는다. 줄이나 카드의 알약으로 끄면 둘 다 꺼진 모양).
  * 시스템 알림이 꺼져 있거나 알림 설정의 "행사 진행 중 표시"가 꺼져 있으면 누를 때 켜는 방법과 `설정 열기`를 대화상자로 알린다([onExplainOff]).
  * 화면 읽기: 이름 "잠금 화면에 띄우기" · "그만 띄우기", 켜짐은 selected, 꺼진 설정이면 상태 설명
@@ -507,9 +507,10 @@ internal fun LivePillToggle(
         if (showing) R.string.home_today_unpin else R.string.home_today_pin,
     )
     val offState = stringResource(R.string.home_today_pin_off_state)
+    // 자리는 알약 크기(56×28) 그대로다(웹 · iOS는 알약 크기의 빈 자리를 두고 단추를 그 위에 얹는다). 48dp 누름 영역은 Compose가 알약 둘레로
+    // 자동으로 넓혀 주고(`ViewConfiguration.minimumTouchTargetSize`), 자리를 48dp로 잡으면 줄이 20dp 길어진다
     Box(
-        Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(MaterialTheme.shapes.small)
+        Modifier.clip(CircleShape)
             .clickable(role = Role.Button) {
                 if (available) onPin(activityId, !showing) else onExplainOff()
             }

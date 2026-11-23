@@ -493,6 +493,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                     composable<MyActivityHistoryRoute> { entry ->
                         MyActivityHistoryScreen(
                             api = graph.myActivityApi,
+                            assignments = graph.assignmentApi,
                             pastRecords = graph.pastRecordApi,
                             organizations = graph.organizationApi,
                             onAddPast = { navController.open(PastActivityAddRoute, entry) },

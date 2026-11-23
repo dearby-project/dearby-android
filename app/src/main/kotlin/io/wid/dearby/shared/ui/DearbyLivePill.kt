@@ -51,7 +51,7 @@ fun DearbyLivePill(modifier: Modifier = Modifier, on: Boolean = true) {
             .then(if (on) Modifier.dearbyShadow(CircleShape, DearbyElevation.Teal) else Modifier)
             .background(fill, CircleShape)
             .border(1.dp, line, CircleShape)
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
