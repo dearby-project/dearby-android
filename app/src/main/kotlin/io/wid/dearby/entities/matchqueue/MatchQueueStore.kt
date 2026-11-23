@@ -1,15 +1,20 @@
 package io.wid.dearby.entities.matchqueue
 
+import io.wid.dearby.entities.follow.FollowApi
 import io.wid.dearby.shared.lib.SeoulZone
 import io.wid.dearby.shared.lib.isUuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 
 enum class QueueLoad { Idle, Loading, Failed, Loaded }
 
@@ -28,6 +33,8 @@ data class MatchQueueState(
     val exhausted: Boolean = false,
     val refilling: Boolean = false,
     val refillFailed: Boolean = false,
+    /** 보내는 중인 "열리면 알림"(활동 id) · "시리즈 팔로우"(프로그램 id) 토글. 겹쳐 누르지 않게 단추를 막는다 */
+    val toggling: Set<String> = emptySet(),
 ) {
     val total: Int get() = items.size
 
@@ -50,13 +57,40 @@ data class MatchQueueState(
 
 /**
  * 서버 맞춤 대기열을 앱 안에서 나눠 쓴다. 반응은 기다리지 않고 받아 둔 묶음을 바로 고치고 서버에 남긴다
- * (찜이 실패하면 되돌리고, 카드 빼기가 실패하면 묶음을 다시 받는다). 로그아웃하면 [clear]한다
+ * (찜이 실패하면 되돌리고, 카드 빼기가 실패하면 묶음을 다시 받는다). 모집 예정 카드의 "열리면 알림"과 모집 마감 · 끝난 카드의
+ * 시리즈 팔로우도 같은 식이다. [setAlert]는 알림을 걸거나(true) 풀고(false) 됐는지를 돌려주는 호출이다(알림 권한 안내가 걸려 있다).
+ * 다음 묶음을 받기 전에는 보내는 중인 반응이 서버에 닿기를 기다린다. 로그아웃하면 [clear]한다
  */
-class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineScope) {
+class MatchQueueStore(
+    private val api: QueueApi,
+    private val scope: CoroutineScope,
+    private val follows: FollowApi,
+    private val setAlert: suspend (activityId: String, on: Boolean) -> Boolean,
+) {
     private val _state = MutableStateFlow(MatchQueueState())
     val state: StateFlow<MatchQueueState> = _state.asStateFlow()
 
     private var epoch = 0
+
+    // 서버에 보내는 중인 반응(찜 · 신호). 다음 묶음은 "방금 마지막으로 본 카드"와 seen을 신호 시각으로 가리므로 이것들이 먼저 닿아야 한다
+    private val pendingReactions: MutableSet<Job> = ConcurrentHashMap.newKeySet()
+
+    private fun sendReaction(block: suspend () -> Unit) {
+        val job = scope.launch { block() }
+        pendingReactions += job
+        job.invokeOnCompletion { pendingReactions -= job }
+    }
+
+    /** 보내는 중인 반응이 모두 끝나기를 기다린다(실패해도 진행한다). 기다리는 동안 새로 보낸 것도 기다리되 [REACTION_WAIT_MILLIS]를 넘기지 않는다 */
+    private suspend fun awaitReactions() {
+        withTimeoutOrNull(REACTION_WAIT_MILLIS) {
+            while (true) {
+                val jobs = pendingReactions.toList()
+                if (jobs.isEmpty()) break
+                jobs.joinAll()
+            }
+        }
+    }
 
     /** 묶음을 받는다. 이미 오늘 것을 받았으면 그대로 두고([force]면 다시 받는다), 받아 둔 묶음은 받는 동안 그대로 보인다 */
     fun load(force: Boolean = false) {
@@ -106,6 +140,8 @@ class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineSco
         val mine = epoch
         _state.update { it.copy(refilling = true, refillFailed = false) }
         scope.launch {
+            awaitReactions()
+            if (mine != epoch) return@launch
             val bundle = try {
                 api.refill()
             } catch (e: CancellationException) {
@@ -161,7 +197,7 @@ class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineSco
             }
             s.copy(items = items)
         }
-        scope.launch {
+        sendReaction {
             try {
                 if (signal == QueueSignal.BOOKMARK) {
                     api.bookmark(itemId)
@@ -171,7 +207,7 @@ class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineSco
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                if (mine != epoch) return@launch
+                if (mine != epoch) return@sendReaction
                 when {
                     signal == QueueSignal.BOOKMARK -> setBookmarked(
                         itemId,
@@ -190,7 +226,7 @@ class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineSco
         val item = _state.value.items.firstOrNull { it.id == itemId } ?: return
         val mine = epoch
         setBookmarked(itemId, false, null)
-        scope.launch {
+        sendReaction {
             try {
                 api.unbookmark(itemId)
             } catch (e: CancellationException) {
@@ -199,6 +235,80 @@ class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineSco
                 if (mine == epoch) setBookmarked(itemId, item.bookmarked, item.seen)
             }
         }
+    }
+
+    /**
+     * 모집 예정 카드의 "열리면 알림"을 걸거나 푼다. 카드를 바로 고치고 서버에 보내며 실패하면 되돌린다
+     * (`PUT` · `DELETE /v1/recruitment-alerts/{activityId}`). 겹쳐 누르지 않는다
+     */
+    fun toggleAlert(itemId: String) {
+        val item = _state.value.items.firstOrNull { it.id == itemId } ?: return
+        if (!isUuid(itemId) || !startToggle(itemId)) return
+        val mine = epoch
+        val next = !item.recruitmentAlert
+        setAlertState(itemId, next)
+        scope.launch {
+            val done = try {
+                setAlert(itemId, next)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            if (mine != epoch) return@launch
+            if (!done) setAlertState(itemId, !next)
+            endToggle(itemId)
+        }
+    }
+
+    /**
+     * 모집 마감 · 끝난 카드의 시리즈 팔로우를 걸거나 푼다. 같은 시리즈의 카드는 함께 바뀐다
+     * (`PUT` · `DELETE /v1/program-follows/{programId}`). 실패하면 되돌린다. 겹쳐 누르지 않는다
+     */
+    fun toggleFollow(itemId: String) {
+        val item = _state.value.items.firstOrNull { it.id == itemId } ?: return
+        val programId = item.program.id
+        if (!isUuid(programId) || !startToggle(programId)) return
+        val mine = epoch
+        val next = !item.programFollowed
+        setFollowState(programId, next)
+        scope.launch {
+            val done = try {
+                if (next) follows.followProgram(programId) else follows.unfollowProgram(programId)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            if (mine != epoch) return@launch
+            if (!done) setFollowState(programId, !next)
+            endToggle(programId)
+        }
+    }
+
+    private fun startToggle(key: String): Boolean {
+        if (key in _state.value.toggling) return false
+        _state.update { it.copy(toggling = it.toggling + key) }
+        return true
+    }
+
+    private fun endToggle(key: String) = _state.update { it.copy(toggling = it.toggling - key) }
+
+    private fun setAlertState(itemId: String, alerted: Boolean) = _state.update { s ->
+        s.copy(
+            items = s.items.map {
+                if (it.id == itemId) it.copy(recruitmentAlert = alerted) else it
+            },
+        )
+    }
+
+    private fun setFollowState(programId: String, followed: Boolean) = _state.update { s ->
+        s.copy(
+            items = s.items.map {
+                if (it.program.id == programId) it.copy(programFollowed = followed) else it
+            },
+        )
     }
 
     private fun setBookmarked(itemId: String, bookmarked: Boolean, seen: Boolean?) =
@@ -220,5 +330,10 @@ class MatchQueueStore(private val api: QueueApi, private val scope: CoroutineSco
     fun clear() {
         epoch++
         _state.value = MatchQueueState()
+    }
+
+    private companion object {
+        /** 다음 묶음 전에 보내는 중인 반응을 기다리는 가장 긴 시간(네트워크가 멈춰도 더 받기가 갇히지 않게) */
+        const val REACTION_WAIT_MILLIS = 8_000L
     }
 }

@@ -12,7 +12,9 @@ data class QueueField(val id: String, val name: String)
 
 /**
  * 대기열의 카드 한 장. [reasons]는 고른 이유 0~3개로 받은 그대로 칩에 그린다(모르는 글도 그대로).
- * [bookmarked]는 내가 찜했는지(찜과 관심 있어요는 하나다, 2026-11-17), [seen]은 이 자리에 넣은 뒤 본 것으로 세는 반응을 남겼는지다
+ * [bookmarked]는 내가 찜했는지(찜과 관심 있어요는 하나다, 2026-11-17), [seen]은 이 자리에 넣은 뒤 본 것으로 세는 반응을 남겼는지다.
+ * 대기열은 모든 공개 활동(모집 중 · 모집 예정 · 모집 마감 · 끝남)에서 고른다(2026-11-23): [recruitmentAlert]는 모집 예정 카드의
+ * "열리면 알림"을 걸었는지, [programFollowed]는 모집 마감 · 끝난 카드의 시리즈를 팔로우했는지다(서버가 아직 안 주면 false)
  */
 @Serializable
 data class QueueItem(
@@ -22,11 +24,13 @@ data class QueueItem(
     val reasons: List<String> = emptyList(),
     val bookmarked: Boolean = false,
     val seen: Boolean = false,
+    val recruitmentAlert: Boolean = false,
+    val programFollowed: Boolean = false,
 ) {
     val id: String get() = activity.id
 }
 
-/** 오늘(서울) 묶음. [personalized]가 false면 마감이 가까운 순이다 */
+/** 오늘(서울) 묶음. [personalized]가 false면 모집 상태 순이다(모집 중 → 모집 예정 → 모집 마감 · 끝남) */
 @Serializable
 data class QueueBundle(
     val date: String = "",

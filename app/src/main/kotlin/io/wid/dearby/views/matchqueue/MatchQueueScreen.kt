@@ -25,11 +25,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -67,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
+import io.wid.dearby.entities.activity.RecruitmentStatus
 import io.wid.dearby.entities.matchqueue.MatchQueueState
 import io.wid.dearby.entities.matchqueue.MatchQueueStore
 import io.wid.dearby.entities.matchqueue.QueueField
@@ -90,7 +95,9 @@ import kotlinx.coroutines.launch
 
 private const val CARD_RATIO = 9f / 16f
 private val ReasonRow = 36.dp
-private val DeadlineReason = Regex("""\d{1,2}월 \d{1,2}일 마감""")
+
+// 날짜가 든 이유(`11월 7일 마감` · `12월 1일 모집 시작`)는 깃발, 나머지는 반짝임 아이콘이다
+private val DeadlineReason = Regex("""\d{1,2}월 \d{1,2}일 (마감|모집 시작)""")
 
 /**
  * 맞춤 대기열 전체 화면(시안 ㉒-0 → ㉒ → ㉒-b, 서버 대기열). 홈 · 발견의 카드를 누르면 열리고 탭 막대가 숨는다.
@@ -297,7 +304,11 @@ private fun QueueBody(
             }
             ActionRow(
                 ended = ended,
+                item = current,
                 bookmarked = current?.bookmarked == true,
+                toggling = state.toggling,
+                onToggleAlert = { current?.let { store.toggleAlert(it.id) } },
+                onToggleFollow = { current?.let { store.toggleFollow(it.id) } },
                 refilling = state.refilling,
                 refillFailed = state.refillFailed,
                 onDismiss = { leave(QueueSignal.DISMISS) },
@@ -478,9 +489,42 @@ private fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-// 행동 줄: 카드 단계는 관심 없음 · 건너뛰기 · 찜(북마크), 끝 화면은 더 받기 · 홈으로. 더 받기는 늘 누를 수 있다(받는 동안만 막는다)
+// 행동 줄: 카드 단계는 관심 없음 · 건너뛰기 · 찜(북마크), 끝 화면은 더 받기 · 홈으로. 더 받기는 늘 누를 수 있다(받는 동안만 막는다).
+// 모집 예정 카드는 그 위에 "열리면 알림", 모집 마감 · 끝난 카드는 "시리즈 팔로우" 단추 한 줄이 더 온다(2026-11-23). 모집 중은 그대로다
 @Composable
 private fun ActionRow(
+    ended: Boolean,
+    item: QueueItem?,
+    bookmarked: Boolean,
+    toggling: Set<String>,
+    onToggleAlert: () -> Unit,
+    onToggleFollow: () -> Unit,
+    refilling: Boolean,
+    refillFailed: Boolean,
+    onDismiss: () -> Unit,
+    onSkip: () -> Unit,
+    onLike: () -> Unit,
+    onRefill: () -> Unit,
+    onHome: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!ended && item != null) StatusToggle(item, toggling, onToggleAlert, onToggleFollow)
+        ActionButtons(
+            ended,
+            bookmarked,
+            refilling,
+            refillFailed,
+            onDismiss,
+            onSkip,
+            onLike,
+            onRefill,
+            onHome,
+        )
+    }
+}
+
+@Composable
+private fun ActionButtons(
     ended: Boolean,
     bookmarked: Boolean,
     refilling: Boolean,
@@ -565,6 +609,45 @@ private fun ActionRow(
                 },
             )
         }
+    }
+}
+
+// 상태별 단추 한 줄: 모집 예정이면 "열리면 알림"(`recruitmentAlert`로 켜짐을 그린다), 모집 마감 · 끝났으면 시리즈 팔로우(`programFollowed`).
+// 켜짐은 아이콘 · 글 · 면이 함께 바뀐다(색만으로 알리지 않고 글이 상태를 읽어 준다). 서버에 보내는 동안은 막는다
+@Composable
+private fun StatusToggle(
+    item: QueueItem,
+    toggling: Set<String>,
+    onToggleAlert: () -> Unit,
+    onToggleFollow: () -> Unit,
+) {
+    val upcoming = item.activity.recruitmentStatus == RecruitmentStatus.Upcoming
+    val closed = item.activity.recruitmentStatus == RecruitmentStatus.Closed
+    if (!upcoming && !closed) return
+    val on = if (upcoming) item.recruitmentAlert else item.programFollowed
+    val busy = (if (upcoming) item.id else item.program.id) in toggling
+    val label = when {
+        upcoming && on -> R.string.alert_on
+        upcoming -> R.string.alert_off
+        on -> R.string.queue_program_follow_on
+        else -> R.string.queue_program_follow_off
+    }
+    val icon = when {
+        upcoming -> if (on) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsNone
+        else -> if (on) Icons.Outlined.Check else Icons.Outlined.Add
+    }
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter)
+    val click = if (upcoming) onToggleAlert else onToggleFollow
+    if (on) {
+        DearbySoftButton(
+            onClick = click,
+            modifier = modifier,
+            enabled = !busy,
+            size = DearbyButtonSize.Large,
+            contentPadding = ActionPadding,
+        ) { ActionLabel(label, icon) }
+    } else {
+        QuietAction(label, icon, click, modifier, enabled = !busy)
     }
 }
 

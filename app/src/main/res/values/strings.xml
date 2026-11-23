@@ -496,10 +496,12 @@
     <string name="queue_skip">건너뛰기</string>
     <string name="queue_bookmark">찜</string>
     <string name="queue_bookmarked_state">찜함</string>
+    <string name="queue_program_follow_off">시리즈 팔로우</string>
+    <string name="queue_program_follow_on">시리즈 팔로잉</string>
     <string name="queue_card_sub_loading">오늘 고른 활동을 불러오는 중이에요</string>
     <string name="queue_card_sub_failed">불러오지 못했어요. 눌러서 다시 시도</string>
     <string name="queue_card_sub_empty">오늘 고른 활동이 없어요</string>
-    <string name="queue_intro_sub_deadline">마감이 가까운 순으로</string>
+    <string name="queue_intro_sub_deadline">모집 중인 활동부터</string>
     <string name="bookmarked_title">찜한 활동</string>
     <string name="bookmark_cancel">찜 취소</string>
     <string name="bookmark_cancel_done">찜을 취소했어요</string>
