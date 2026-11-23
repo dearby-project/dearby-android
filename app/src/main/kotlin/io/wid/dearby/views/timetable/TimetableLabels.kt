@@ -1,6 +1,7 @@
 package io.wid.dearby.views.timetable
 
 import io.wid.dearby.entities.activity.ActivityLabels
+import io.wid.dearby.entities.activity.SchedulePlaces
 import io.wid.dearby.entities.timetable.TimetableItem
 
 /** 시간표 칸 · 줄의 글 */
@@ -21,7 +22,7 @@ internal object TimetableLabels {
         common: String = "",
     ): String? = listOfNotNull(
         if (includeTrack) trackLine(item, columns, common) else ActivityLabels.nonEmpty(item.label),
-        item.place?.let { ActivityLabels.nonEmpty(it.name) ?: ActivityLabels.nonEmpty(it.short) },
+        SchedulePlaces.shortName(item.place),
         item.speakers.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.name },
     ).joinToString(" · ").ifEmpty { null }
 }

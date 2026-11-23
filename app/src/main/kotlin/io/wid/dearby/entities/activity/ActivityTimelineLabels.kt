@@ -28,6 +28,10 @@ object ActivityTimelineLabels {
         val dim: Boolean = false,
         val badge: String? = null,
         val notes: List<ScheduleChanges.Note> = emptyList(),
+        /** 일정 줄이면 그 일정의 id(누르면 일정 상세 시트). 개강 · 수료 같은 줄은 null */
+        val scheduleId: String? = null,
+        /** 일정마다 장소가 다른 활동에서만 보이는 그 일정의 장소 이름(없거나 온라인이면 null) */
+        val place: String? = null,
     )
 
     // 판정
@@ -162,8 +166,11 @@ object ActivityTimelineLabels {
         schedules: List<ActivitySchedule>,
         today: LocalDate,
         holidays: List<ActivityHoliday> = emptyList(),
+        activityPlace: ActivityPlace? = null,
     ): List<Row> {
         val regularCount = schedules.count { it.repeat != null }
+        // 일정마다 장소가 다른 활동에서만 줄에 장소를 보인다(모두 같은 장소면 지금처럼)
+        val varies = SchedulePlaces.varies(SchedulePlaces.groups(schedules, activityPlace, today))
         return buildList {
             period?.from?.let { add(Row("start", "개강", it.date.parenthesizedText(today))) }
             schedules.forEach { schedule ->
@@ -175,11 +182,19 @@ object ActivityTimelineLabels {
                             join(
                                 listOf(
                                     repeatText(schedule),
-                                    ActivityLabels.placeLine(schedule.place),
+                                    if (varies) null else ActivityLabels.placeLine(schedule.place),
                                     if (schedule.onlineUrl == null) null else "온라인",
                                 ),
                             ),
                             notes = ScheduleChanges.upcomingNotes(schedule, today),
+                            scheduleId = schedule.id,
+                            place = if (varies) {
+                                SchedulePlaces.shortName(
+                                    SchedulePlaces.resolve(schedule, activityPlace),
+                                )
+                            } else {
+                                null
+                            },
                         ),
                     )
                 } else {
@@ -190,15 +205,27 @@ object ActivityTimelineLabels {
                             join(
                                 listOf(
                                     ActivityLabels.scheduleWhen(schedule, today),
-                                    schedule.place?.let {
-                                        ActivityLabels.nonEmpty(it.short)
-                                            ?: ActivityLabels.nonEmpty(it.name)
-                                            ?: ActivityLabels.nonEmpty(it.address)
+                                    if (varies) {
+                                        null
+                                    } else {
+                                        schedule.place?.let {
+                                            ActivityLabels.nonEmpty(it.short)
+                                                ?: ActivityLabels.nonEmpty(it.name)
+                                                ?: ActivityLabels.nonEmpty(it.address)
+                                        }
                                     },
                                     if (schedule.onlineUrl == null) null else "온라인",
                                 ),
                             ),
                             badge = if (schedule.makeup) ScheduleChanges.MAKEUP else null,
+                            scheduleId = schedule.id,
+                            place = if (varies) {
+                                SchedulePlaces.shortName(
+                                    SchedulePlaces.resolve(schedule, activityPlace),
+                                )
+                            } else {
+                                null
+                            },
                         ),
                     )
                 }

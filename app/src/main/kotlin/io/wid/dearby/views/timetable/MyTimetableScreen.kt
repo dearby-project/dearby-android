@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EventNote
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,15 +43,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.OccurrenceMark
 import io.wid.dearby.entities.activity.ScheduleChanges
+import io.wid.dearby.entities.activity.SchedulePlaces
+import io.wid.dearby.entities.activity.ScheduleSheetTarget
 import io.wid.dearby.entities.activity.ui.OccurrenceMarkBadge
 import io.wid.dearby.entities.timetable.MyTimetable
 import io.wid.dearby.entities.timetable.TimetableApi
@@ -65,6 +72,7 @@ import io.wid.dearby.shared.ui.DearbyMintButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.rememberNow
+import io.wid.dearby.views.activity.ScheduleDetailSheet
 import io.wid.dearby.widgets.activitylist.ActivityDayHeader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -209,7 +217,7 @@ private fun WeekList(
                     if (block.cancelled) {
                         CancelledCard(block) { onOpenTimetable(block.activityId, false) }
                     } else {
-                        BlockCard(day, block, onOpenTimetable)
+                        BlockCard(day, today, block, onOpenTimetable)
                     }
                 }
             }
@@ -225,6 +233,7 @@ private fun WeekList(
 @Composable
 private fun BlockCard(
     day: LocalDate,
+    today: LocalDate,
     block: TimetableBlock,
     onOpenTimetable: (String, Boolean) -> Unit,
 ) {
@@ -243,13 +252,14 @@ private fun BlockCard(
                 modifier = Modifier.semantics { heading() },
             )
             BlockMarks(block)
-            blockLine(block)?.let {
+            blockTime(block)?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            BlockPlaceLine(day, block, today)
             entries.forEach { entry ->
                 EntryLine(entry) { onOpenTimetable(block.activityId, true) }
             }
@@ -333,16 +343,58 @@ private fun CancelledCard(block: TimetableBlock, onClick: () -> Unit) {
     }
 }
 
-/** 칸의 시각 · 장소 줄: `10:00 ~ 18:00 · 코엑스` */
-internal fun blockLine(block: TimetableBlock): String? = listOfNotNull(
-    listOfNotNull(
-        block.from?.time?.clockText(),
-        block.to?.time?.clockText(),
-    ).joinToString(" ~ ").ifEmpty {
-        null
-    },
-    block.place?.let { ActivityLabels.nonEmpty(it.name) ?: ActivityLabels.nonEmpty(it.short) },
-).joinToString(" · ").ifEmpty { null }
+/** 칸의 시각 줄: `10:00 ~ 18:00` */
+internal fun blockTime(block: TimetableBlock): String? = listOfNotNull(
+    block.from?.time?.clockText(),
+    block.to?.time?.clockText(),
+).joinToString(" ~ ").ifEmpty { null }
+
+/**
+ * 칸의 장소 줄(서버가 일정의 장소, 없으면 해석된 활동 장소를 칸에 넣어 준다): 장소 이름(이름 → 짧은 꼴 → 주소), 온라인이면 `온라인`.
+ * 칸 전체는 그 활동의 시간표로 가므로 장소 줄만 따로 눌러 그 일정의 상세 시트(장소 · 지도 · 지도 앱에서 열기)를 연다
+ */
+@Composable
+private fun BlockPlaceLine(day: LocalDate, block: TimetableBlock, today: LocalDate) {
+    val online = SchedulePlaces.isOnline(block.onlineUrl)
+    val place = SchedulePlaces.resolve(block.place, null, online, null)
+    val name = SchedulePlaces.shortName(place)
+    if (name == null && !online) return
+    var sheet by remember { mutableStateOf<ScheduleSheetTarget?>(null) }
+    sheet?.let { ScheduleDetailSheet(it, onOpenLink = {}) { sheet = null } }
+    val openLabel = stringResource(R.string.schedule_place_open_sheet)
+    val shown = name ?: stringResource(R.string.schedule_place_online)
+    Row(
+        Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+            .clickable(onClickLabel = openLabel, role = Role.Button) {
+                sheet = ScheduleSheetTarget(
+                    title = listOfNotNull(block.activityName, block.title).joinToString(" · "),
+                    whenText = listOfNotNull(day.parenthesizedText(today), blockTime(block))
+                        .joinToString(" "),
+                    place = place,
+                    online = online,
+                )
+            }
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (name != null) {
+            Icon(
+                Icons.Outlined.Place,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Text(
+            shown,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 // 내 일정 한 줄. 고를 시간대는 제목 없이 개수와 고르기
 @Composable

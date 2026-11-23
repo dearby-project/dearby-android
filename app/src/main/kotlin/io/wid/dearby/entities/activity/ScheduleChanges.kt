@@ -43,7 +43,13 @@ object ScheduleChanges {
     const val HOLIDAY = "쉬는 날"
 
     /** 다가오는 회차 하나의 바뀜 한 줄. [text]는 날짜 · 시각(바꾼 시각), 바꾼 제목 · 장소를 가운뎃점으로 이은 글 */
-    data class Note(val date: LocalDate, val mark: OccurrenceMark, val text: String)
+    data class Note(
+        val date: LocalDate,
+        val mark: OccurrenceMark,
+        val text: String,
+        /** 그 회차의 일정 id(고친 회차를 누르면 일정 상세 시트) */
+        val scheduleId: String? = null,
+    )
 
     /** 기본 일정과 구분 항목의 일정(대신하거나 더하는 일정)을 모두 */
     fun allSchedules(activity: Activity): List<ActivitySchedule> =
@@ -78,7 +84,12 @@ object ScheduleChanges {
                 // 웹 docs/flows/activity.md "바뀐 일정"과 같은 차례: 취소는 날짜 · 일정 제목, 고친 회차는 날짜 · 제목(바꿨으면 새 제목) ·
                 // 바뀐 시각 · 바뀐 장소 · "접속 링크 바뀜"
                 if (exception.cancelled) {
-                    Note(exception.date, OccurrenceMark.Cancelled, "$day · ${schedule.title}")
+                    Note(
+                        exception.date,
+                        OccurrenceMark.Cancelled,
+                        "$day · ${schedule.title}",
+                        schedule.id,
+                    )
                 } else {
                     val changedTime = time.takeIf {
                         exception.fromClock != null || exception.toClock != null
@@ -93,6 +104,7 @@ object ScheduleChanges {
                             ActivityLabels.placeLine(exception.place),
                             if (exception.onlineUrl != null) "접속 링크 바뀜" else null,
                         ).joinToString(" · "),
+                        schedule.id,
                     )
                 }
             }

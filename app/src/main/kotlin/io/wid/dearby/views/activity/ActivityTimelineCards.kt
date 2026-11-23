@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,8 +52,13 @@ import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.Activity
 import io.wid.dearby.entities.activity.ActivityHoliday
+import io.wid.dearby.entities.activity.ActivityPlace
 import io.wid.dearby.entities.activity.ActivityTimeline
 import io.wid.dearby.entities.activity.ActivityTimelineLabels
+import io.wid.dearby.entities.activity.OccurrenceMark
+import io.wid.dearby.entities.activity.ScheduleOccurrences
+import io.wid.dearby.entities.activity.SchedulePlaces
+import io.wid.dearby.entities.activity.ScheduleSheetTarget
 import io.wid.dearby.entities.activity.StageStatus
 import io.wid.dearby.entities.activity.TimelineSelection
 import io.wid.dearby.entities.activity.ui.OccurrenceNoteLine
@@ -86,6 +93,8 @@ internal fun ActivityTimelineCards(
     onOpenLink: (String) -> Unit,
     holidays: List<ActivityHoliday> = emptyList(),
     deadlines: List<ScheduleDeadline> = emptyList(),
+    /** 고른 구분으로 해석한 활동 장소(일정에 장소가 없으면 물려받는다) */
+    activityPlace: ActivityPlace? = null,
 ) {
     val choice = timeline.trackChoice
     val chosen = ActivityTimelineLabels.chosenTrackText(choice)
@@ -109,6 +118,7 @@ internal fun ActivityTimelineCards(
             calendar =
             activity.program.mode != "EVENT" && timeline.schedules.any { it.from != null },
             deadlines = deadlines,
+            activityPlace = activityPlace,
         )
     }
 }
@@ -369,11 +379,27 @@ private fun ProgressBar(selection: TimelineSelection) {
 // 타임라인 줄들: 청록 점 · 이름(본문) · 그 아래 날짜 글(보조)과 남은 날 배지. 탈락 뒤의 단계는 흐리게
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Rows(rows: List<ActivityTimelineLabels.Row>) {
+private fun Rows(
+    rows: List<ActivityTimelineLabels.Row>,
+    /** 일정 줄 · 고친 회차 줄을 누르면 일정 상세 시트를 여는 동작(없으면 줄은 눌리지 않는다) */
+    onOpenSchedule: ((scheduleId: String, date: LocalDate?) -> Unit)? = null,
+) {
+    val openLabel = stringResource(R.string.schedule_place_open_sheet)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         rows.forEach { row ->
+            val scheduleId = row.scheduleId
             Row(
-                Modifier.alpha(if (row.dim) 0.45f else 1f).semantics(mergeDescendants = true) {},
+                Modifier.alpha(if (row.dim) 0.45f else 1f)
+                    .then(
+                        if (scheduleId != null && onOpenSchedule != null) {
+                            Modifier.clickable(onClickLabel = openLabel, role = Role.Button) {
+                                onOpenSchedule(scheduleId, null)
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Box(Modifier.padding(top = 9.dp).size(7.dp).background(TealFill, CircleShape))
@@ -404,12 +430,46 @@ private fun Rows(rows: List<ActivityTimelineLabels.Row>) {
                             row.dday?.let { DearbyBadge(it) }
                         }
                     }
+                    row.place?.let {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                Icons.Outlined.Place,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                     if (row.notes.isNotEmpty()) {
                         Column(
                             Modifier.padding(top = 4.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            row.notes.forEach { OccurrenceNoteLine(it) }
+                            row.notes.forEach { note ->
+                                val noteSchedule = note.scheduleId
+                                Box(
+                                    if (noteSchedule != null && onOpenSchedule != null &&
+                                        note.mark != OccurrenceMark.Cancelled
+                                    ) {
+                                        Modifier.clickable(
+                                            onClickLabel = openLabel,
+                                            role = Role.Button,
+                                        ) { onOpenSchedule(noteSchedule, note.date) }
+                                    } else {
+                                        Modifier
+                                    },
+                                ) { OccurrenceNoteLine(note) }
+                            }
                         }
                     }
                 }
@@ -440,13 +500,17 @@ private fun ScheduleCard(
     onOpenLink: (String) -> Unit,
     calendar: Boolean,
     deadlines: List<ScheduleDeadline>,
+    activityPlace: ActivityPlace?,
 ) {
     var view by rememberSaveable { mutableStateOf(ScheduleView.Calendar) }
+    var sheet by remember { mutableStateOf<ScheduleSheetTarget?>(null) }
+    sheet?.let { ScheduleDetailSheet(it, onOpenLink) { sheet = null } }
     val rows = ActivityTimelineLabels.activityRows(
         timeline.period,
         timeline.schedules,
         today,
         holidays,
+        activityPlace,
     )
     val title = stringResource(R.string.activity_section_schedule)
     if (rows.isNotEmpty()) {
@@ -484,9 +548,29 @@ private fun ScheduleCard(
                 kind = DearbyBadgeKind.Mint,
             )
             if (calendar && view == ScheduleView.Calendar) {
-                ScheduleMonthCalendar(timeline.schedules, holidays, deadlines, today)
+                ScheduleMonthCalendar(
+                    timeline.schedules,
+                    holidays,
+                    deadlines,
+                    today,
+                    activityPlace = activityPlace,
+                    onOpenLink = onOpenLink,
+                )
             } else {
-                Rows(rows)
+                Rows(rows) { scheduleId, date ->
+                    val schedule = timeline.schedules.firstOrNull { it.id == scheduleId }
+                    if (schedule != null) {
+                        val occurrence = date?.let {
+                            ScheduleOccurrences.occurrencesIn(listOf(schedule), emptyList(), it, it)
+                                .firstOrNull { o -> o.date == it }
+                        }
+                        sheet = if (occurrence != null) {
+                            SchedulePlaces.target(occurrence, schedule, activityPlace, today)
+                        } else {
+                            SchedulePlaces.target(schedule, activityPlace, today)
+                        }
+                    }
+                }
             }
             if (ActivityTimelineLabels.isSelecting(timeline.selection)) {
                 Text(

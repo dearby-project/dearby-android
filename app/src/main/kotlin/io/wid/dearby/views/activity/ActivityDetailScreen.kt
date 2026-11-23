@@ -823,6 +823,9 @@ private fun Content(
                         onOpenLink = onOpenLink,
                         onChoose = openPicker,
                         onOpenProgram = onOpenProgram,
+                        // 일정마다 장소가 다른지는 일정 카드가 쓰는 일정(고른 트랙의 일정)으로 본다
+                        placeSchedules = (timeline as? TimelineState.Loaded)?.timeline?.schedules
+                            ?: choices.resolved.schedules,
                         schedule = when (timeline) {
                             TimelineState.Loading -> {
                                 { TimelineLoadingCard() }
@@ -849,6 +852,7 @@ private fun Content(
                                         onChoose = { trackSheetOpen = true },
                                         onOpenLink = onOpenLink,
                                         holidays = holidays,
+                                        activityPlace = choices.resolved.place,
                                         deadlines = curriculum.assignments.map {
                                             ScheduleDeadline(
                                                 it.id,

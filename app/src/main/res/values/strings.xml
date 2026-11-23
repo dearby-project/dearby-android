@@ -390,6 +390,14 @@
     <string name="place_map_open_for">%1$s 지도 앱에서 열기</string>
     <string name="place_map_chooser">지도 앱 고르기</string>
     <string name="place_map_attribution">© OpenStreetMap 기여자</string>
+    <string name="schedule_place_differs">일정마다 장소가 달라요</string>
+    <string name="schedule_place_count">일정 %1$d개</string>
+    <string name="schedule_place_count_for">%1$s, 일정 %2$d개</string>
+    <string name="schedule_place_list_title">이 장소에서 열리는 일정</string>
+    <string name="schedule_place_open_sheet">일정 자세히 보기</string>
+    <string name="schedule_place_online">온라인</string>
+    <string name="schedule_place_none">장소가 정해지지 않았어요</string>
+    <string name="schedule_place_row_for">%1$s, 장소 %2$s</string>
     <string name="activity_section_host">주최</string>
     <string name="activity_section_tracks">구분</string>
     <string name="activity_tracks_choose">구분 고르기</string>
