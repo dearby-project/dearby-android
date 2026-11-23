@@ -129,8 +129,9 @@ fun DiscoverScreen(
     val today by remember { derivedStateOf { seoulToday(now.value) } }
     var refreshing by remember { mutableStateOf(false) }
     // "모두 보기"로 편 묶음. 분야를 바꾸면 다시 접는다
-    var feedExpanded by rememberSaveable(ui.field?.id) { mutableStateOf(false) }
-    var organizationsExpanded by rememberSaveable(ui.field?.id) { mutableStateOf(false) }
+    val feedKey = ui.field?.id ?: ui.allFields.toString()
+    var feedExpanded by rememberSaveable(feedKey) { mutableStateOf(false) }
+    var organizationsExpanded by rememberSaveable(feedKey) { mutableStateOf(false) }
     val refreshFailed = stringResource(R.string.home_refresh_failed)
 
     LifecycleResumeEffect(model) {
@@ -148,17 +149,25 @@ fun DiscoverScreen(
     }
 
     val field = ui.field
-    val feed = if (field != null) fieldFeed else upcoming
+    // 분야나 "전체"를 골랐다: 곧 모집해요 자리에 그 목록이 온다
+    val fieldMode = field != null || ui.allFields
+    val feed = if (fieldMode) fieldFeed else upcoming
     val searching = ui.query.isNotBlank()
     // 보여 줄 것이 하나도 없다(분야도, 모집 예정인 줄도, 조직도)
-    val nothing = !searching && field == null && ui.fields.isEmpty() &&
+    val nothing = !searching && !fieldMode && ui.fields.isEmpty() &&
         ui.organizations.isEmpty() && feed.phase == ActivityFeedState.Phase.Loaded &&
         feed.items.isEmpty()
 
-    val feedTitle = field?.let { stringResource(R.string.discover_field_title, it.name) }
-        ?: stringResource(R.string.discover_upcoming)
+    val allName = stringResource(R.string.discover_all)
+    val feedTitle = if (fieldMode) {
+        stringResource(R.string.discover_field_title, field?.name ?: allName)
+    } else {
+        stringResource(R.string.discover_upcoming)
+    }
     val seeAll = stringResource(R.string.see_all_of, feedTitle)
-    val fieldEmpty = stringResource(R.string.discover_field_empty)
+    val fieldEmpty = stringResource(
+        if (ui.allFields) R.string.discover_all_empty else R.string.discover_field_empty,
+    )
 
     var searchActive by remember { mutableStateOf(false) }
     // 떠 있는 앱 막대(시안 ⑬-A): 검색 칸이 남는 폭을 채우고 오른쪽에 설정 · 알림 유리 알약. 검색을 시작하면 알약은 사라지고 칸이 한 줄 전체로 커진다(⑬-A2)
@@ -256,6 +265,13 @@ fun DiscoverScreen(
                                 contentPadding = PaddingValues(horizontal = DearbySpacing.gutter),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                item(key = "all") {
+                                    DearbyChip(
+                                        label = allName,
+                                        selected = ui.allFields,
+                                        onClick = model::selectAll,
+                                    )
+                                }
                                 items(ui.fields, key = { it.id }) { item ->
                                     DearbyChip(
                                         label = item.name,
@@ -303,11 +319,11 @@ fun DiscoverScreen(
                     // 곧 모집해요(분야를 고른 동안에는 그 분야의 활동). 받은 줄이 없으면 제목도 그리지 않는다
                     val feedEmpty = feed.phase == ActivityFeedState.Phase.Loaded &&
                         feed.items.isEmpty()
-                    if (!feedEmpty || field != null) {
+                    if (!feedEmpty || fieldMode) {
                         item(key = "feed-title") {
-                            if (field != null) {
+                            if (fieldMode) {
                                 FeedSectionTitle(
-                                    stringResource(R.string.discover_field_title, field.name),
+                                    feedTitle,
                                     stringResource(R.string.discover_field_sub),
                                 )
                             } else {
@@ -319,7 +335,7 @@ fun DiscoverScreen(
                         }
                     }
                     activityFeedItems(
-                        keyPrefix = "feed-${field?.id}",
+                        keyPrefix = "feed-${field?.id ?: ui.allFields}",
                         state = feed,
                         status = null,
                         today = { today },
@@ -330,7 +346,7 @@ fun DiscoverScreen(
                         limit = DiscoverApi.PREVIEW_SIZE.takeIf { !feedExpanded },
                         seeAllLabel = seeAll,
                         onSeeAll = { feedExpanded = true },
-                        empty = if (field != null) {
+                        empty = if (fieldMode) {
                             { FeedEmptyLine(Icons.Outlined.Explore, fieldEmpty) }
                         } else {
                             null

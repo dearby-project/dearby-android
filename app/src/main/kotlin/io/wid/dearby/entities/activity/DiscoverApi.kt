@@ -66,12 +66,12 @@ class DiscoverApi(private val api: ApiClient) {
         )
     }
 
-    /** 모집 중이거나 모집 예정인 활동이 있는 분야. 프로그램이 많은 순이다 */
+    /** 발견 목록이 비지 않는 분야(지난 시리즈만 있는 분야 포함). 서버 순서 그대로이고 줄 수가 0인 분야는 뺀다 */
     suspend fun fields(): List<Field> = api.get<FieldList>(
         "/v1/fields",
         query = mapOf("recruiting" to "true"),
         authenticated = false,
-    ).items
+    ).items.filter { it.programCount > 0 }
 
     /** 내가 그 활동에 "열리면 알림"을 걸었는지(로그인 필요). 없는 활동이면 false */
     suspend fun alerted(activityId: String): Boolean {

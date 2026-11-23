@@ -5,19 +5,31 @@ import kotlinx.serialization.Serializable
 
 /** 시 · 군 · 구. [code]("충북 청주시")는 `region`에 넣는 값이고 [name]("청주시")은 칩에 보일 이름이다 */
 @Serializable
-data class RegionCity(val code: String, val name: String, val activityCount: Int = 0)
+data class RegionCity(
+    val code: String,
+    val name: String,
+    val activityCount: Int = 0,
+    /** 그 조건의 발견 목록 줄 수(지난 시리즈 포함). [activityCount]는 회차 수라 다르다 */
+    val programCount: Int = 0,
+)
 
 /** 시 · 도(`GET /v1/regions`). [code]("서울" · "충북")는 약칭이고 `region`에 넣는 값이다. [activityCount]는 그 시 · 도에 위치가 있는 공개 활동 수 */
 @Serializable
 data class Region(
     val code: String,
     val activityCount: Int = 0,
+    /** 그 시 · 도의 발견 목록 줄 수(지난 시리즈 포함) */
+    val programCount: Int = 0,
     val cities: List<RegionCity> = emptyList(),
 )
 
 /** 온라인 묶음. [code]("온라인")는 `region`에 넣는 값이다 */
 @Serializable
-data class OnlineRegion(val code: String = ONLINE_CODE, val activityCount: Int = 0)
+data class OnlineRegion(
+    val code: String = ONLINE_CODE,
+    val activityCount: Int = 0,
+    val programCount: Int = 0,
+)
 
 @Serializable
 data class RegionList(val items: List<Region> = emptyList(), val online: OnlineRegion? = null)
