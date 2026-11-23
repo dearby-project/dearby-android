@@ -294,10 +294,9 @@ fun HomeScreen(
                     onOpenAll = onOpenMyActivities,
                     onOpenActivity = onOpenActivity,
                     onRetry = { scope.launch { mine.refresh() } },
-                    // Live 카드에 나온 활동은 줄에서 빠지고, 오늘 일정이 남은 활동의 줄에는 로고 아래 LIVE 알약 토글이 붙는다
-                    hiddenIds = setOfNotNull(liveState.showing),
+                    // Live 카드에 나온 활동도 줄에 남는다. 오늘 일정이 남은(또는 Live가 켜진) 활동의 줄에는 로고 아래 LIVE 알약 토글이 붙는다
                     liveIds = todayCards.filter { !it.block.cancelled && it.state != "ENDED" }
-                        .map { it.block.activityId }.toSet(),
+                        .map { it.block.activityId }.toSet() + setOfNotNull(liveState.showing),
                     liveSlot = { id ->
                         LivePillToggle(id, liveState, { activity, on ->
                             liveEvent?.pin(activity, on)
@@ -350,14 +349,13 @@ fun HomeScreen(
     }
 }
 
-// 내 활동 묶음(시안 ①): `내 활동 ›` 아래에 간결 행을 서버가 정한 상태 순 그대로 둔다. 맨 위 Live 카드에 나온 활동([hiddenIds])은 빼고
-// (끄면 줄로 돌아온다), 오늘 일정이 있는 활동([liveIds])의 줄에는 로고 아래 LIVE 알약 토글([liveSlot])을 붙인다. 모두 카드로 올라가
-// 줄이 하나도 안 남으면 묶음 전체를 접는다. 로그아웃 상태도 빈 표시만 둔다(로그인 안내는 맞춤 대기열 카드가 맡는다)
+// 내 활동 묶음(시안 ①): `내 활동 ›` 아래에 간결 행을 서버가 정한 상태 순 그대로 둔다. 맨 위 Live 카드에 나온 활동도 줄에 그대로 남고,
+// 오늘 일정이 있는 활동([liveIds])의 줄에는 로고 아래 LIVE 알약 토글([liveSlot])을 붙인다. 로그아웃 상태도 빈 표시만 둔다
+// (로그인 안내는 맞춤 대기열 카드가 맡는다)
 private fun LazyListScope.mineSection(
     signedIn: Boolean,
     state: MyActivitiesState,
     now: State<Instant>,
-    hiddenIds: Set<String>,
     liveIds: Set<String>,
     liveSlot: @Composable (String) -> Unit,
     itemMotion: LazyItemScope.() -> Modifier,
@@ -366,11 +364,6 @@ private fun LazyListScope.mineSection(
     onRetry: () -> Unit,
     onAnswer: (StageQuestion, Boolean) -> Unit,
 ) {
-    if (signedIn && state.phase == ActivityFeedState.Phase.Loaded &&
-        state.items.isNotEmpty() && state.items.all { it.activityId in hiddenIds }
-    ) {
-        return
-    }
     // 로그인했을 때만 `내 활동 ›`이 참여 이력으로 간다(로그아웃 상태는 갈 곳이 없다)
     item(key = "m-title") {
         FeedSectionTitle(
@@ -389,7 +382,7 @@ private fun LazyListScope.mineSection(
     }
     when (state.phase) {
         ActivityFeedState.Phase.Loaded -> {
-            val rows = state.items.filter { it.activityId !in hiddenIds }
+            val rows = state.items
             if (rows.isEmpty()) {
                 item(key = "m-empty") {
                     FeedEmptyLine(
