@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -64,7 +64,6 @@ import io.wid.dearby.shared.lib.weekdayText
 import io.wid.dearby.shared.ui.DearbyBadge
 import io.wid.dearby.shared.ui.DearbyBadgeKind
 import io.wid.dearby.shared.ui.DearbyCard
-import io.wid.dearby.shared.ui.DearbyLiveIcon
 import io.wid.dearby.shared.ui.DearbyLivePill
 import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbyMintButton
@@ -170,9 +169,9 @@ private fun TodayCardView(
         time?.let { "오늘 $it" },
         place?.let { "장소 $it" },
     ).joinToString(", ")
-    // 카드 전체가 아니라 윗부분(종류 · 썸네일 · 이름 · 시각 · 장소)만 그 활동의 내 일정으로 가는 버튼이다. 고르기와 썸네일 아래 Live 아이콘
-    // 단추는 따로 눌린다(안쪽 clickable이 누름을 먼저 받는다). 화면 읽기는 윗부분을 [spoken] 한 덩어리로 읽고 Live 단추는 따로 읽는다:
-    // 윗부분의 글 · 그림은 의미를 지우고(clearAndSetSemantics) Live 단추만 자기 의미를 가진 채 남긴다
+    // 카드 전체가 아니라 윗부분(종류 · 썸네일 · 이름 · 시각 · 장소)만 그 활동의 내 일정으로 가는 버튼이다. 고르기와 로고 아래 LIVE 알약
+    // 토글은 따로 눌린다(안쪽 clickable이 누름을 먼저 받는다). 화면 읽기는 윗부분을 [spoken] 한 덩어리로 읽고 LIVE 토글은 따로 읽는다:
+    // 윗부분의 글 · 그림은 의미를 지우고(clearAndSetSemantics) LIVE 토글만 자기 의미를 가진 채 남긴다
     var explainingOff by remember { mutableStateOf(false) }
     val liveSlot: (@Composable () -> Unit)? = if (!block.cancelled && card.state != "ENDED") {
         { LiveButton(block.activityId, live, onPin) { explainingOff = true } }
@@ -193,7 +192,7 @@ private fun TodayCardView(
                     .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp)
                     .semantics { contentDescription = spoken },
             ) {
-                CardBody(summary?.program, name, live = card.live, liveSlot = liveSlot) {
+                CardBody(summary?.program, name, liveSlot = liveSlot) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         val trailing: @Composable () -> Unit = {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -312,10 +311,10 @@ private fun NowLine(label: Int, entry: TimetableEntry, current: Boolean, onChoos
 }
 
 /**
- * 썸네일 바로 아래의 Live 아이콘 단추(계약 "잠금 화면의 진행 중 표시", 2026-11-23 사용자 결정 "프로그램 로고 아래에 Live 로띠 아이콘 버튼").
- * 썸네일 폭 64 × 48dp 전체가 눌리고 그림은 24dp [DearbyLiveIcon](직접 만든 Lottie)이다.
- * - 꺼짐: 멈춘 아이콘(보조 글자색). 누르면 30분 전 규칙과 상관없이 그 활동을 바로 띄우고 아이콘이 강조색으로 움직인다(동작 줄이기면 정지). 다시 누르면 내린다
- * - 시스템 알림이 꺼져 있거나 알림 설정의 "행사 진행 중 표시"가 꺼져 있으면 아이콘을 흐리게 두고, 누르면 켜는 방법과 `설정 열기`를 대화상자로 알린다([onExplainOff])
+ * 로고 아래의 `LIVE` 알약 토글(계약 "잠금 화면의 진행 중 표시", 2026-11-23 사용자 결정 "Live 비활성화 상태랑 활성화 상태만"):
+ * 알약([DearbyLivePill]) 자체가 단추다. 알약 크기는 그대로 두고 누르는 영역만 48dp 이상으로 넓힌다.
+ * - 꺼짐(비활성): 면 없이 선 + 보조 글자색인 알약. 누르면 30분 전 규칙과 상관없이 그 활동을 바로 띄우고 켜진 모양(청록으로 채운 알약)이 된다. 다시 누르면 내린다
+ * - 시스템 알림이 꺼져 있거나 알림 설정의 "행사 진행 중 표시"가 꺼져 있으면 꺼진 모양으로 두고, 누르면 켜는 방법과 `설정 열기`를 대화상자로 알린다([onExplainOff])
  * - 화면 읽기: 이름 "잠금 화면에 띄우기" · "그만 띄우기", 켜짐은 selected, 꺼진 설정이면 상태 설명
  */
 @Composable
@@ -332,7 +331,7 @@ private fun LiveButton(
     )
     val offState = stringResource(R.string.home_today_pin_off_state)
     Box(
-        Modifier.size(width = 64.dp, height = 48.dp)
+        Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(MaterialTheme.shapes.small)
             .clickable(role = Role.Button) {
                 if (available) onPin(activityId, !showing) else onExplainOff()
@@ -344,11 +343,11 @@ private fun LiveButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        DearbyLiveIcon(on = showing, modifier = Modifier.alpha(if (available) 1f else 0.38f))
+        DearbyLivePill(on = showing)
     }
 }
 
-/** 잠금 화면 표시가 꺼져 있을 때 Live 아이콘을 누르면 뜨는 안내: 무엇을 켜야 하는지와 `설정 열기` · `닫기` */
+/** 잠금 화면 표시가 꺼져 있을 때 LIVE 알약을 누르면 뜨는 안내: 무엇을 켜야 하는지와 `설정 열기` · `닫기` */
 @Composable
 private fun LiveOffDialog(live: LiveEventState, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -394,14 +393,13 @@ private fun CardSurface(content: @Composable () -> Unit) {
 }
 
 /**
- * 두 열: 왼쪽 64 폭(종류 11/600, 64 썸네일, 바로 아래 [liveSlot](Live 아이콘 단추), [live]면 LIVE 알약), 오른쪽 글 열([text]).
+ * 두 열: 왼쪽 64 폭(종류 11/600, 64 썸네일, 상태 글리프 줄은 이 카드에 없음, 그 아래 [liveSlot](LIVE 알약 토글)), 오른쪽 글 열([text]).
  * [liveSlot] 말고는 화면 읽기 의미를 지운다(카드가 한 덩어리로 읽는다)
  */
 @Composable
 private fun CardBody(
     program: Program?,
     name: String,
-    live: Boolean = false,
     liveSlot: (@Composable () -> Unit)? = null,
     text: @Composable () -> Unit,
 ) {
@@ -423,18 +421,15 @@ private fun CardBody(
                     modifier = Modifier.clearAndSetSemantics { },
                 )
             }
-            // 썸네일과 Live 단추는 붙여 둔다(단추의 누르는 영역이 썸네일과 겹치지 않게 바로 아래에서 시작)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.clearAndSetSemantics { }) {
-                    if (program != null) {
-                        ProgramCoverThumbnail(program, 64.dp)
-                    } else {
-                        LogoTile(emptyList(), null, name.take(1), 64.dp)
-                    }
+            Box(Modifier.clearAndSetSemantics { }) {
+                if (program != null) {
+                    ProgramCoverThumbnail(program, 64.dp)
+                } else {
+                    LogoTile(emptyList(), null, name.take(1), 64.dp)
                 }
-                liveSlot?.invoke()
             }
-            if (live) DearbyLivePill(Modifier.clearAndSetSemantics { })
+            // LIVE 알약 토글(누르는 영역 48dp 안에 알약이 가운데에 앉는다). 끝난 카드 · 취소된 칸에는 없다
+            liveSlot?.invoke()
         }
         Column(Modifier.weight(1f).clearAndSetSemantics { }) { text() }
     }
