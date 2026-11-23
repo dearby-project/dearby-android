@@ -786,9 +786,11 @@
     <string name="organization_nearby_all">주변 활동 모두 보기</string>
     <string name="organization_nearby_sub">이 조직에서 %1$dkm 안, 가까운 순</string>
     <string name="discover_upcoming">곧 모집해요</string>
+    <string name="discover_all">전체</string>
+    <string name="discover_all_empty">아직 공개된 활동이 없어요</string>
     <string name="discover_field_title">%1$s 활동</string>
     <string name="discover_field_sub">모집 중, 모집 예정, 지난 시리즈 순</string>
-    <string name="discover_field_empty">이 분야에는 모집 중이거나 모집 예정인 활동이 없어요</string>
+    <string name="discover_field_empty">이 분야에는 보여 줄 활동이 없어요</string>
     <string name="discover_organizations">조직</string>
     <string name="discover_activity_count">활동 %1$d개</string>
     <string name="discover_empty">아직 모집 중이거나 모집 예정인 활동이 없어요</string>

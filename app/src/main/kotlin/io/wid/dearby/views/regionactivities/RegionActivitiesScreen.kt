@@ -306,8 +306,8 @@ private fun FilterChips(
     onNearby: () -> Unit,
     onChoose: (RegionFilter) -> Unit,
 ) {
-    val provinces = regions?.items.orEmpty().filter { it.activityCount > 0 }
-        .sortedByDescending { it.activityCount }
+    val provinces = regions?.items.orEmpty().filter { it.programCount > 0 }
+        .sortedByDescending { it.programCount }
     val selectedProvince = (filter as? RegionFilter.Province)?.province
     LazyRow(
         contentPadding = PaddingValues(horizontal = DearbySpacing.gutter),
@@ -345,7 +345,7 @@ private fun CityChips(
     onChoose: (RegionFilter) -> Unit,
 ) {
     val cities = regions?.items.orEmpty().firstOrNull { it.code == filter.province }
-        ?.cities.orEmpty().filter { it.activityCount > 0 }
+        ?.cities.orEmpty().filter { it.programCount > 0 }
     if (cities.isEmpty()) return
     LazyRow(
         contentPadding = PaddingValues(horizontal = DearbySpacing.gutter),

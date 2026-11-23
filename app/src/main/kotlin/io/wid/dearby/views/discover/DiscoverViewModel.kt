@@ -46,10 +46,12 @@ data class DiscoverSearch(
 }
 
 data class DiscoverUiState(
-    /** 모집 중이거나 모집 예정인 활동이 있는 분야(프로그램이 많은 순) */
+    /** 발견 목록이 비지 않는 분야(서버 순서) */
     val fields: List<Field> = emptyList(),
     /** 고른 분야. 고른 동안에는 "곧 모집해요" 자리에 그 분야의 활동이 오고 조직도 그 분야 것만 남는다 */
     val field: Field? = null,
+    /** "전체" 칩을 골랐다: 분야와 관계없이 모든 공개 시리즈(모집 중 → 모집 예정 → 지난 시리즈). [field]와 함께 고르지 않는다 */
+    val allFields: Boolean = false,
     val organizations: List<Organization> = emptyList(),
     /** "지역으로 찾기"의 시 · 도 칩(활동이 많은 순). 받지 못했으면 비어 "내 주변" · "온라인"만 남는다 */
     val regions: List<Region> = emptyList(),
@@ -133,14 +135,26 @@ class DiscoverViewModel(
     /** 분야 칩을 눌렀다. 고른 칩을 다시 누르면 푼다 */
     fun selectField(field: Field) {
         val next = field.takeIf { it.id != _ui.value.field?.id }
-        _ui.update { it.copy(field = next) }
+        _ui.update { it.copy(field = next, allFields = false) }
+        showFeed(next?.id, active = next != null)
+    }
+
+    /** "전체" 칩을 눌렀다. 고른 칩을 다시 누르면 푼다(처음 상태로) */
+    fun selectAll() {
+        val next = !_ui.value.allFields
+        _ui.update { it.copy(field = null, allFields = next) }
+        showFeed(null, active = next)
+    }
+
+    // 분야(없으면 전체)의 목록을 새로 만든다. [active]가 false면 처음 상태(곧 모집해요)로 돌아간다
+    private fun showFeed(fieldId: String?, active: Boolean) {
         fieldJob?.cancel()
         fieldStore = null
         _fieldFeed.value = ActivityFeedState()
-        if (next != null) {
+        if (active) {
             val store = ActivityFeedStore(
                 { cursor, size ->
-                    discover.activities(fieldId = next.id, size = size, cursor = cursor)
+                    discover.activities(fieldId = fieldId, size = size, cursor = cursor)
                 },
                 status = null,
                 scope = viewModelScope,
@@ -225,8 +239,8 @@ class DiscoverViewModel(
     private fun loadRegions() {
         viewModelScope.launch {
             quietly { regionApi.regions() }?.let { list ->
-                val regions = list.items.filter { it.activityCount > 0 }
-                    .sortedByDescending { it.activityCount }
+                val regions = list.items.filter { it.programCount > 0 }
+                    .sortedByDescending { it.programCount }
                 _ui.update { it.copy(regions = regions) }
             }
         }

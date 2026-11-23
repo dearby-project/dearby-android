@@ -400,9 +400,17 @@ data class DiscoverPage(
     val totalCount: Int = 0,
 )
 
-/** 분야(`GET /v1/fields`). [programCount]는 모집 중이거나 모집 예정인 활동이 있는 공개 프로그램 수다 */
+/**
+ * 분야(`GET /v1/fields?recruiting=true`): 그 분야로 거른 발견 목록이 비지 않는 분야만 온다(지난 시리즈만 있는 분야 포함).
+ * [programCount]는 그 목록의 줄 수(지난 시리즈 포함), [recruitingProgramCount]는 그 가운데 모집 중 · 예정인 수다(서버가 안 주면 null)
+ */
 @Serializable
-data class Field(val id: String, val name: String, val programCount: Int = 0)
+data class Field(
+    val id: String,
+    val name: String,
+    val programCount: Int = 0,
+    val recruitingProgramCount: Int? = null,
+)
 
 @Serializable
 data class FieldList(val items: List<Field> = emptyList())
