@@ -17,6 +17,8 @@ browser = "1.10.0"
 coil = "3.6.3"
 camerax = "1.6.2"
 zxing = "3.5.4"
+# 장소 지도(키 없는 OSM 타일). Google Maps SDK는 API 키가 필요해 쓰지 않는다(README "장소 지도")
+osmdroid = "6.1.20"
 # 코어(vendor/dearby-core)의 생성된 Kotlin 코드가 JNA로 .so를 부른다
 jna = "5.17.0"
 # 푸시(FCM). google-services 플러그인은 app/google-services.json이 있을 때만 붙인다(README "푸시")
@@ -47,6 +49,7 @@ androidx-browser = { module = "androidx.browser:browser", version.ref = "browser
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+osmdroid = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroid" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }

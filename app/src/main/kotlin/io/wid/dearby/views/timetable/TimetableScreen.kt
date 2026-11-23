@@ -67,6 +67,7 @@ import io.wid.dearby.entities.activity.ActivityHoliday
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.activity.ActivityTimeline
 import io.wid.dearby.entities.activity.ScheduleChanges
+import io.wid.dearby.entities.activity.mapTarget
 import io.wid.dearby.entities.activity.ui.OccurrenceNoteLine
 import io.wid.dearby.entities.timetable.TimetableBlock
 import io.wid.dearby.entities.timetable.TimetableEntry
@@ -89,6 +90,7 @@ import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyViewOption
 import io.wid.dearby.shared.ui.DearbyViewToggle
+import io.wid.dearby.shared.ui.PlaceMapBlock
 import io.wid.dearby.shared.ui.dearbySheetOutline
 import io.wid.dearby.shared.ui.rememberNow
 import kotlinx.coroutines.launch
@@ -694,6 +696,7 @@ private fun ItemSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            item.place?.mapTarget()?.let { PlaceMapBlock(it) }
             item.audience?.let { Labeled(stringResource(R.string.timetable_audience), it) }
             item.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             if (item.speakers.isNotEmpty()) {
