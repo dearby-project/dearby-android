@@ -43,6 +43,22 @@ object PastActivityLabels {
         now.epochSecond,
     )
 
+    /** 발견 목록의 지난 시리즈 줄에 붙는 표시(2026-11-24 계약 "한 줄의 단위") */
+    const val PAST_COHORT = "지난 기수"
+
+    /** 지난 시리즈 줄의 때 글: 가장 최근 기수의 `활동 종료 …` · `모집 마감 …`. 모르면 null */
+    fun seriesWhen(activity: ActivitySummary, now: Instant): String? =
+        statusLine(activity, now)?.let { listOfNotNull(it.label, it.value).joinToString(" ") }
+
+    /** 지난 시리즈 줄을 화면 읽기로 읽는 글: 제목 → 지난 기수 → 때 → 조직 · 시리즈 → 종류 */
+    fun seriesSpoken(activity: ActivitySummary, now: Instant): String {
+        val parts = mutableListOf(activity.name, PAST_COHORT)
+        statusLine(activity, now)?.let { parts += it.spoken }
+        parts += ActivityLabels.hostLine(activity.program)
+        ProgramKind.label(activity.program.kind)?.let { parts += it }
+        return parts.joinToString(", ")
+    }
+
     /** 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 조직 · 프로그램 → 종류 */
     fun rowSpoken(activity: ActivitySummary, now: Instant): String {
         val parts = mutableListOf(activity.name)

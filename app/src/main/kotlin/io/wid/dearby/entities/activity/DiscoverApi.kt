@@ -14,8 +14,10 @@ private data class AlertState(val alerted: Boolean = false)
  */
 class DiscoverApi(private val api: ApiClient) {
     /**
-     * 발견 목록의 한 쪽: 공개 프로그램마다 한 줄이고 줄에는 대표 회차가 실린다. [status]는 모집 중(Open)이나 모집 예정(Upcoming)만,
-     * 빼면 모집 중을 마감이 가까운 순으로, 이어서 모집 예정을 시작이 가까운 순으로 준다. [fieldId]는 분야(태그 id)다
+     * 발견 목록의 한 쪽: 공개 프로그램마다 한 줄이고 줄에는 대표 회차가 실린다. [status]는 모집 중(Open) · 모집 예정(Upcoming) ·
+     * 지난 시리즈(Closed) 가운데 하나만, 빼면 모집 중을 마감이 가까운 순으로, 이어서 모집 예정을 시작이 가까운 순으로,
+     * 그 뒤에 지난 시리즈를 가장 최근 기수 순으로 준다(2026-11-24). 모집 중 · 예정만 보여야 하는 곳은 [status]를 밝혀 부른다.
+     * [fieldId]는 분야(태그 id)다
      */
     suspend fun activities(
         status: RecruitmentStatus? = null,
@@ -23,10 +25,7 @@ class DiscoverApi(private val api: ApiClient) {
         size: Int = PAGE_SIZE,
         cursor: String? = null,
     ): DiscoverPage {
-        require(
-            status == null || status == RecruitmentStatus.Open ||
-                status == RecruitmentStatus.Upcoming,
-        )
+        require(status == null || status != RecruitmentStatus.Unknown)
         require(fieldId == null || isUuid(fieldId))
         val query = buildMap {
             status?.let { put("recruitmentStatus", it.code) }
@@ -38,20 +37,33 @@ class DiscoverApi(private val api: ApiClient) {
     }
 
     /**
-     * 지역 조건([where])의 발견 목록(서버 region-field.md "목록 조건"). 모집 중 먼저, 이어서 모집 예정이고
-     * 내 주변 · 조직 주변이면 가까운 순이다(줄마다 `distanceKm`)
+     * 지역 조건([where])의 발견 목록(서버 region-field.md "목록 조건"). 모집 중 먼저, 이어서 모집 예정, 그 뒤에 지난 시리즈이고
+     * 내 주변 · 조직 주변이면 가까운 순이다(줄마다 `distanceKm`). [includePast]가 false면 지난 시리즈를 뺀다(조직 페이지의 "주변 활동"은
+     * 모집 중 · 예정만 보인다). 지난 시리즈는 늘 맨 뒤라 한 쪽에 하나라도 있으면 그 뒤로는 모두 지난 시리즈이므로 거기서 쪽 넘기기를 끝낸다
      */
     suspend fun activitiesIn(
         where: RegionQuery,
         size: Int = PAGE_SIZE,
         cursor: String? = null,
+        includePast: Boolean = true,
     ): DiscoverPage {
         val query = buildMap {
             putAll(where.toQuery())
             put("size", size.toString())
             cursor?.let { put("cursor", it) }
         }
-        return api.get("/v1/discover/activities", query = query)
+        val page = api.get<DiscoverPage>("/v1/discover/activities", query = query)
+        return if (includePast) page else page.withoutPast(firstPage = cursor == null)
+    }
+
+    private fun DiscoverPage.withoutPast(firstPage: Boolean): DiscoverPage {
+        val kept = items.filter { it.recruitmentStatus != RecruitmentStatus.Closed }
+        if (kept.size == items.size) return this
+        return copy(
+            items = kept,
+            nextCursor = null,
+            totalCount = if (firstPage) kept.size else totalCount,
+        )
     }
 
     /** 모집 중이거나 모집 예정인 활동이 있는 분야. 프로그램이 많은 순이다 */

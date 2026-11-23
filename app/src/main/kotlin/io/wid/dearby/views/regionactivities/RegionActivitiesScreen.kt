@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -49,6 +50,7 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.region.RegionFilter
 import io.wid.dearby.entities.region.RegionList
 import io.wid.dearby.entities.region.RegionQuery
+import io.wid.dearby.features.follow.SeriesFollowRow
 import io.wid.dearby.shared.lib.ApproxLocation
 import io.wid.dearby.shared.lib.openAppSettings
 import io.wid.dearby.shared.lib.seoulToday
@@ -56,6 +58,7 @@ import io.wid.dearby.shared.ui.DearbyChip
 import io.wid.dearby.shared.ui.DearbyEmptyState
 import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbyScreenTitle
+import io.wid.dearby.shared.ui.DearbySnackbarHost
 import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.FeedSectionTitle
@@ -78,6 +81,18 @@ fun RegionActivitiesScreen(
 ) {
     val ui by model.ui.collectAsState()
     val feed by model.feed.collectAsState()
+    val followedSeries by model.followedSeries.collectAsState()
+    val seriesBusy by model.seriesBusy.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    val notice by model.notice.collectAsState()
+    val noticeText = notice?.let { stringResource(it) }
+    LaunchedEffect(noticeText) {
+        if (noticeText != null) {
+            model.noticeShown()
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(noticeText)
+        }
+    }
     val context = LocalContext.current
     val now = rememberNow()
     val today by remember { derivedStateOf { seoulToday(now.value) } }
@@ -131,6 +146,7 @@ fun RegionActivitiesScreen(
                 },
             )
         },
+        snackbarHost = { DearbySnackbarHost(snackbar) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         PullToRefreshBox(
@@ -266,6 +282,15 @@ fun RegionActivitiesScreen(
                             )
                         },
                         dayHeaders = false,
+                        pastSeries = true,
+                        below = { activity ->
+                            SeriesFollowRow(
+                                activity = activity,
+                                followed = activity.program.id in followedSeries,
+                                busy = activity.program.id in seriesBusy,
+                                onToggle = { model.toggleSeriesFollow(activity) },
+                            )
+                        },
                     )
                 }
             }

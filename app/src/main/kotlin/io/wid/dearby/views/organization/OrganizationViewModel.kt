@@ -131,6 +131,7 @@ class OrganizationViewModel(
             discover.activitiesIn(
                 RegionQuery(RegionFilter.Organization(organizationId)),
                 size = DiscoverApi.PREVIEW_SIZE,
+                includePast = false,
             ).takeIf { it.items.isNotEmpty() }
         } catch (e: CancellationException) {
             throw e
