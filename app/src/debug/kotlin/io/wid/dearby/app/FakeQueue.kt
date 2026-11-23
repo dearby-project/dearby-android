@@ -14,13 +14,24 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * 가짜 모드의 맞춤 대기열(서버 recommendation.md의 모양을 흉내 낸다). 후보 열두 개에서 열 개를 먼저 주고,
- * 신호(찜 · `DISMISS` · `HIDE_PROGRAM` · 본 것으로 세는 반응)를 이 실행 동안 기억하고, 다음 묶음은 새 후보를 먼저,
- * 떨어지면 이미 본 활동을 다시 `seen: false`로 뒤에 붙인다. 받은 신호는 logcat 태그 `FakeQueue`에 찍는다.
+ * 가짜 모드의 맞춤 대기열(서버 recommendation.md의 모양을 흉내 낸다). 카드 하나가 시리즈 하나다(2026-11-23): 시리즈 열두 개에서
+ * 여섯 개를 먼저 주고, `activityCount`는 1 · 2 · 3이 섞이고 대표 활동 이름은 `시리즈명 n기` 꼴이다(6번은 시리즈 이름으로 시작하지 않고,
+ * 9번은 시리즈 이름과 같다). 신호(찜 · `DISMISS` · `HIDE_PROGRAM` · `INELIGIBLE` · 본 것으로 세는 반응)를 이 실행 동안 기억한다.
+ * `DISMISS` · `HIDE_PROGRAM`은 시리즈 전체를 빼고, `INELIGIBLE`은 대표만 빼서 다른 후보가 있으면 다음 대표(`activityCount` 하나 줄어듦)로 남는다.
+ * 다음 묶음은 새 시리즈를 먼저, 떨어지면 이미 본 시리즈를 다시 `seen: false`로 뒤에 붙인다. 받은 신호는 logcat 태그 `FakeQueue`에 찍는다.
  * scenario: `queueempty`(오늘 고른 활동 없음) · `queuefail`(대기열이 500) · `queueend`(다음 묶음이 새로 넣는 것이 없다)
  */
 internal class FakeQueue(private val scenario: String?) {
-    private class Entry(val n: Int, var seen: Boolean = false, var bookmarked: Boolean = false)
+    // n은 시리즈(1~12), shift는 자격 안 됨으로 대표가 다음 활동으로 넘어간 횟수. 대표 활동 번호는 n + 100 * shift다
+    private class Entry(
+        val n: Int,
+        var seen: Boolean = false,
+        var bookmarked: Boolean = false,
+        var shift: Int = 0,
+    ) {
+        val activityNo get() = n + 100 * shift
+        val activityCount get() = 1 + (n - 1) % 3 - shift
+    }
 
     // 모집 상태(2026-11-23 모든 공개 활동): 활동 n을 3으로 나눈 나머지가 1이면 모집 중, 2면 모집 예정, 0이면 모집 마감(6의 배수는 활동 기간까지 끝남)
     private fun statusOf(n: Int) = when (n % 3) {
@@ -45,20 +56,14 @@ internal class FakeQueue(private val scenario: String?) {
     )
     private val fieldNames = listOf("클라우드", "백엔드", "데이터·AI", "디자인")
 
-    // 활동 n의 프로그램: 1·2와 7·8은 같은 시리즈(시리즈 숨기기 확인용)
-    private fun programOf(n: Int) = when (n) {
-        2 -> 1
-        8 -> 7
-        else -> n
-    }
-
     private fun uuid(prefix: String, n: Int) = "%s000000-0000-4000-8000-%012d".format(prefix, n)
 
     private fun fieldId(i: Int) = "f1e10000-0000-4000-8000-%012d".format(i + 1)
 
     private fun itemJson(e: Entry): String {
         val n = e.n
-        val program = programOf(n)
+        val program = n
+        val activityNo = e.activityNo
         val kind = kinds[(program - 1) % kinds.size]
         val fields = listOf((n - 1) % 4, n % 4)
         val fieldJson = fields.joinToString(",") {
@@ -72,7 +77,7 @@ internal class FakeQueue(private val scenario: String?) {
                 """"organization":{"id":"08580000-0000-4000-8000-000000000001",""" +
                 """"name":"디어바이","initial":"디","ancestors":[]},""" +
                 """"tags":[{"id":"${fieldId(fields[0])}","name":"${fieldNames[fields[0]]}"}],""" +
-                """"activityCounts":{"open":1,"upcoming":1,"closed":2}}"""
+                """"activityCounts":{"open":1,"upcoming":1,"closed":${e.activityCount}}}"""
         val status = statusOf(n)
         val to = when (status) {
             "OPEN" -> today.plusDays((n + 2).toLong())
@@ -83,11 +88,18 @@ internal class FakeQueue(private val scenario: String?) {
         val ended = status == "CLOSED" && n % 6 == 0
         val periodFrom = if (ended) today.minusDays(40) else today.plusDays(30)
         val periodTo = if (ended) today.minusDays(10) else today.plusDays(60)
+        // 대표 활동 이름: 보통 `시리즈명 n기`, 6번은 시리즈 이름으로 시작하지 않고 9번은 시리즈 이름과 같다
+        val seriesName = names[n - 1]
+        val activityName = when (n) {
+            6 -> "2026 $seriesName"
+            9 -> seriesName
+            else -> "$seriesName ${12 + n % 4 - e.shift}기"
+        }
         val activity =
             """{"id":"${uuid(
                 "9a",
-                n,
-            )}","programId":"${uuid("9b", program)}","name":"${names[n - 1]} ${n}기",""" +
+                activityNo,
+            )}","programId":"${uuid("9b", program)}","name":"$activityName",""" +
                 """"recruitment":{"from":{"date":"$from"},"to":{"date":"$to"}},""" +
                 """"period":{"from":{"date":"$periodFrom"},"to":{"date":"$periodTo"}},""" +
                 """"place":{"name":"코엑스","short":"서울 강남"},"trackGroups":[],""" +
@@ -108,7 +120,9 @@ internal class FakeQueue(private val scenario: String?) {
         return """{"activity":$activity,"program":$programJson,"fields":[$fieldJson],""" +
             """"reasons":[$reasons],""" +
             """"bookmarked":${e.bookmarked},"liked":${e.bookmarked},"seen":${e.seen},""" +
-            """"recruitmentAlert":${n in alerted},"programFollowed":${program in followed}}"""
+            """"recruitmentAlert":${activityNo in alerted},""" +
+            """"programFollowed":${program in followed},""" +
+            """"activityCount":${e.activityCount}}"""
     }
 
     private fun programLabel(kind: String) = when (kind) {
@@ -145,7 +159,9 @@ internal class FakeQueue(private val scenario: String?) {
             // 새 후보가 떨어지면 이미 본 활동을 다시 넣는다(같은 활동은 마지막 자리 하나만)
             val again = live().filter { it.seen }.take(SIZE)
             again.forEach { list.remove(it) }
-            again.forEach { list.add(Entry(it.n, seen = false, bookmarked = it.bookmarked)) }
+            again.forEach {
+                list.add(Entry(it.n, seen = false, bookmarked = it.bookmarked, shift = it.shift))
+            }
         }
     }
 
@@ -154,14 +170,20 @@ internal class FakeQueue(private val scenario: String?) {
         val id = json["activityId"]?.jsonPrimitive?.content ?: return
         val kind = json["kind"]?.jsonPrimitive?.content ?: return
         Log.d("FakeQueue", "signal $kind $id tag=${json["tagId"]?.jsonPrimitive?.content}")
-        val n = id.takeLast(12).toInt()
+        val n = id.takeLast(12).toInt() % 100
         when (kind) {
-            "DISMISS", "INELIGIBLE" -> {
+            // 관심 없어요(2026-11-23부터)와 시리즈 숨기기는 그 시리즈 전체를 뺀다
+            "DISMISS", "HIDE_PROGRAM" -> {
                 removed += n
                 current().filter { it.n == n }.forEach { it.bookmarked = false }
             }
 
-            "HIDE_PROGRAM" -> removed += (1..names.size).filter { programOf(it) == programOf(n) }
+            // 자격 안 됨은 대표만 뺀다: 다른 후보가 있으면 다음 대표로 카드가 남는다
+            "INELIGIBLE" -> current().filter { it.n == n }.forEach {
+                it.shift++
+                it.bookmarked = false
+                if (it.activityCount < 1) removed += n else it.seen = true
+            }
 
             "OPEN_DETAIL" -> Unit
 
@@ -186,7 +208,7 @@ internal class FakeQueue(private val scenario: String?) {
 
             // 찜하기 · 찜 취소(PUT · DELETE /v1/bookmarks/{activityId}): 이 실행 동안 기억한다
             path.startsWith("/v1/bookmarks/") -> {
-                val n = path.substringAfterLast('/').takeLast(12).toInt()
+                val n = path.substringAfterLast('/').takeLast(12).toInt() % 100
                 Log.d("FakeQueue", "bookmark ${request.method} $n")
                 current().filter { it.n == n }.forEach {
                     it.bookmarked = request.method == "PUT"
@@ -197,6 +219,7 @@ internal class FakeQueue(private val scenario: String?) {
 
             // 열리면 알림 · 시리즈 팔로우(PUT · DELETE): 이 실행 동안 기억한다
             path.startsWith("/v1/recruitment-alerts/") -> {
+                // 열리면 알림은 대표 활동 번호(n + 100 * shift) 기준으로 기억한다
                 val n = path.substringAfterLast('/').takeLast(12).toInt()
                 Log.d("FakeQueue", "alert ${request.method} $n")
                 if (request.method == "PUT") alerted += n else alerted -= n

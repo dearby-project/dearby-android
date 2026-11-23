@@ -523,6 +523,7 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                             onOpenActivity = { id ->
                                 navController.open(ActivityDetailRoute(id), entry)
                             },
+                            onOpenProgram = { id -> navController.open(ProgramRoute(id), entry) },
                             onClose = { navController.back(entry) },
                         )
                     }

@@ -90,7 +90,6 @@ import io.wid.dearby.shared.ui.rememberReduceMotion
 import io.wid.dearby.widgets.matchqueue.QueueEnd
 import io.wid.dearby.widgets.matchqueue.QueueIntro
 import io.wid.dearby.widgets.matchqueue.QueueProgramCard
-import io.wid.dearby.widgets.matchqueue.QueueProgramSheet
 import kotlinx.coroutines.launch
 
 private const val CARD_RATIO = 9f / 16f
@@ -100,16 +99,17 @@ private val ReasonRow = 36.dp
 private val DeadlineReason = Regex("""\d{1,2}월 \d{1,2}일 (마감|모집 시작)""")
 
 /**
- * 맞춤 대기열 전체 화면(시안 ㉒-0 → ㉒ → ㉒-b, 서버 대기열). 홈 · 발견의 카드를 누르면 열리고 탭 막대가 숨는다.
+ * 맞춤 대기열 전체 화면(시안 ㉒-0 → ㉒ → ㉒-b, 서버 대기열. 카드 하나가 시리즈 하나다). 홈 · 발견의 카드를 누르면 열리고 탭 막대가 숨는다.
  * 진입 화면은 오늘 아직 아무 반응이 없고 이번에 처음 들어올 때만이고, 아니면 반응하지 않은 첫 카드부터 연다(없으면 끝 화면).
  * 카드는 세로 9:16이고 위아래로 한 장씩 넘긴다(자동으로 넘어가지 않는다). 위에 닫기 · "3 / 7" · ⋯, 아래에 행동 줄(관심 없음 · 건너뛰기 · 관심 있어요),
- * 마지막 카드 아래 한 장이 끝 화면(더 받기 · 홈으로)이다. 관심 없음 · 자격 · 숨기기는 카드가 위로 날아간 뒤(동작 줄이기면 바로) 묶음에서 빠진다.
- * 카드를 한 번 누르거나 ⓘ를 누르면 프로그램 시트가 열린다
+ * 마지막 카드 아래 한 장이 끝 화면(더 받기 · 홈으로)이다. 관심 없음(그 시리즈 전체) · 자격은 카드가 위로 날아간 뒤(동작 줄이기면 바로) 묶음에서 빠진다.
+ * 카드를 한 번 누르거나 ⓘ를 누르면 그 시리즈 화면이 열린다
  */
 @Composable
 fun MatchQueueScreen(
     store: MatchQueueStore,
     onOpenActivity: (String) -> Unit,
+    onOpenProgram: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -128,7 +128,7 @@ fun MatchQueueScreen(
 
         // 묶음을 새로 받으면 반응하지 않은 첫 카드에서 다시 연다
         state.load == QueueLoad.Loaded -> key(state.generation) {
-            QueueBody(state, store, onOpenActivity, onClose, modifier)
+            QueueBody(state, store, onOpenActivity, onOpenProgram, onClose, modifier)
         }
 
         else -> Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -160,6 +160,7 @@ private fun QueueBody(
     state: MatchQueueState,
     store: MatchQueueStore,
     onOpenActivity: (String) -> Unit,
+    onOpenProgram: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier,
 ) {
@@ -172,7 +173,6 @@ private fun QueueBody(
     // 위로 날아가는 중인 카드와 그 반응. 처리 중에는 입력을 막는다(연타로 반응이 겹치지 않게)
     var leavingId by remember { mutableStateOf<String?>(null) }
     var leavingSignal by remember { mutableStateOf<QueueSignal?>(null) }
-    var sheetFor by remember { mutableStateOf<String?>(null) }
     // 다른 반응으로 떠나는 카드는 넘김 신호(끝까지 봄 · 일찍 넘김)를 더 남기지 않는다
     val quiet = remember { mutableSetOf<String>() }
     // 단계가 바뀌면 TalkBack 초점을 첫 요소(닫기)로 옮긴다
@@ -248,15 +248,13 @@ private fun QueueBody(
         go(1)
     }
 
-    fun openSheet() {
+    // 카드 · ⓘ는 시리즈 화면(program.id)을 연다. 반응 신호는 대표 활동 id로 남긴다
+    fun openProgram() {
         val item = current ?: return
         store.react(item.id, QueueSignal.OPEN_DETAIL)
-        sheetFor = item.id
+        onOpenProgram(item.program.id)
     }
 
-    items.firstOrNull { it.id == sheetFor }?.let {
-        QueueProgramSheet(it, onOpenActivity = onOpenActivity, onDismiss = { sheetFor = null })
-    }
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize()) {
             TopRow(
@@ -269,7 +267,6 @@ private fun QueueBody(
                 onDismiss = { leave(QueueSignal.DISMISS) },
                 onIneligible = { leave(QueueSignal.INELIGIBLE) },
                 onLessField = ::lessField,
-                onHide = { leave(QueueSignal.HIDE_PROGRAM) },
             )
             VerticalPager(
                 state = pager,
@@ -297,7 +294,7 @@ private fun QueueBody(
                         onLike = { like(toggle = false) },
                         onSkip = { go(1) },
                         onDismiss = { leave(QueueSignal.DISMISS) },
-                        onOpen = ::openSheet,
+                        onOpen = ::openProgram,
                         onLeft = ::finishLeave,
                     )
                 }
@@ -412,7 +409,6 @@ private fun TopRow(
     onDismiss: () -> Unit,
     onIneligible: () -> Unit,
     onLessField: (QueueField) -> Unit,
-    onHide: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val spoken = stringResource(R.string.queue_position_spoken, total, position)
@@ -446,7 +442,17 @@ private fun TopRow(
             }
             DearbyDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.queue_menu_dismiss)) },
+                    text = {
+                        // 관심 없어요는 그 시리즈를 다시 보여 주지 않는다(시리즈 숨기기와 같은 결과라 숨기기 항목은 따로 두지 않는다)
+                        Column {
+                            Text(stringResource(R.string.queue_menu_dismiss))
+                            Text(
+                                stringResource(R.string.queue_menu_dismiss_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
                     onClick = {
                         menu = false
                         onDismiss()
@@ -468,13 +474,6 @@ private fun TopRow(
                         },
                     )
                 }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.queue_menu_hide)) },
-                    onClick = {
-                        menu = false
-                        onHide()
-                    },
-                )
             }
         }
     }
