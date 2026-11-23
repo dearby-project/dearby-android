@@ -25,7 +25,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 /**
- * 홈 "오늘" 카드의 "잠금 화면에 띄우기" 단추가 보는 상태. [enabled]는 알림 설정의 "행사 진행 중 표시", [permitted]는 시스템 알림,
+ * 홈 "오늘" 카드의 작은 "Live" 단추가 보는 상태. [enabled]는 알림 설정의 "행사 진행 중 표시", [permitted]는 시스템 알림,
  * [showing]은 지금 알림으로 띄우고 있는 활동 id(없으면 null)다
  */
 data class LiveEventState(
@@ -63,7 +63,7 @@ class LiveEventNotifier(context: Context) {
     private var pins: LivePins = readPins()
 
     /**
-     * 홈 "오늘" 카드의 "잠금 화면에 띄우기"([on]) · "그만 띄우기". 띄우기는 1시간 전 규칙과 상관없이 그 활동을 바로 띄우고(그날 한정),
+     * 홈 "오늘" 카드의 "Live" 단추를 켜기([on]) · 끄기(그만 띄우기). 띄우기는 1시간 전 규칙과 상관없이 그 활동을 바로 띄우고(그날 한정),
      * 그만 띄우기는 내려서 그날은 저절로 다시 띄우지 않는다. 기기에 기억하고 그날이 지나면 잊는다
      */
     fun pin(activityId: String, on: Boolean) {

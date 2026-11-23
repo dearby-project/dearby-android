@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.ViewTimeline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -287,7 +289,8 @@ private fun NowLine(label: Int, entry: TimetableEntry, current: Boolean, onChoos
     }
 }
 
-// 잠금 화면에 띄우기(계약 "잠금 화면의 진행 중 표시"): 1시간 전 규칙과 상관없이 바로 띄우고 다시 누르면 내린다.
+// 작은 `Live` 토글 단추(계약 "잠금 화면의 진행 중 표시"): 1시간 전 규칙과 상관없이 누르면 바로 띄우고 켜진 모양이 되며, 다시 누르면 내린다.
+// 꺼짐은 바탕색 캡슐 + 방송 아이콘, 켜짐은 민트 캡슐 + 점(`DearbyMintButton`의 mint 켜고 끄기). 화면 읽기 이름은 "잠금 화면에 띄우기" · "그만 띄우기"이고 켜짐은 selected로 알린다.
 // 시스템 알림이 꺼져 있거나 알림 설정의 "행사 진행 중 표시"가 꺼져 있으면 단추 대신 안내와 설정 열기
 @Composable
 private fun PinRow(
@@ -304,11 +307,29 @@ private fun PinRow(
     ) {
         if (live.permitted && live.enabled) {
             Spacer(Modifier.weight(1f))
-            DearbyMintButton(onClick = { onPin(activityId, !showing) }) {
+            val description = stringResource(
+                if (showing) R.string.home_today_unpin else R.string.home_today_pin,
+            )
+            DearbyMintButton(
+                onClick = { onPin(activityId, !showing) },
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = description
+                    selected = showing
+                },
+                mint = showing,
+            ) {
+                if (showing) {
+                    Box(
+                        Modifier.size(8.dp)
+                            .background(MaterialTheme.colorScheme.onPrimaryContainer, CircleShape),
+                    )
+                } else {
+                    Icon(Icons.Outlined.Sensors, contentDescription = null, Modifier.size(16.dp))
+                }
+                Spacer(Modifier.width(5.dp))
                 Text(
-                    stringResource(
-                        if (showing) R.string.home_today_unpin else R.string.home_today_pin,
-                    ),
+                    stringResource(R.string.home_today_live_button),
+                    modifier = Modifier.clearAndSetSemantics { },
                 )
             }
         } else {
