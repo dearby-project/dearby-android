@@ -1,6 +1,7 @@
 package io.wid.dearby.views.home
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -67,6 +69,7 @@ import io.wid.dearby.shared.ui.DearbySpacing
 import io.wid.dearby.shared.ui.DearbyTopBarHeight
 import io.wid.dearby.shared.ui.LocalTabBarInset
 import io.wid.dearby.shared.ui.rememberNow
+import io.wid.dearby.shared.ui.rememberReduceMotion
 import io.wid.dearby.views.settings.appNotificationSettings
 import io.wid.dearby.widgets.activitylist.ActivityRowPlaceholder
 import io.wid.dearby.widgets.activitylist.FeedEmptyLine
@@ -122,6 +125,12 @@ fun HomeScreen(
     val mineState by mine.state.collectAsState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val reduceMotion = rememberReduceMotion()
+    // 카드가 생기고 줄이 빠지는 전환은 기본 `animateItem`이고, 동작 줄이기면 바로 바뀐다
+    val itemMotion: LazyItemScope.() -> Modifier = {
+        if (reduceMotion) Modifier else Modifier.animateItem()
+    }
+    var explainingOff by remember { mutableStateOf(false) }
     val liveState by (liveEvent?.state ?: remember { MutableStateFlow(LiveEventState()) })
         .collectAsState()
     // 시스템 설정에서 알림을 켜고 돌아오면 단추 상태를 다시 읽는다
@@ -183,6 +192,21 @@ fun HomeScreen(
         }
     }
 
+    if (explainingOff) {
+        LiveOffDialog(
+            liveState,
+            onOpenSettings = {
+                explainingOff = false
+                // 시스템 알림이 꺼져 있으면 시스템 설정, "행사 진행 중 표시"가 꺼져 있으면 앱의 알림 설정
+                if (liveState.permitted) {
+                    onOpenNotificationSettings()
+                } else {
+                    context.startActivity(appNotificationSettings(context))
+                }
+            },
+            onDismiss = { explainingOff = false },
+        )
+    }
     // 떠 있는 앱 막대(시안 `.nav`): 목록이 막대 아래로 지나가고 위 가장자리에서 바래며, 단추 알약만 유리로 뜬다
     DearbyBackdropHost(
         modifier = modifier.fillMaxSize(),
@@ -231,29 +255,23 @@ fun HomeScreen(
                     bottom = 24.dp + LocalTabBarInset.current,
                 ),
             ) {
-                // 맨 위 "오늘"(계약 "홈의 오늘과 내 활동"): 빠른 단추 `오늘 시간표`와 오늘 카드. 오늘 걸친 칸이 없으면 둘 다 없다.
-                // `QR 교환`은 QR 탭이 탭 막대에 생겨 뺐다
+                // 맨 위(계약 "홈의 오늘과 내 활동" · "앱의 Live 카드"): 빠른 단추 `오늘 시간표`, 그 아래 Live가 켜진 활동의 카드(잠금 화면 모양).
+                // 켜진 것이 없으면 카드 자리는 없다. `QR 교환`은 QR 탭이 탭 막대에 생겨 뺐다
                 if (todayCards.isNotEmpty()) {
                     item(key = "today") {
-                        TodaySection(
-                            todayCards,
-                            today,
-                            onOpenMyTimetable,
-                            onOpenTimetable,
-                            live = liveState,
-                            onPin = { id, on -> liveEvent?.pin(id, on) },
-                            summaryOf = { id ->
-                                mineState.items.firstOrNull { it.activityId == id }?.activity
-                                    ?: open.find(id)
-                            },
-                            onOpenLiveSettings = {
-                                // 시스템 알림이 꺼져 있으면 시스템 설정, "행사 진행 중 표시"가 꺼져 있으면 앱의 알림 설정
-                                if (liveState.permitted) {
-                                    onOpenNotificationSettings()
-                                } else {
-                                    context.startActivity(appNotificationSettings(context))
-                                }
-                            },
+                        TodayShortcut(todayCards, onOpenMyTimetable)
+                    }
+                }
+                liveState.view?.let { view ->
+                    val id = view.card.block.activityId
+                    item(key = "live-card") {
+                        LiveCard(
+                            view,
+                            onOpen = { onOpenTimetable(id, false) },
+                            onChoose = { onOpenTimetable(id, true) },
+                            onStop = { liveEvent?.pin(id, false) },
+                            onElapsed = { liveEvent?.render() },
+                            modifier = itemMotion(),
                         )
                     }
                 }
@@ -276,8 +294,18 @@ fun HomeScreen(
                     onOpenAll = onOpenMyActivities,
                     onOpenActivity = onOpenActivity,
                     onRetry = { scope.launch { mine.refresh() } },
-                    hiddenIds = todayCards.map { it.block.activityId }.toSet(),
-                    liveIds = todayCards.filter { it.live }.map { it.block.activityId }.toSet(),
+                    // Live 카드에 나온 활동은 줄에서 빠지고, 오늘 일정이 남은 활동의 줄에는 로고 아래 LIVE 알약 토글이 붙는다
+                    hiddenIds = setOfNotNull(liveState.showing),
+                    liveIds = todayCards.filter { !it.block.cancelled && it.state != "ENDED" }
+                        .map { it.block.activityId }.toSet(),
+                    liveSlot = { id ->
+                        LivePillToggle(id, liveState, { activity, on ->
+                            liveEvent?.pin(activity, on)
+                        }) {
+                            explainingOff = true
+                        }
+                    },
+                    itemMotion = itemMotion,
                     onAnswer = { question, passed ->
                         scope.launch {
                             val ok = mine.recordStage(
@@ -322,19 +350,27 @@ fun HomeScreen(
     }
 }
 
-// 내 활동 묶음(시안 ①): `내 활동 ›` 아래에 간결 행을 서버가 정한 상태 순 그대로 둔다. 오늘 카드에 나온 활동([hiddenIds])은 빼고,
-// 오늘 진행 중이면([liveIds]) LIVE 알약을 붙인다. 로그아웃 상태도 빈 표시만 둔다(로그인 안내는 맞춤 대기열 카드가 맡는다)
+// 내 활동 묶음(시안 ①): `내 활동 ›` 아래에 간결 행을 서버가 정한 상태 순 그대로 둔다. 맨 위 Live 카드에 나온 활동([hiddenIds])은 빼고
+// (끄면 줄로 돌아온다), 오늘 일정이 있는 활동([liveIds])의 줄에는 로고 아래 LIVE 알약 토글([liveSlot])을 붙인다. 모두 카드로 올라가
+// 줄이 하나도 안 남으면 묶음 전체를 접는다. 로그아웃 상태도 빈 표시만 둔다(로그인 안내는 맞춤 대기열 카드가 맡는다)
 private fun LazyListScope.mineSection(
     signedIn: Boolean,
     state: MyActivitiesState,
     now: State<Instant>,
     hiddenIds: Set<String>,
     liveIds: Set<String>,
+    liveSlot: @Composable (String) -> Unit,
+    itemMotion: LazyItemScope.() -> Modifier,
     onOpenAll: () -> Unit,
     onOpenActivity: (String) -> Unit,
     onRetry: () -> Unit,
     onAnswer: (StageQuestion, Boolean) -> Unit,
 ) {
+    if (signedIn && state.phase == ActivityFeedState.Phase.Loaded &&
+        state.items.isNotEmpty() && state.items.all { it.activityId in hiddenIds }
+    ) {
+        return
+    }
     // 로그인했을 때만 `내 활동 ›`이 참여 이력으로 간다(로그아웃 상태는 갈 곳이 없다)
     item(key = "m-title") {
         FeedSectionTitle(
@@ -364,22 +400,28 @@ private fun LazyListScope.mineSection(
             } else {
                 rows.forEachIndexed { index, item ->
                     item(key = "m:${item.activityId}") {
-                        if (index > 0) {
-                            HorizontalDivider(
-                                Modifier.padding(start = DearbySpacing.gutter + 76.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant,
+                        Column(itemMotion()) {
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    Modifier.padding(start = DearbySpacing.gutter + 76.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                            }
+                            MyActivityRow(
+                                item,
+                                now,
+                                onClick = { onOpenActivity(item.activityId) },
+                                liveSlot = if (item.activityId in liveIds) {
+                                    { liveSlot(item.activityId) }
+                                } else {
+                                    null
+                                },
+                                onAnswer = onAnswer,
+                                taskLine = state.tasks[item.activityId]
+                                    ?.takeIf { item.isParticipating() }
+                                    ?.let(MyActivityLabels::taskValue),
                             )
                         }
-                        MyActivityRow(
-                            item,
-                            now,
-                            onClick = { onOpenActivity(item.activityId) },
-                            live = item.activityId in liveIds,
-                            onAnswer = onAnswer,
-                            taskLine = state.tasks[item.activityId]
-                                ?.takeIf { item.isParticipating() }
-                                ?.let(MyActivityLabels::taskValue),
-                        )
                     }
                 }
             }

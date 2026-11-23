@@ -47,7 +47,6 @@ import io.wid.dearby.entities.program.ui.ProgramKindLabel
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.lib.seoulToday
 import io.wid.dearby.shared.ui.DearbyButton
-import io.wid.dearby.shared.ui.DearbyLivePill
 import io.wid.dearby.shared.ui.DearbyMetaLine
 import io.wid.dearby.shared.ui.DearbyOutlineButton
 import io.wid.dearby.shared.ui.DearbySpacing
@@ -76,8 +75,8 @@ fun MyActivityRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = DearbySpacing.gutter,
-    /** 오늘 진행 중이면 썸네일 열 맨 아래에 LIVE 알약을 둔다 */
-    live: Boolean = false,
+    /** 있으면 썸네일 열 맨 아래에 둔다(오늘 일정이 있는 활동의 LIVE 알약 토글). 화면 읽기는 줄과 따로 읽는다 */
+    liveSlot: (@Composable () -> Unit)? = null,
     /** 참가 중 활동의 과제 줄 값(`3주차 4개 중 1개를 냈어요`). 없으면 줄을 그리지 않는다 */
     taskLine: String? = null,
     /** 있으면 발표가 지난 선발 단계의 결과 질문(`통과` · `탈락` · `아직 몰라요`)을 행 아래에 둔다. true면 통과 */
@@ -101,7 +100,8 @@ fun MyActivityRow(
                 .padding(horizontal = horizontalPadding, vertical = 10.dp),
         ) {
             Row(
-                Modifier.clearAndSetSemantics { contentDescription = spoken },
+                // 화면 읽기는 줄을 [spoken] 한 덩어리로 읽는다: 글 · 그림은 의미를 지우고, [liveSlot]만 자기 의미(따로 읽는 토글)를 가진 채 남긴다
+                Modifier.semantics { contentDescription = spoken },
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(
@@ -111,18 +111,19 @@ fun MyActivityRow(
                         .alignBy(DearbyThumbnailCenter),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    ProgramKindLabel(activity.program.kind)
+                    ProgramKindLabel(activity.program.kind, Modifier.clearAndSetSemantics { })
                     ProgramThumbnail(
                         activity.program,
                         ThumbnailSize,
                         Modifier.dearbySharedBounds(
                             "thumbnail:${activity.id}",
-                        ).dearbyThumbnailCenter(),
+                        ).dearbyThumbnailCenter().clearAndSetSemantics { },
                     )
                     if (status != null) {
                         // 썸네일 폭에서 가운데에 두고, 이름이 길면 좌우로 조금 나가게 한다(열 폭을 키우지 않는다)
                         Row(
-                            Modifier.width(ThumbnailSize)
+                            Modifier.clearAndSetSemantics { }
+                                .width(ThumbnailSize)
                                 .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
                                 .widthIn(max = StatusMaxWidth),
                             verticalAlignment = Alignment.CenterVertically,
@@ -140,10 +141,10 @@ fun MyActivityRow(
                             )
                         }
                     }
-                    if (live) DearbyLivePill(Modifier.align(Alignment.CenterHorizontally))
+                    liveSlot?.invoke()
                 }
                 Column(
-                    Modifier.weight(1f).alignBy { it.measuredHeight / 2 },
+                    Modifier.weight(1f).alignBy { it.measuredHeight / 2 }.clearAndSetSemantics { },
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(

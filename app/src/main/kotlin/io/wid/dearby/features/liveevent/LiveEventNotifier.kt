@@ -25,14 +25,17 @@ import java.time.Instant
 import java.time.LocalDate
 
 /**
- * 홈 "오늘" 카드의 작은 "Live" 단추가 보는 상태. [enabled]는 알림 설정의 "행사 진행 중 표시", [permitted]는 시스템 알림,
- * [showing]은 지금 알림으로 띄우고 있는 활동 id(없으면 null)다
+ * 홈의 Live 카드와 내 활동 줄의 LIVE 알약이 보는 상태. [enabled]는 알림 설정의 "행사 진행 중 표시", [permitted]는 시스템 알림,
+ * [view]는 지금 알림으로 띄우고 있는 것(없으면 null)이다. 카드는 이 [view]를 그대로 그린다
  */
 data class LiveEventState(
     val enabled: Boolean = true,
     val permitted: Boolean = true,
-    val showing: String? = null,
-)
+    val view: LiveEventView? = null,
+) {
+    /** 지금 알림으로 띄우고 있는 활동 id(없으면 null) */
+    val showing: String? get() = view?.card?.block?.activityId
+}
 
 @Serializable
 private class PinsJson(
@@ -57,13 +60,13 @@ class LiveEventNotifier(context: Context) {
 
     private val _state = MutableStateFlow(LiveEventState())
 
-    /** 홈 "오늘" 카드의 단추 상태. [render]가 고친다 */
+    /** 홈 Live 카드 · LIVE 알약의 상태. [render]가 고친다 */
     val state: StateFlow<LiveEventState> = _state.asStateFlow()
 
     private var pins: LivePins = readPins()
 
     /**
-     * 홈 "오늘" 카드의 "Live" 단추를 켜기([on]) · 끄기(그만 띄우기). 띄우기는 1시간 전 규칙과 상관없이 그 활동을 바로 띄우고(그날 한정),
+     * 내 활동 줄 · Live 카드의 LIVE 알약을 켜기([on]) · 끄기(그만 띄우기). 띄우기는 1시간 전 규칙과 상관없이 그 활동을 바로 띄우고(그날 한정),
      * 그만 띄우기는 내려서 그날은 저절로 다시 띄우지 않는다. 기기에 기억하고 그날이 지나면 잊는다
      */
     fun pin(activityId: String, on: Boolean) {
@@ -126,7 +129,7 @@ class LiveEventNotifier(context: Context) {
             planLiveEvent(today.cards, today.date?.let(::parseDate), now, pins)
         }
         val view = plan.view
-        _state.value = LiveEventState(enabled, permitted, view?.card?.block?.activityId)
+        _state.value = LiveEventState(enabled, permitted, view)
         if (view == null) {
             manager.cancel(TAG, ID)
         } else {
