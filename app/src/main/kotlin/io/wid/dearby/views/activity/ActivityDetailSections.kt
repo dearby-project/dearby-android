@@ -41,12 +41,14 @@ import io.wid.dearby.entities.activity.ActivityTrack
 import io.wid.dearby.entities.activity.ActivityTrackGroup
 import io.wid.dearby.entities.activity.SchedulePhase
 import io.wid.dearby.entities.activity.ScheduleRow
+import io.wid.dearby.entities.activity.mapTarget
 import io.wid.dearby.entities.activity.ui.trackGroupIcon
 import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
 import io.wid.dearby.shared.lib.displayHost
 import io.wid.dearby.shared.lib.webUrlOrNull
 import io.wid.dearby.shared.ui.DearbyCard
+import io.wid.dearby.shared.ui.PlaceMapBlock
 import io.wid.dearby.shared.ui.TealFill
 import java.time.LocalDate
 
@@ -359,6 +361,7 @@ private fun PlaceSection(choices: ActivityChoicesView, onChoose: () -> Unit) {
                     )
                 }
             }
+            place?.mapTarget()?.let { PlaceMapBlock(it, Modifier.padding(top = 8.dp)) }
         }
     }
 }

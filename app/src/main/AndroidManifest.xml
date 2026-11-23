@@ -16,6 +16,14 @@
     <!-- 같은 알림을 항목 경계 시각에 맞춰 고친다. 사용자가 허용하지 않았으면(Android 14+ 기본) 시스템이 조금 미루는 알람을 쓴다 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
+    <!-- 장소 지도의 "지도 앱에서 열기": geo: 주소를 받는 지도 앱을 찾아 고르게 한다(Android 11+ 패키지 가시성) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+    </queries>
+
     <!-- 백업 규칙: 로그인 토큰을 둔 secure.xml을 백업 · 기기 이전에서 뺀다(API 31 이상 dataExtractionRules, 30 이하 fullBackupContent) -->
     <application
         android:name=".app.DearbyApplication"

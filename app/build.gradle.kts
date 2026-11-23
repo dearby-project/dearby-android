@@ -181,6 +181,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.zxing.core)
+    implementation(libs.osmdroid)
     // Android에서는 @aar이어야 libjnidispatch.so가 함께 들어간다
     implementation(libs.jna) { artifact { type = "aar" } }
     implementation(platform(libs.firebase.bom))
