@@ -68,7 +68,7 @@ internal fun DiscoverSearchBar(
             ) {
                 Icon(
                     Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.discover_search_clear),
+                    contentDescription = stringResource(R.string.back),
                 )
             }
         } else {

@@ -750,6 +750,7 @@
     <string name="see_all_of">%1$s 모두 보기</string>
     <string name="home_open_see_all">지원할 수 있는 활동 모두 보기</string>
     <string name="discover_search">활동, 조직 검색</string>
+    <string name="discover_search_title">검색</string>
     <string name="discover_search_clear">검색어 지우기</string>
     <string name="discover_fields">분야로 찾기</string>
     <string name="discover_regions">지역으로 찾기</string>
