@@ -177,6 +177,7 @@ private fun QueueBody(
     // 위로 날아가는 중인 카드와 그 반응. 처리 중에는 입력을 막는다(연타로 반응이 겹치지 않게)
     var leavingId by remember { mutableStateOf<String?>(null) }
     var leavingSignal by remember { mutableStateOf<QueueSignal?>(null) }
+    var leavingTag by remember { mutableStateOf<String?>(null) }
     // 다른 반응으로 떠나는 카드는 넘김 신호(끝까지 봄 · 일찍 넘김)를 더 남기지 않는다
     val quiet = remember { mutableSetOf<String>() }
     // 단계가 바뀌면 TalkBack 초점을 첫 요소(닫기)로 옮긴다
@@ -217,18 +218,21 @@ private fun QueueBody(
     fun finishLeave() {
         val id = leavingId ?: return
         val signal = leavingSignal
+        val tag = leavingTag
         leavingId = null
         leavingSignal = null
-        if (signal != null) store.react(id, signal)
+        leavingTag = null
+        if (signal != null) store.react(id, signal, tag)
     }
 
     // 빼는 반응: 카드가 위로 날아간 뒤(동작 줄이기면 바로) 묶음에서 빠지고 그 자리에 다음 카드가 온다
-    fun leave(signal: QueueSignal) {
+    fun leave(signal: QueueSignal, tagId: String? = null) {
         val item = current ?: return
         if (leavingId != null) return
         quiet.add(item.id)
         leavingId = item.id
         leavingSignal = signal
+        leavingTag = tagId
         if (reduce) finishLeave()
     }
 
@@ -238,9 +242,9 @@ private fun QueueBody(
         if (item.bookmarked) {
             if (toggle) store.unbookmark(item.id)
         } else {
+            // 찜은 카드를 넘기지 않는다(2026-11-24): 그 카드에 머물고 단추만 바뀐다
             quiet.add(item.id)
             store.react(item.id, QueueSignal.BOOKMARK)
-            go(1)
         }
     }
 
@@ -258,11 +262,8 @@ private fun QueueBody(
     }
 
     fun lessField(field: QueueField) {
-        val item = current ?: return
-        if (leavingId != null) return
-        quiet.add(item.id)
-        store.react(item.id, QueueSignal.LESS_FIELD, field.id)
-        go(1)
+        // 그 카드는 목록에서 빠지고 그 자리에 다음 카드가 온다(위로 되돌아가도 나오지 않는다)
+        leave(QueueSignal.LESS_FIELD, field.id)
     }
 
     // 카드 · ⓘ는 시리즈 화면(program.id)을 연다. 반응 신호는 대표 활동 id로 남긴다
