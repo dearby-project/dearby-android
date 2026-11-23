@@ -240,7 +240,7 @@ private fun scheduleText(schedule: ActivitySchedule, today: LocalDate): String? 
         ActivityLabels.nonEmpty(it.short) ?: ActivityLabels.nonEmpty(it.name)
             ?: ActivityLabels.nonEmpty(it.address)
     }
-    val online = if (webUrlOrNull(schedule.onlineUrl) != null) "온라인" else null
+    val online = if (SchedulePlaces.isOnline(schedule)) "온라인" else null
     return listOfNotNull(ActivityLabels.scheduleWhen(schedule, today), place, online)
         .joinToString(" · ").ifEmpty { null }
 }

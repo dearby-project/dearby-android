@@ -19,6 +19,8 @@ data class ExpandedOccurrence(
     val from: ActivityMoment,
     val to: ActivityMoment?,
     val place: ActivityPlace?,
+    /** 온라인 회차인지(링크가 가려져 [onlineUrl]이 null이어도 true) */
+    val online: Boolean,
     val onlineUrl: String?,
     val repeating: Boolean,
     /** "이 일정만" 고친 회차 */
@@ -91,6 +93,7 @@ object ScheduleOccurrences {
                     from = start,
                     to = schedule.to,
                     place = schedule.place,
+                    online = SchedulePlaces.isOnline(schedule.online, schedule.onlineUrl),
                     onlineUrl = schedule.onlineUrl,
                     repeating = false,
                     changed = false,
@@ -113,6 +116,8 @@ object ScheduleOccurrences {
                     ActivityMoment(date.plusDays(length), change?.toClock ?: it.time)
                 },
                 place = change?.place ?: schedule.place,
+                online = SchedulePlaces.isOnline(schedule.online, schedule.onlineUrl) ||
+                    (change != null && SchedulePlaces.isOnline(change.online, change.onlineUrl)),
                 onlineUrl = change?.onlineUrl ?: schedule.onlineUrl,
                 repeating = true,
                 changed = change != null && !change.cancelled,

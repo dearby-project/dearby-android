@@ -102,7 +102,11 @@ object ScheduleChanges {
                             ActivityLabels.nonEmpty(exception.title) ?: schedule.title,
                             changedTime,
                             ActivityLabels.placeLine(exception.place),
-                            if (exception.onlineUrl != null) "접속 링크 바뀜" else null,
+                            if (SchedulePlaces.isOnline(exception.online, exception.onlineUrl)) {
+                                "접속 링크 바뀜"
+                            } else {
+                                null
+                            },
                         ).joinToString(" · "),
                         schedule.id,
                     )

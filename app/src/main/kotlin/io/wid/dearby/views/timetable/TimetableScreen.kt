@@ -719,8 +719,17 @@ private fun ItemSheet(
                     ).joinToString("\n"),
                 )
             }
-            webUrlOrNull(item.onlineUrl)?.let { url ->
-                LinkRow(stringResource(R.string.timetable_online)) { context.openExternal(url) }
+            val onlineLink = webUrlOrNull(item.onlineUrl)
+            if (onlineLink != null) {
+                LinkRow(stringResource(R.string.timetable_online)) {
+                    context.openExternal(onlineLink)
+                }
+            } else if (item.online) {
+                // 링크를 볼 수 없는 사람에게는 온라인이라는 사실만(누를 수 없는 글)
+                Text(
+                    stringResource(R.string.schedule_place_online),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             webUrlOrNull(item.sourceUrl)?.let { url ->
                 LinkRow(stringResource(R.string.timetable_source)) { context.openExternal(url) }

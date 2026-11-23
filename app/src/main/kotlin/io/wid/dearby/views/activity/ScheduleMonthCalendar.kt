@@ -676,9 +676,7 @@ private fun OccurrenceLine(
                 } else {
                     ActivityLabels.placeLine(occurrence.place)
                 },
-                if (occurrence.onlineUrl !=
-                    null
-                ) {
+                if (occurrence.online) {
                     stringResource(R.string.schedule_cal_online)
                 } else {
                     null

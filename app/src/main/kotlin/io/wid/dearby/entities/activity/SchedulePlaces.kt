@@ -53,6 +53,13 @@ object SchedulePlaces {
     /** 일정이 온라인인지(접속 링크가 있는지) */
     fun isOnline(onlineUrl: String?): Boolean = ActivityLabels.nonEmpty(onlineUrl) != null
 
+    /** 온라인인지: 서버가 알린 [online]이거나 링크가 있을 때(링크를 볼 수 없는 사람에게는 링크만 null이다) */
+    fun isOnline(online: Boolean, onlineUrl: String?): Boolean = online || isOnline(onlineUrl)
+
+    /** 일정이 온라인인지 */
+    fun isOnline(schedule: ActivitySchedule): Boolean =
+        isOnline(schedule.online, schedule.onlineUrl)
+
     /**
      * 회차 · 일정의 장소. [own]이 회차에서 바꾼 장소, [schedulePlace]가 일정의 장소다.
      * 둘 다 없고 온라인이 아니면 [activityPlace](고른 구분으로 해석한 활동 장소)를 쓴다
@@ -67,11 +74,11 @@ object SchedulePlaces {
 
     /** 일정(반복이면 일정 자체)의 장소 */
     fun resolve(schedule: ActivitySchedule, activityPlace: ActivityPlace?): ActivityPlace? =
-        resolve(null, schedule.place, isOnline(schedule.onlineUrl), activityPlace)
+        resolve(null, schedule.place, isOnline(schedule.online, schedule.onlineUrl), activityPlace)
 
     /** 펼친 회차의 장소(펼친 회차의 [ExpandedOccurrence.place]는 이미 회차 → 일정 순이다) */
     fun resolve(occurrence: ExpandedOccurrence, activityPlace: ActivityPlace?): ActivityPlace? =
-        resolve(occurrence.place, null, isOnline(occurrence.onlineUrl), activityPlace)
+        resolve(occurrence.place, null, occurrence.online, activityPlace)
 
     /**
      * 일정들의 실제 장소를 같은 장소끼리 묶는다(온라인만인 일정은 뺀다). 일정 수는 일정 단위로 세고(반복 일정은 1개),
@@ -129,7 +136,7 @@ object SchedulePlaces {
         title = schedule.title,
         whenText = whenText(schedule, today),
         place = resolve(schedule, activityPlace),
-        online = isOnline(schedule.onlineUrl),
+        online = isOnline(schedule.online, schedule.onlineUrl),
         linkUrl = webUrlOrNull(schedule.onlineUrl),
     )
 
@@ -143,7 +150,7 @@ object SchedulePlaces {
         title = occurrence.title,
         whenText = ActivityLabels.rangeText(occurrence.from, occurrence.to, today),
         place = resolve(occurrence, activityPlace),
-        online = isOnline(occurrence.onlineUrl),
+        online = occurrence.online,
         linkUrl = if (schedule != null && occurrence.onlineUrl == schedule.onlineUrl) {
             webUrlOrNull(occurrence.onlineUrl)
         } else {

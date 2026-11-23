@@ -253,6 +253,8 @@ data class ScheduleOccurrence(
     val changed: Boolean = false,
     val title: String? = null,
     val place: ActivityPlace? = null,
+    /** 이 회차만 접속 링크를 바꿨는지. 링크를 볼 수 없는 사람에게는 [onlineUrl]이 null이어도 true일 수 있다 */
+    val online: Boolean = false,
     val onlineUrl: String? = null,
 )
 
@@ -268,6 +270,8 @@ data class OccurrenceException(
     val fromTime: String? = null,
     val toTime: String? = null,
     val place: ActivityPlace? = null,
+    /** 이 회차의 접속 링크를 바꿨는지. 링크를 볼 수 없는 사람에게는 [onlineUrl]이 null이어도 true일 수 있다 */
+    val online: Boolean = false,
     val onlineUrl: String? = null,
 ) {
     val fromClock: LocalTime? get() = fromTime?.let(::clockOrNull)
@@ -297,7 +301,9 @@ data class ActivitySchedule(
     val dateLabel: String? = null,
     val statusOptions: List<ScheduleStatusOption> = emptyList(),
     val place: ActivityPlace? = null,
-    /** 온라인 모임 주소(`https`) */
+    /** 온라인 일정인지. 링크를 볼 수 없는 사람(확정 전 · 호스트 아님 · 비공개)에게는 [onlineUrl]이 null이어도 true다 */
+    val online: Boolean = false,
+    /** 온라인 모임 주소(`https`). 볼 수 없는 사람에게는 null */
     val onlineUrl: String? = null,
     val repeat: ScheduleRepeat? = null,
     val occurrences: List<ScheduleOccurrence>? = null,
@@ -442,6 +448,8 @@ data class Activity(
     val fee: String? = null,
     val benefits: List<String> = emptyList(),
     val schedules: List<ActivitySchedule> = emptyList(),
+    /** 접속 링크를 모두에게 공개하는 활동인지(화면에는 쓰지 않는다) */
+    val onlineLinksPublic: Boolean = false,
     val trackGroups: List<ActivityTrackGroup<ActivityTrack>> = emptyList(),
     val recruitmentStatus: RecruitmentStatus,
     val program: Program,

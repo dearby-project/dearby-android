@@ -183,7 +183,7 @@ object ActivityTimelineLabels {
                                 listOf(
                                     repeatText(schedule),
                                     if (varies) null else ActivityLabels.placeLine(schedule.place),
-                                    if (schedule.onlineUrl == null) null else "온라인",
+                                    if (SchedulePlaces.isOnline(schedule)) "온라인" else null,
                                 ),
                             ),
                             notes = ScheduleChanges.upcomingNotes(schedule, today),
@@ -214,7 +214,7 @@ object ActivityTimelineLabels {
                                                 ?: ActivityLabels.nonEmpty(it.address)
                                         }
                                     },
-                                    if (schedule.onlineUrl == null) null else "온라인",
+                                    if (SchedulePlaces.isOnline(schedule)) "온라인" else null,
                                 ),
                             ),
                             badge = if (schedule.makeup) ScheduleChanges.MAKEUP else null,
