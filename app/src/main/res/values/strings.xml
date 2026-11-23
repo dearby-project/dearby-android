@@ -473,15 +473,14 @@
     <string name="home_upcoming_title">모집 예정인 활동</string>
     <string name="home_upcoming_sub">시작이 가까운 순</string>
     <string name="queue_card_title">오늘의 맞춤 대기열</string>
-    <string name="queue_card_sub">활동 %1$d개 중 %2$d개 봤어요</string>
+    <string name="queue_card_sub">시리즈 %1$d개 중 %2$d개 봤어요</string>
     <string name="queue_card_sub_signed_out">나에게 맞는 활동을 골라 드려요</string>
-    <string name="queue_counts">모집 중 %1$d · 모집 예정 %2$d · 지난 활동 %3$d</string>
-    <string name="queue_open_title">모집 중</string>
+    <string name="queue_series_count">기수 %1$d개</string>
     <string name="queue_info">자세히</string>
     <string name="queue_action_skip">건너뛰기</string>
     <string name="queue_action_bookmark">찜</string>
     <string name="queue_action_dismiss">관심 없어요</string>
-    <string name="queue_intro_title">오늘 활동 %1$d개를 골랐어요</string>
+    <string name="queue_intro_title">오늘 시리즈 %1$d개를 골랐어요</string>
     <string name="queue_intro_sub">프로필과 활동 기록을 바탕으로</string>
     <string name="queue_intro_start">첫 카드 보기</string>
     <string name="queue_end_title">오늘 대기열을 다 봤어요</string>
@@ -491,7 +490,7 @@
     <string name="queue_close">닫기</string>
     <string name="queue_menu_dismiss">관심 없어요</string>
     <string name="queue_menu_less_field">%1$s 분야 덜 보기</string>
-    <string name="queue_menu_hide">이 프로그램 숨기기</string>
+    <string name="queue_menu_dismiss_hint">이 시리즈를 다시 보여 주지 않아요</string>
     <string name="queue_dismiss">관심 없어요</string>
     <string name="queue_skip">건너뛰기</string>
     <string name="queue_bookmark">찜</string>

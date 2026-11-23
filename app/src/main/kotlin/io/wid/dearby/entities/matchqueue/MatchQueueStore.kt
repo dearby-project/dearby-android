@@ -165,7 +165,7 @@ class MatchQueueStore(
     }
 
     /**
-     * 카드에 반응을 남긴다. 묶음을 바로 고친다: 빼는 반응은 카드(시리즈 숨기기는 같은 시리즈 카드 모두)를 빼고,
+     * 카드에 반응을 남긴다. 묶음을 바로 고친다: 빼는 반응은 카드(관심 없어요 · 시리즈 숨기기는 같은 시리즈 카드 모두)를 빼고,
      * 그 밖에 본 것으로 세는 반응은 카드를 본 것으로 한다. 서버에는 기다리지 않고 보낸다
      */
     fun react(itemId: String, signal: QueueSignal, tagId: String? = null) {
@@ -176,7 +176,7 @@ class MatchQueueStore(
             val items = when {
                 signal.removes -> s.items.filterNot {
                     it.id == itemId ||
-                        (signal == QueueSignal.HIDE_PROGRAM && it.program.id == item.program.id)
+                        (signal.removesProgram && it.program.id == item.program.id)
                 }
 
                 signal == QueueSignal.BOOKMARK ->

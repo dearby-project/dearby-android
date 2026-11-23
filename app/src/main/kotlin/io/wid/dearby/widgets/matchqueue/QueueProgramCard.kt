@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityLabels
@@ -73,10 +74,12 @@ private const val LEAVE_MILLIS = 200
 private const val FLY_SPAN = 1.1f
 
 /**
- * 맞춤 대기열의 카드 한 장(시안 ㉒): 커버 전면 + 아래 스크림, 그 위에 종류 · 여는 쪽 → 활동 이름 → 유리 칩(활동 기간 · 장소 ·
- * 이유 칩에 없는 분야, 두 줄까지) → 모집 상태 칩 · 마감 D-day 캡슐 · ⓘ(모든 공개 활동이 오므로 모집 마감 · 끝난 활동은 D-day가 없다). 커버가 없으면 브랜드 색 바탕에 로고. 한 번 누르면 기다림 없이 바로 [onOpen](상세, 2026-11-23 결정: 두 번 눌러 찜은 없앴다. iOS와 같다).
+ * 맞춤 대기열의 카드 한 장(시안 ㉒, 카드 하나가 시리즈 하나, 2026-11-23): 커버 전면 + 아래 스크림, 그 위에 종류 · 여는 쪽 → 시리즈 이름 →
+ * 대표 활동 한 줄(`11기`, 후보 활동이 둘 이상이면 "기수 n개" 칩) → 유리 칩(대표 활동 기간 · 장소 · 이유 칩에 없는 분야, 두 줄까지) →
+ * 대표 활동의 모집 상태 칩 · 마감 D-day 캡슐 · ⓘ(모든 공개 활동이 오므로 모집 마감 · 끝난 활동은 D-day가 없다). 커버가 없으면 브랜드 색 바탕에 로고.
+ * 한 번 누르면 기다림 없이 바로 [onOpen](시리즈 화면, 두 번 눌러 찜은 없앴다. iOS와 같다).
  * 넘기는 것은 바깥의 세로 페이저가 맡는다. [leaving]이 되면 위로 날아가고(0.2초) 끝나면 [onLeft]를 부른다.
- * 찜은 아래 행동 줄의 찜 단추와 TalkBack 사용자 지정 동작([onLike])으로만 한다. 숨은 제스처가 아니라 같은 동작이 모두 행동 줄에도 있다
+ * 찜은 아래 행동 줄의 찜 단추와 TalkBack 사용자 지정 동작([onLike])으로만 한다(대표 활동의 찜). 숨은 제스처가 아니라 같은 동작이 모두 행동 줄에도 있다
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -152,10 +155,11 @@ fun QueueProgramCard(
         ) {
             KindLine(item)
             Text(
-                item.activity.name,
+                program.name,
                 style = MaterialTheme.typography.headlineLarge,
                 color = Color.White,
             )
+            ActivityLine(item)
             val chips = chips(item)
             if (chips.isNotEmpty()) {
                 // 두 줄에 안 들어가는 칩은 말없이 사라지지 않고 "+n" 칩으로 센다
@@ -248,6 +252,27 @@ private fun KindLine(item: QueueItem) {
             style = MaterialTheme.typography.labelMedium,
             color = Color.White.copy(alpha = 0.8f),
         )
+    }
+}
+
+// 대표 활동 한 줄(`11기`)과, 후보 활동이 둘 이상이면 작은 "기수 n개" 칩. 모집 상태 · 날짜는 아래 칩 줄이 이미 보인다
+@Composable
+private fun ActivityLine(item: QueueItem) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            item.activityLabel,
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White.copy(alpha = 0.9f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (item.activityCount >= 2) {
+            TagChip(null, stringResource(R.string.queue_series_count, item.activityCount))
+        }
     }
 }
 
