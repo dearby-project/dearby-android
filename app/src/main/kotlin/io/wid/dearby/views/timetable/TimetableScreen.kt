@@ -59,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
@@ -458,15 +459,34 @@ private fun AllList(
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
         itemsIndexed(items, key = { _, it -> it.id }) { index, item ->
-            if (index > 0) {
-                HorizontalDivider(
-                    Modifier.padding(start = DearbySpacing.gutter + 64.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-            }
-            TimeRow(
-                time = "${item.start.time}\n${item.end.time}",
+            val pickButton = item.pickable && participant
+            TimelineRow(
+                start = item.start.time,
+                end = item.end.time,
+                dot = when {
+                    item.isBreak -> TimelineDot.Hollow
+                    item.picked -> TimelineDot.Picked
+                    else -> TimelineDot.Filled
+                },
+                hasPrevious = index > 0,
+                hasNext = index < items.lastIndex,
                 onClick = if (item.isBreak) null else ({ onOpen(item) }),
+                trailing = when {
+                    item.isBreak -> null
+
+                    pickButton -> ({ PickButton(item, item.id in busy) { onToggle(item) } })
+
+                    item.picked -> (
+                        {
+                            DearbyBadge(
+                                stringResource(R.string.timetable_picked),
+                                kind = DearbyBadgeKind.Mint,
+                            )
+                        }
+                        )
+
+                    else -> null
+                },
             ) {
                 if (item.isBreak) {
                     Text(
@@ -475,31 +495,26 @@ private fun AllList(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    Text(item.title, style = MaterialTheme.typography.titleMedium)
-                    TimetableLabels.subLine(
-                        item,
-                        columns,
-                        includeTrack = true,
-                        common = common,
-                    )?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (item.pickable && participant) {
-                        PickButton(item, item.id in busy) { onToggle(item) }
-                    } else if (item.picked) {
-                        DearbyBadge(
-                            stringResource(R.string.timetable_picked),
-                            kind = DearbyBadgeKind.Mint,
-                        )
-                    }
+                    ItemLines(item, columns, common)
                 }
             }
         }
     }
+}
+
+// 목록 줄의 내용: 제목(굵게), 아래에 트랙 알약 · 발표자
+@Composable
+private fun ItemLines(item: TimetableItem, columns: List<TrackColumn>, common: String) {
+    Text(
+        item.title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+    )
+    TimelineSub(
+        pill = TimetableLabels.pillText(item, columns, common),
+        tint = trackIndexOf(item, columns)?.let { trackTint(it) } ?: commonTint(),
+        speakers = TimetableLabels.speakerLine(item),
+    )
 }
 
 @Composable
@@ -554,7 +569,7 @@ private fun MineList(
             }
             block.entries.forEachIndexed { index, entry ->
                 item(key = "b$blockIndex-$index") {
-                    MineRow(block, entry, columns, common, onOpen, onChoose)
+                    MineRow(block, entry, index, columns, common, onOpen, onChoose)
                 }
             }
         }
@@ -565,37 +580,49 @@ private fun MineList(
 private fun MineRow(
     block: TimetableBlock,
     entry: TimetableEntry,
+    index: Int,
     columns: List<TrackColumn>,
     common: String,
     onOpen: (TimetableItem) -> Unit,
     onChoose: (TimetableBlock, TimetableEntry) -> Unit,
 ) {
     val item = entry.item
-    val time = listOfNotNull(entry.start?.time, entry.end?.time).joinToString("\n")
+    val previous = index > 0
+    val next = index < block.entries.lastIndex
     when {
-        entry.isChoice -> TimeRow(time) {
-            Text(
-                stringResource(R.string.timetable_not_chosen),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    stringResource(R.string.timetable_choice_count, entry.count ?: 0),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        entry.isChoice -> TimelineRow(
+            start = entry.start?.time,
+            end = entry.end?.time,
+            dot = TimelineDot.Filled,
+            hasPrevious = previous,
+            hasNext = next,
+            trailing = {
                 DearbyMintButton(onClick = { onChoose(block, entry) }) {
                     Text(stringResource(R.string.timetable_choose))
                 }
-            }
+            },
+        ) {
+            Text(
+                stringResource(R.string.timetable_not_chosen),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                stringResource(R.string.timetable_choice_count, entry.count ?: 0),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         item == null -> Unit
 
-        item.isBreak -> TimeRow(time) {
+        item.isBreak -> TimelineRow(
+            start = entry.start?.time,
+            end = entry.end?.time,
+            dot = TimelineDot.Hollow,
+            hasPrevious = previous,
+            hasNext = next,
+        ) {
             Text(
                 item.title,
                 style = MaterialTheme.typography.bodyMedium,
@@ -603,15 +630,15 @@ private fun MineRow(
             )
         }
 
-        else -> TimeRow(time, onClick = { onOpen(item) }) {
-            Text(item.title, style = MaterialTheme.typography.titleMedium)
-            TimetableLabels.subLine(item, columns, includeTrack = true, common = common)?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        else -> TimelineRow(
+            start = entry.start?.time,
+            end = entry.end?.time,
+            dot = if (item.picked) TimelineDot.Picked else TimelineDot.Filled,
+            hasPrevious = previous,
+            hasNext = next,
+            onClick = { onOpen(item) },
+        ) {
+            ItemLines(item, columns, common)
             if (entry.overlapping == true) {
                 DearbyBadge(
                     stringResource(R.string.timetable_overlap),
@@ -619,26 +646,6 @@ private fun MineRow(
                 )
             }
         }
-    }
-}
-
-// 왼쪽 시각 열(시작 · 끝) + 내용. [onClick]이 있으면 줄 전체가 버튼이다
-@Composable
-private fun TimeRow(time: String, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = DearbySpacing.gutter, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            time,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            softWrap = false,
-            modifier = Modifier.width(52.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
     }
 }
 
