@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -69,6 +70,7 @@ import io.wid.dearby.app.navigation.UserProfileRoute
 import io.wid.dearby.app.navigation.isSignedInOnly
 import io.wid.dearby.app.navigation.route
 import io.wid.dearby.entities.activity.ActivityDetailState
+import io.wid.dearby.entities.activity.ActivityHoliday
 import io.wid.dearby.entities.card.ClaimNotice
 import io.wid.dearby.entities.notification.NotificationTarget
 import io.wid.dearby.entities.profile.MyProfileState
@@ -83,6 +85,8 @@ import io.wid.dearby.shared.ui.DearbyTheme
 import io.wid.dearby.shared.ui.LocalSharedVisibilityScope
 import io.wid.dearby.shared.ui.rememberReduceMotion
 import io.wid.dearby.views.activity.ActivityDetailScreen
+import io.wid.dearby.views.activity.ActivityTimelineViewModel
+import io.wid.dearby.views.activity.TimelineState
 import io.wid.dearby.views.bookmarkedactivities.BookmarkedActivitiesScreen
 import io.wid.dearby.views.bookmarkedactivities.BookmarkedActivitiesViewModel
 import io.wid.dearby.views.cards.CardsScreen
@@ -400,7 +404,29 @@ fun DearbyApp(graph: AppGraph, link: DeepLink?, onLinkHandled: () -> Unit) {
                                 },
                             )
                         }
-                        TimetableScreen(model = model, onBack = { navController.back(entry) })
+                        // 겹침 확인의 재료(일정 카드와 같은 타임라인 · 쉬는 날). 못 받으면 단추가 없다
+                        val timelineModel = viewModel {
+                            ActivityTimelineViewModel(
+                                route.activityId,
+                                graph.activityApi,
+                                graph.session.state,
+                                graph.rememberedTracks,
+                            )
+                        }
+                        val timeline by timelineModel.state.collectAsState()
+                        val holidays by produceState(
+                            emptyList<ActivityHoliday>(),
+                            route.activityId,
+                        ) {
+                            value = runCatching { graph.activityApi.holidays(route.activityId) }
+                                .getOrDefault(emptyList())
+                        }
+                        TimetableScreen(
+                            model = model,
+                            onBack = { navController.back(entry) },
+                            timeline = (timeline as? TimelineState.Loaded)?.timeline,
+                            holidays = holidays,
+                        )
                     }
                     composable<MyTimetableRoute> { entry ->
                         MyTimetableScreen(
