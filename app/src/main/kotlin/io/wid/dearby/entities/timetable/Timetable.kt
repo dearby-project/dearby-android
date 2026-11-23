@@ -170,7 +170,10 @@ data class TodayCards(val date: String? = null, val cards: List<TodayCard> = emp
 data class PickResult(
     val itemId: String,
     val picked: Boolean = true,
+    /** 겹치는 공통 · 내 트랙 항목(대신 뺀 것은 들지 않는다) */
     val overlapItemIds: List<String> = emptyList(),
+    /** 같은 전체 시간에서 시간이 겹쳐 서버가 대신 뺀, 내가 담았던 골라 담기 항목 */
+    val replacedItemIds: List<String> = emptyList(),
 )
 
 /** 시간표 조회 · 담기(서버 timetable.md). 조회는 로그인 없이도 되고, 토큰이 있으면 내 담기와 참가 여부가 붙는다 */
@@ -190,15 +193,25 @@ class TimetableApi(private val api: ApiClient) {
         }
     }
 
-    /** 골라 담는 항목을 담는다. [PickResult.overlapItemIds]가 있으면 내 다른 항목과 겹친다 */
+    /**
+     * 골라 담는 항목을 담는다. 같은 전체 시간에서 시간이 겹치는 담은 항목은 서버가 한 번에 빼고([PickResult.replacedItemIds]),
+     * [PickResult.overlapItemIds]가 있으면 공통 · 내 트랙 항목과 겹친다
+     */
     suspend fun pick(itemId: String): PickResult {
         require(isUuid(itemId))
         return api.put("/v1/timetable-picks/$itemId")
     }
 
-    suspend fun unpick(itemId: String) {
+    /** 뺀다. [restore]가 있으면 "되돌리기": 그 항목을 빼고 [restore]의 항목을 같은 요청에서 다시 담는다 */
+    suspend fun unpick(itemId: String, restore: List<String> = emptyList()) {
         require(isUuid(itemId))
-        api.delete("/v1/timetable-picks/$itemId")
+        require(restore.all(::isUuid))
+        val query = if (restore.isEmpty()) {
+            emptyMap()
+        } else {
+            mapOf("restore" to restore.joinToString(","))
+        }
+        api.delete("/v1/timetable-picks/$itemId", query = query)
     }
 
     /** [from]부터 [to]까지(그날 포함, 31일까지) 확정된 참가자인 모든 활동의 칸 */

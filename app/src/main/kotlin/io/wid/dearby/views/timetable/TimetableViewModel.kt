@@ -40,7 +40,26 @@ data class TimetablePage(
 data class TrackColumn(val id: String, val name: String, val groupName: String)
 
 /** 화면에 알릴 것 */
-enum class TimetableNotice { Overlap, PickFailed, Picked, Unpicked }
+sealed interface TimetableNotice {
+    data object Overlap : TimetableNotice
+
+    data object PickFailed : TimetableNotice
+
+    data object Picked : TimetableNotice
+
+    data object Unpicked : TimetableNotice
+
+    /**
+     * 같은 시간대에서 [titles]의 항목([replacedIds], 제목을 못 찾으면 [titles]가 빈다)이 [itemId] 대신 빠졌다("○○ 대신 담았어요 · 되돌리기"). [overlap]이면 공통 · 내 트랙
+     * 항목과도 겹친다
+     */
+    data class Replaced(
+        val itemId: String,
+        val titles: List<String>,
+        val replacedIds: List<String>,
+        val overlap: Boolean,
+    ) : TimetableNotice
+}
 
 data class TimetableUiState(
     val loading: Boolean = true,
@@ -80,6 +99,8 @@ data class TimetableUiState(
  * 활동의 시간표 화면(서버 timetable.md, 계약 "일정과 시간표"): "전체"(`GET …/timetable`)와 확정된 참가자의 "내 일정"(`…/timetable/mine`).
  * 처음 모드: 참가자이고 담은 항목이 있으면(`pickedCount > 0`) 내 일정, 아니면 전체. 처음 보기: 호스트가 고른 [Timetable.view](격자를 그릴
  * 트랙이 없으면 목록). 담기 · 빼기(`PUT` · `DELETE /v1/timetable-picks/{itemId}`)는 답을 기다리지 않고 바로 표시를 바꾸고 실패하면 되돌린다.
+ * 같은 시간대에서는 하나만 담는다(라디오 단추처럼): 담으면 같은 전체 시간에서 시간이 겹치는 내가 담은 골라 담기 항목을 바로 끄고, 답의
+ * `replacedItemIds`를 정답으로 맞춘다. 빠진 것이 있으면 "되돌리기"를 준다([undoReplace], `DELETE …?restore=`)
  * 격자의 열은 활동 응답의 `trackGroups`에서 항목이 붙은 트랙만 묶음 순서대로 쓴다
  */
 class TimetableViewModel(
@@ -193,22 +214,42 @@ class TimetableViewModel(
 
     fun noticeShown() = local.update { it.copy(notice = null) }
 
-    /** 담거나 뺀다(골라 담는 항목만, 확정된 참가자만) */
+    /** 담거나 뺀다(골라 담는 항목만, 확정된 참가자만). 담으면 같은 전체 시간에서 시간이 겹치는 담은 항목은 저절로 빠진다 */
     fun togglePick(item: TimetableItem) {
         if (item.id in local.value.busy) return
         val next = !item.picked
-        setPicked(item.id, next)
-        local.update { it.copy(busy = it.busy + item.id) }
+        // 서버가 대신 뺄 것을 미리 계산해 바로 끈다(답이 오면 서버 값으로 맞춘다)
+        val guessed = if (next) overlappingPicks(item) else emptySet()
+        val touched = guessed + item.id
+        if (next) {
+            applyPicked(
+                on = setOf(item.id),
+                off = guessed,
+            )
+        } else {
+            applyPicked(on = emptySet(), off = setOf(item.id))
+        }
+        local.update { it.copy(busy = it.busy + touched) }
         viewModelScope.launch {
             try {
                 if (next) {
                     val result = api.pick(item.id)
+                    val replaced = result.replacedItemIds.toSet()
+                    applyPicked(on = guessed - replaced, off = replaced)
+                    val titles = result.replacedItemIds.mapNotNull(::titleOf)
                     local.update {
                         it.copy(
-                            notice = if (result.overlapItemIds.isNotEmpty()) {
-                                TimetableNotice.Overlap
-                            } else {
-                                TimetableNotice.Picked
+                            notice = when {
+                                result.replacedItemIds.isNotEmpty() -> TimetableNotice.Replaced(
+                                    itemId = item.id,
+                                    titles = titles,
+                                    replacedIds = result.replacedItemIds,
+                                    overlap = result.overlapItemIds.isNotEmpty(),
+                                )
+
+                                result.overlapItemIds.isNotEmpty() -> TimetableNotice.Overlap
+
+                                else -> TimetableNotice.Picked
                             },
                         )
                     }
@@ -216,34 +257,88 @@ class TimetableViewModel(
                     api.unpick(item.id)
                     local.update { it.copy(notice = TimetableNotice.Unpicked) }
                 }
-                // 내 일정(고를 시간대)이 달라진다
-                val mine = runCatching { api.mine(activityId) }.getOrNull()
-                if (mine != null) local.update { it.copy(mine = mine) }
+                // 내 일정(고를 시간대)과 시간표가 달라진다
+                refresh()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                setPicked(item.id, !next)
+                if (next) {
+                    applyPicked(on = guessed, off = setOf(item.id))
+                } else {
+                    applyPicked(on = setOf(item.id), off = emptySet())
+                }
                 local.update { it.copy(notice = TimetableNotice.PickFailed) }
             } finally {
-                local.update { it.copy(busy = it.busy - item.id) }
+                local.update { it.copy(busy = it.busy - touched) }
             }
         }
     }
 
-    private fun setPicked(itemId: String, picked: Boolean) {
+    /**
+     * "되돌리기": [itemId](새로 담은 것)를 빼고 [replacedIds](대신 빠졌던 것)를 다시 담는다. 요청은 `DELETE …/{itemId}?restore=` 한 번이다.
+     * 화면은 바로 바꾸고, 끝나면 다시 받는다. 실패하면 실패 알림 뒤 다시 받는다
+     */
+    fun undoReplace(itemId: String, replacedIds: List<String>) {
+        val touched = replacedIds.toSet() + itemId
+        if (local.value.busy.any { it in touched }) return
+        applyPicked(on = replacedIds.toSet(), off = setOf(itemId))
+        local.update { it.copy(busy = it.busy + touched) }
+        viewModelScope.launch {
+            try {
+                api.unpick(itemId, restore = replacedIds)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                local.update { it.copy(notice = TimetableNotice.PickFailed) }
+            } finally {
+                local.update { it.copy(busy = it.busy - touched) }
+            }
+            refresh()
+        }
+    }
+
+    /** 담으려는 [item]과 같은 전체 시간에서 시간이 (일부라도) 겹치는, 내가 담은 골라 담기 항목(공통 · 내 트랙 항목은 담은 것이 아니라 뺀 적 없다) */
+    private fun overlappingPicks(item: TimetableItem): Set<String> {
+        val section =
+            local.value.timetable?.sections?.firstOrNull { s -> s.items.any { it.id == item.id } }
+                ?: return emptySet()
+        return section.items.filter {
+            it.id != item.id && !it.isBreak && it.pickable && it.picked &&
+                item.start.minutes < it.end.minutes && it.start.minutes < item.end.minutes
+        }.map { it.id }.toSet()
+    }
+
+    private fun titleOf(itemId: String): String? =
+        local.value.timetable?.sections.orEmpty().firstNotNullOfOrNull { s ->
+            s.items.firstOrNull { it.id == itemId }?.title
+        }
+
+    /** [on]은 켜고 [off]는 끈다(바뀐 개수만큼 `pickedCount`도 맞춘다) */
+    private fun applyPicked(on: Set<String>, off: Set<String>) {
         local.update { ui ->
             val timetable = ui.timetable ?: return@update ui
-            val delta = if (picked) 1 else -1
+            var delta = 0
+            val sections = timetable.sections.map { section ->
+                section.copy(
+                    items = section.items.map {
+                        val want = when (it.id) {
+                            in on -> true
+                            in off -> false
+                            else -> it.picked
+                        }
+                        if (want == it.picked) {
+                            it
+                        } else {
+                            delta += if (want) 1 else -1
+                            it.copy(picked = want)
+                        }
+                    },
+                )
+            }
             ui.copy(
                 timetable = timetable.copy(
                     pickedCount = (timetable.pickedCount + delta).coerceAtLeast(0),
-                    sections = timetable.sections.map { section ->
-                        section.copy(
-                            items = section.items.map {
-                                if (it.id == itemId) it.copy(picked = picked) else it
-                            },
-                        )
-                    },
+                    sections = sections,
                 ),
             )
         }

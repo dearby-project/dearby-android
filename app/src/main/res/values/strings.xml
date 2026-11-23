@@ -994,6 +994,12 @@
     <string name="timetable_unpick_full">내 일정에서 빼기</string>
     <string name="timetable_overlap">겹쳐요</string>
     <string name="timetable_overlap_notice">담았어요. 내 다른 일정과 시간이 겹쳐요</string>
+    <string name="timetable_replaced_notice">‘%1$s’ 대신 담았어요</string>
+    <string name="timetable_replaced_many_notice">‘%1$s’ 외 %2$d개 대신 담았어요</string>
+    <string name="timetable_replaced_overlap_notice">‘%1$s’ 대신 담았어요. 내 다른 일정과도 시간이 겹쳐요</string>
+    <string name="timetable_replaced_many_overlap_notice">‘%1$s’ 외 %2$d개 대신 담았어요. 내 다른 일정과도 시간이 겹쳐요</string>
+    <string name="timetable_replaced_unknown_notice">다른 항목 대신 담았어요</string>
+    <string name="timetable_replaced_unknown_overlap_notice">다른 항목 대신 담았어요. 내 다른 일정과도 시간이 겹쳐요</string>
     <string name="timetable_picked_notice">내 일정에 담았어요</string>
     <string name="timetable_unpicked_notice">내 일정에서 뺐어요</string>
     <string name="timetable_pick_failed">바꾸지 못했어요. 다시 시도해 주세요</string>

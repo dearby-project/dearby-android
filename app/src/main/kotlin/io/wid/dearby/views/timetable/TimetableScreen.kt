@@ -36,7 +36,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -96,7 +98,7 @@ import java.time.LocalDate
  * 활동의 시간표(서버 timetable.md, 계약 "일정과 시간표", 시안 Grid · Mine): 위에 `내 일정 | 전체`(확정된 참가자만), 전체에서는
  * `격자 | 목록`(격자를 그릴 트랙이 있을 때)과 날짜 칩(여러 날 · 여러 일정일 때).
  * - 전체: 고르는 화면이라 모든 항목의 제목이 보인다. 격자는 [TimetableGrid], 목록은 시작 순서의 줄. 항목을 누르면 시트에서 자세히 보고
- *   골라 담는 항목이면 담거나 뺀다(겹치면 "겹쳐요")
+ *   골라 담는 항목이면 담거나 뺀다(같은 시간대에서 하나만: 겹치던 담은 항목은 빠지고 "○○ 대신 담았어요 · 되돌리기", 공통 · 내 트랙 항목과 겹치면 "겹쳐요")
  * 위쪽에 "내 캘린더와 겹치는지 보기" 단추가 있다([CalendarOverlapButton]): 활동의 일정(공통과 내 트랙)을 기기 캘린더와 비교하고 시간표 항목은 비교하지 않는다
  * - 내 일정: 공통 · 내 구분 · 담은 항목과 고를 시간대(`CHOICE`). 고를 시간대에는 제목 없이 "고를 항목 n개 · 고르기"만 두고 누르면 전체의
  *   그 시간으로 간다(계약 "고르는 화면이 아닌 곳에서는 고를 항목의 제목을 보이지 않는다")
@@ -114,23 +116,73 @@ fun TimetableScreen(
     val state by model.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var openItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    val undoLabel = stringResource(R.string.undo)
     val noticeText = state.notice?.let { notice ->
-        stringResource(
-            when (notice) {
-                TimetableNotice.Overlap -> R.string.timetable_overlap_notice
-                TimetableNotice.PickFailed -> R.string.timetable_pick_failed
-                TimetableNotice.Picked -> R.string.timetable_picked_notice
-                TimetableNotice.Unpicked -> R.string.timetable_unpicked_notice
-            },
-        )
+        when (notice) {
+            is TimetableNotice.Replaced -> {
+                val first = notice.titles.firstOrNull()?.let { ellipsize(it, REPLACED_TITLE_MAX) }
+                val more = notice.replacedIds.size - 1
+                when {
+                    // 빠진 항목의 제목을 못 찾았을 때
+                    first == null -> stringResource(
+                        if (notice.overlap) {
+                            R.string.timetable_replaced_unknown_overlap_notice
+                        } else {
+                            R.string.timetable_replaced_unknown_notice
+                        },
+                    )
+
+                    more == 0 -> stringResource(
+                        if (notice.overlap) {
+                            R.string.timetable_replaced_overlap_notice
+                        } else {
+                            R.string.timetable_replaced_notice
+                        },
+                        first,
+                    )
+
+                    else -> stringResource(
+                        if (notice.overlap) {
+                            R.string.timetable_replaced_many_overlap_notice
+                        } else {
+                            R.string.timetable_replaced_many_notice
+                        },
+                        first,
+                        more,
+                    )
+                }
+            }
+
+            else -> stringResource(
+                when (notice) {
+                    TimetableNotice.Overlap -> R.string.timetable_overlap_notice
+                    TimetableNotice.PickFailed -> R.string.timetable_pick_failed
+                    TimetableNotice.Picked -> R.string.timetable_picked_notice
+                    else -> R.string.timetable_unpicked_notice
+                },
+            )
+        }
     }
     val noticeScope = rememberCoroutineScope()
     LaunchedEffect(state.notice) {
-        if (noticeText != null) {
+        val notice = state.notice
+        if (noticeText != null && notice != null) {
             // 알림은 화면 범위에서 띄우고 바로 비운다(비워도 Snackbar는 제 시간만큼 남는다)
             noticeScope.launch {
                 snackbar.currentSnackbarData?.dismiss()
-                snackbar.showSnackbar(noticeText)
+                if (notice is TimetableNotice.Replaced) {
+                    // 대신 담은 알림에는 "되돌리기"가 붙는다(다른 알림이 덮으면 되돌리지 않는다)
+                    val result = snackbar.showSnackbar(
+                        noticeText,
+                        actionLabel = undoLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        model.undoReplace(notice.itemId, notice.replacedIds)
+                    }
+                } else {
+                    snackbar.showSnackbar(noticeText)
+                }
             }
             model.noticeShown()
         }
@@ -274,6 +326,12 @@ fun TimetableScreen(
         )
     }
 }
+
+/** "○○ 대신 담았어요" 알림에 넣는 제목의 최대 길이(넘으면 줄인다) */
+private const val REPLACED_TITLE_MAX = 24
+
+private fun ellipsize(text: String, max: Int): String =
+    if (text.length <= max) text else text.take(max - 1).trimEnd() + "…"
 
 // 화면 머리: 활동 이름 · 날짜, 모드 전환(참가자만), 날짜 칩(쪽이 여럿일 때). 보기 전환(격자 · 목록)은 앱 막대의 아이콘 단추다
 @Composable
