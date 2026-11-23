@@ -1,5 +1,6 @@
 package io.wid.dearby.views.discover
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -169,7 +170,15 @@ fun DiscoverScreen(
         if (ui.allFields) R.string.discover_all_empty else R.string.discover_field_empty,
     )
 
-    var searchActive by remember { mutableStateOf(false) }
+    var searchFocused by remember { mutableStateOf(false) }
+    // 검색어가 남아 있으면(다른 탭에 다녀온 뒤 포함) 검색 중이다: 칸이 한 줄 전체로 커지고 알약은 숨는다
+    val searchActive = searchFocused || ui.query.isNotEmpty()
+    // 시스템 뒤로 가기(제스처 · 단추)도 검색 중에는 검색을 닫는다: 검색어를 비우고 키보드를 내려 발견의 처음 화면으로 돌아간다
+    val focus = LocalFocusManager.current
+    BackHandler(enabled = searchActive) {
+        model.onQueryChange("")
+        focus.clearFocus()
+    }
     // 떠 있는 앱 막대(시안 ⑬-A): 검색 칸이 남는 폭을 채우고 오른쪽에 설정 · 알림 유리 알약. 검색을 시작하면 알약은 사라지고 칸이 한 줄 전체로 커진다(⑬-A2)
     DearbyBackdropHost(
         modifier = modifier.fillMaxSize(),
@@ -178,7 +187,7 @@ fun DiscoverScreen(
                 DiscoverSearchBar(
                     query = ui.query,
                     onQueryChange = model::onQueryChange,
-                    onActiveChange = { searchActive = it },
+                    onActiveChange = { searchFocused = it },
                     modifier = Modifier.weight(1f),
                 )
                 if (onOpenNotifications != null && !searchActive) {
@@ -235,6 +244,9 @@ fun DiscoverScreen(
                 ),
             ) {
                 if (searching) {
+                    item(key = "search-title") {
+                        FeedSectionTitle(stringResource(R.string.discover_search_title))
+                    }
                     searchResults(
                         search = ui.search,
                         query = ui.query.trim(),
