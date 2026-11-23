@@ -33,8 +33,15 @@ enum class QueueSignal(val code: String) {
     OPEN_DETAIL("OPEN_DETAIL"),
     ;
 
-    /** 카드를 묶음에서 빼는 반응(서버가 다음에 읽을 때 거른다) */
-    val removes: Boolean get() = this == DISMISS || this == INELIGIBLE || this == HIDE_PROGRAM
+    /**
+     * 카드를 묶음에서 빼는 반응(서버가 다음에 읽을 때 거른다). [INELIGIBLE]은 시리즈에 다른 후보가 없을 때([QueueItem.activityCount]가 1 이하)만 뺀다.
+     * 후보가 더 있으면 카드가 다음 대표로 남으니 묶음을 다시 받아 바꾼다([MatchQueueStore.react])
+     */
+    fun removesCard(item: QueueItem): Boolean = when (this) {
+        DISMISS, HIDE_PROGRAM -> true
+        INELIGIBLE -> item.activityCount <= 1
+        else -> false
+    }
 
     /** 그 시리즈 전체를 빼는 반응(카드 하나가 시리즈 하나라 같은 시리즈의 다른 카드도 함께 빠진다) */
     val removesProgram: Boolean get() = this == DISMISS || this == HIDE_PROGRAM
