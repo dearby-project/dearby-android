@@ -322,7 +322,10 @@ private class FakeServer(
         val url = request.url
         val path = url.encodedPath
         if (path.startsWith("/v1/discover/queue") || path == "/v1/me/recommendation-signals" ||
-            path.startsWith("/v1/bookmarks/")
+            path.startsWith("/v1/bookmarks/") ||
+            // 대기열 카드의 열리면 알림 · 시리즈 팔로우(가짜 대기열의 활동 · 프로그램 id만)
+            (path.startsWith("/v1/recruitment-alerts/") && "/9a000000-" in path) ||
+            (path.startsWith("/v1/program-follows/") && "/9b000000-" in path)
         ) {
             return queue.handle(request)
         }

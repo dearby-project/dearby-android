@@ -22,6 +22,17 @@ import java.time.ZoneId
 internal class FakeQueue(private val scenario: String?) {
     private class Entry(val n: Int, var seen: Boolean = false, var bookmarked: Boolean = false)
 
+    // 모집 상태(2026-11-23 모든 공개 활동): 활동 n을 3으로 나눈 나머지가 1이면 모집 중, 2면 모집 예정, 0이면 모집 마감(6의 배수는 활동 기간까지 끝남)
+    private fun statusOf(n: Int) = when (n % 3) {
+        1 -> "OPEN"
+        2 -> "UPCOMING"
+        else -> "CLOSED"
+    }
+
+    // "열리면 알림"을 건 활동과 팔로우한 시리즈(PUT · DELETE로 이 실행 동안 기억한다)
+    private val alerted = mutableSetOf<Int>()
+    private val followed = mutableSetOf<Int>()
+
     private val today = LocalDate.now(ZoneId.of("Asia/Seoul"))
     private val removed = mutableSetOf<Int>()
     private var bundle: MutableList<Entry>? = null
@@ -62,30 +73,42 @@ internal class FakeQueue(private val scenario: String?) {
                 """"name":"디어바이","initial":"디","ancestors":[]},""" +
                 """"tags":[{"id":"${fieldId(fields[0])}","name":"${fieldNames[fields[0]]}"}],""" +
                 """"activityCounts":{"open":1,"upcoming":1,"closed":2}}"""
-        val to = today.plusDays((n + 2).toLong())
+        val status = statusOf(n)
+        val to = when (status) {
+            "OPEN" -> today.plusDays((n + 2).toLong())
+            "UPCOMING" -> today.plusDays((n + 10).toLong())
+            else -> today.minusDays(3)
+        }
+        val from = if (status == "UPCOMING") today.plusDays(5) else today.minusDays(5)
+        val ended = status == "CLOSED" && n % 6 == 0
+        val periodFrom = if (ended) today.minusDays(40) else today.plusDays(30)
+        val periodTo = if (ended) today.minusDays(10) else today.plusDays(60)
         val activity =
             """{"id":"${uuid(
                 "9a",
                 n,
             )}","programId":"${uuid("9b", program)}","name":"${names[n - 1]} ${n}기",""" +
-                """"recruitment":{"from":{"date":"${today.minusDays(5)}"},"to":{"date":"$to"}},""" +
-                """"period":{"from":{"date":"${today.plusDays(
-                    30,
-                )}"},"to":{"date":"${today.plusDays(60)}"}},""" +
+                """"recruitment":{"from":{"date":"$from"},"to":{"date":"$to"}},""" +
+                """"period":{"from":{"date":"$periodFrom"},"to":{"date":"$periodTo"}},""" +
                 """"place":{"name":"코엑스","short":"서울 강남"},"trackGroups":[],""" +
-                """"recruitmentStatus":"OPEN",""" +
+                """"recruitmentStatus":"$status",""" +
                 """"program":$programJson,"joinMode":"EXTERNAL"}"""
         // 근거형 이유(서버는 22자쯤까지 준다): 첫 카드는 긴 글로 칩이 깨지지 않는지 확인한다
         val first = if (n == 1) "관심 표시한 시리즈와 같은 분야예요" else fieldNames[fields[0]]
         val reasons = listOf(
             first,
             programLabel(kind),
-            "${to.monthValue}월 ${to.dayOfMonth}일 마감",
+            when (status) {
+                "OPEN" -> "${to.monthValue}월 ${to.dayOfMonth}일 마감"
+                "UPCOMING" -> "${from.monthValue}월 ${from.dayOfMonth}일 모집 시작"
+                else -> "지난 기수 · 다음 기수는 팔로우로 알림"
+            },
         )
             .joinToString(",") { "\"$it\"" }
         return """{"activity":$activity,"program":$programJson,"fields":[$fieldJson],""" +
             """"reasons":[$reasons],""" +
-            """"bookmarked":${e.bookmarked},"liked":${e.bookmarked},"seen":${e.seen}}"""
+            """"bookmarked":${e.bookmarked},"liked":${e.bookmarked},"seen":${e.seen},""" +
+            """"recruitmentAlert":${n in alerted},"programFollowed":${program in followed}}"""
     }
 
     private fun programLabel(kind: String) = when (kind) {
@@ -170,6 +193,26 @@ internal class FakeQueue(private val scenario: String?) {
                     if (it.bookmarked) it.seen = true
                 }
                 reply(request, 204, "")
+            }
+
+            // 열리면 알림 · 시리즈 팔로우(PUT · DELETE): 이 실행 동안 기억한다
+            path.startsWith("/v1/recruitment-alerts/") -> {
+                val n = path.substringAfterLast('/').takeLast(12).toInt()
+                Log.d("FakeQueue", "alert ${request.method} $n")
+                if (request.method == "PUT") alerted += n else alerted -= n
+                reply(request, 204, "")
+            }
+
+            path.startsWith("/v1/program-follows/") -> {
+                val program = path.substringAfterLast('/').takeLast(12).toInt()
+                Log.d("FakeQueue", "follow ${request.method} $program")
+                val put = request.method == "PUT"
+                if (put) followed += program else followed -= program
+                reply(
+                    request,
+                    if (put) 200 else 204,
+                    if (put) """{"followerCount":1,"following":true}""" else "",
+                )
             }
 
             path == "/v1/me/recommendation-signals" -> {

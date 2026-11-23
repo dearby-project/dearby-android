@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -21,15 +22,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.wid.dearby.R
 import io.wid.dearby.entities.matchqueue.QueueItem
+import io.wid.dearby.entities.matchqueue.queueStatusText
 import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramCover
 import io.wid.dearby.shared.ui.controlFill
 import io.wid.dearby.shared.ui.dearbySheetOutline
+import io.wid.dearby.shared.ui.rememberNow
 import io.wid.dearby.widgets.activitylist.ActivityRow
 
 /**
- * 대기열 카드의 프로그램 시트(시안 ㉒): 배너 → 이름 → 조직 · 종류 → 소개 → 분야 칩 → 개수 → 모집 중 행(이 카드의 활동).
+ * 대기열 카드의 프로그램 시트(시안 ㉒): 배너 → 이름 → 조직 · 종류 → 소개 → 분야 칩 → 개수 → 상태 제목(모집 중 · 모집 예정 · 모집 마감) 아래 행(이 카드의 활동).
  * 팔로우는 행동 줄과 겹쳐 두지 않는다. 모집 중 행을 누르면 그 활동의 상세를 연다
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,8 +82,9 @@ fun QueueProgramSheet(item: QueueItem, onOpenActivity: (String) -> Unit, onDismi
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            val now by rememberNow()
             Text(
-                stringResource(R.string.queue_open_title),
+                queueStatusText(item.activity, now) ?: stringResource(R.string.queue_open_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 8.dp).semantics { heading() },
             )

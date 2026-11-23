@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ContextualFlowRow
 import androidx.compose.foundation.layout.ContextualFlowRowOverflow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,6 +50,7 @@ import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ActivityLabels
 import io.wid.dearby.entities.matchqueue.QueueItem
 import io.wid.dearby.entities.matchqueue.queueDday
+import io.wid.dearby.entities.matchqueue.queueStatusText
 import io.wid.dearby.entities.program.ProgramKind
 import io.wid.dearby.entities.program.hostName
 import io.wid.dearby.entities.program.ui.ProgramThumbnail
@@ -73,7 +74,7 @@ private const val FLY_SPAN = 1.1f
 
 /**
  * 맞춤 대기열의 카드 한 장(시안 ㉒): 커버 전면 + 아래 스크림, 그 위에 종류 · 여는 쪽 → 활동 이름 → 유리 칩(활동 기간 · 장소 ·
- * 이유 칩에 없는 분야, 두 줄까지) → 마감 D-day 캡슐 · ⓘ. 커버가 없으면 브랜드 색 바탕에 로고. 한 번 누르면 기다림 없이 바로 [onOpen](상세, 2026-11-23 결정: 두 번 눌러 찜은 없앴다. iOS와 같다).
+ * 이유 칩에 없는 분야, 두 줄까지) → 모집 상태 칩 · 마감 D-day 캡슐 · ⓘ(모든 공개 활동이 오므로 모집 마감 · 끝난 활동은 D-day가 없다). 커버가 없으면 브랜드 색 바탕에 로고. 한 번 누르면 기다림 없이 바로 [onOpen](상세, 2026-11-23 결정: 두 번 눌러 찜은 없앴다. iOS와 같다).
  * 넘기는 것은 바깥의 세로 페이저가 맡는다. [leaving]이 되면 위로 날아가고(0.2초) 끝나면 [onLeft]를 부른다.
  * 찜은 아래 행동 줄의 찜 단추와 TalkBack 사용자 지정 동작([onLike])으로만 한다. 숨은 제스처가 아니라 같은 동작이 모두 행동 줄에도 있다
  */
@@ -175,8 +176,16 @@ fun QueueProgramCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Deadline(item)
-                Spacer(Modifier.weight(1f))
+                // 모집 상태(칩) + 마감 · 시작 D-day 캡슐. 좁으면 줄을 바꾼다
+                FlowRow(
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Status(item)
+                    Deadline(item)
+                }
                 IconButton(
                     onClick = onOpen,
                     modifier = Modifier.size(36.dp).background(ChipFill, CircleShape)
@@ -257,6 +266,13 @@ private fun TagChip(icon: ImageVector?, text: String) {
         }
         Text(text, style = MaterialTheme.typography.labelMedium, color = Color.White)
     }
+}
+
+// 모집 상태 칩(2026-11-23): 모집 중 · 모집 예정 · 모집 마감(활동 기간이 끝났으면 활동 종료). 다른 칩과 같은 모양이다
+@Composable
+private fun Status(item: QueueItem) {
+    val now by rememberNow()
+    queueStatusText(item.activity, now)?.let { TagChip(null, it) }
 }
 
 // 모집 마감(모집 예정이면 시작)을 D-day 캡슐로 `D-3 · 마감`. 날짜를 모르거나 그 시각이 지났으면 캡슐이 없다

@@ -52,6 +52,7 @@ import io.wid.dearby.features.inquiry.InquiryApi
 import io.wid.dearby.features.liveevent.LiveEventNotifier
 import io.wid.dearby.features.push.PushNotifications
 import io.wid.dearby.features.push.PushRegistrar
+import io.wid.dearby.features.recruitmentalert.AlertOutcome
 import io.wid.dearby.features.recruitmentalert.RecruitmentAlertController
 import io.wid.dearby.shared.api.ApiClient
 import io.wid.dearby.shared.api.UploadApi
@@ -190,9 +191,8 @@ class AppGraph(app: Application) {
     // 명함 탭: 내 명함 · QR 교환 · 받은 명함. 화면마다 ViewModel이 불러온다(앱 범위에 쥐는 내용이 없어 로그아웃 때 비울 것이 없다)
     val cardApi = CardApi(api)
 
-    // 맞춤 대기열(홈 · 발견의 카드와 대기열 화면). 서버의 오늘 묶음이고 로그아웃하면 비운다
+    // 맞춤 대기열의 API(상태는 아래 recruitmentAlerts 뒤의 matchQueue가 쥔다)
     val matchQueueApi = QueueApi(api)
-    val matchQueue = MatchQueueStore(matchQueueApi, scope)
     val signIn = SignInController(
         api,
         session,
@@ -210,6 +210,12 @@ class AppGraph(app: Application) {
 
     // "열리면 알림": 로그아웃 상태면 로그인 시트를 먼저 올린다
     val recruitmentAlerts = RecruitmentAlertController(discoverApi) { signIn.requireSignIn() }
+
+    // 맞춤 대기열(홈 · 발견의 카드와 대기열 화면). 서버의 오늘 묶음이고 로그아웃하면 비운다.
+    // 모집 예정 카드의 "열리면 알림"은 위 컨트롤러로 걸어 첫 알림 권한 안내가 같이 걸린다
+    val matchQueue = MatchQueueStore(matchQueueApi, scope, followApi) { id, on ->
+        recruitmentAlerts.set(id, on) == AlertOutcome.Changed
+    }
 
     // GitHub 연결 · 비공개 저장소 가져오기. 연결하면 프로필(소셜 링크)을 다시 받는다
     val github = GitHubController(
