@@ -113,6 +113,24 @@ data class LiveEventText(
             )
         }
 
+        /** 항목의 제목. 고를 항목이면 제목 대신 "고를 항목 n개"(계약: 고르는 화면이 아닌 곳에는 고를 항목의 제목을 보이지 않는다) */
+        fun entryTitle(context: Context, entry: TimedEntry): String = if (entry.entry.isChoice) {
+            context.getString(R.string.timetable_choice_count, entry.entry.count ?: 0)
+        } else {
+            ActivityLabels.nonEmpty(entry.entry.item?.title).orEmpty()
+        }
+
+        /** 항목의 장소(없으면 칸의 장소). 고를 항목은 장소를 보이지 않는다 */
+        fun entryPlace(entry: TimedEntry, view: LiveEventView): String? =
+            if (entry.entry.isChoice) {
+                null
+            } else {
+                place(entry.entry.item?.place) ?: place(view.card.block.place)
+            }
+
+        /** 칸의 장소 */
+        fun blockPlace(view: LiveEventView): String? = place(view.card.block.place)
+
         private fun place(place: ActivityPlace?): String? = place?.let {
             ActivityLabels.nonEmpty(it.name) ?: ActivityLabels.nonEmpty(it.short)
         }

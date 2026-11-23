@@ -1014,8 +1014,6 @@
     <string name="my_timetable_failed">시간표를 불러오지 못했어요</string>
     <string name="my_timetable_empty">이번 주에는 일정이 없어요</string>
     <string name="home_today_timetable">오늘 시간표</string>
-    <string name="home_today_title">오늘</string>
-    <string name="home_today_date">%1$d월 %2$d일 %3$s</string>
     <string name="activity_open_timetable">내 일정 열기</string>
     <string name="home_applying_title">지원 중</string>
     <string name="home_applying_sub">발표가 가까운 순</string>
@@ -1031,9 +1029,15 @@
     <string name="home_today_pin_off_state">설정에서 꺼져 있음</string>
     <string name="home_today_pin_close">닫기</string>
     <string name="home_today_live">LIVE</string>
-    <string name="home_today_now">지금</string>
-    <string name="home_today_next">다음</string>
     <string name="home_today_ended">끝났어요</string>
+    <string name="live_card_left">남음</string>
+    <string name="live_card_starts_in">후 시작</string>
+    <string name="live_card_before">시작 전</string>
+    <string name="live_card_over">종료</string>
+    <string name="live_card_all_done">오늘 일정이 모두 끝났어요</string>
+    <string name="live_card_move_to">%1$s(으)로 이동</string>
+    <string name="live_card_move_next">다음 항목으로 이동</string>
+    <string name="live_card_arrow">→ %1$s</string>
 
     <!-- 수료(participation.md "수료", iOS와 같은 문구) -->
     <string name="completion_title">수료</string>
