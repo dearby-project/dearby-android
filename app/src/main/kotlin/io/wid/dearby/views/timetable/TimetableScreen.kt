@@ -160,6 +160,8 @@ fun TimetableScreen(
                     TimetableNotice.Overlap -> R.string.timetable_overlap_notice
                     TimetableNotice.PickFailed -> R.string.timetable_pick_failed
                     TimetableNotice.Picked -> R.string.timetable_picked_notice
+                    TimetableNotice.Undone -> R.string.timetable_undone_notice
+                    TimetableNotice.UndoFailed -> R.string.timetable_undo_failed
                     else -> R.string.timetable_unpicked_notice
                 },
             )

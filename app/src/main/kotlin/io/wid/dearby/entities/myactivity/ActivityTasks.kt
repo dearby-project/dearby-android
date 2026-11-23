@@ -1,8 +1,11 @@
 package io.wid.dearby.entities.myactivity
 
 import io.wid.dearby.entities.assignment.Assignment
+import io.wid.dearby.entities.assignment.AssignmentApi
 import io.wid.dearby.entities.assignment.AssignmentLabels
 import io.wid.dearby.entities.assignment.Chapter
+import io.wid.dearby.shared.lib.SeoulZone
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.LocalDate
 
@@ -17,6 +20,28 @@ data class ActivityTasks(
     val nextDue: Instant?,
 ) {
     companion object {
+        /** 활동 하나의 과제 · 챕터를 받아 만든다. 과제가 없거나 받지 못하면 null(챕터만 못 받으면 챕터 없이 만든다) */
+        suspend fun load(api: AssignmentApi, activityId: String, now: Instant): ActivityTasks? =
+            try {
+                val list = api.mine(activityId)
+                if (list.isEmpty()) {
+                    null
+                } else {
+                    val chapters = try {
+                        api.chapters(activityId)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                    of(list, chapters, now.atZone(SeoulZone).toLocalDate(), now)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+
         /** 내가 대상인 [assignments]와 [chapters]로 만든다. 과제가 없으면 null */
         fun of(
             assignments: List<Assignment>,
@@ -31,7 +56,11 @@ data class ActivityTasks(
             val group = inChapter.ifEmpty { assignments }
             val name = current?.takeIf { inChapter.isNotEmpty() }
                 ?.name?.substringBefore('·')?.trim()?.takeIf { it.isNotEmpty() }
-            val nextDue = assignments.filter { !it.done && !it.dueInstant.isBefore(now) }
+            // 웹의 `todoOf`와 `dueDday`가 같이 고르는 마감: 아직 안 낸 것 가운데 열렸고 마감이 지나지 않은 것 중 가장 가까운 것
+            val nextDue = assignments.filter {
+                !it.done && !it.notOpenYet(now) &&
+                    !it.dueInstant.isBefore(now)
+            }
                 .minOfOrNull { it.dueInstant }
             return ActivityTasks(name, group.size, group.count { it.done }, nextDue)
         }

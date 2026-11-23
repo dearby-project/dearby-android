@@ -49,6 +49,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.wid.dearby.R
 import io.wid.dearby.entities.activity.ui.message
+import io.wid.dearby.entities.assignment.AssignmentApi
+import io.wid.dearby.entities.myactivity.ActivityTasks
 import io.wid.dearby.entities.myactivity.MyActivity
 import io.wid.dearby.entities.myactivity.MyActivityApi
 import io.wid.dearby.entities.myactivity.MyActivityItem
@@ -80,6 +82,7 @@ import java.time.Instant
 @Composable
 fun MyActivityHistoryScreen(
     api: MyActivityApi,
+    assignments: AssignmentApi,
     pastRecords: PastRecordApi,
     organizations: OrganizationApi,
     onAddPast: () -> Unit,
@@ -88,7 +91,7 @@ fun MyActivityHistoryScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val model = viewModel { MyActivityHistoryViewModel(api) }
+    val model = viewModel { MyActivityHistoryViewModel(api, assignments) }
     val state by model.uiState.collectAsState()
     var editing by remember { mutableStateOf<PersonalRecord?>(null) }
     // 화면이 다시 보일 때마다(상세에서 돌아올 때 포함) 다시 받는다
@@ -189,6 +192,7 @@ private fun MyActivityHistoryContent(
                     } else {
                         HistoryList(
                             state.items,
+                            state.tasks,
                             now,
                             onOpenActivity,
                             onAnswer,
@@ -231,6 +235,7 @@ private fun CalendarPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun HistoryList(
     entries: List<MyActivityItem>,
+    tasks: Map<String, ActivityTasks>,
     now: State<Instant>,
     onOpenActivity: (String) -> Unit,
     onAnswer: (StageQuestion, Boolean) -> Unit,
@@ -239,7 +244,9 @@ private fun HistoryList(
     endSpace: Dp = 0.dp,
 ) {
     // 남은 시간이 흐르며 줄이 날짜를 넘어갈 수 있어 now가 바뀔 때 다시 묶는다(묶음이 같으면 다시 그리지 않는다)
-    val days by remember(entries) { derivedStateOf { entries.groupedByNextDay(now.value) } }
+    val days by remember(entries, tasks) {
+        derivedStateOf { entries.groupedByNextDay(now.value, tasks) }
+    }
     val today by remember { derivedStateOf { seoulToday(now.value) } }
     LazyColumn(modifier) {
         days.forEach { day ->

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,9 +63,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -515,8 +519,9 @@ private fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-// 행동 줄: 카드 단계는 관심 없음 · 건너뛰기 · 찜(북마크), 끝 화면은 더 받기 · 홈으로. 더 받기는 늘 누를 수 있다(받는 동안만 막는다).
-// 모집 예정 카드는 그 위에 "열리면 알림", 모집 마감 · 끝난 카드는 "시리즈 팔로우" 단추 한 줄이 더 온다(2026-11-23). 모집 중은 그대로다
+// 행동 줄(2026-11-23, 웹 · iOS · Android 같게): 카드 단계는 [모집 예정이면 관심 없음 · 건너뛰기 · 찜(북마크) · [모집 예정이면 "열리면 알림", 모집 마감 · 끝났으면 "시리즈 팔로우"],
+// 끝 화면은 더 받기 · 홈으로. "열리면 알림" · "시리즈 팔로우"는 행동 줄의 맨 끝(주된) 칸이고, 있으면 그 칸이 남는 폭을 쓰며 앞의 셋은 선 단추로 아이콘만 남는다
+// (iOS의 "주된 행동만 글" 단계). 모집 중은 단추 없이 셋이 폭을 나눈다. 더 받기는 늘 누를 수 있다(받는 동안만 막는다)
 @Composable
 private fun ActionRow(
     ended: Boolean,
@@ -533,25 +538,31 @@ private fun ActionRow(
     onRefill: () -> Unit,
     onHome: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (!ended && item != null) StatusToggle(item, toggling, onToggleAlert, onToggleFollow)
-        ActionButtons(
-            ended,
-            bookmarked,
-            refilling,
-            refillFailed,
-            onDismiss,
-            onSkip,
-            onLike,
-            onRefill,
-            onHome,
-        )
+    val toggle = if (ended) {
+        null
+    } else {
+        item?.let {
+            statusToggle(it, toggling, onToggleAlert, onToggleFollow)
+        }
     }
+    ActionButtons(
+        ended,
+        toggle,
+        bookmarked,
+        refilling,
+        refillFailed,
+        onDismiss,
+        onSkip,
+        onLike,
+        onRefill,
+        onHome,
+    )
 }
 
 @Composable
 private fun ActionButtons(
     ended: Boolean,
+    toggle: StatusToggleSpec?,
     bookmarked: Boolean,
     refilling: Boolean,
     refillFailed: Boolean,
@@ -570,14 +581,16 @@ private fun ActionButtons(
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            FilledAction(
-                R.string.queue_bookmark,
-                if (bookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                onLike,
-                Modifier.fillMaxWidth().semantics {
-                    if (bookmarked) stateDescription = bookmarkedState
-                },
-            )
+            val bookmarkIcon =
+                if (bookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder
+            val bookmarkModifier = Modifier.fillMaxWidth().semantics {
+                if (bookmarked) stateDescription = bookmarkedState
+            }
+            if (toggle == null) {
+                FilledAction(R.string.queue_bookmark, bookmarkIcon, onLike, bookmarkModifier)
+            } else {
+                QuietAction(R.string.queue_bookmark, bookmarkIcon, onLike, bookmarkModifier)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 QuietAction(
                     R.string.queue_dismiss,
@@ -592,6 +605,7 @@ private fun ActionButtons(
                     Modifier.weight(1f),
                 )
             }
+            toggle?.let { StatusToggle(it, Modifier.fillMaxWidth()) }
         }
         return
     }
@@ -613,6 +627,23 @@ private fun ActionButtons(
                 )
             }
             FilledAction(R.string.queue_home, null, onHome, Modifier.weight(1f))
+        } else if (toggle != null) {
+            // 앞의 셋은 선 단추로 아이콘만 남고(이름은 화면 읽기 이름), 주된 칸이 남는 폭을 쓴다
+            IconAction(R.string.queue_dismiss, Icons.Outlined.Close, onDismiss, filled = false)
+            IconAction(
+                R.string.queue_skip,
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                onSkip,
+                filled = false,
+            )
+            IconAction(
+                R.string.queue_bookmark,
+                if (bookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                onLike,
+                filled = false,
+                state = if (bookmarked) bookmarkedState else null,
+            )
+            StatusToggle(toggle, Modifier.weight(1f))
         } else {
             QuietAction(
                 R.string.queue_dismiss,
@@ -638,42 +669,114 @@ private fun ActionButtons(
     }
 }
 
-// 상태별 단추 한 줄: 모집 예정이면 "열리면 알림"(`recruitmentAlert`로 켜짐을 그린다), 모집 마감 · 끝났으면 시리즈 팔로우(`programFollowed`).
-// 켜짐은 아이콘 · 글 · 면이 함께 바뀐다(색만으로 알리지 않고 글이 상태를 읽어 준다). 서버에 보내는 동안은 막는다
-@Composable
-private fun StatusToggle(
+// 행동 줄 첫 칸(iOS와 같은 라벨 · 모양): 모집 예정이면 "열리면 알림"(`recruitmentAlert`), 모집 마감 · 끝났으면 "시리즈 팔로우"(`programFollowed`).
+// 꺼짐은 청록 채움, 켜짐은 민트 면이고 아이콘 · 글이 함께 바뀐다(색만으로 알리지 않는다). 화면 읽기 이름은 늘 같고 켜짐 · 꺼짐을 따로 읽는다.
+// 서버에 보내는 동안은 막는다
+private data class StatusToggleSpec(
+    val on: Boolean,
+    val busy: Boolean,
+    val label: Int,
+    val name: Int,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
+)
+
+private fun statusToggle(
     item: QueueItem,
     toggling: Set<String>,
     onToggleAlert: () -> Unit,
     onToggleFollow: () -> Unit,
-) {
+): StatusToggleSpec? {
     val upcoming = item.activity.recruitmentStatus == RecruitmentStatus.Upcoming
     val closed = item.activity.recruitmentStatus == RecruitmentStatus.Closed
-    if (!upcoming && !closed) return
-    val on = if (upcoming) item.recruitmentAlert else item.programFollowed
-    val busy = (if (upcoming) item.id else item.program.id) in toggling
-    val label = when {
-        upcoming && on -> R.string.alert_on
-        upcoming -> R.string.alert_off
-        on -> R.string.queue_program_follow_on
-        else -> R.string.queue_program_follow_off
+    return when {
+        upcoming -> item.recruitmentAlert.let { on ->
+            StatusToggleSpec(
+                on,
+                item.id in toggling,
+                if (on) R.string.alert_on else R.string.alert_off,
+                R.string.alert_off,
+                if (on) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsNone,
+                onToggleAlert,
+            )
+        }
+
+        closed -> item.programFollowed.let { on ->
+            StatusToggleSpec(
+                on,
+                item.program.id in toggling,
+                if (on) R.string.queue_program_follow_on else R.string.queue_program_follow_off,
+                R.string.queue_program_follow_off,
+                if (on) Icons.Outlined.Check else Icons.Outlined.Add,
+                onToggleFollow,
+            )
+        }
+
+        else -> null
     }
-    val icon = when {
-        upcoming -> if (on) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsNone
-        else -> if (on) Icons.Outlined.Check else Icons.Outlined.Add
+}
+
+@Composable
+private fun StatusToggle(spec: StatusToggleSpec, modifier: Modifier) {
+    val name = stringResource(spec.name)
+    val state = stringResource(if (spec.on) R.string.queue_toggle_on else R.string.queue_toggle_off)
+    val semantic = modifier.clearAndSetSemantics {
+        contentDescription = name
+        stateDescription = state
+        role = Role.Button
+        if (!spec.busy) {
+            onClick {
+                spec.onClick()
+                true
+            }
+        }
     }
-    val modifier = Modifier.fillMaxWidth().padding(horizontal = DearbySpacing.gutter)
-    val click = if (upcoming) onToggleAlert else onToggleFollow
-    if (on) {
+    if (spec.on) {
         DearbySoftButton(
-            onClick = click,
-            modifier = modifier,
-            enabled = !busy,
+            onClick = spec.onClick,
+            modifier = semantic,
+            enabled = !spec.busy,
             size = DearbyButtonSize.Large,
             contentPadding = ActionPadding,
-        ) { ActionLabel(label, icon) }
+        ) { ActionLabel(spec.label, spec.icon) }
     } else {
-        QuietAction(label, icon, click, modifier, enabled = !busy)
+        FilledAction(spec.label, spec.icon, spec.onClick, semantic, enabled = !spec.busy)
+    }
+}
+
+// 아이콘만 있는 단추(너비 52): 글은 화면 읽기 이름으로만 남는다
+@Composable
+private fun IconAction(
+    label: Int,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    filled: Boolean,
+    state: String? = null,
+) {
+    val name = stringResource(label)
+    val modifier = Modifier.width(52.dp).semantics {
+        contentDescription = name
+        state?.let { stateDescription = it }
+    }
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+    }
+    if (filled) {
+        DearbyButton(
+            onClick,
+            modifier,
+            size = DearbyButtonSize.Large,
+            contentPadding = PaddingValues(0.dp),
+            content = content,
+        )
+    } else {
+        DearbyOutlineButton(
+            onClick,
+            modifier,
+            size = DearbyButtonSize.Large,
+            contentPadding = PaddingValues(0.dp),
+            content = content,
+        )
     }
 }
 
@@ -698,10 +801,17 @@ private fun QuietAction(
 }
 
 @Composable
-private fun FilledAction(label: Int, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier) {
+private fun FilledAction(
+    label: Int,
+    icon: ImageVector?,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean = true,
+) {
     DearbyButton(
         onClick = onClick,
         modifier = modifier,
+        enabled = enabled,
         size = DearbyButtonSize.Large,
         contentPadding = ActionPadding,
     ) { ActionLabel(label, icon) }
