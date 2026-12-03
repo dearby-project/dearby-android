@@ -1,5 +1,5 @@
 [versions]
-agp = "9.5.1"
+agp = "9.5.3"
 # AGP 9의 내장 Kotlin과 Compose 컴파일러 플러그인이 같이 쓰는 버전
 kotlin = "2.4.21"
 composeBom = "2026.09.00"
@@ -9,21 +9,21 @@ navigationCompose = "2.10.2"
 # navigation-compose가 끌어오는 버전과 같게 맞춘다
 lifecycle = "2.11.0"
 okhttp = "5.5.1"
-kotlinxSerialization = "1.12.0"
+kotlinxSerialization = "1.13.0"
 kotlinxCoroutines = "1.11.0"
 credentials = "1.6.0"
 googleId = "1.2.1"
 browser = "1.10.0"
 coil = "3.6.3"
-camerax = "1.6.2"
+camerax = "1.7.0"
 zxing = "3.5.4"
 # 장소 지도(키 없는 OSM 타일). Google Maps SDK는 API 키가 필요해 쓰지 않는다(README "장소 지도")
 osmdroid = "6.1.20"
 # 코어(vendor/dearby-core)의 생성된 Kotlin 코드가 JNA로 .so를 부른다
-jna = "5.17.0"
+jna = "5.19.1"
 # 푸시(FCM). google-services 플러그인은 app/google-services.json이 있을 때만 붙인다(README "푸시")
-firebaseBom = "35.1.0"
-googleServices = "4.5.0"
+firebaseBom = "35.2.0"
+googleServices = "4.6.0"
 ktlintGradle = "14.2.0"
 # 저장할 때 도는 Homebrew ktlint CLI와 같은 버전
 ktlint = "1.8.0"
